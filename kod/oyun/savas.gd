@@ -13,13 +13,13 @@ const KIRMIZI := Color("a8322a")
 const KACIS_SINIRI := 62.0
 
 var muttefik_sayisi := 10  # oyuncu hariç
-var dusman_sayisi := 11
+var dusman_sayisi := 13
 var muttefik_okcu := 5
 var dusman_okcu := 5
 var muttefik_atli := 4
 var dusman_atli := 3
 var dusman_atli_okcu := 3
-var dusman_becerisi := 0.45
+var dusman_becerisi := 0.5
 var muttefik_becerisi := 0.4
 
 var evre := Evre.GERI_SAYIM
