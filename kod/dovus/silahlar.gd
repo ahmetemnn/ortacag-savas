@@ -72,3 +72,17 @@ static func yay() -> Node3D:
 	var kiris := CylinderMesh.new(); kiris.top_radius = 0.003; kiris.bottom_radius = 0.003; kiris.height = boy
 	n.add_child(_parca(kiris, malzeme(Color("ddd6c4"))))
 	return n
+
+## Ok: -Z yönüne bakar, ucu (0,0,-0.4)'te.
+static func ok() -> Node3D:
+	var n := Node3D.new()
+	n.name = "Ok"
+	var sap := CylinderMesh.new(); sap.top_radius = 0.006; sap.bottom_radius = 0.006; sap.height = 0.8; sap.radial_segments = 5; sap.rings = 1
+	n.add_child(_parca(sap, malzeme(Color("b89a6a"), 0.7), Vector3.ZERO, Vector3(90, 0, 0)))
+	var uc := CylinderMesh.new(); uc.top_radius = 0.0; uc.bottom_radius = 0.016; uc.height = 0.06; uc.radial_segments = 4; uc.rings = 1
+	n.add_child(_parca(uc, malzeme(Color("5d5f63"), 0.4, 0.8), Vector3(0, 0, -0.43), Vector3(-90, 0, 0)))
+	var tuy := BoxMesh.new(); tuy.size = Vector3(0.002, 0.035, 0.12)
+	var beyaz := malzeme(Color("e8e2d4"), 0.9)
+	n.add_child(_parca(tuy, beyaz, Vector3(0, 0, 0.33)))
+	n.add_child(_parca(tuy, beyaz, Vector3(0, 0, 0.33), Vector3(0, 0, 90)))
+	return n

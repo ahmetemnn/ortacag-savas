@@ -1,0 +1,201 @@
+class_name Okcu
+extends CharacterBody3D
+## Okçu yapay zekâsı: en yakın düşmanı seçer, menzile girer, ok çeker, nişan alır
+## (hedefin hareketini hesaba katarak) ve atar. Düşman fazla yaklaşırsa geri kaçar.
+## Yakın dövüş yapmaz; savunmasızdır.
+
+enum Evre { HAZIR, CEK, NISAN, AT }
+
+const CEKME_SURESI := 0.95  # "draw arrow" animasyonunun bitişi
+const ATIS_SURESI := 0.55   # "aim recoil" sonrası toparlanma
+const OK_HIZI := 40.0
+const MENZIL := 55.0
+const KACIS := 7.0
+
+var savasci: Savasci
+var gorsel: AskerGorsel
+var hiz := 3.8
+var isabet := 0.5  # 0..1, nişan sapmasını belirler
+var evre := Evre.HAZIR
+var evre_suresi := 0.0
+
+var _hedef: Savasci
+var _hedef_sayac := 0.0
+var _nisan_suresi := 0.8
+var _bekleme := 0.0
+
+static func olustur(takim: int, renk: Color, ad: String, beceri: float) -> Okcu:
+	var o := Okcu.new()
+	o.name = ad
+	var sekil := CollisionShape3D.new()
+	var kapsul := CapsuleShape3D.new(); kapsul.radius = 0.33; kapsul.height = 1.75
+	sekil.shape = kapsul
+	sekil.position.y = 0.88
+	o.add_child(sekil)
+
+	o.savasci = Savasci.new()
+	o.savasci.takim = takim
+	o.savasci.ad = ad
+	o.savasci.azami_can = 70.0
+	o.savasci.menzil = 0.0  # yakın dövüş yok
+	o.add_child(o.savasci)
+
+	o.gorsel = AskerGorsel.new()
+	o.add_child(o.gorsel)
+	o.gorsel.savasci = o.savasci
+	o.gorsel.govde = o
+	o.gorsel.kur("okcu", renk, 0.3)
+
+	o.isabet = beceri
+	o.hiz *= randf_range(0.9, 1.1)
+	o._bekleme = randf_range(0.2, 2.0)  # hepsi aynı anda atmasın
+	o.savasci.oldu.connect(func(_s): o.velocity = Vector3.ZERO; o.collision_layer = 0)
+	o.savasci.hasar_aldi.connect(func(_a, _m): o._evre(Evre.HAZIR); o._bekleme = 0.4)
+	return o
+
+func _evre(e: int) -> void:
+	evre = e
+	evre_suresi = 0.0
+
+func _physics_process(delta: float) -> void:
+	if not is_on_floor():
+		velocity.y -= 20.0 * delta
+	else:
+		velocity.y = -0.5
+	if not savasci.canli() or (Savas.ornek != null and not Savas.ornek.savasiyor()):
+		velocity.x = 0
+		velocity.z = 0
+		if not savasci.canli() or (Savas.ornek != null and Savas.ornek.bitti()):
+			_evre(Evre.HAZIR)
+		move_and_slide()
+		return
+
+	evre_suresi += delta
+	_hedef_sayac -= delta
+	if _hedef == null or not _hedef.canli() or _hedef_sayac <= 0.0:
+		_hedef = _hedef_sec()
+		_hedef_sayac = randf_range(0.8, 1.5)
+
+	var yon := Vector3.ZERO
+	var yakin := _en_yakin_dusman_mesafesi()
+	if savasci.durum == Savasci.Durum.SERSEM:
+		pass
+	elif yakin < KACIS:
+		# Kılıçlı düşman yaklaştı: atışı bırak, geri kaç (yüzü düşmana dönük).
+		_evre(Evre.HAZIR)
+		if _hedef != null:
+			var uzak := global_position - _hedef.govde.global_position
+			uzak.y = 0
+			yon = uzak.normalized()
+	elif _hedef != null:
+		var ara := _hedef.govde.global_position - global_position
+		ara.y = 0
+		var mesafe := ara.length()
+		if mesafe > MENZIL and evre == Evre.HAZIR:
+			yon = ara / mesafe
+		else:
+			_atis_dongusu(delta)
+
+	if _hedef != null:
+		var ara := _hedef.govde.global_position - global_position
+		var istenen := atan2(-ara.x, -ara.z)
+		rotation.y = rotate_toward(rotation.y, istenen, 4.0 * delta)
+
+	yon += _ayrilma()
+	yon = yon.limit_length(1.0)
+	var h := hiz if evre == Evre.HAZIR else 0.0
+	if savasci.durum == Savasci.Durum.SERSEM:
+		h *= 0.3
+	velocity.x = yon.x * h
+	velocity.z = yon.z * h
+	move_and_slide()
+
+func _atis_dongusu(delta: float) -> void:
+	match evre:
+		Evre.HAZIR:
+			_bekleme -= delta
+			if _bekleme <= 0.0:
+				_evre(Evre.CEK)
+		Evre.CEK:
+			if evre_suresi >= CEKME_SURESI:
+				_nisan_suresi = randf_range(0.35, 1.0)
+				_evre(Evre.NISAN)
+		Evre.NISAN:
+			if evre_suresi >= _nisan_suresi:
+				_ok_at()
+				_evre(Evre.AT)
+		Evre.AT:
+			if evre_suresi >= ATIS_SURESI:
+				_bekleme = randf_range(0.6, 1.6)
+				_evre(Evre.HAZIR)
+
+func _ok_at() -> void:
+	if _hedef == null or not _hedef.canli():
+		return
+	var ileri := -global_transform.basis.z
+	var cikis := global_position + Vector3.UP * 1.45 + ileri * 0.6
+	var hedef_govde := _hedef.govde as CharacterBody3D
+	var hedef_nokta := hedef_govde.global_position + Vector3.UP * 1.15
+	# Hedefin hareketini öngör
+	var sure := cikis.distance_to(hedef_nokta) / OK_HIZI
+	if hedef_govde != null:
+		var v := hedef_govde.velocity
+		v.y = 0
+		hedef_nokta += v * sure * randf_range(0.6, 1.1)
+	var ilk := Okcu.balistik_hiz(cikis, hedef_nokta, OK_HIZI)
+	# Beceriye bağlı sapma
+	var sapma := lerpf(3.5, 0.9, isabet)
+	ilk = ilk.rotated(Vector3.UP, deg_to_rad(randfn(0.0, sapma)))
+	var yan := ilk.cross(Vector3.UP).normalized()
+	ilk = ilk.rotated(yan, deg_to_rad(randfn(0.0, sapma * 0.7)))
+	var kok := get_parent()
+	Ok.at(kok, cikis, ilk, savasci, 30.0)
+	Ses.cal("yay", cikis)
+
+## Verilen hızla hedefe ulaşmak için gereken ilk hız (düşük açılı yörünge).
+static func balistik_hiz(bas: Vector3, hedef: Vector3, v: float) -> Vector3:
+	var ara := hedef - bas
+	var yatay := Vector3(ara.x, 0, ara.z)
+	var d := yatay.length()
+	var h := ara.y
+	var g := Ok.YERCEKIMI
+	var kok := v * v * v * v - g * (g * d * d + 2.0 * h * v * v)
+	var aci: float
+	if kok < 0.0 or d < 0.01:
+		aci = deg_to_rad(45.0)  # menzil dışı: en uzağa at
+	else:
+		aci = atan((v * v - sqrt(kok)) / (g * d))
+	var yon := yatay.normalized() if d > 0.01 else Vector3.FORWARD
+	return yon * cos(aci) * v + Vector3.UP * sin(aci) * v
+
+func _hedef_sec() -> Savasci:
+	var en_iyi: Savasci = null
+	var en_iyi_puan := INF
+	for s in Savasci.hepsi:
+		if s.takim == savasci.takim or not s.canli():
+			continue
+		var puan := global_position.distance_to(s.govde.global_position) + randf_range(0.0, 8.0)
+		if puan < en_iyi_puan:
+			en_iyi_puan = puan
+			en_iyi = s
+	return en_iyi
+
+func _en_yakin_dusman_mesafesi() -> float:
+	var m := INF
+	for s in Savasci.hepsi:
+		if s.takim == savasci.takim or not s.canli() or s.menzil <= 0.0:
+			continue  # okçular okçuyu kovalamaz
+		m = minf(m, global_position.distance_to(s.govde.global_position))
+	return m
+
+func _ayrilma() -> Vector3:
+	var it := Vector3.ZERO
+	for s in Savasci.hepsi:
+		if s == savasci or not s.canli():
+			continue
+		var d := global_position - s.govde.global_position
+		d.y = 0
+		var m := d.length()
+		if m < 1.2 and m > 0.001:
+			it += d / m * (1.2 - m) * 1.5
+	return it

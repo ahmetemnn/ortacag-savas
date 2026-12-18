@@ -31,3 +31,13 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Güncelleme: `godot --headless --export-release "Web" build/web/index.html`, sonra build/web/* dosyalarını o repoya kopyala ve gönder.
 - Web şablonları: Godot 4.8 export_templates.tpz içinden yalnızca `web_*.zip` (ağdan aralıklı indirme ile) ~/.local/share/godot/export_templates/4.8.stable/ altına.
 - İlk test (iPhone 14, Safari): sorunsuz açıldı, 60 FPS, 15 asker.
+
+## 0.3: okçular ve sesler
+- Okçular (kod/dovus/okcu.gd): ok çek, nişan al (hedefin hareketini öngörür), at; yaklaşan kılıçlıdan geri kaçar. Yakın dövüş yok.
+- Ok mermisi (kod/dovus/ok.gd): balistik uçuş, gövde kapsülüyle doğru parçası testi, kafaya isabet x1.6, oka dönük bloklayan kalkan oku tutar, saplanan ok 10 sn kalır.
+- Yay elde (0,0,90) açısıyla dik. "standing aim idle 01" dosyası bozuk (T-poz), nişan için "aim overdraw" kullanılıyor.
+- Ordular: 10 piyade + 5 okçu (müttefik, oyuncu hariç) / 11 piyade + 5 okçu (düşman).
+- Sesler: araclar/ses_uret.py tüm sesleri sentezler (assets/ses). Ses autoload'u (kod/ses.gd) 3D oynatıcı havuzu, varyant + perde farkı.
+- Web: tarayıcılar dokunuşsuz ses açmadığı için "Başlamak için dokun" ekranı (ana.gd).
+- anim_db.gd'ye animasyon eklenince `python3 araclar/filtre_guncelle.py` çalıştır (dışa aktarma hariç listesi).
+- Test: `-- --otomatik=klasor --okcu_kamerasi` (okçu hattının yanından sabit kamera).

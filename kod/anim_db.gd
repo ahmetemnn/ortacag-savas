@@ -28,6 +28,9 @@ const LISTE := {
 	"ok_kos": [LB % "run forward", true, true],
 	"ok_cek": [LB % "draw arrow", false, true],
 	"ok_nisan": [LB % "aim overdraw", false, true],
+	"ok_geri": [LB % "run back", true, true],
+	"ok_darbe": [LB % "react small from front", false, true],
+	"ok_olum2": [LB % "death forward 01", false, false],
 	"ok_at": [LB % "aim recoil", false, true],
 	"ok_olum": [LB % "death backward 01", false, false],
 }

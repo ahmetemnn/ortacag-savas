@@ -11,6 +11,7 @@ config/icon="res://icon.svg"
 [autoload]
 
 Anims="*res://kod/anim_db.gd"
+Ses="*res://kod/ses.gd"
 
 [display]
 

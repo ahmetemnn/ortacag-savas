@@ -9,8 +9,10 @@ static var ornek: Savas
 const MAVI := Color("3d5fb0")
 const KIRMIZI := Color("a8322a")
 
-var muttefik_sayisi := 7  # oyuncu hariç
-var dusman_sayisi := 8
+var muttefik_sayisi := 10  # oyuncu hariç
+var dusman_sayisi := 11
+var muttefik_okcu := 5
+var dusman_okcu := 5
 var dusman_becerisi := 0.45
 var muttefik_becerisi := 0.4
 
@@ -48,9 +50,21 @@ func baslat() -> void:
 
 	_hat(0, muttefik_sayisi, 14.0, 0.0, "paladin", MAVI, "Müttefik", muttefik_becerisi, true)
 	_hat(1, dusman_sayisi, -14.0, PI, "sovalye", KIRMIZI, "Düşman", dusman_becerisi, false)
+	_okcu_hatti(0, muttefik_okcu, 21.0, 0.0, MAVI, "Müttefik okçu", 0.5)
+	_okcu_hatti(1, dusman_okcu, -21.0, PI, KIRMIZI, "Düşman okçu", 0.55)
 	_say()
 	evre = Evre.GERI_SAYIM
 	evre_suresi = 0.0
+	Ses.cal_2d("boru")
+	Ses.savas_ugultusu(false)
+
+func _okcu_hatti(takim: int, sayi: int, z: float, yon: float, renk: Color, ad: String, beceri: float) -> void:
+	for i in sayi:
+		var x := (i - (sayi - 1) * 0.5) * 3.0
+		var o := Okcu.olustur(takim, renk, "%s %d" % [ad, i + 1], beceri)
+		_kok.add_child(o)
+		o.global_position = Vector3(x + randf_range(-0.4, 0.4), 0.1, z + randf_range(-0.5, 0.5))
+		o.rotation.y = yon
 
 func _hat(takim: int, sayi: int, z: float, yon: float, model: String, renk: Color, ad: String, beceri: float, orta_bos: bool) -> void:
 	var aralik := 2.0
@@ -86,6 +100,7 @@ func _process(delta: float) -> void:
 			if evre_suresi >= 3.0:
 				evre = Evre.SAVAS
 				evre_suresi = 0.0
+				Ses.savas_ugultusu(true)
 		Evre.SAVAS:
 			_say()
 			if dusman_canli == 0:
@@ -101,5 +116,7 @@ func _process(delta: float) -> void:
 
 func _bitir(k: bool) -> void:
 	kazandi = k
+	Ses.savas_ugultusu(false)
+	Ses.cal_2d("zafer" if k else "yenilgi")
 	evre = Evre.BITTI
 	evre_suresi = 0.0

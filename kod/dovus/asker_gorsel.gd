@@ -17,6 +17,8 @@ var oynatici: AnimationPlayer
 var _anim := ""
 var _bekletiliyor := false
 var _onceki_durum := -1
+var okcu_mu := false
+var _onceki_evre := -1
 
 func kur(model_adi: String, takim_rengi: Color, boya := 0.3, kafa_gizle := false) -> void:
 	model = load(MODELLER[model_adi]).instantiate()
@@ -40,7 +42,8 @@ func kur(model_adi: String, takim_rengi: Color, boya := 0.3, kafa_gizle := false
 		_tak("mixamorig_RightHand", Silahlar.kilic(), Vector3(0, 0.08, 0.03), Vector3(-90, 0, 0))
 		_tak("mixamorig_LeftForeArm", Silahlar.kalkan(takim_rengi), Vector3(0, 0.18, -0.08), Vector3(0, -90, 0))
 	else:
-		_tak("mixamorig_LeftHand", Silahlar.yay(), Vector3(0, 0.05, 0.03), Vector3.ZERO)
+		okcu_mu = true
+		_tak("mixamorig_LeftHand", Silahlar.yay(), Vector3(0, 0.05, 0.03), Vector3(0, 0, 90))
 
 	if kafa_gizle:
 		# Birinci şahıs: başı küçült ki kamera kaskın içini görmesin.
@@ -50,7 +53,7 @@ func kur(model_adi: String, takim_rengi: Color, boya := 0.3, kafa_gizle := false
 		for mi: MeshInstance3D in model.find_children("*Helmet*", "MeshInstance3D", true, false):
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 
-	_oynat("bekle")
+	_oynat("ok_bekle" if okcu_mu else "bekle")
 
 func _tak(kemik: String, parca: Node3D, konum: Vector3, aci: Vector3) -> void:
 	var ek := BoneAttachment3D.new()
@@ -73,6 +76,9 @@ func _process(_delta: float) -> void:
 	var d := savasci.durum
 	var yeni := d != _onceki_durum
 	_onceki_durum = d
+	if okcu_mu:
+		_okcu_animasyonu(d, yeni)
+		return
 
 	match d:
 		Savasci.Durum.KALDIR:
@@ -128,3 +134,41 @@ func _hareket_animasyonu() -> void:
 		_oynat("kos" if hiz > 3.0 else "yuru")
 	# Ayak kaymasını azaltmak için animasyon hızını gerçek hıza uydur.
 	oynatici.speed_scale = clampf(hiz / (4.5 if _anim == "kos" else 1.6), 0.6, 1.5)
+
+func _okcu_animasyonu(d: int, yeni: bool) -> void:
+	match d:
+		Savasci.Durum.SERSEM:
+			if yeni:
+				_anim = ""
+				_oynat("ok_darbe", 0.05)
+			return
+		Savasci.Durum.OLU:
+			if yeni:
+				_anim = ""
+				_oynat("ok_olum" if randf() < 0.5 else "ok_olum2", 0.1)
+			return
+	var okcu := govde as Okcu
+	var evre := okcu.evre if okcu != null else 0
+	var evre_yeni := evre != _onceki_evre or yeni
+	_onceki_evre = evre
+	match evre:
+		Okcu.Evre.CEK:
+			if evre_yeni:
+				_anim = ""
+				_oynat("ok_cek", 0.12)
+		Okcu.Evre.NISAN:
+			_oynat("ok_nisan", 0.1)
+		Okcu.Evre.AT:
+			if evre_yeni:
+				_anim = ""
+				_oynat("ok_at", 0.05)
+		_:
+			var v := govde.velocity
+			v.y = 0
+			var hiz := v.length()
+			if hiz < 0.3:
+				_oynat("ok_bekle")
+				return
+			var yerel := govde.global_transform.basis.inverse() * v
+			_oynat("ok_geri" if yerel.z > 0.2 else "ok_kos")
+			oynatici.speed_scale = clampf(hiz / 4.0, 0.6, 1.4)

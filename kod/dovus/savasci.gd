@@ -129,13 +129,19 @@ func _process(delta: float) -> void:
 func _gec(d: int) -> void:
 	durum = d
 	durum_suresi = 0.0
+	if d == Durum.VURUS:
+		Ses.cal("savur", _ses_noktasi(), lerpf(-4.0, 0.0, guc))
 	durum_degisti.emit(d)
+
+func _ses_noktasi(yukseklik := 1.3) -> Vector3:
+	return govde.global_position + Vector3.UP * yukseklik
 
 func _isabet_coz() -> void:
 	var hedef := _hedef_bul()
 	if hedef == null:
 		return
 	if hedef.durum == Durum.BLOK and hedef.yon == dogru_blok(yon):
+		Ses.cal("celik", hedef._ses_noktasi())
 		hedef.blokladi.emit(self)
 		saldirisi_bloklandi.emit(hedef)
 		sersemle(blok_sersem_suresi)
@@ -143,6 +149,7 @@ func _isabet_coz() -> void:
 	var miktar := hasar * guc
 	if yon == Yon.TEPE: miktar *= 1.15
 	elif yon == Yon.DURT: miktar *= 0.9
+	Ses.cal("darbe", hedef._ses_noktasi(1.2))
 	hedef.darbe_al(self, miktar)
 	isabet_etti.emit(hedef, miktar)
 
@@ -170,7 +177,8 @@ func _hedef_bul() -> Savasci:
 			en_iyi = s
 	return en_iyi
 
-func darbe_al(saldiran: Savasci, miktar: float) -> void:
+## sersem < 0 ise varsayılan sersemleme süresi kullanılır (oklar daha kısa sersemletir).
+func darbe_al(saldiran: Savasci, miktar: float, sersem := -1.0) -> void:
 	if not canli():
 		return
 	can -= miktar
@@ -179,8 +187,10 @@ func darbe_al(saldiran: Savasci, miktar: float) -> void:
 		can = 0.0
 		_gec(Durum.OLU)
 		oldu.emit(self)
+		get_tree().create_timer(0.75).timeout.connect(func():
+			if is_instance_valid(govde): Ses.cal("dusme", govde.global_position + Vector3.UP * 0.3))
 		return
-	sersemle(sersem_suresi)
+	sersemle(sersem_suresi if sersem < 0.0 else sersem)
 
 func sersemle(sure: float) -> void:
 	_sersem = sure

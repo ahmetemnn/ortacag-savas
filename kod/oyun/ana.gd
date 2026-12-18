@@ -8,7 +8,10 @@ var _sure := 0.0
 var _cekim := 0
 var _sonraki_saldiri := 1.0
 var _tutma := 0.0
-const CEKIM_ANLARI := [2.0, 6.0, 8.5, 11.0, 14.0, 18.0, 24.0]
+var _savas: Savas
+var _giris: Control
+var _giris_kamera: Camera3D
+const CEKIM_ANLARI := [2.0, 5.0, 7.0, 9.0, 12.0, 16.0, 24.0]
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -24,12 +27,58 @@ func _ready() -> void:
 	var girdi := Dokunmatik.new()
 	girdi.disaridan_surulur = _otomatik != ""
 	add_child(girdi)
-	var savas := Savas.new()
-	add_child(savas)
+	_savas = Savas.new()
+	add_child(_savas)
 	var katman := CanvasLayer.new()
 	add_child(katman)
 	katman.add_child(Hud.new())
-	savas.baslat()
+	if OS.has_feature("web") and _otomatik == "":
+		# Tarayıcılar dokunuş olmadan ses açmaz: ilk dokunuşla başla.
+		_giris_ekrani(katman)
+	else:
+		_savas.baslat()
+	if _otomatik != "":
+		# Test sürücüsü tek başına dalıyor; çekimler bitene kadar ölmesin.
+		Savas.ornek.oyuncu.savasci.azami_can = 5000.0
+		Savas.ornek.oyuncu.savasci.can = 5000.0
+
+func _giris_ekrani(katman: CanvasLayer) -> void:
+	_giris_kamera = Camera3D.new()
+	add_child(_giris_kamera)
+	_giris_kamera.position = Vector3(7, 6.5, 25)
+	_giris_kamera.look_at(Vector3(0, 1, 0))
+	_giris_kamera.current = true
+	_giris = Control.new()
+	_giris.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_giris.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	katman.add_child(_giris)
+	var perde := ColorRect.new()
+	perde.color = Color(0, 0, 0, 0.45)
+	perde.set_anchors_preset(Control.PRESET_FULL_RECT)
+	perde.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_giris.add_child(perde)
+	var yuk := get_viewport().get_visible_rect().size.y
+	for satir in [["ORTAÇAĞ SAVAŞ", 0.12, -0.08], ["Başlamak için ekrana dokun", 0.05, 0.08]]:
+		var l := Label.new()
+		l.text = satir[0]
+		l.add_theme_font_size_override("font_size", int(yuk * satir[1]))
+		l.add_theme_color_override("font_outline_color", Color.BLACK)
+		l.add_theme_constant_override("outline_size", int(yuk * 0.012))
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.set_anchors_preset(Control.PRESET_FULL_RECT)
+		l.position.y = yuk * satir[2]
+		_giris.add_child(l)
+
+func _input(e: InputEvent) -> void:
+	if _giris == null:
+		return
+	if (e is InputEventScreenTouch and e.pressed) or (e is InputEventMouseButton and e.pressed):
+		_giris.queue_free()
+		_giris = null
+		_giris_kamera.queue_free()
+		_savas.baslat()
+		get_viewport().set_input_as_handled()
 
 func _process(delta: float) -> void:
 	if _otomatik == "":
@@ -38,8 +87,16 @@ func _process(delta: float) -> void:
 	_otomatik_oyna(delta)
 	if _cekim < CEKIM_ANLARI.size() and _sure >= CEKIM_ANLARI[_cekim]:
 		_cekim += 1
-		if _cekim == 5:
+		if _cekim == 2:
 			Dokunmatik.ornek.kamera_degisti = true  # 3. şahsa geç
+		if _cekim == 3 and OS.get_cmdline_user_args().has("--okcu_kamerasi"):
+			# Müttefik okçu hattının yanından, düşmana doğru bakan sabit kamera
+			var k := Camera3D.new()
+			add_child(k)
+			k.position = Vector3(9, 2.2, 23)
+			k.look_at(Vector3(-2, 2.5, 0))
+			k.fov = 60
+			k.current = true
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/%02d.png" % [_otomatik, _cekim])
 		print("cekim ", _cekim, " t=", snappedf(_sure, 0.1), " muttefik=", Savas.ornek.muttefik_canli, " dusman=", Savas.ornek.dusman_canli)
