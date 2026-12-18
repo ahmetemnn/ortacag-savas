@@ -21,6 +21,8 @@ var saldiri_kaydirma := Vector2.ZERO
 var blok_tutuluyor := false
 var blok_kaydirma := Vector2.ZERO
 var kamera_degisti := false
+## Seçilen emir (Birlik.Emir), yoksa -1. Savaş yöneticisi okuyup sıfırlar.
+var emir_secimi := -1
 
 var joy_aktif := false
 var joy_merkez := Vector2.ZERO
@@ -65,6 +67,11 @@ func kamera_alani() -> Rect2:
 	var u := birim()
 	return Rect2(b.x - u * 1.1, u * 1.0, u * 0.8, u * 0.55)
 
+## Sol üstte emir düğmeleri: Tut, İlerle, Saldır, Takip (Birlik.Emir sırasıyla)
+func emir_alani(i: int) -> Rect2:
+	var u := birim()
+	return Rect2(u * 0.3 + i * u * 1.05, u * 1.05, u * 0.98, u * 0.5)
+
 func esik() -> float:
 	return birim() * 0.28
 
@@ -92,7 +99,13 @@ func _dokunus(e: InputEventScreenTouch) -> void:
 	var p := e.position
 	var b := get_viewport().get_visible_rect().size
 	if e.pressed:
-		if kamera_alani().has_point(p):
+		var emir_dugmesi := -1
+		for i in 4:
+			if emir_alani(i).grow(birim() * 0.05).has_point(p):
+				emir_dugmesi = i
+		if emir_dugmesi >= 0:
+			emir_secimi = emir_dugmesi
+		elif kamera_alani().has_point(p):
 			kamera_degisti = true
 		elif _saldiri < 0 and saldiri_alani().grow(birim() * 0.15).has_point(p):
 			_saldiri = e.index; _saldiri_bas = p
@@ -155,6 +168,8 @@ func _fare_klavye(e: InputEvent) -> void:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		elif e.keycode == KEY_V:
 			kamera_degisti = true
+		elif e.keycode >= KEY_1 and e.keycode <= KEY_4:
+			emir_secimi = e.keycode - KEY_1
 
 func _process(_d: float) -> void:
 	if not _dokunma_var and not disaridan_surulur:

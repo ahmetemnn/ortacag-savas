@@ -20,6 +20,8 @@ var _yan_sayac := 0.0
 var _tehdit: Savasci
 var _tehdit_karar := false
 var _tehdit_sure := 0.0
+var birlik: Birlik
+var yuva := 0
 
 static func olustur(model_adi: String, takim: int, renk: Color, ad: String, beceri: float) -> Asker:
 	var a := Asker.new()
@@ -66,46 +68,108 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 
-	_hedef_sayac -= delta
-	if _hedef == null or not _hedef.canli() or _hedef_sayac <= 0.0:
-		_hedef = _hedef_sec()
-		_hedef_sayac = randf_range(0.6, 1.2)
-
 	var yon := Vector3.ZERO
-	if _hedef != null:
-		var ara := _hedef.govde.global_position - global_position
-		ara.y = 0
-		var mesafe := ara.length()
-		var hedefe := ara / mesafe if mesafe > 0.01 else -global_transform.basis.z
-
-		# Hedefe dön (vuruş sırasında yavaş)
-		var istenen := atan2(-hedefe.x, -hedefe.z)
-		var donus := donus_hizi * (0.25 if savasci.durum == Savasci.Durum.VURUS else 1.0)
-		rotation.y = rotate_toward(rotation.y, istenen, donus * delta)
-
-		var ideal := savasci.menzil * 0.8
-		if mesafe > ideal + 0.3:
-			yon += hedefe
-		elif mesafe < ideal - 0.5:
-			yon -= hedefe * 0.6
+	var h := hiz
+	if savasci.kaciyor:
+		yon = Asker.kacis_yonu(self, savasci)
+		_yuz(yon, delta)
+		h *= 1.1
+	else:
+		var serbest := birlik == null or birlik.emir == Birlik.Emir.SALDIR
+		if serbest:
+			_hedef_sayac -= delta
+			if _hedef == null or not _hedef.savasiyor() or _hedef_sayac <= 0.0:
+				_hedef = _hedef_sec(INF, global_position)
+				_hedef_sayac = randf_range(0.6, 1.2)
 		else:
-			_yan_sayac -= delta
-			if _yan_sayac <= 0.0:
-				_yan = -1.0 if randf() < 0.5 else 1.0
-				_yan_sayac = randf_range(0.8, 2.0)
-			yon += hedefe.cross(Vector3.UP) * _yan * 0.35
-
-		_savunma(delta)
-		_saldiri(delta, mesafe)
+			# Saf düzeni: yalnızca yuvanın yakınındaki düşmanla dövüş.
+			var yuva_k := birlik.yuva_konumu(yuva)
+			var yaricap := 6.0 if birlik.emir == Birlik.Emir.ILERLE else 4.0
+			_hedef_sayac -= delta
+			if _hedef_sayac <= 0.0 or _hedef == null or not _hedef.savasiyor() \
+					or _hedef.govde.global_position.distance_to(yuva_k) > yaricap + 2.5:
+				_hedef = _hedef_sec(yaricap, yuva_k)
+				_hedef_sayac = randf_range(0.3, 0.7)
+			if _hedef == null:
+				yon = _yuvaya_git(yuva_k, delta)
+				h = _yuva_hizi(yuva_k)
+		if _hedef != null:
+			yon = _dovus(delta)
 
 	yon += _ayrilma()
 	yon = yon.limit_length(1.0)
-	var h := hiz * (1.0 if savasci.durum == Savasci.Durum.BOSTA else 0.45)
+	if savasci.durum != Savasci.Durum.BOSTA:
+		h *= 0.45
 	if savasci.durum == Savasci.Durum.SERSEM:
-		h *= 0.3
+		h *= 0.3 / 0.45
 	velocity.x = yon.x * h
 	velocity.z = yon.z * h
 	move_and_slide()
+
+func _yuz(yon: Vector3, delta: float) -> void:
+	if yon.length_squared() > 0.01:
+		rotation.y = rotate_toward(rotation.y, atan2(-yon.x, -yon.z), donus_hizi * delta)
+
+## Saftaki yerine yürü; vardığında cepheye dön.
+func _yuvaya_git(yuva_k: Vector3, delta: float) -> Vector3:
+	var ara := yuva_k - global_position
+	ara.y = 0
+	var m := ara.length()
+	if m < 0.35:
+		_yuz(birlik.ileri(), delta)
+		return Vector3.ZERO
+	if m > 3.0:
+		_yuz(ara, delta)
+	else:
+		_yuz(birlik.ileri(), delta)
+	return ara / m * clampf(m, 0.0, 1.0)
+
+func _yuva_hizi(yuva_k: Vector3) -> float:
+	var m := global_position.distance_to(yuva_k)
+	# Uzaktaysa koş, yakındaysa safla birlikte yürü.
+	return hiz if m > 3.0 else maxf(1.7, birlik.ilerleme_hizi + 0.4)
+
+## Hedefle dövüş: yaklaş, mesafeyi koru, yanlara kay, savun ve saldır.
+func _dovus(delta: float) -> Vector3:
+	var yon := Vector3.ZERO
+	var ara := _hedef.govde.global_position - global_position
+	ara.y = 0
+	var mesafe := ara.length()
+	var hedefe := ara / mesafe if mesafe > 0.01 else -global_transform.basis.z
+
+	var istenen := atan2(-hedefe.x, -hedefe.z)
+	var donus := donus_hizi * (0.25 if savasci.durum == Savasci.Durum.VURUS else 1.0)
+	rotation.y = rotate_toward(rotation.y, istenen, donus * delta)
+
+	var ideal := savasci.menzil * 0.8
+	if mesafe > ideal + 0.3:
+		yon += hedefe
+	elif mesafe < ideal - 0.5:
+		yon -= hedefe * 0.6
+	else:
+		_yan_sayac -= delta
+		if _yan_sayac <= 0.0:
+			_yan = -1.0 if randf() < 0.5 else 1.0
+			_yan_sayac = randf_range(0.8, 2.0)
+		yon += hedefe.cross(Vector3.UP) * _yan * 0.35
+
+	_savunma(delta)
+	_saldiri(delta, mesafe)
+	return yon
+
+## Kaçan asker: en yakın düşmandan uzaklaş, kendi tarafının arkasına koş.
+static func kacis_yonu(govde: Node3D, s: Savasci) -> Vector3:
+	var geri := Vector3(0, 0, 1.0 if s.takim == 0 else -1.0)
+	var uzak := Vector3.ZERO
+	for d in Savasci.hepsi:
+		if d.takim == s.takim or not d.savasiyor():
+			continue
+		var a := govde.global_position - d.govde.global_position
+		a.y = 0
+		var m := a.length()
+		if m < 8.0 and m > 0.01:
+			uzak += a / m * (8.0 - m) / 8.0
+	return (geri + uzak * 1.5).normalized()
 
 func _savunma(delta: float) -> void:
 	var t := savasci.tehdit_bul(savasci.menzil + 1.2)
@@ -146,13 +210,18 @@ func _saldiri(delta: float, mesafe: float) -> void:
 	_tutma = randf_range(0.35, 0.8)
 	_saldiri_bekleme = randf_range(1.0, 2.4)
 
-func _hedef_sec() -> Savasci:
+## merkezden en fazla `yaricap` uzaktaki en yakın (savaşan veya kaçan) düşman.
+func _hedef_sec(yaricap: float, merkez: Vector3) -> Savasci:
 	var en_iyi: Savasci = null
 	var en_iyi_puan := INF
 	for s in Savasci.hepsi:
 		if s.takim == savasci.takim or not s.canli():
 			continue
+		if yaricap < INF and s.govde.global_position.distance_to(merkez) > yaricap:
+			continue
 		var puan := global_position.distance_to(s.govde.global_position) + randf_range(0.0, 2.0)
+		if s.kaciyor:
+			puan += 4.0
 		if puan < en_iyi_puan:
 			en_iyi_puan = puan
 			en_iyi = s

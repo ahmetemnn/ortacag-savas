@@ -11,7 +11,7 @@ var _tutma := 0.0
 var _savas: Savas
 var _giris: Control
 var _giris_kamera: Camera3D
-const CEKIM_ANLARI := [2.0, 5.0, 7.0, 9.0, 12.0, 16.0, 24.0]
+const CEKIM_ANLARI := [2.0, 5.0, 7.0, 9.0, 12.0, 16.0, 24.0, 32.0, 40.0]
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -89,6 +89,14 @@ func _process(delta: float) -> void:
 		_cekim += 1
 		if _cekim == 2:
 			Dokunmatik.ornek.kamera_degisti = true  # 3. şahsa geç
+		if _cekim == 1 and OS.get_cmdline_user_args().has("--genel_kamera"):
+			# Ordunun arkasından, yukarıdan genel bakış (saflar ve emirler için)
+			var gk := Camera3D.new()
+			add_child(gk)
+			gk.position = Vector3(10, 15, 36)
+			gk.look_at(Vector3(0, 0, -2))
+			gk.fov = 62
+			gk.current = true
 		if _cekim == 3 and OS.get_cmdline_user_args().has("--okcu_kamerasi"):
 			# Müttefik okçu hattının yanından, düşmana doğru bakan sabit kamera
 			var k := Camera3D.new()
@@ -99,13 +107,19 @@ func _process(delta: float) -> void:
 			k.current = true
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/%02d.png" % [_otomatik, _cekim])
-		print("cekim ", _cekim, " t=", snappedf(_sure, 0.1), " muttefik=", Savas.ornek.muttefik_canli, " dusman=", Savas.ornek.dusman_canli)
+		print("cekim ", _cekim, " t=", snappedf(_sure, 0.1), " muttefik=", Savas.ornek.muttefik_canli, " dusman=", Savas.ornek.dusman_canli, " kacan(m/d)=", Savas.ornek.muttefik_kacan, "/", Savas.ornek.dusman_kacan,
+			" kaciyor=", Savasci.hepsi.filter(func(x): return x.kaciyor and x.canli()).size(), " duyuru=", Savas.ornek.duyuru, " bitti=", Savas.ornek.bitti())
 		if _cekim == CEKIM_ANLARI.size():
 			get_tree().quit()
 
 ## Test için basit oyuncu taklidi: en yakın düşmana yürü ve saldır.
+var _emir_verildi := false
+
 func _otomatik_oyna(delta: float) -> void:
 	var g := Dokunmatik.ornek
+	if not _emir_verildi and _sure > 9.0:
+		_emir_verildi = true
+		g.emir_secimi = Birlik.Emir.SALDIR
 	var o := Savas.ornek.oyuncu
 	if o == null or not o.savasci.canli():
 		return

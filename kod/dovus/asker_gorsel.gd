@@ -18,6 +18,11 @@ var _anim := ""
 var _bekletiliyor := false
 var _onceki_durum := -1
 var okcu_mu := false
+## Performans: uzaktaki askerlerin iskeleti her karede değil, birkaç karede bir güncellenir.
+var _seyrek := false
+var _biriken := 0.0
+var _kare := 0
+static var _sayac := 0
 var _onceki_evre := -1
 
 func kur(model_adi: String, takim_rengi: Color, boya := 0.3, kafa_gizle := false) -> void:
@@ -28,6 +33,11 @@ func kur(model_adi: String, takim_rengi: Color, boya := 0.3, kafa_gizle := false
 	oynatici = model.find_children("*", "AnimationPlayer", true, false)[0]
 	oynatici.add_animation_library("a", Anims.kutuphane)
 	oynatici.playback_default_blend_time = 0.15
+	if not kafa_gizle:  # oyuncunun kendi gövdesi her zaman tam hızda
+		_seyrek = true
+		oynatici.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		_sayac += 1
+		_kare = _sayac  # güncellemeleri karelere yay
 
 	if boya > 0.0:
 		for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
@@ -70,9 +80,24 @@ func _oynat(anahtar: String, karisim := -1.0) -> void:
 	oynatici.speed_scale = 1.0
 	oynatici.play("a/" + anahtar, karisim)
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if savasci == null or oynatici == null:
 		return
+	_durum_guncelle()
+	if _seyrek:
+		_biriken += delta
+		_kare += 1
+		var aralik := 1
+		var kam := get_viewport().get_camera_3d()
+		if kam != null:
+			var d := kam.global_position.distance_squared_to(global_position)
+			if d > 35.0 * 35.0: aralik = 4
+			elif d > 16.0 * 16.0: aralik = 2
+		if _kare % aralik == 0:
+			oynatici.advance(_biriken)
+			_biriken = 0.0
+
+func _durum_guncelle() -> void:
 	var d := savasci.durum
 	var yeni := d != _onceki_durum
 	_onceki_durum = d

@@ -23,6 +23,8 @@ var _hedef: Savasci
 var _hedef_sayac := 0.0
 var _nisan_suresi := 0.8
 var _bekleme := 0.0
+var birlik: Birlik
+var yuva := 0
 
 static func olustur(takim: int, renk: Color, ad: String, beceri: float) -> Okcu:
 	var o := Okcu.new()
@@ -78,8 +80,20 @@ func _physics_process(delta: float) -> void:
 
 	var yon := Vector3.ZERO
 	var yakin := _en_yakin_dusman_mesafesi()
-	if savasci.durum == Savasci.Durum.SERSEM:
+	var serbest := birlik == null or birlik.emir == Birlik.Emir.SALDIR
+	var yuva_k := birlik.yuva_konumu(yuva) if birlik != null else global_position
+	var yuvadan := Vector3(yuva_k.x - global_position.x, 0, yuva_k.z - global_position.z)
+	if savasci.kaciyor:
+		_evre(Evre.HAZIR)
+		yon = Asker.kacis_yonu(self, savasci)
+		rotation.y = rotate_toward(rotation.y, atan2(-yon.x, -yon.z), 6.0 * delta)
+		_hedef = null
+	elif savasci.durum == Savasci.Durum.SERSEM:
 		pass
+	elif not serbest and yuvadan.length() > 1.2 and yakin >= KACIS:
+		# Emirle yer değiştir: atışı bırak, yuvaya git.
+		_evre(Evre.HAZIR)
+		yon = yuvadan.normalized()
 	elif yakin < KACIS:
 		# Kılıçlı düşman yaklaştı: atışı bırak, geri kaç (yüzü düşmana dönük).
 		_evre(Evre.HAZIR)
@@ -92,18 +106,23 @@ func _physics_process(delta: float) -> void:
 		ara.y = 0
 		var mesafe := ara.length()
 		if mesafe > MENZIL and evre == Evre.HAZIR:
-			yon = ara / mesafe
+			if serbest:
+				yon = ara / mesafe
 		else:
 			_atis_dongusu(delta)
 
-	if _hedef != null:
+	if _hedef != null and not savasci.kaciyor:
 		var ara := _hedef.govde.global_position - global_position
+		if yon.length_squared() > 0.01 and evre == Evre.HAZIR and yakin >= KACIS and yuvadan.length() > 3.0:
+			ara = yon  # uzun yürüyüşte gittiği yöne baksın
 		var istenen := atan2(-ara.x, -ara.z)
 		rotation.y = rotate_toward(rotation.y, istenen, 4.0 * delta)
 
 	yon += _ayrilma()
 	yon = yon.limit_length(1.0)
 	var h := hiz if evre == Evre.HAZIR else 0.0
+	if savasci.kaciyor:
+		h = hiz * 1.1
 	if savasci.durum == Savasci.Durum.SERSEM:
 		h *= 0.3
 	velocity.x = yon.x * h
@@ -175,6 +194,8 @@ func _hedef_sec() -> Savasci:
 		if s.takim == savasci.takim or not s.canli():
 			continue
 		var puan := global_position.distance_to(s.govde.global_position) + randf_range(0.0, 8.0)
+		if s.kaciyor:
+			puan += 15.0
 		if puan < en_iyi_puan:
 			en_iyi_puan = puan
 			en_iyi = s
@@ -183,7 +204,7 @@ func _hedef_sec() -> Savasci:
 func _en_yakin_dusman_mesafesi() -> float:
 	var m := INF
 	for s in Savasci.hepsi:
-		if s.takim == savasci.takim or not s.canli() or s.menzil <= 0.0:
+		if s.takim == savasci.takim or not s.savasiyor() or s.menzil <= 0.0:
 			continue  # okçular okçuyu kovalamaz
 		m = minf(m, global_position.distance_to(s.govde.global_position))
 	return m

@@ -73,6 +73,7 @@ func _carpisma(p0: Vector3, p1: Vector3) -> bool:
 		global_position = carpma - hiz.normalized() * 0.3
 		if _kalkanla_bloklandi(s):
 			Ses.cal("ok_kalkan", carpma)
+			Efekt.kivilcim(carpma, 0.5)
 			s.blokladi.emit(atan)
 			_saplan(s.govde, "")
 			return true
@@ -81,6 +82,7 @@ func _carpisma(p0: Vector3, p1: Vector3) -> bool:
 		if kafa:
 			miktar *= 1.6
 		Ses.cal("ok_beden", carpma)
+		Efekt.kan(carpma, hiz.normalized(), 0.6)
 		s.darbe_al(atan, miktar, 0.25)
 		if is_instance_valid(atan):
 			atan.isabet_etti.emit(s, miktar)
@@ -103,7 +105,9 @@ func _saplan(hedef: Node3D, ses: String) -> void:
 	_omur = 10.0
 	if ses != "":
 		Ses.cal(ses, global_position)
-	if hedef != null and is_instance_valid(hedef):
+	if hedef is Oyuncu:
+		queue_free()  # oyuncuya saplanan ok birinci şahısta görüşü kapatmasın
+	elif hedef != null and is_instance_valid(hedef):
 		reparent.call_deferred(hedef, true)
 
 ## Ok kameranın yakınından geçerse vızıltı duyulsun.

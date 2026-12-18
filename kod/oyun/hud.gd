@@ -5,6 +5,8 @@ extends Control
 
 var _fps := 60.0
 var _yeniden_alani := Rect2()
+var _kirmizi := 0.0
+var _onceki_can := -1.0
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -13,6 +15,13 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if delta > 0.0:
 		_fps = lerpf(_fps, 1.0 / delta * Engine.time_scale, 0.05)
+	var s := Savas.ornek
+	if s != null and s.oyuncu != null and is_instance_valid(s.oyuncu):
+		var can := s.oyuncu.savasci.can
+		if _onceki_can >= 0.0 and can < _onceki_can:
+			_kirmizi = clampf(_kirmizi + (_onceki_can - can) / 40.0, 0.0, 1.0)
+		_onceki_can = can
+	_kirmizi = maxf(0.0, _kirmizi - delta * 1.6)
 	queue_redraw()
 
 func _input(e: InputEvent) -> void:
@@ -48,6 +57,8 @@ func _draw() -> void:
 	var u := g.birim()
 	var o := s.oyuncu.savasci
 
+	_kenar_kizilligi(b, o)
+
 	# Can
 	var cr := Rect2(u * 0.3, u * 0.3, u * 3.0, u * 0.26)
 	draw_rect(cr, Color(0, 0, 0, 0.5))
@@ -57,6 +68,7 @@ func _draw() -> void:
 	_yazi("Can %d" % ceili(o.can), Vector2(u * 0.3, u * 0.85), int(u * 0.2))
 
 	# Ordu sayıları
+	_emirler(g, u, s)
 	_yazi("Müttefik %d" % s.muttefik_canli, Vector2(b.x * 0.5 - u * 2.8, u * 0.55), int(u * 0.24), Color("8fb3ff"), HORIZONTAL_ALIGNMENT_RIGHT, u * 2.4)
 	_yazi("—", Vector2(b.x * 0.5 - u * 0.2, u * 0.55), int(u * 0.24))
 	_yazi("Düşman %d" % s.dusman_canli, Vector2(b.x * 0.5 + u * 0.3, u * 0.55), int(u * 0.24), Color("ff8f8f"))
@@ -88,6 +100,10 @@ func _draw() -> void:
 
 	_kontroller(g, u, o)
 
+	if s.duyuru_suresi > 0.0 and s.duyuru != "":
+		var a := clampf(s.duyuru_suresi * 2.0, 0.0, 1.0)
+		_yazi(s.duyuru, Vector2(0, b.y * 0.27), int(u * 0.3), Color(1, 0.92, 0.7, a), HORIZONTAL_ALIGNMENT_CENTER, b.x)
+
 	if s.geri_sayimda():
 		var n := ceili(3.0 - s.evre_suresi)
 		_yazi(str(n) if n > 0 else "SAVAŞ!", Vector2(0, b.y * 0.4), int(u * 0.7), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, b.x)
@@ -97,6 +113,8 @@ func _draw() -> void:
 	if s.bitti():
 		draw_rect(Rect2(Vector2.ZERO, b), Color(0, 0, 0, 0.45))
 		_yazi("ZAFER!" if s.kazandi else "YENİLGİ", Vector2(0, b.y * 0.35), int(u * 0.7), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, b.x)
+		if s.kazandi and s.dusman_kacan > 0:
+			_yazi("Düşman bozguna uğradı · %d asker kaçtı" % s.dusman_kacan, Vector2(0, b.y * 0.35 + u * 1.0), int(u * 0.2), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, b.x)
 		_yazi("Öldürdüğün düşman: %d" % s.oldurulen, Vector2(0, b.y * 0.35 + u * 0.6), int(u * 0.24), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, b.x)
 		_yeniden_alani = Rect2(b.x * 0.5 - u * 1.5, b.y * 0.6, u * 3.0, u * 0.8)
 		draw_rect(_yeniden_alani, Color(0.15, 0.15, 0.18, 0.9))
@@ -129,3 +147,33 @@ func _kontroller(g: Dokunmatik, u: float, o: Savasci) -> void:
 func _isaretler(m: Vector2, r: float, u: float) -> void:
 	for i in 4:
 		draw_circle(m + yon_kaymasi(i) * r, u * 0.045, Color(1, 1, 1, 0.5))
+
+## Hasar alınca ekran kenarları kızarır; can azken hafifçe kırmızı kalır.
+func _kenar_kizilligi(b: Vector2, o: Savasci) -> void:
+	var dusuk := 0.0
+	if o.canli():
+		dusuk = clampf(1.0 - o.can / o.azami_can / 0.35, 0.0, 1.0) * (0.25 + 0.1 * sin(Time.get_ticks_msec() / 1000.0 * 4.0))
+	var a := maxf(_kirmizi * 0.7, dusuk)
+	if a <= 0.01:
+		return
+	var k := minf(b.x, b.y) * 0.22
+	var dis := Color(0.6, 0.0, 0.0, a)
+	var ic := Color(0.6, 0.0, 0.0, 0.0)
+	var kenarlar := [
+		[Vector2(0, 0), Vector2(b.x, 0), Vector2(b.x - k, k), Vector2(k, k)],
+		[Vector2(0, b.y), Vector2(b.x, b.y), Vector2(b.x - k, b.y - k), Vector2(k, b.y - k)],
+		[Vector2(0, 0), Vector2(0, b.y), Vector2(k, b.y - k), Vector2(k, k)],
+		[Vector2(b.x, 0), Vector2(b.x, b.y), Vector2(b.x - k, b.y - k), Vector2(b.x - k, k)],
+	]
+	for kenar in kenarlar:
+		draw_polygon(PackedVector2Array(kenar), PackedColorArray([dis, dis, ic, ic]))
+
+func _emirler(g: Dokunmatik, u: float, s: Savas) -> void:
+	var adlar := ["Tut", "İlerle", "Saldır", "Takip"]
+	for i in 4:
+		var r := g.emir_alani(i)
+		var secili := s.emir == i
+		draw_rect(r, Color(0.95, 0.75, 0.3, 0.55) if secili else Color(0, 0, 0, 0.35))
+		draw_rect(r, Color(1, 1, 1, 0.5), false, 1.5)
+		var etiket: String = adlar[i] if g.dokunmatik_mi() else "%d %s" % [i + 1, adlar[i]]
+		_yazi(etiket, r.position + Vector2(0, r.size.y * 0.66), int(u * 0.19), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)

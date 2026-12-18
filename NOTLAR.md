@@ -41,3 +41,12 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Web: tarayıcılar dokunuşsuz ses açmadığı için "Başlamak için dokun" ekranı (ana.gd).
 - anim_db.gd'ye animasyon eklenince `python3 araclar/filtre_guncelle.py` çalıştır (dışa aktarma hariç listesi).
 - Test: `-- --otomatik=klasor --okcu_kamerasi` (okçu hattının yanından sabit kamera).
+
+## 0.4: saf düzeni, emirler, moral, efektler, performans
+- Birlik (kod/oyun/birlik.gd): saf yuvaları, emirler TUT / ILERLE / SALDIR / TAKIP. Ölen/kaçanlarla saf sıkışır.
+- Oyuncu emirleri: sol üstte 4 düğme (bilgisayarda 1-4). Varsayılan: müttefikler hattı tutar; düşman piyadesi ilerler, 14 m'de hücuma geçer.
+- Moral: ölüm yakındaki dostlara -6 (oyuncu ölürse -20), kayıp oranına göre saniyelik düşüş; 18 altında asker kaçar, 62 m'yi geçince alandan çıkar.
+- Efektler (kod/dovus/efekt.gd): kan ve kıvılcım (CPUParticles3D, yuvarlak doku). Hasarda ekran kenarı kızarır.
+- Performans: uzaktaki askerlerin animasyonu 2-4 karede bir güncellenir (AnimationPlayer manuel mod).
+- Yeni class_name eklenince `godot --headless --import` çalıştır (yoksa "Identifier not declared" ve oyun takılır).
+- Test: `--genel_kamera` (ordunun arkasından yukarıdan bakış); test sürücüsü 9. sn'de Saldır emri verir.

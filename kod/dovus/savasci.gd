@@ -32,6 +32,9 @@ var durum := Durum.BOSTA
 var yon := Yon.TEPE
 var durum_suresi := 0.0  # bu durumda geçen süre
 var guc := 1.0
+## Moral 0..100; düşünce asker bozguna uğrar ve kaçar (oyuncu hariç).
+var moral := 80.0
+var kaciyor := false
 
 var govde: Node3D  # konum ve yön için (CharacterBody3D)
 var _birakildi := false
@@ -51,6 +54,19 @@ func _exit_tree() -> void:
 
 func canli() -> bool:
 	return durum != Durum.OLU
+
+## Savaşan (ölmemiş ve kaçmayan) mı?
+func savasiyor() -> bool:
+	return durum != Durum.OLU and not kaciyor
+
+func moral_degis(miktar: float) -> void:
+	if oyuncu_mu or not canli():
+		return
+	moral = clampf(moral + miktar, 0.0, 100.0)
+	if moral < 18.0 and not kaciyor:
+		kaciyor = true
+		if durum == Durum.BLOK or durum == Durum.KALDIR:
+			_gec(Durum.BOSTA)
 
 func hareket_edebilir() -> bool:
 	return durum == Durum.BOSTA or durum == Durum.BLOK
@@ -142,6 +158,7 @@ func _isabet_coz() -> void:
 		return
 	if hedef.durum == Durum.BLOK and hedef.yon == dogru_blok(yon):
 		Ses.cal("celik", hedef._ses_noktasi())
+		Efekt.kivilcim(hedef._ses_noktasi(1.35) - hedef.govde.global_transform.basis.z * 0.45)
 		hedef.blokladi.emit(self)
 		saldirisi_bloklandi.emit(hedef)
 		sersemle(blok_sersem_suresi)
@@ -150,6 +167,7 @@ func _isabet_coz() -> void:
 	if yon == Yon.TEPE: miktar *= 1.15
 	elif yon == Yon.DURT: miktar *= 0.9
 	Ses.cal("darbe", hedef._ses_noktasi(1.2))
+	Efekt.kan(hedef._ses_noktasi(1.25), -govde.global_transform.basis.z)
 	hedef.darbe_al(self, miktar)
 	isabet_etti.emit(hedef, miktar)
 

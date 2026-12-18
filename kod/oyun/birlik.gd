@@ -1,0 +1,99 @@
+class_name Birlik
+extends Node
+## Bir grup askerin saf düzeni ve emri.
+## Askerler saftaki yerlerine (yuva) giderler; emre göre ya yerlerini korur, ya
+## hattı ilerletir, ya da serbest saldırırlar.
+
+enum Emir { TUT, ILERLE, SALDIR, TAKIP }
+
+var takim := 0
+var emir := Emir.TUT
+var uyeler: Array = []  # Asker veya Okcu
+var merkez := Vector3.ZERO
+var yon := 0.0  # saf cephesinin baktığı açı (rotation.y)
+var sutun := 8
+var aralik := 1.6
+var sira_araligi := 1.8
+var okcu_birligi := false
+var ilerleme_hizi := 1.5
+## ILERLE emrinde düşmana bu kadar yaklaşınca SALDIR'a geçer.
+var hucum_mesafesi := 14.0
+
+func kur(liste: Array, merkez_: Vector3, yon_: float) -> void:
+	uyeler = liste
+	merkez = merkez_
+	yon = yon_
+	for i in uyeler.size():
+		uyeler[i].birlik = self
+		uyeler[i].yuva = i
+
+func ileri() -> Vector3:
+	return Vector3(-sin(yon), 0, -cos(yon))
+
+## i. askerin saftaki yeri (canlı üyelere göre sıkışır ki saf boş kalmasın).
+func yuva_konumu(i: int) -> Vector3:
+	var sag := ileri().cross(Vector3.UP)
+	var n := mini(sutun, maxi(1, _canli_sayisi()))
+	var c := i % sutun
+	var r := i / sutun
+	return merkez + sag * (c - (n - 1) * 0.5) * aralik - ileri() * r * sira_araligi
+
+func _canli_sayisi() -> int:
+	var n := 0
+	for u in uyeler:
+		if is_instance_valid(u) and u.savasci.canli() and not u.savasci.kaciyor:
+			n += 1
+	return n
+
+## Ölen / kaçanların yerini doldurmak için yuvaları yeniden dağıt.
+func yuvalari_sik() -> void:
+	var i := 0
+	for u in uyeler:
+		if is_instance_valid(u) and u.savasci.canli() and not u.savasci.kaciyor:
+			u.yuva = i
+			i += 1
+
+func emir_ver(e: int) -> void:
+	emir = e
+
+func _physics_process(delta: float) -> void:
+	if Savas.ornek == null or not Savas.ornek.savasiyor():
+		return
+	match emir:
+		Emir.ILERLE:
+			var d := _en_yakin_dusman()
+			if d != null:
+				var ara := d.govde.global_position - merkez
+				ara.y = 0
+				var mesafe := ara.length()
+				yon = lerp_angle(yon, atan2(-ara.x, -ara.z), delta * 0.8)
+				if mesafe < hucum_mesafesi:
+					emir = Emir.SALDIR
+				else:
+					merkez += ara.normalized() * ilerleme_hizi * delta
+		Emir.TAKIP:
+			var o := Savas.ornek.oyuncu
+			if o != null and o.savasci.canli():
+				var o_ileri := -o.global_transform.basis.z
+				o_ileri.y = 0
+				o_ileri = o_ileri.normalized()
+				var geri := 3.5 if not okcu_birligi else 9.0
+				var hedef := o.global_position - o_ileri * (geri + (sira_araligi if not okcu_birligi else 0.0))
+				hedef.y = 0
+				merkez = merkez.lerp(hedef, clampf(delta * 1.5, 0.0, 1.0))
+				yon = lerp_angle(yon, o.rotation.y, delta * 2.0)
+
+func _en_yakin_dusman() -> Savasci:
+	var en: Savasci = null
+	var m := INF
+	for s in Savasci.hepsi:
+		if s.takim == takim or not s.canli():
+			continue
+		var d := merkez.distance_to(s.govde.global_position)
+		if d < m:
+			m = d
+			en = s
+	return en
+
+static func emir_adi(e: int) -> String:
+	return ["Hattı tut", "İlerle", "Saldır", "Beni takip et"][e]
