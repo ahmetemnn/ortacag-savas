@@ -224,6 +224,12 @@ func _saldiri(delta: float, mesafe: float) -> void:
 		return
 	if mesafe > savasci.menzil + 0.6:
 		return
+	# Kalkanının arkasına saklanan rakibe ara sıra tekme
+	if _hedef != null and _hedef.durum == Savasci.Durum.BLOK and _hedef.durum_suresi > 0.4 \
+			and mesafe < 1.5 and savasci.kume == "" and randf() < 0.35:
+		savasci.tekme()
+		_saldiri_bekleme = randf_range(1.2, 2.2)
+		return
 	savasci.saldiri_baslat(Savasci.Yon.DURT if randf() < durt_tercihi else randi() % 4)
 	_tutma = randf_range(0.35, 0.8)
 	_saldiri_bekleme = randf_range(1.0, 2.4)

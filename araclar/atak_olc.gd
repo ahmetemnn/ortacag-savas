@@ -6,7 +6,7 @@ func _init() -> void:
 	root.add_child(model)
 	var sk: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0]
 	var ap: AnimationPlayer = model.find_children("*", "AnimationPlayer", true, false)[0]
-	var el := sk.find_bone("mixamorig_RightHand")
+	var el := sk.find_bone("mixamorig_" + OS.get_environment("KEMIK") if OS.get_environment("KEMIK") != "" else "mixamorig_RightHand")
 	var kalca := sk.find_bone("mixamorig_Hips")
 	for yol in OS.get_cmdline_user_args():
 		var sahne: Node = load(yol).instantiate()

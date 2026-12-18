@@ -30,6 +30,8 @@ var silah_degisti := false
 ## Ata bin / attan in istendi; düğme yalnız binilebilir at yakındayken görünür.
 var binek_degisti := false
 var binek_gorunur := false
+## Tekme (kalkanın arkasındaki rakibi sendeletir).
+var tekme_basildi := false
 
 var joy_aktif := false
 var joy_merkez := Vector2.ZERO
@@ -68,6 +70,12 @@ func blok_alani() -> Rect2:
 	var u := birim()
 	var s := saldiri_alani()
 	return Rect2(s.position.x - u * 1.45, s.end.y - u * 1.35, u * 1.25, u * 1.25)
+
+## BLOK düğmesinin üstünde küçük tekme düğmesi.
+func tekme_alani() -> Rect2:
+	var u := birim()
+	var b := blok_alani()
+	return Rect2(b.get_center().x - u * 0.38, b.position.y - u * 0.95, u * 0.76, u * 0.76)
 
 func kamera_alani() -> Rect2:
 	var b := get_viewport().get_visible_rect().size
@@ -116,6 +124,7 @@ func kare_sonu() -> void:
 	kamera_degisti = false
 	silah_degisti = false
 	binek_degisti = false
+	tekme_basildi = false
 	bakis = Vector2.ZERO
 
 func _input(e: InputEvent) -> void:
@@ -144,6 +153,8 @@ func _dokunus(e: InputEventScreenTouch) -> void:
 			ayar_istendi = true
 		elif silah_alani().grow(birim() * 0.05).has_point(p):
 			silah_degisti = true
+		elif tekme_alani().has_point(p):
+			tekme_basildi = true
 		elif binek_gorunur and binek_alani().grow(birim() * 0.05).has_point(p):
 			binek_degisti = true
 		elif _saldiri < 0 and saldiri_alani().grow(birim() * 0.15).has_point(p):
@@ -215,6 +226,8 @@ func _fare_klavye(e: InputEvent) -> void:
 			silah_degisti = true
 		elif e.keycode == KEY_F:
 			binek_degisti = true
+		elif e.keycode == KEY_E:
+			tekme_basildi = true
 		elif e.keycode >= KEY_1 and e.keycode <= KEY_4:
 			emir_secimi = e.keycode - KEY_1
 

@@ -170,6 +170,10 @@ func _otomatik_oyna(delta: float) -> void:
 		# yükseklik: hedefe göre hafif yukarı nişan
 		g.bakis.y = 0.0
 	elif _sonraki_saldiri <= 0 and d < (3.4 if o.atta else 2.4):
+		if randf() < 0.25 and not o.atta:
+			g.tekme_basildi = true
+			_sonraki_saldiri = 1.4
+			return
 		var yonler := [Vector2(0, -100), Vector2(-100, 0), Vector2(100, 0), Vector2(0, 100)]
 		g.saldiri_kaydirma = yonler[randi() % 4]
 		g.saldiri_basildi = true

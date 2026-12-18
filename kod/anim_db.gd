@@ -70,6 +70,7 @@ const ATAK := {
 	"atak_sol": {"bas": 0.15, "tepe": 0.68, "vurus": 0.86, "son": 1.3},
 	"atak_sag": {"bas": 0.1, "tepe": 0.52, "vurus": 0.68, "son": 1.1},
 	"atak_durt": {"bas": 0.0, "tepe": 0.3, "vurus": 0.42, "son": 0.85},
+	"tekme": {"bas": 0.0, "tepe": 0.25, "vurus": 0.75, "son": 1.15},
 	"atak_tepe2": {"bas": 0.45, "tepe": 0.85, "vurus": 1.2, "son": 1.6},
 	"atak_tepe3": {"bas": 0.05, "tepe": 0.4, "vurus": 0.68, "son": 1.05},
 	"atak_sag2": {"bas": 0.2, "tepe": 0.6, "vurus": 0.88, "son": 1.25},

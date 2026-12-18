@@ -199,6 +199,10 @@ func _yuru(g: Dokunmatik, savasiyor: bool) -> void:
 	move_and_slide()
 
 func _dovus(g: Dokunmatik, delta: float) -> void:
+	if g.tekme_basildi and not atta and savasci.hareket_edebilir():
+		savasci.tekme()
+		_bekleyen = false
+		return
 	# --- Saldırı: yön seçimi için kısa süre tanı
 	if g.saldiri_basildi:
 		_bekleyen = true

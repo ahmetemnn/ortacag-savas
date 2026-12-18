@@ -47,6 +47,8 @@ var govde_ust := 1.78
 var govde_yaricap := 0.32
 
 var govde: Node3D  # konum ve yön için (CharacterBody3D)
+## Tekme: hasarı az ama bloğu deler, kalkanın arkasına saklanan rakibi sendeletir.
+var tekmeliyor := false
 var _birakildi := false
 var _isabet_cozuldu := false
 var _sersem := 0.0
@@ -103,9 +105,22 @@ func saldiri_baslat(y: int) -> void:
 	if not hareket_edebilir():
 		return
 	yon = y
+	tekmeliyor = false
 	atak_anahtar = Anims.atak_sec(kume, y)
 	_zaman = Anims.ATAK[atak_anahtar]
 	_birakildi = false
+	_gec(Durum.KALDIR)
+
+func tekme() -> void:
+	if not hareket_edebilir():
+		return
+	if durum == Durum.BLOK:
+		_gec(Durum.BOSTA)
+	yon = Yon.DURT
+	tekmeliyor = true
+	atak_anahtar = "tekme"
+	_zaman = Anims.ATAK["tekme"]
+	_birakildi = true
 	_gec(Durum.KALDIR)
 
 func saldiri_birak() -> void:
@@ -166,6 +181,17 @@ func _ses_noktasi(yukseklik := 1.3) -> Vector3:
 func _isabet_coz() -> void:
 	var hedef := _hedef_bul()
 	if hedef == null:
+		return
+	if tekmeliyor:
+		var ara := hedef.govde.global_position - govde.global_position
+		ara.y = 0
+		if ara.length() > 1.6 + (hedef.govde_yaricap - 0.32) or hedef.govde is Atli:
+			return
+		Ses.cal("darbe", hedef._ses_noktasi(1.0), -4.0, 0.8)
+		hedef.darbe_al(self, 6.0, 1.0)
+		isabet_etti.emit(hedef, 6.0)
+		if hedef.govde is CharacterBody3D:
+			(hedef.govde as CharacterBody3D).velocity += ara.normalized() * 3.5
 		return
 	if hedef.durum == Durum.BLOK and hedef.yon == dogru_blok(yon):
 		Ses.cal("celik", hedef._ses_noktasi())

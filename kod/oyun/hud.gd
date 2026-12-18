@@ -153,7 +153,7 @@ func _draw() -> void:
 
 func _kontroller(g: Dokunmatik, u: float, o: Savasci) -> void:
 	if not g.dokunmatik_mi():
-		_yazi("WASD yürü · fare bak · sol tık saldırı, sağ tık blok (yön = fare hareketi) · V kamera · Q kılıç/yay · F ata bin/in · Esc ayarlar",
+		_yazi("WASD yürü · fare bak · sol tık saldırı, sağ tık blok (yön = fare hareketi) · V kamera · Q kılıç/yay · E tekme · F ata bin/in · Esc ayarlar",
 			Vector2(u * 0.3, get_viewport_rect().size.y - u * 0.3), int(u * 0.16))
 		return
 	if g.joy_aktif:
@@ -173,6 +173,12 @@ func _kontroller(g: Dokunmatik, u: float, o: Savasci) -> void:
 	draw_circle(ba.get_center(), ba.size.x * 0.5, Color(0.5, 0.8, 1, 0.5) if bl else Color(1, 1, 1, 0.2))
 	_yazi("BLOK", ba.get_center() + Vector2(-u, u * 0.08), int(u * 0.22), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, u * 2.0)
 	_isaretler(ba.get_center(), ba.size.x * 0.42, u)
+
+	if not Savas.ornek.oyuncu.atta and not Savas.ornek.oyuncu.yay_elde:
+		var te := g.tekme_alani()
+		var tk := o.tekmeliyor and o.durum != Savasci.Durum.BOSTA
+		draw_circle(te.get_center(), te.size.x * 0.5, Color(1, 0.75, 0.3, 0.5) if tk else Color(1, 1, 1, 0.16))
+		_yazi("TEKME", te.get_center() + Vector2(-u, u * 0.06), int(u * 0.15), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, u * 2.0)
 
 func _isaretler(m: Vector2, r: float, u: float) -> void:
 	for i in 4:
