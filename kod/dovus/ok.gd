@@ -59,15 +59,15 @@ func _carpisma(p0: Vector3, p1: Vector3) -> bool:
 		if not s.canli() or s.takim == atan.takim:
 			continue
 		var g := s.govde.global_position
-		var a := g + Vector3.UP * 0.15
-		var b := g + Vector3.UP * 1.78
+		var a := g + Vector3.UP * s.govde_alt
+		var b := g + Vector3.UP * s.govde_ust
 		# Hızlı eleme
 		if absf(p0.x - g.x) > 3.0 and absf(p1.x - g.x) > 3.0 and signf(p0.x - g.x) == signf(p1.x - g.x):
 			continue
 		if absf(p0.z - g.z) > 3.0 and absf(p1.z - g.z) > 3.0 and signf(p0.z - g.z) == signf(p1.z - g.z):
 			continue
 		var nokta := Geometry3D.get_closest_points_between_segments(p0, p1, a, b)
-		if nokta[0].distance_to(nokta[1]) > GOVDE_YARICAP:
+		if nokta[0].distance_to(nokta[1]) > s.govde_yaricap:
 			continue
 		var carpma: Vector3 = nokta[0]
 		global_position = carpma - hiz.normalized() * 0.3
@@ -78,7 +78,7 @@ func _carpisma(p0: Vector3, p1: Vector3) -> bool:
 			_saplan(s.govde, "")
 			return true
 		var miktar := hasar * randf_range(0.85, 1.15)
-		var kafa := carpma.y - g.y > KAFA_YUKSEKLIK
+		var kafa := carpma.y - g.y > s.govde_ust - 0.28
 		if kafa:
 			miktar *= 1.6
 		Ses.cal("ok_beden", carpma)

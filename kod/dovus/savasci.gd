@@ -41,6 +41,10 @@ var kume := ""
 var kalkan := true
 var blok_kirici := false
 var atak_anahtar := "atak_tepe"
+## Vuruş kapsülü (ok isabeti ve yakın dövüş menzili için); atlılarda daha büyük.
+var govde_alt := 0.15
+var govde_ust := 1.78
+var govde_yaricap := 0.32
 
 var govde: Node3D  # konum ve yön için (CharacterBody3D)
 var _birakildi := false
@@ -196,7 +200,7 @@ func _hedef_bul() -> Savasci:
 		var ara := s.govde.global_position - konum
 		ara.y = 0
 		var mesafe := ara.length()
-		if mesafe > menzil + 0.35:
+		if mesafe > menzil + 0.35 + (s.govde_yaricap - 0.32):
 			continue
 		var aci := 0.0 if mesafe < 0.01 else rad_to_deg(ileri.angle_to(ara))
 		if aci > isabet_acisi * 0.5:

@@ -16,6 +16,9 @@ var muttefik_sayisi := 10  # oyuncu hariç
 var dusman_sayisi := 11
 var muttefik_okcu := 5
 var dusman_okcu := 5
+var muttefik_atli := 4
+var dusman_atli := 3
+var dusman_atli_okcu := 3
 var dusman_becerisi := 0.45
 var muttefik_becerisi := 0.4
 
@@ -77,6 +80,14 @@ func baslat() -> void:
 	dp.emir = Birlik.Emir.ILERLE
 	dusman_birlikleri.append(dp)
 	dusman_birlikleri.append(_okcular(1, roundi(dusman_okcu * k), Vector3(0, 0, -21), PI, KIRMIZI, "Düşman okçu", 0.55))
+	# Süvari kanatları
+	muttefik_birlikleri.append(_atlilar(0, roundi(muttefik_atli * k), Vector3(16, 0, 17), 0.0, "paladin", MAVI, "Müttefik süvari", 0.5, Atli.Tur.HUCUM))
+	var da := _atlilar(1, roundi(dusman_atli * k), Vector3(-17, 0, -18), PI, "sovalye", KIRMIZI, "Düşman süvari", 0.5, Atli.Tur.HUCUM)
+	da.emir = Birlik.Emir.SALDIR
+	dusman_birlikleri.append(da)
+	var dao := _atlilar(1, roundi(dusman_atli_okcu * k), Vector3(18, 0, -22), PI, "sovalye", KIRMIZI, "Düşman atlı okçu", 0.5, Atli.Tur.OKCU)
+	dao.emir = Birlik.Emir.SALDIR
+	dusman_birlikleri.append(dao)
 	emir = Birlik.Emir.TUT
 
 	for s in Savasci.hepsi:
@@ -119,6 +130,23 @@ func _piyade(takim: int, sayi: int, merkez: Vector3, yon: float, model: String, 
 	b.kur(liste, merkez, yon)
 	for a in liste:
 		a.global_position = b.yuva_konumu(a.yuva) + Vector3(randf_range(-0.2, 0.2), 0.1, randf_range(-0.2, 0.2))
+		a.rotation.y = yon
+	return b
+
+func _atlilar(takim: int, sayi: int, merkez: Vector3, yon: float, model: String, renk: Color, ad: String, beceri: float, tur: int) -> Birlik:
+	var b := Birlik.new()
+	b.takim = takim
+	b.sutun = maxi(1, sayi)
+	b.aralik = 3.2
+	_kok.add_child(b)
+	var liste := []
+	for i in sayi:
+		var a := Atli.olustur(model, takim, renk, "%s %d" % [ad, i + 1], beceri, tur)
+		_kok.add_child(a)
+		liste.append(a)
+	b.kur(liste, merkez, yon)
+	for a in liste:
+		a.global_position = b.yuva_konumu(a.yuva) + Vector3(0, 0.1, 0)
 		a.rotation.y = yon
 	return b
 

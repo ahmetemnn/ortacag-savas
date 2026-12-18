@@ -18,6 +18,10 @@ var _anim := ""
 var _bekletiliyor := false
 var _onceki_durum := -1
 var okcu_mu := false
+## Atlı: bacaklar eyerde oturma pozuna sabitlenir, üst gövde animasyonları oynar.
+var binici := false
+var binici_acilar := [72.0, 22.0, -95.0, 25.0]  # uyluk ileri, uyluk dışa, diz, ayak
+var _kemikler := {}
 var _kilic_ek: Node3D
 var _kalkan_ek: Node3D
 var _yay_ek: Node3D
@@ -114,6 +118,30 @@ func _oynat(anahtar: String, karisim := -1.0) -> void:
 	oynatici.speed_scale = 1.0
 	oynatici.play("a/" + anahtar, karisim)
 
+## Ata bindir: animasyonu elle ilerlet ki bacak pozu animasyondan sonra uygulansın.
+func bindir() -> void:
+	binici = true
+	if not _seyrek:
+		_seyrek = true
+		oynatici.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	for n in ["Hips", "LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg", "LeftFoot", "RightFoot"]:
+		_kemikler[n] = iskelet.find_bone("mixamorig_" + n)
+
+func _binici_pozu() -> void:
+	var a: Array = binici_acilar
+	var h: int = _kemikler["Hips"]
+	iskelet.set_bone_pose_position(h, iskelet.get_bone_rest(h).origin)
+	for taraf in ["Left", "Right"]:
+		var isaret := 1.0 if taraf == "Left" else -1.0
+		var ul: int = _kemikler[taraf + "UpLeg"]
+		var q := iskelet.get_bone_rest(ul).basis.get_rotation_quaternion()
+		q = q * Quaternion(Vector3.RIGHT, deg_to_rad(a[0])) * Quaternion(Vector3.FORWARD, deg_to_rad(a[1]) * isaret)
+		iskelet.set_bone_pose_rotation(ul, q)
+		var l: int = _kemikler[taraf + "Leg"]
+		iskelet.set_bone_pose_rotation(l, iskelet.get_bone_rest(l).basis.get_rotation_quaternion() * Quaternion(Vector3.RIGHT, deg_to_rad(a[2])))
+		var f: int = _kemikler[taraf + "Foot"]
+		iskelet.set_bone_pose_rotation(f, iskelet.get_bone_rest(f).basis.get_rotation_quaternion() * Quaternion(Vector3.RIGHT, deg_to_rad(a[3])))
+
 func _process(delta: float) -> void:
 	if savasci == null or oynatici == null:
 		return
@@ -127,9 +155,13 @@ func _process(delta: float) -> void:
 			var d := kam.global_position.distance_squared_to(global_position)
 			if d > 35.0 * 35.0: aralik = 4
 			elif d > 16.0 * 16.0: aralik = 2
+		if binici:
+			aralik = mini(aralik, 2)
 		if _kare % aralik == 0:
 			oynatici.advance(_biriken)
 			_biriken = 0.0
+			if binici:
+				_binici_pozu()
 
 func _durum_guncelle() -> void:
 	var d := savasci.durum
@@ -176,8 +208,8 @@ func _durum_guncelle() -> void:
 			_hareket_animasyonu()
 
 func _hareket_animasyonu() -> void:
-	if govde == null:
-		_oynat(_bekle_anim)
+	if govde == null or binici:
+		_oynat(_bekle_anim if not okcu_mu else "ok_bekle")
 		return
 	var v := govde.velocity
 	v.y = 0
@@ -226,7 +258,7 @@ func _okcu_animasyonu(d: int, yeni: bool) -> void:
 			var v := govde.velocity
 			v.y = 0
 			var hiz := v.length()
-			if hiz < 0.3:
+			if hiz < 0.3 or binici:
 				_oynat("ok_bekle")
 				return
 			var yerel := govde.global_transform.basis.inverse() * v
