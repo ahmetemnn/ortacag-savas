@@ -286,3 +286,17 @@ def savas_ugultusu(sure=14.0):
 
 
 kaydet("savas_ugultusu", savas_ugultusu(), tepe=0.6)
+
+
+# --- Toynak: çimenli toprağa vuran nal (boğuk gümleme + toprak hışırtısı)
+def toynak(f, parlak):
+    n = int(0.16 * SR)
+    tt = t(0.16)
+    gum = np.sin(2 * np.pi * (f * tt - 18 * tt * tt)) * zarf(n, 0.002, 0.028)
+    toprak = bant(gurultu(0.16), 300, parlak) * zarf(n, 0.001, 0.02) * 0.5
+    tik = yuksek(gurultu(0.16), 2500) * zarf(n, 0.0005, 0.004) * 0.12
+    return alcak(karistir(gum, toprak, tik), 4000)
+
+
+for i, (f, p) in enumerate([(70, 1400), (82, 1700), (64, 1200)]):
+    kaydet(f"toynak{i+1}", toynak(f, p))

@@ -92,6 +92,17 @@ func _draw() -> void:
 	_yazi("Kılıç" if s.oyuncu.yay_elde else "Yay", sl.position + Vector2(0, sl.size.y * 0.45), int(u * 0.17), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, sl.size.x)
 	_yazi("ok %d" % s.oyuncu.ok_sayisi, sl.position + Vector2(0, sl.size.y * 0.85), int(u * 0.13), Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_CENTER, sl.size.x)
 
+	# At düğmesi
+	if g.binek_gorunur:
+		var bl := g.binek_alani()
+		var atta: bool = s.oyuncu.atta
+		var hizli: bool = atta and absf(s.oyuncu.at_hiz) >= 2.5
+		draw_rect(bl, Color(0.6, 0.85, 1.0, 0.3) if not atta else Color(1, 1, 1, 0.18 if not hizli else 0.08))
+		_yazi("Attan in" if atta else "Ata bin", bl.position + Vector2(0, bl.size.y * 0.62), int(u * 0.16),
+			Color(1, 1, 1, 0.45 if hizli else 1.0), HORIZONTAL_ALIGNMENT_CENTER, bl.size.x)
+		if atta:
+			_yazi("%d km/sa" % roundi(absf(s.oyuncu.at_hiz) * 3.6), Vector2(u * 0.3, u * 1.95), int(u * 0.18))
+
 	# Nişangâh
 	var c := b * 0.5
 	if s.oyuncu.yay_elde:
@@ -142,7 +153,7 @@ func _draw() -> void:
 
 func _kontroller(g: Dokunmatik, u: float, o: Savasci) -> void:
 	if not g.dokunmatik_mi():
-		_yazi("WASD yürü · fare bak · sol tık saldırı, sağ tık blok (yön = fare hareketi) · V kamera · Q kılıç/yay · Esc ayarlar",
+		_yazi("WASD yürü · fare bak · sol tık saldırı, sağ tık blok (yön = fare hareketi) · V kamera · Q kılıç/yay · F ata bin/in · Esc ayarlar",
 			Vector2(u * 0.3, get_viewport_rect().size.y - u * 0.3), int(u * 0.16))
 		return
 	if g.joy_aktif:

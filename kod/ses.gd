@@ -19,6 +19,7 @@ const EFEKTLER := {
 	"ok_kalkan": ["ok_kalkan"],
 	"boru": ["boru"],
 	"zafer": ["zafer"],
+	"toynak": ["toynak1", "toynak2", "toynak3"],
 	"yenilgi": ["yenilgi"],
 }
 
@@ -26,7 +27,7 @@ const EFEKTLER := {
 const SEVIYE := {
 	"savur": -6.0, "celik": -3.0, "darbe": -2.0, "dusme": -5.0,
 	"yay": -6.0, "ok_vizilti": -4.0, "ok_beden": -3.0, "ok_yer": -9.0, "ok_kalkan": -3.0,
-	"boru": -4.0, "zafer": -3.0, "yenilgi": -3.0,
+	"boru": -4.0, "toynak": -7.0, "zafer": -3.0, "yenilgi": -3.0,
 }
 
 const HAVUZ_3D := 24

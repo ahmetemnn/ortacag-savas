@@ -71,6 +71,7 @@ func baslat() -> void:
 	oyuncu = Oyuncu.olustur(0, MAVI)
 	_kok.add_child(oyuncu)
 	oyuncu.global_position = Vector3(0, 0.1, 11.5)
+	oyuncu.yedek_at_koy(Vector3(1.8, 0.0, 12.2), 0.0, MAVI)
 	oyuncu.savasci.isabet_etti.connect(func(h: Savasci, _m): if not h.canli(): oldurulen += 1)
 
 	var k: float = Ayarlar.asker_sayisi

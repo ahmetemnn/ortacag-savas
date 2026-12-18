@@ -149,6 +149,11 @@ func _otomatik_oyna(delta: float) -> void:
 	var isaretli := (-o.global_transform.basis.z).signed_angle_to(Vector3(ara.x, 0, ara.z), Vector3.UP)
 	g.bakis.x = clampf(-rad_to_deg(isaretli), -6, 6)
 	g.hareket = Vector2(0, 0 if o.yay_elde else (-1 if d > 1.7 else 0))
+	var at_modu := OS.get_cmdline_user_args().has("--at")
+	if at_modu and not o.atta and _sure > 0.4 and o.ata_yakin():
+		g.binek_degisti = true
+	if o.atta:
+		g.hareket = Vector2(0, -1.0 if (d > 6.0 or _sure < 14.0) else -0.6)
 	if OS.get_cmdline_user_args().has("--yay") and not o.yay_elde and _sure > 0.5:
 		g.silah_degisti = true
 	_sonraki_saldiri -= delta
@@ -164,7 +169,7 @@ func _otomatik_oyna(delta: float) -> void:
 		_sonraki_saldiri = 1.7
 		# yükseklik: hedefe göre hafif yukarı nişan
 		g.bakis.y = 0.0
-	elif _sonraki_saldiri <= 0 and d < 2.4:
+	elif _sonraki_saldiri <= 0 and d < (3.4 if o.atta else 2.4):
 		var yonler := [Vector2(0, -100), Vector2(-100, 0), Vector2(100, 0), Vector2(0, 100)]
 		g.saldiri_kaydirma = yonler[randi() % 4]
 		g.saldiri_basildi = true

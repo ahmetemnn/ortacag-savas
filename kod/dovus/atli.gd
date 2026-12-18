@@ -9,7 +9,6 @@ extends CharacterBody3D
 
 enum Tur { HUCUM, OKCU }
 
-const AT_OLCEK := 0.42
 const AZAMI_HIZ := 9.5
 const OKCU_HIZ := 7.0
 const IVME := 5.0
@@ -18,8 +17,7 @@ const CIGNEME_HIZI := 5.0
 
 var savasci: Savasci
 var gorsel: AskerGorsel
-var at: Node3D
-var at_oynatici: AnimationPlayer
+var at: AtModeli
 var eyer: Node3D
 var tur := Tur.HUCUM
 var birlik: Birlik
@@ -37,7 +35,6 @@ var _hucum_suresi := 0.0
 var _tutma := 0.0
 var _saldiri_bekleme := 0.0
 var _cignenen := {}
-var _at_anim := ""
 var _olum_suresi := -1.0
 var _kacis_yonu := Vector3.ZERO
 var _donme_yonu := 1.0
@@ -66,27 +63,12 @@ static func olustur(model_adi: String, takim: int, renk: Color, ad: String, bece
 	a.savasci.govde_alt = 0.3
 	a.savasci.govde_ust = 2.75
 	a.savasci.govde_yaricap = 0.6
+	a.savasci.sersem_suresi *= 0.5
 	a.add_child(a.savasci)
 
-	a.at = load("res://assets/at/at.glb").instantiate()
+	a.at = AtModeli.olustur(renk)
 	a.add_child(a.at)
-	a.at.scale = Vector3.ONE * AT_OLCEK
-	a.at.rotation.y = PI  # model +Z'ye bakar
-	a.at_oynatici = a.at.find_children("*", "AnimationPlayer", true, false)[0]
-	a.at_oynatici.playback_default_blend_time = 0.25
-	var at_iskelet: Skeleton3D = a.at.find_children("*", "Skeleton3D", true, false)[0]
-	a._at_boya(renk, takim)
-
-	# Eyer noktası: atın gövde kemiğine bağlı, ölçek ve kemik dönüşü telafi edilir.
-	var ek := BoneAttachment3D.new()
-	ek.bone_name = "Torso2"
-	at_iskelet.add_child(ek)
-	var kemik := at_iskelet.get_bone_global_rest(at_iskelet.find_bone("Torso2"))
-	var istenen := Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE / AT_OLCEK), Vector3(0, 3.32, 0.05))
-	a.eyer = Node3D.new()
-	ek.add_child(a.eyer)
-	a.eyer.transform = kemik.affine_inverse() * istenen
-	a._eyer_ortusu(renk)
+	a.eyer = a.at.eyer
 
 	a.gorsel = AskerGorsel.new()
 	a.eyer.add_child(a.gorsel)
@@ -101,52 +83,6 @@ static func olustur(model_adi: String, takim: int, renk: Color, ad: String, bece
 	a._donme_yonu = -1.0 if randf() < 0.5 else 1.0
 	a.savasci.oldu.connect(a._oldu)
 	return a
-
-## Atın rengi (doru, yağız, kır) ve takım renginde koşum.
-func _at_boya(renk: Color, takim: int) -> void:
-	var tonlar := [Color("5b3a24"), Color("2d2420"), Color("8a6a4a"), Color("6e4a2f"), Color("b9b2a6")]
-	var ton: Color = tonlar[randi() % tonlar.size()]
-	for mi: MeshInstance3D in at.find_children("*", "MeshInstance3D", true, false):
-		for i in mi.mesh.get_surface_count():
-			var m = mi.get_active_material(i)
-			if m is StandardMaterial3D:
-				var d: StandardMaterial3D = m.duplicate()
-				# Asıl dokudaki açık/koyu ayrımı korunur, ana renk kaplanır.
-				var parlak := d.albedo_color.get_luminance()
-				d.albedo_color = ton.lerp(Color(0.12, 0.1, 0.09), 0.0 if parlak > 0.3 else 0.6)
-				d.roughness = 0.75
-				mi.set_surface_override_material(i, d)
-
-## Eyer ve at örtüsü (takım renginde, kenarları sarkık).
-func _eyer_ortusu(renk: Color) -> void:
-	var kumas := Silahlar.malzeme(renk.darkened(0.15), 0.9)
-	var deri := Silahlar.malzeme(Color("4a3020"), 0.7)
-	var ust := MeshInstance3D.new()
-	var b := BoxMesh.new(); b.size = Vector3(0.62, 0.05, 0.95)
-	ust.mesh = b
-	ust.material_override = kumas
-	ust.position = Vector3(0, -0.04, 0.0)
-	eyer.add_child(ust)
-	for x in [-1, 1]:
-		var yan := MeshInstance3D.new()
-		var yb := BoxMesh.new(); yb.size = Vector3(0.03, 0.55, 0.95)
-		yan.mesh = yb
-		yan.material_override = kumas
-		yan.position = Vector3(x * 0.33, -0.3, 0.0)
-		yan.rotation.z = x * 0.12
-		eyer.add_child(yan)
-	var eyer_m := MeshInstance3D.new()
-	var e := BoxMesh.new(); e.size = Vector3(0.36, 0.1, 0.5)
-	eyer_m.mesh = e
-	eyer_m.material_override = deri
-	eyer_m.position = Vector3(0, 0.03, 0.05)
-	eyer.add_child(eyer_m)
-	var kas := MeshInstance3D.new()
-	var k := BoxMesh.new(); k.size = Vector3(0.3, 0.2, 0.08)
-	kas.mesh = k
-	kas.material_override = deri
-	kas.position = Vector3(0, 0.1, -0.2)
-	eyer.add_child(kas)
 
 func _oldu(_s: Savasci) -> void:
 	_olum_suresi = 0.0
@@ -221,7 +157,7 @@ func _sur(yon: Vector3, istenen_hiz: float, delta: float) -> void:
 	velocity.x = ileri.x * hiz
 	velocity.z = ileri.z * hiz
 	move_and_slide()
-	if get_slide_collision_count() > 0 and hiz > 2.0:
+	if hiz > 2.0 and Atli.carpisti(self):
 		hiz *= 0.97
 
 ## Ne yapılacağına karar ver: [yön, hız]
@@ -299,7 +235,7 @@ func _cigne(delta: float) -> void:
 		return
 	var ileri := -global_transform.basis.z
 	for s in Savasci.hepsi:
-		if s.takim == savasci.takim or not s.canli() or s.govde is Atli or _cignenen.has(s):
+		if s.takim == savasci.takim or not s.canli() or s.govde is Atli or (s.govde is Oyuncu and s.govde.atta) or _cignenen.has(s):
 			continue
 		var ara := s.govde.global_position - global_position
 		ara.y = 0
@@ -390,18 +326,7 @@ func _ok_at() -> void:
 	Ses.cal("yay", cikis)
 
 func _at_animasyonu() -> void:
-	var a := "Idle"
-	var olcek := 1.0
-	if hiz > 6.0:
-		a = "Gallop"; olcek = clampf(hiz / 9.0, 0.8, 1.3)
-	elif hiz > 2.8:
-		a = "Trot"; olcek = clampf(hiz / 4.5, 0.8, 1.3)
-	elif hiz > 0.3:
-		a = "Walk"; olcek = clampf(hiz / 1.6, 0.6, 1.5)
-	if a != _at_anim:
-		_at_anim = a
-		at_oynatici.play(a)
-	at_oynatici.speed_scale = olcek
+	at.anim(hiz, get_physics_process_delta_time())
 
 func _hedef_sec(yaricap: float, merkez: Vector3) -> Savasci:
 	var en_iyi: Savasci = null
@@ -420,6 +345,13 @@ func _hedef_sec(yaricap: float, merkez: Vector3) -> Savasci:
 			en_iyi_puan = puan
 			en_iyi = s
 	return en_iyi
+
+## Yer dışında bir şeye (asker, at, engel) çarptı mı?
+static func carpisti(g: CharacterBody3D) -> bool:
+	for i in g.get_slide_collision_count():
+		if g.get_slide_collision(i).get_normal().y < 0.5:
+			return true
+	return false
 
 func _ayrilma() -> Vector3:
 	var it := Vector3.ZERO

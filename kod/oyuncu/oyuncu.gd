@@ -25,6 +25,20 @@ var evre_suresi := 0.0
 var ok_sayisi := 30
 const YAY_CEKME := 0.7
 const YAY_HIZ := 50.0
+## At: yanındaki boş ata binilir; binince joystick ileri = hızlan, geri = yavaşla,
+## at bakış yönüne doğru (hıza göre geniş yay çizerek) döner.
+const AT_AZAMI := 10.0
+const AT_IVME := 4.5
+const AT_FREN := 8.0
+const ATTA_GOZ := 2.3
+var at: AtModeli
+var atta := false
+var at_yon := 0.0
+var at_hiz := 0.0
+var _sekil: CollisionShape3D
+var _cignenen := {}
+var _temel_hasar := 40.0
+var _eyer_dinlenme := 1.39
 
 static func olustur(takim: int, renk: Color) -> Oyuncu:
 	var o := Oyuncu.new()
@@ -34,6 +48,7 @@ static func olustur(takim: int, renk: Color) -> Oyuncu:
 	sekil.shape = kapsul
 	sekil.position.y = 0.9
 	o.add_child(sekil)
+	o._sekil = sekil
 
 	o.savasci = Savasci.new()
 	o.savasci.takim = takim
@@ -64,7 +79,10 @@ static func olustur(takim: int, renk: Color) -> Oyuncu:
 	o.savasci.blokladi.connect(func(_a): o._sars(0.3); Ayarlar.titret(25))
 	o.savasci.saldirisi_bloklandi.connect(func(_a): o._sars(0.4))
 	o.savasci.isabet_etti.connect(func(_h, _m): o._vurus_donmasi())
-	o.savasci.oldu.connect(func(_s): o._olum = 0.0)
+	o.savasci.oldu.connect(func(_s):
+		o._olum = 0.0
+		if o.atta:
+			o._attan_dus())
 	return o
 
 func _sars(g: float) -> void:
@@ -113,31 +131,26 @@ func _physics_process(delta: float) -> void:
 		kamera_modu(not ucuncu_sahis)
 	if g.silah_degisti and savasci.hareket_edebilir():
 		yay_kus(not yay_elde)
+	g.binek_gorunur = atta or ata_yakin()
+	if g.binek_degisti and savasci.hareket_edebilir():
+		if atta:
+			if absf(at_hiz) < 2.5:
+				attan_in()
+		elif ata_yakin():
+			ata_bin()
 
 	var savasiyor := Savas.ornek == null or Savas.ornek.savasiyor() or Savas.ornek.geri_sayimda()
 
 	# --- Bakış
 	rotation.y -= deg_to_rad(g.bakis.x)
 	_egim = clampf(_egim - deg_to_rad(g.bakis.y), deg_to_rad(-70), deg_to_rad(70))
-	if not yay_elde:
+	if not yay_elde and not atta:
 		rotation.y += _nisan_yardimi(delta)
 
-	# --- Yürüme
-	var h := yurume_hizi
-	if savasci.durum != Savasci.Durum.BOSTA:
-		h *= 0.5
-	if yay_elde and evre != Okcu.Evre.HAZIR:
-		h *= 0.45
-	if savasci.durum == Savasci.Durum.SERSEM:
-		h *= 0.5
-	if not savasiyor:
-		h = 0.0
-	var ileri := -global_transform.basis.z
-	var sag := global_transform.basis.x
-	var v := (sag * g.hareket.x - ileri * g.hareket.y) * h
-	velocity.x = v.x
-	velocity.z = v.z
-	move_and_slide()
+	if atta:
+		_at_sur(g, delta, savasiyor)
+	else:
+		_yuru(g, savasiyor)
 
 	if Savas.ornek == null or Savas.ornek.savasiyor():
 		if yay_elde:
@@ -153,14 +166,37 @@ func _physics_process(delta: float) -> void:
 	var hedef_fov := 72.0
 	if yay_elde and evre == Okcu.Evre.NISAN:
 		hedef_fov = 52.0
+	elif atta:
+		hedef_fov += clampf((at_hiz - 6.0) * 1.2, 0.0, 5.0)  # dörtnalda hız hissi
 	kamera.fov = lerpf(kamera.fov, hedef_fov, clampf(delta * 8.0, 0.0, 1.0))
+	var goz := GOZ
+	if atta:
+		# Binicinin başı eyerle birlikte iner kalkar
+		goz = ATTA_GOZ + (at.eyer.global_position.y - global_position.y - _eyer_dinlenme) * 0.6
 	if ucuncu_sahis:
-		pivot.position = Vector3(0.45, 1.75, 0)
-		kamera.position = Vector3(0, 0.15, 2.8)
+		pivot.position = Vector3(0.45, goz + 0.13 + (0.5 if atta else 0.0), 0)
+		kamera.position = Vector3(0, 0.15, 4.2 if atta else 2.8)
 	else:
-		pivot.position = Vector3(0, GOZ, 0)
+		pivot.position = Vector3(0, goz, 0)
 		kamera.position = Vector3(0, 0, -0.1)
 	g.kare_sonu()
+
+func _yuru(g: Dokunmatik, savasiyor: bool) -> void:
+	var h := yurume_hizi
+	if savasci.durum != Savasci.Durum.BOSTA:
+		h *= 0.5
+	if yay_elde and evre != Okcu.Evre.HAZIR:
+		h *= 0.45
+	if savasci.durum == Savasci.Durum.SERSEM:
+		h *= 0.5
+	if not savasiyor:
+		h = 0.0
+	var ileri := -global_transform.basis.z
+	var sag := global_transform.basis.x
+	var v := (sag * g.hareket.x - ileri * g.hareket.y) * h
+	velocity.x = v.x
+	velocity.z = v.z
+	move_and_slide()
 
 func _dovus(g: Dokunmatik, delta: float) -> void:
 	# --- Saldırı: yön seçimi için kısa süre tanı
@@ -277,3 +313,143 @@ func _yay_at() -> void:
 	Ok.at(get_parent(), cikis, yon * YAY_HIZ, savasci, 42.0)
 	Ses.cal("yay", cikis)
 	_sars(0.15)
+
+# ---------------------------------------------------------------- at
+
+## Oyuncunun yanına binilmeyi bekleyen bir at koy.
+func yedek_at_koy(konum: Vector3, yon: float, renk: Color) -> void:
+	at = AtModeli.olustur(renk)
+	at.yakin_ses = true
+	get_parent().add_child(at)
+	at.global_position = konum
+	at.global_rotation = Vector3(0, yon, 0)
+
+func ata_yakin() -> bool:
+	return at != null and not atta and is_instance_valid(at) \
+		and global_position.distance_to(at.global_position) < 3.2
+
+func ata_bin() -> void:
+	atta = true
+	_temel_hasar = savasci.hasar
+	at_yon = at.global_rotation.y
+	at_hiz = 0.0
+	global_position = Vector3(at.global_position.x, global_position.y, at.global_position.z)
+	at.reparent(self, false)
+	at.position = Vector3.ZERO
+	at.rotation = Vector3(0, at_yon - rotation.y, 0)
+	_eyer_dinlenme = at.eyer.global_position.y - global_position.y
+	gorsel.reparent(at.eyer, false)
+	gorsel.transform = Transform3D(Basis(), Vector3(0, -0.8, 0.05))
+	gorsel.bindir()
+	var k := _sekil.shape as CapsuleShape3D
+	k.radius = 0.6; k.height = 2.5
+	_sekil.position.y = 1.25
+	savasci.govde_alt = 0.3
+	savasci.govde_ust = 2.75
+	savasci.govde_yaricap = 0.6
+	savasci.menzil = 2.4
+	savasci.sersem_suresi *= 0.5  # eyerde sarsılsan da düşmezsin
+	if savasci.durum == Savasci.Durum.BLOK:
+		savasci.blok_birak()
+	Ses.cal("toynak", global_position, 0.0, 0.8)
+
+func attan_in() -> void:
+	atta = false
+	at_hiz = 0.0
+	savasci.hasar = _temel_hasar
+	var at_kuresel := at.global_transform
+	at.reparent(get_parent(), false)
+	at.global_transform = at_kuresel
+	at.anim(0.0)
+	gorsel.reparent(self, false)
+	gorsel.transform = Transform3D.IDENTITY
+	gorsel.indir()
+	var k := _sekil.shape as CapsuleShape3D
+	k.radius = 0.35; k.height = 1.8
+	_sekil.position.y = 0.9
+	savasci.govde_alt = 0.15
+	savasci.govde_ust = 1.78
+	savasci.govde_yaricap = 0.32
+	savasci.menzil = 1.9
+	savasci.sersem_suresi *= 2.0
+	# Atın soluna in
+	var sol := -at.global_transform.basis.x
+	global_position += sol * 1.1
+	kamera_modu(ucuncu_sahis)
+
+## Öldün: gövde attan düşer, at başıboş kalır.
+func _attan_dus() -> void:
+	var konum := global_position + at.global_transform.basis.x * 0.9
+	atta = false
+	var at_kuresel := at.global_transform
+	at.reparent(get_parent(), false)
+	at.global_transform = at_kuresel
+	at.anim(0.0)
+	gorsel.reparent(self, false)
+	gorsel.indir()
+	global_position = Vector3(konum.x, global_position.y, konum.z)
+	gorsel.transform = Transform3D.IDENTITY
+	var k := _sekil.shape as CapsuleShape3D
+	k.radius = 0.35; k.height = 1.8
+	_sekil.position.y = 0.9
+
+func _at_sur(g: Dokunmatik, delta: float, savasiyor: bool) -> void:
+	# Joystick yatay ekseni dizginle yön verir (bakış da onunla döner).
+	rotation.y -= g.hareket.x * lerpf(2.0, 1.3, clampf(at_hiz / AT_AZAMI, 0.0, 1.0)) * delta
+	var gaz := -g.hareket.y
+	var istenen := 0.0
+	if gaz > 0.15:
+		istenen = gaz * AT_AZAMI
+	elif gaz < -0.3:
+		istenen = -1.8  # geri geri adım
+	if not savasiyor:
+		istenen = 0.0
+	if savasci.durum == Savasci.Durum.SERSEM:
+		istenen = minf(istenen, at_hiz * 0.6)
+	# At bakış yönüne döner; hızlıyken daha geniş döner. Arkaya bakınca dönmez.
+	var fark := wrapf(rotation.y - at_yon, -PI, PI)
+	if absf(fark) < 2.0 and (absf(at_hiz) > 0.5 or gaz > 0.15):
+		var donus := lerpf(2.6, 1.3, clampf(at_hiz / AT_AZAMI, 0.0, 1.0))
+		at_yon = rotate_toward(at_yon, rotation.y, donus * delta)
+		if absf(fark) > 1.2:
+			istenen = minf(istenen, 4.0)
+	at_hiz = move_toward(at_hiz, istenen, (AT_IVME if istenen > at_hiz else AT_FREN) * delta)
+	var ileri := Vector3(-sin(at_yon), 0, -cos(at_yon))
+	velocity.x = ileri.x * at_hiz
+	velocity.z = ileri.z * at_hiz
+	move_and_slide()
+	if at_hiz > 2.0 and Atli.carpisti(self):
+		at_hiz *= 0.96
+	at.rotation.y = at_yon - rotation.y
+	# Binici bakış yönüne gövdesini çevirir (atın üstünde en fazla ~90°)
+	var bakis_farki := wrapf(rotation.y - at_yon, -PI, PI)
+	gorsel.rotation.y = clampf(bakis_farki, -1.7, 1.7)
+	at.anim(at_hiz, delta)
+	# Hızlı giderken vuruş daha ağır, çarptığın yaya devrilir
+	savasci.hasar = _temel_hasar + maxf(0.0, at_hiz - 3.0) * 3.0
+	_cigne(delta, ileri)
+
+func _cigne(delta: float, ileri: Vector3) -> void:
+	for k in _cignenen.keys():
+		_cignenen[k] -= delta
+		if _cignenen[k] <= 0.0:
+			_cignenen.erase(k)
+	if at_hiz < 5.0:
+		return
+	for s in Savasci.hepsi:
+		if s.takim == savasci.takim or not s.canli() or s.govde is Atli or _cignenen.has(s):
+			continue
+		var ara := s.govde.global_position - global_position
+		ara.y = 0
+		if ara.length() > 1.9 or ara.dot(ileri) < 0.2:
+			continue
+		_cignenen[s] = 1.5
+		var miktar := 14.0 + at_hiz * 2.2
+		Ses.cal("darbe", s.govde.global_position + Vector3.UP)
+		Efekt.kan(s.govde.global_position + Vector3.UP * 1.1, ileri, 0.8)
+		s.darbe_al(savasci, miktar, 1.0)
+		savasci.isabet_etti.emit(s, miktar)
+		if s.govde is CharacterBody3D:
+			(s.govde as CharacterBody3D).velocity += ileri * 4.0
+		at_hiz *= 0.8
+		_sars(0.4)

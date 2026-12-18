@@ -31,6 +31,7 @@ var _biriken := 0.0
 var _kare := 0
 static var _sayac := 0
 var _onceki_evre := -1
+var _tam_hiz := false
 
 ## Animasyon anahtarını savaşçının kümesine göre çevirir (iki elli için "ik_" önekli).
 func _k(ad: String) -> String:
@@ -46,6 +47,7 @@ func kur(model_adi: String, takim_rengi: Color, boya := 0.3, kafa_gizle := false
 	oynatici = model.find_children("*", "AnimationPlayer", true, false)[0]
 	oynatici.add_animation_library("a", Anims.kutuphane)
 	oynatici.playback_default_blend_time = 0.15
+	_tam_hiz = kafa_gizle
 	if not kafa_gizle:  # oyuncunun kendi gövdesi her zaman tam hızda
 		_seyrek = true
 		oynatici.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
@@ -127,6 +129,15 @@ func bindir() -> void:
 	for n in ["Hips", "LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg", "LeftFoot", "RightFoot"]:
 		_kemikler[n] = iskelet.find_bone("mixamorig_" + n)
 
+## Attan in: oyuncunun gövdesi yeniden normal (otomatik) animasyona döner.
+func indir() -> void:
+	binici = false
+	rotation = Vector3.ZERO
+	if _tam_hiz:
+		_seyrek = false
+		oynatici.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+	_anim = ""
+
 func _binici_pozu() -> void:
 	var a: Array = binici_acilar
 	var h: int = _kemikler["Hips"]
@@ -156,7 +167,7 @@ func _process(delta: float) -> void:
 			if d > 35.0 * 35.0: aralik = 4
 			elif d > 16.0 * 16.0: aralik = 2
 		if binici:
-			aralik = mini(aralik, 2)
+			aralik = 1 if _tam_hiz else mini(aralik, 2)
 		if _kare % aralik == 0:
 			oynatici.advance(_biriken)
 			_biriken = 0.0

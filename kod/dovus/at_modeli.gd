@@ -1,0 +1,129 @@
+class_name AtModeli
+extends Node3D
+## At modeli (CC0 Quaternius): rengi, takım renginde koşum, eyer noktası ve
+## hıza göre yürüyüş / tırıs / dörtnala animasyonu. Hem yapay zekâ atlıları hem de
+## oyuncunun bindiği at bunu kullanır.
+
+const OLCEK := 0.42
+
+var model: Node3D
+var oynatici: AnimationPlayer
+var iskelet: Skeleton3D
+## Binicinin oturduğu nokta (atın gövde kemiğine bağlı, dörtnalda iner kalkar).
+var eyer: Node3D
+var _anim := ""
+var _adim := 0.0
+var _adim_sira := 0
+## Oyuncunun atı: toynak sesleri daha yüksek ve her zaman çalar.
+var yakin_ses := false
+
+static func olustur(renk: Color) -> AtModeli:
+	var a := AtModeli.new()
+	a.name = "At"
+	a.model = load("res://assets/at/at.glb").instantiate()
+	a.add_child(a.model)
+	a.model.scale = Vector3.ONE * OLCEK
+	a.model.rotation.y = PI  # model +Z'ye bakar
+	a.oynatici = a.model.find_children("*", "AnimationPlayer", true, false)[0]
+	a.oynatici.playback_default_blend_time = 0.25
+	a.iskelet = a.model.find_children("*", "Skeleton3D", true, false)[0]
+	a._boya()
+
+	var ek := BoneAttachment3D.new()
+	ek.bone_name = "Torso2"
+	a.iskelet.add_child(ek)
+	var kemik := a.iskelet.get_bone_global_rest(a.iskelet.find_bone("Torso2"))
+	var istenen := Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE / OLCEK), Vector3(0, 3.32, 0.05))
+	a.eyer = Node3D.new()
+	ek.add_child(a.eyer)
+	a.eyer.transform = kemik.affine_inverse() * istenen
+	a._eyer_ortusu(renk)
+	a.anim(0.0)
+	return a
+
+## Atın rengi (doru, yağız, kır); dokudaki açık/koyu ayrımı korunur.
+func _boya() -> void:
+	var tonlar := [Color("5b3a24"), Color("2d2420"), Color("8a6a4a"), Color("6e4a2f"), Color("b9b2a6")]
+	var ton: Color = tonlar[randi() % tonlar.size()]
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			var m = mi.get_active_material(i)
+			if m is StandardMaterial3D:
+				var d: StandardMaterial3D = m.duplicate()
+				var parlak := d.albedo_color.get_luminance()
+				d.albedo_color = ton.lerp(Color(0.12, 0.1, 0.09), 0.0 if parlak > 0.3 else 0.6)
+				d.roughness = 0.75
+				mi.set_surface_override_material(i, d)
+
+## Eyer ve at örtüsü (takım renginde, kenarları sarkık).
+func _eyer_ortusu(renk: Color) -> void:
+	var kumas := Silahlar.malzeme(renk.darkened(0.15), 0.9)
+	var deri := Silahlar.malzeme(Color("4a3020"), 0.7)
+	var ust := MeshInstance3D.new()
+	var b := BoxMesh.new(); b.size = Vector3(0.62, 0.05, 0.95)
+	ust.mesh = b
+	ust.material_override = kumas
+	ust.position = Vector3(0, -0.04, 0.0)
+	eyer.add_child(ust)
+	for x in [-1, 1]:
+		var yan := MeshInstance3D.new()
+		var yb := BoxMesh.new(); yb.size = Vector3(0.03, 0.55, 0.95)
+		yan.mesh = yb
+		yan.material_override = kumas
+		yan.position = Vector3(x * 0.33, -0.3, 0.0)
+		yan.rotation.z = x * 0.12
+		eyer.add_child(yan)
+	var eyer_m := MeshInstance3D.new()
+	var e := BoxMesh.new(); e.size = Vector3(0.36, 0.1, 0.5)
+	eyer_m.mesh = e
+	eyer_m.material_override = deri
+	eyer_m.position = Vector3(0, 0.03, 0.05)
+	eyer.add_child(eyer_m)
+	var kas := MeshInstance3D.new()
+	var k := BoxMesh.new(); k.size = Vector3(0.3, 0.2, 0.08)
+	kas.mesh = k
+	kas.material_override = deri
+	kas.position = Vector3(0, 0.1, -0.2)
+	eyer.add_child(kas)
+
+## Hıza göre adım animasyonu (m/s); geri giderken yürüyüş tersten oynar.
+func anim(hiz: float, delta := 0.0) -> void:
+	var a := "Idle"
+	var olcek := 1.0
+	var h := absf(hiz)
+	if h > 6.0:
+		a = "Gallop"; olcek = clampf(h / 9.0, 0.8, 1.3)
+	elif h > 2.8:
+		a = "Trot"; olcek = clampf(h / 4.5, 0.8, 1.3)
+	elif h > 0.3:
+		a = "Walk"; olcek = clampf(h / 1.6, 0.6, 1.5)
+	if a != _anim:
+		_anim = a
+		oynatici.play(a)
+	oynatici.speed_scale = -olcek if hiz < -0.3 else olcek
+	_toynak(absf(hiz), delta)
+
+## Toynak sesleri: dörtnalda üçlü vuruş, tırısta ikili, yürüyüşte tek tek.
+func _toynak(h: float, delta: float) -> void:
+	if h < 0.3 or delta <= 0.0:
+		_adim = 0.0
+		return
+	var kam := get_viewport().get_camera_3d()
+	if not yakin_ses and (kam == null or kam.global_position.distance_squared_to(global_position) > 28.0 * 28.0):
+		return
+	_adim -= delta
+	if _adim > 0.0:
+		return
+	var aralik: Array
+	if h > 6.0:
+		aralik = [0.07, 0.08, 0.27]
+		for i in aralik.size(): aralik[i] *= 9.0 / clampf(h, 7.0, 11.0)
+	elif h > 2.8:
+		aralik = [0.26, 0.26]
+	else:
+		aralik = [0.42, 0.42]
+	_adim_sira = (_adim_sira + 1) % aralik.size()
+	_adim = aralik[_adim_sira]
+	var ses := -2.0 if yakin_ses else 0.0
+	if h > 6.0: ses += 2.0
+	Ses.cal("toynak", global_position, ses, randf_range(0.9, 1.1))
