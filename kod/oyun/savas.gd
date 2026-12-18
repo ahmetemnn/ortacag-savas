@@ -27,6 +27,8 @@ var evre_suresi := 0.0
 var kazandi := false
 var oldurulen := 0
 var oyuncu: Oyuncu
+## Son ölümler (sağ üstte öldürme listesi): [öldüren tür, takım, ölen tür, takım, süre]
+var olumler: Array = []
 var muttefik_canli := 0
 var dusman_canli := 0
 var muttefik_kacan := 0
@@ -60,6 +62,7 @@ func baslat() -> void:
 	add_child(_kok)
 	Efekt.kok = _kok
 	oldurulen = 0
+	olumler.clear()
 	_oyuncu_olum = -1.0
 	muttefik_kacan = 0
 	dusman_kacan = 0
@@ -243,6 +246,10 @@ func _moral_tik() -> void:
 		_duyur("Askerlerimiz kaçıyor!")
 
 func _process(delta: float) -> void:
+	for k in olumler:
+		k[4] -= delta
+	while not olumler.is_empty() and olumler.back()[4] <= 0.0:
+		olumler.pop_back()
 	evre_suresi += delta
 	if duyuru_suresi > 0.0:
 		duyuru_suresi -= delta
@@ -284,3 +291,10 @@ func _bitir(k: bool) -> void:
 	evre_suresi = 0.0
 	Ses.savas_ugultusu(false)
 	Ses.cal_2d("zafer" if k else "yenilgi")
+
+func olum_kaydi(olduren: Savasci, olen: Savasci) -> void:
+	var o_ad := olduren.tur_adi if olduren != null else "?"
+	var o_tk := olduren.takim if olduren != null else -1
+	olumler.push_front([o_ad, o_tk, olen.tur_adi, olen.takim, 6.0])
+	if olumler.size() > 5:
+		olumler.pop_back()

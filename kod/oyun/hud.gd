@@ -78,6 +78,22 @@ func _draw() -> void:
 	_yazi("Düşman %d" % s.dusman_canli, Vector2(b.x * 0.5 + u * 0.3, u * 0.55), int(u * 0.24), Color("ff8f8f"))
 	_yazi(("Leş %d   %d fps" % [s.oldurulen, roundi(_fps)]) if Ayarlar.fps_goster else ("Leş %d" % s.oldurulen), Vector2(b.x - u * 2.6, u * 0.55), int(u * 0.17))
 
+	# Öldürme listesi (sağ üst, ayarlar düğmesinin solunda): öldüren ⚔ ölen
+	var ky := u * 1.2
+	var fs := int(u * 0.15)
+	var font := ThemeDB.fallback_font
+	for k in s.olumler:
+		var a := clampf(k[4], 0.0, 1.0)
+		var renkler := [Color(0.62, 0.75, 1.0, a), Color(1.0, 0.6, 0.6, a), Color(0.85, 0.85, 0.85, a)]
+		var x := g.ayar_alani().position.x - u * 0.2
+		var parcalar := [[k[2], renkler[k[3]] if k[3] >= 0 else renkler[2]], [" ⚔ ", Color(1, 1, 1, a)],
+			[k[0], renkler[k[1]] if k[1] >= 0 else renkler[2]]]
+		for p in parcalar:
+			var w := font.get_string_size(p[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			x -= w
+			_yazi(p[0], Vector2(x, ky), fs, p[1])
+		ky += u * 0.24
+
 	# Kamera düğmesi
 	var aa := g.ayar_alani()
 	draw_rect(aa, Color(1, 1, 1, 0.18))

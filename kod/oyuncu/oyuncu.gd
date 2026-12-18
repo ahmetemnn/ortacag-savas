@@ -53,6 +53,7 @@ static func olustur(takim: int, renk: Color) -> Oyuncu:
 	o.savasci = Savasci.new()
 	o.savasci.takim = takim
 	o.savasci.ad = "Sen"
+	o.savasci.tur_adi = "Sen"
 	o.savasci.oyuncu_mu = true
 	o.savasci.azami_can = 130.0
 	o.savasci.hasar = 40.0

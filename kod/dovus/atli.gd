@@ -56,6 +56,7 @@ static func olustur(model_adi: String, takim: int, renk: Color, ad: String, bece
 	a.savasci = Savasci.new()
 	a.savasci.takim = takim
 	a.savasci.ad = ad
+	a.savasci.tur_adi = "Atlı okçu" if t == Tur.OKCU else "Süvari"
 	a.savasci.azami_can = 150.0
 	a.savasci.hasar = 44.0 * randf_range(0.9, 1.1)
 	a.savasci.menzil = 2.5

@@ -37,6 +37,7 @@ static func olustur(model_adi: String, takim: int, renk: Color, ad: String, bece
 	a.savasci = Savasci.new()
 	a.savasci.takim = takim
 	a.savasci.ad = ad
+	a.savasci.tur_adi = {"balta": "Baltalı", "mizrak": "Mızraklı", "iki_elli": "İki elli kılıçlı"}.get(sinif, "Kılıçlı")
 	match sinif:
 		"balta":
 			a.savasci.hasar = 42.0

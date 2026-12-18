@@ -38,6 +38,7 @@ static func olustur(takim: int, renk: Color, ad: String, beceri: float) -> Okcu:
 	o.savasci = Savasci.new()
 	o.savasci.takim = takim
 	o.savasci.ad = ad
+	o.savasci.tur_adi = "Okçu"
 	o.savasci.azami_can = 70.0
 	o.savasci.menzil = 0.0  # yakın dövüş yok
 	o.add_child(o.savasci)

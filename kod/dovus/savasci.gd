@@ -19,6 +19,8 @@ signal durum_degisti(yeni: int)
 
 @export var takim := 0
 @export var ad := "Asker"
+## Öldürme listesinde görünen tür adı (Kılıçlı, Okçu, Süvari...).
+var tur_adi := "Piyade"
 @export var oyuncu_mu := false
 @export var azami_can := 100.0
 @export var hasar := 34.0
@@ -246,6 +248,8 @@ func darbe_al(saldiran: Savasci, miktar: float, sersem := -1.0) -> void:
 	if can <= 0.0:
 		can = 0.0
 		_gec(Durum.OLU)
+		if Savas.ornek != null:
+			Savas.ornek.olum_kaydi(saldiran, self)
 		oldu.emit(self)
 		get_tree().create_timer(0.75).timeout.connect(func():
 			if is_instance_valid(govde): Ses.cal("dusme", govde.global_position + Vector3.UP * 0.3))
