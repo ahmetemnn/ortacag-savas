@@ -7,8 +7,8 @@ os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 db = open("kod/anim_db.gd", encoding="utf-8").read()
 kalip = dict(re.findall(r'const (\w+) := "res://([^"]+)"', db))
 kullanilan = {kalip[k] % ad for k, ad in re.findall(r'\[(\w+) % "([^"]+)"', db)}
-haric = ["NOTLAR.md", "README.md", "araclar/*", "assets/animasyon/iki_elli/*"]
-for f in sorted(glob.glob("assets/animasyon/kilic_kalkan/*.fbx") + glob.glob("assets/animasyon/okcu/*.fbx")):
+haric = ["NOTLAR.md", "README.md", "araclar/*"]
+for f in sorted(glob.glob("assets/animasyon/*/*.fbx")):
     if f not in kullanilan:
         haric.append(f)
 eksik = [k for k in kullanilan if not os.path.exists(k)]
