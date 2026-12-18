@@ -23,6 +23,8 @@ var blok_kaydirma := Vector2.ZERO
 var kamera_degisti := false
 ## Seçilen emir (Birlik.Emir), yoksa -1. Savaş yöneticisi okuyup sıfırlar.
 var emir_secimi := -1
+## Ayarlar düğmesine basıldı (HUD menüyü açar).
+var ayar_istendi := false
 
 var joy_aktif := false
 var joy_merkez := Vector2.ZERO
@@ -72,6 +74,18 @@ func emir_alani(i: int) -> Rect2:
 	var u := birim()
 	return Rect2(u * 0.3 + i * u * 1.05, u * 1.05, u * 0.98, u * 0.5)
 
+## Sağ üstte ayarlar (dişli) düğmesi, kamera düğmesinin solunda.
+func ayar_alani() -> Rect2:
+	var k := kamera_alani()
+	var u := birim()
+	return Rect2(k.position.x - u * 0.75, k.position.y, u * 0.6, k.size.y)
+
+## Menü açılırken yarım kalan dokunuşları unut (joystick takılı kalmasın).
+func sifirla() -> void:
+	_joy = -1; _bak = -1; _saldiri = -1; _blok = -1
+	joy_aktif = false; hareket = Vector2.ZERO
+	saldiri_tutuluyor = false; blok_tutuluyor = false
+
 func esik() -> float:
 	return birim() * 0.28
 
@@ -107,6 +121,8 @@ func _dokunus(e: InputEventScreenTouch) -> void:
 			emir_secimi = emir_dugmesi
 		elif kamera_alani().has_point(p):
 			kamera_degisti = true
+		elif ayar_alani().grow(birim() * 0.05).has_point(p):
+			ayar_istendi = true
 		elif _saldiri < 0 and saldiri_alani().grow(birim() * 0.15).has_point(p):
 			_saldiri = e.index; _saldiri_bas = p
 			saldiri_basildi = true; saldiri_tutuluyor = true; saldiri_kaydirma = Vector2.ZERO
@@ -169,6 +185,7 @@ func _fare_klavye(e: InputEvent) -> void:
 	elif e is InputEventKey and e.pressed and not e.echo:
 		if e.keycode == KEY_ESCAPE:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+			ayar_istendi = true
 		elif e.keycode == KEY_V:
 			kamera_degisti = true
 		elif e.keycode >= KEY_1 and e.keycode <= KEY_4:

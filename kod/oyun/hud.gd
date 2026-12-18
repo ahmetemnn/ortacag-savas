@@ -22,6 +22,10 @@ func _process(delta: float) -> void:
 			_kirmizi = clampf(_kirmizi + (_onceki_can - can) / 40.0, 0.0, 1.0)
 		_onceki_can = can
 	_kirmizi = maxf(0.0, _kirmizi - delta * 1.6)
+	var g := Dokunmatik.ornek
+	if g != null and g.ayar_istendi:
+		g.ayar_istendi = false
+		AyarMenusu.ac(get_parent())
 	queue_redraw()
 
 func _input(e: InputEvent) -> void:
@@ -72,9 +76,12 @@ func _draw() -> void:
 	_yazi("Müttefik %d" % s.muttefik_canli, Vector2(b.x * 0.5 - u * 2.8, u * 0.55), int(u * 0.24), Color("8fb3ff"), HORIZONTAL_ALIGNMENT_RIGHT, u * 2.4)
 	_yazi("—", Vector2(b.x * 0.5 - u * 0.2, u * 0.55), int(u * 0.24))
 	_yazi("Düşman %d" % s.dusman_canli, Vector2(b.x * 0.5 + u * 0.3, u * 0.55), int(u * 0.24), Color("ff8f8f"))
-	_yazi("Leş %d   %d fps" % [s.oldurulen, roundi(_fps)], Vector2(b.x - u * 2.6, u * 0.55), int(u * 0.17))
+	_yazi(("Leş %d   %d fps" % [s.oldurulen, roundi(_fps)]) if Ayarlar.fps_goster else ("Leş %d" % s.oldurulen), Vector2(b.x - u * 2.6, u * 0.55), int(u * 0.17))
 
 	# Kamera düğmesi
+	var aa := g.ayar_alani()
+	draw_rect(aa, Color(1, 1, 1, 0.18))
+	_disli(aa.get_center(), aa.size.y * 0.32)
 	var ka := g.kamera_alani()
 	draw_rect(ka, Color(1, 1, 1, 0.18))
 	_yazi("3. şahıs" if not s.oyuncu.ucuncu_sahis else "1. şahıs", ka.position + Vector2(0, ka.size.y * 0.65), int(u * 0.16), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, ka.size.x)
@@ -123,7 +130,7 @@ func _draw() -> void:
 
 func _kontroller(g: Dokunmatik, u: float, o: Savasci) -> void:
 	if not g.dokunmatik_mi():
-		_yazi("WASD yürü · fare bak · sol tık saldırı, sağ tık blok (yön = fare hareketi) · V kamera · Esc imleç",
+		_yazi("WASD yürü · fare bak · sol tık saldırı, sağ tık blok (yön = fare hareketi) · V kamera · Esc ayarlar",
 			Vector2(u * 0.3, get_viewport_rect().size.y - u * 0.3), int(u * 0.16))
 		return
 	if g.joy_aktif:
@@ -177,3 +184,13 @@ func _emirler(g: Dokunmatik, u: float, s: Savas) -> void:
 		draw_rect(r, Color(1, 1, 1, 0.5), false, 1.5)
 		var etiket: String = adlar[i] if g.dokunmatik_mi() else "%d %s" % [i + 1, adlar[i]]
 		_yazi(etiket, r.position + Vector2(0, r.size.y * 0.66), int(u * 0.19), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+
+## Ayarlar düğmesindeki dişli simgesi.
+func _disli(c: Vector2, r: float) -> void:
+	var renk := Color(1, 1, 1, 0.85)
+	for i in 8:
+		var a := i * TAU / 8.0
+		var d := Vector2(cos(a), sin(a))
+		draw_line(c + d * r * 0.6, c + d * r * 1.15, renk, r * 0.38)
+	draw_circle(c, r * 0.8, renk)
+	draw_circle(c, r * 0.35, Color(0.2, 0.2, 0.2, 0.9))

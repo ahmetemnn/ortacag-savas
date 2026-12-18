@@ -1,0 +1,216 @@
+class_name AyarMenusu
+extends Control
+## Ayarlar menüsü: oyun duraklatılır, değişiklikler anında uygulanır ve kaydedilir.
+## Kontrol, Grafik, Ses ve Oyun bölümleri; dokunmatik ekranda parmakla kaydırılır.
+
+static var acik := false
+
+var _panel: PanelContainer
+var _kutu: VBoxContainer
+var _u := 80.0
+
+static func ac(ebeveyn: Node) -> void:
+	if acik:
+		return
+	var m := AyarMenusu.new()
+	ebeveyn.add_child(m)
+
+func _ready() -> void:
+	acik = true
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	var b := get_viewport().get_visible_rect().size
+	position = Vector2.ZERO
+	size = b
+	_u = maxf(60.0, minf(b.x, b.y) / 6.5)
+	var yazi := int(_u * 0.2)
+
+	var perde := ColorRect.new()
+	perde.color = Color(0, 0, 0, 0.55)
+	perde.size = b
+	add_child(perde)
+
+	var tema := Theme.new()
+	tema.default_font_size = yazi
+	var kutu_stil := StyleBoxFlat.new()
+	kutu_stil.bg_color = Color(0.1, 0.09, 0.08, 0.94)
+	kutu_stil.border_color = Color(0.75, 0.6, 0.35)
+	kutu_stil.set_border_width_all(2)
+	kutu_stil.set_corner_radius_all(int(_u * 0.08))
+	kutu_stil.set_content_margin_all(_u * 0.22)
+	tema.set_stylebox("panel", "PanelContainer", kutu_stil)
+	var dug := StyleBoxFlat.new()
+	dug.bg_color = Color(0.25, 0.2, 0.14)
+	dug.set_corner_radius_all(int(_u * 0.06))
+	dug.set_content_margin_all(_u * 0.08)
+	var dug_bas := dug.duplicate() as StyleBoxFlat
+	dug_bas.bg_color = Color(0.75, 0.58, 0.3)
+	for s in ["normal", "hover", "focus"]:
+		tema.set_stylebox(s, "Button", dug)
+	tema.set_stylebox("pressed", "Button", dug_bas)
+	tema.set_stylebox("hover_pressed", "Button", dug_bas)
+	var cizgi := StyleBoxFlat.new()
+	cizgi.bg_color = Color(1, 1, 1, 0.2)
+	cizgi.content_margin_top = _u * 0.05
+	cizgi.content_margin_bottom = _u * 0.05
+	cizgi.set_corner_radius_all(int(_u * 0.05))
+	tema.set_stylebox("slider", "HSlider", cizgi)
+	var dolu := cizgi.duplicate() as StyleBoxFlat
+	dolu.bg_color = Color(0.85, 0.65, 0.3)
+	tema.set_stylebox("grabber_area", "HSlider", dolu)
+	tema.set_stylebox("grabber_area_highlight", "HSlider", dolu)
+	tema.set_icon("grabber", "HSlider", _daire(int(_u * 0.3), Color(1, 0.9, 0.7)))
+	tema.set_icon("grabber_highlight", "HSlider", _daire(int(_u * 0.3), Color(1, 1, 1)))
+	theme = tema
+
+	_panel = PanelContainer.new()
+	_panel.position = Vector2(b.x * 0.14, b.y * 0.05)
+	_panel.size = Vector2(b.x * 0.72, b.y * 0.9)
+	add_child(_panel)
+	var dikey := VBoxContainer.new()
+	dikey.add_theme_constant_override("separation", int(_u * 0.12))
+	_panel.add_child(dikey)
+
+	var ust := HBoxContainer.new()
+	dikey.add_child(ust)
+	var baslik := Label.new()
+	baslik.text = "AYARLAR"
+	baslik.add_theme_font_size_override("font_size", int(_u * 0.3))
+	baslik.add_theme_color_override("font_color", Color(0.95, 0.8, 0.5))
+	baslik.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ust.add_child(baslik)
+	var kapat := Button.new()
+	kapat.text = "  Devam et  "
+	kapat.custom_minimum_size = Vector2(_u * 1.6, _u * 0.55)
+	kapat.pressed.connect(_kapat)
+	ust.add_child(kapat)
+
+	var kaydir := ScrollContainer.new()
+	kaydir.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	kaydir.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	kaydir.scroll_deadzone = int(_u * 0.1)
+	dikey.add_child(kaydir)
+	_kutu = VBoxContainer.new()
+	_kutu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_kutu.add_theme_constant_override("separation", int(_u * 0.1))
+	kaydir.add_child(_kutu)
+
+	_bolum("Kontrol")
+	_kaydirici("Bakış hassasiyeti", "hassasiyet", 0.3, 2.5, 0.05, "%.2fx")
+	_secim("Dikey bakışı ters çevir", "dikey_ters")
+	_kaydirici("Kamera sarsıntısı", "kamera_sarsinti", 0.0, 1.5, 0.1, "%.1fx")
+	_secim("Titreşim", "titresim")
+	_bolum("Grafik")
+	_kademe("Kalite", "kalite", Ayarlar.KALITELER)
+	_kaydirici("Çözünürlük", "cozunurluk", 0.5, 1.0, 0.05, "%d%%", 100.0)
+	_kaydirici("Çimen yoğunluğu", "cimen", 0.0, 1.5, 0.1, "%d%%", 100.0)
+	_secim("Gölgeler", "golgeler")
+	_secim("FPS göster", "fps_goster")
+	_bolum("Ses")
+	_kaydirici("Ana ses", "ses", 0.0, 1.0, 0.05, "%d%%", 100.0)
+	_bolum("Oyun")
+	_kaydirici("Ordu büyüklüğü (yeni savaşta)", "asker_sayisi", 0.5, 2.0, 0.1, "%d%%", 100.0)
+	var yeniden := Button.new()
+	yeniden.text = "Savaşı yeniden başlat"
+	yeniden.custom_minimum_size = Vector2(0, _u * 0.6)
+	yeniden.pressed.connect(func():
+		_kapat()
+		if Savas.ornek:
+			Savas.ornek.baslat())
+	_kutu.add_child(yeniden)
+
+func _daire(r: int, renk: Color) -> ImageTexture:
+	var im := Image.create(r, r, false, Image.FORMAT_RGBA8)
+	var m := (r - 1) * 0.5
+	for y in r:
+		for x in r:
+			var d := Vector2(x - m, y - m).length() / m
+			im.set_pixel(x, y, Color(renk, clampf((1.0 - d) * 4.0, 0.0, 1.0)))
+	return ImageTexture.create_from_image(im)
+
+func _bolum(ad: String) -> void:
+	var l := Label.new()
+	l.text = ad.to_upper()
+	l.add_theme_color_override("font_color", Color(0.95, 0.75, 0.4))
+	l.add_theme_font_size_override("font_size", int(_u * 0.22))
+	_kutu.add_child(l)
+	var ayrac := HSeparator.new()
+	_kutu.add_child(ayrac)
+
+func _satir(ad: String) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.custom_minimum_size = Vector2(0, _u * 0.55)
+	h.add_theme_constant_override("separation", int(_u * 0.15))
+	var l := Label.new()
+	l.text = ad
+	l.custom_minimum_size = Vector2(_u * 3.4, 0)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	h.add_child(l)
+	_kutu.add_child(h)
+	return h
+
+func _kaydirici(ad: String, alan: String, en_az: float, en_cok: float, adim: float, bicim: String, carpan := 1.0) -> void:
+	var h := _satir(ad)
+	var s := HSlider.new()
+	s.min_value = en_az
+	s.max_value = en_cok
+	s.step = adim
+	s.value = Ayarlar.get(alan)
+	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	s.custom_minimum_size = Vector2(0, _u * 0.35)
+	h.add_child(s)
+	var deger := Label.new()
+	deger.custom_minimum_size = Vector2(_u * 0.9, 0)
+	deger.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	deger.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	h.add_child(deger)
+	var yaz := func(v: float):
+		if bicim.contains("%d"):
+			deger.text = bicim % int(roundf(v * carpan))
+		else:
+			deger.text = bicim % (v * carpan)
+	yaz.call(s.value)
+	s.value_changed.connect(func(v: float):
+		yaz.call(v)
+		Ayarlar.ata(alan, v))
+
+func _secim(ad: String, alan: String) -> void:
+	var h := _satir(ad)
+	var d := Button.new()
+	d.toggle_mode = true
+	d.button_pressed = Ayarlar.get(alan)
+	d.text = "Açık" if d.button_pressed else "Kapalı"
+	d.custom_minimum_size = Vector2(_u * 1.4, _u * 0.5)
+	d.toggled.connect(func(v: bool):
+		d.text = "Açık" if v else "Kapalı"
+		Ayarlar.ata(alan, v))
+	h.add_child(d)
+
+func _kademe(ad: String, alan: String, adlar: Array) -> void:
+	var h := _satir(ad)
+	var grup := ButtonGroup.new()
+	for i in adlar.size():
+		var d := Button.new()
+		d.toggle_mode = true
+		d.button_group = grup
+		d.text = adlar[i]
+		d.button_pressed = Ayarlar.get(alan) == i
+		d.custom_minimum_size = Vector2(_u * 1.2, _u * 0.5)
+		d.pressed.connect(func(): Ayarlar.ata(alan, i))
+		h.add_child(d)
+
+func _kapat() -> void:
+	acik = false
+	get_tree().paused = false
+	if Dokunmatik.ornek:
+		Dokunmatik.ornek.sifirla()
+	queue_free()
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE:
+		_kapat()
+		get_viewport().set_input_as_handled()

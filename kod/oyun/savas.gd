@@ -70,12 +70,13 @@ func baslat() -> void:
 	oyuncu.global_position = Vector3(0, 0.1, 11.5)
 	oyuncu.savasci.isabet_etti.connect(func(h: Savasci, _m): if not h.canli(): oldurulen += 1)
 
-	muttefik_birlikleri.append(_piyade(0, muttefik_sayisi, Vector3(0, 0, 14), 0.0, "paladin", MAVI, "Müttefik", muttefik_becerisi))
-	muttefik_birlikleri.append(_okcular(0, muttefik_okcu, Vector3(0, 0, 21), 0.0, MAVI, "Müttefik okçu", 0.5))
-	var dp := _piyade(1, dusman_sayisi, Vector3(0, 0, -14), PI, "sovalye", KIRMIZI, "Düşman", dusman_becerisi)
+	var k: float = Ayarlar.asker_sayisi
+	muttefik_birlikleri.append(_piyade(0, roundi(muttefik_sayisi * k), Vector3(0, 0, 14), 0.0, "paladin", MAVI, "Müttefik", muttefik_becerisi))
+	muttefik_birlikleri.append(_okcular(0, roundi(muttefik_okcu * k), Vector3(0, 0, 21), 0.0, MAVI, "Müttefik okçu", 0.5))
+	var dp := _piyade(1, roundi(dusman_sayisi * k), Vector3(0, 0, -14), PI, "sovalye", KIRMIZI, "Düşman", dusman_becerisi)
 	dp.emir = Birlik.Emir.ILERLE
 	dusman_birlikleri.append(dp)
-	dusman_birlikleri.append(_okcular(1, dusman_okcu, Vector3(0, 0, -21), PI, KIRMIZI, "Düşman okçu", 0.55))
+	dusman_birlikleri.append(_okcular(1, roundi(dusman_okcu * k), Vector3(0, 0, -21), PI, KIRMIZI, "Düşman okçu", 0.55))
 	emir = Birlik.Emir.TUT
 
 	for s in Savasci.hepsi:

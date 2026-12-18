@@ -37,6 +37,8 @@ func _ready() -> void:
 		_giris_ekrani(katman)
 	else:
 		_savas.baslat()
+	if _otomatik != "" and OS.get_cmdline_user_args().has("--menu"):
+		_menu_testi(katman)
 	if _otomatik != "":
 		# Test sürücüsü tek başına dalıyor; çekimler bitene kadar ölmesin.
 		Savas.ornek.oyuncu.savasci.azami_can = 5000.0
@@ -151,3 +153,12 @@ func _otomatik_oyna(delta: float) -> void:
 		g.saldiri_tutuluyor = true
 		_tutma = 0.5
 		_sonraki_saldiri = 1.6
+
+## Test: ayarlar menüsünü açıp ekran görüntüsü al.
+func _menu_testi(katman: CanvasLayer) -> void:
+	await get_tree().create_timer(1.5).timeout
+	AyarMenusu.ac(katman)
+	for i in 5:
+		await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/menu.png" % _otomatik)
+	get_tree().quit()

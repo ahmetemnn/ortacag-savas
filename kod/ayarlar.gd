@@ -51,3 +51,7 @@ func uygula() -> void:
 	var bus := AudioServer.get_bus_index("Master")
 	AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(ses, 0.001)))
 	AudioServer.set_bus_mute(bus, ses <= 0.001)
+
+func titret(ms: int) -> void:
+	if titresim:
+		Input.vibrate_handheld(ms)

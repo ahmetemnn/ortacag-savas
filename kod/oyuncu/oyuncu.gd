@@ -53,20 +53,20 @@ static func olustur(takim: int, renk: Color) -> Oyuncu:
 	o.kamera.position = Vector3(0, 0, -0.1)  # gözler kaskın önünde
 	o.kamera.current = true
 
-	o.savasci.hasar_aldi.connect(func(_a, _m): o._sars(0.7); Input.vibrate_handheld(60))
-	o.savasci.blokladi.connect(func(_a): o._sars(0.3); Input.vibrate_handheld(25))
+	o.savasci.hasar_aldi.connect(func(_a, _m): o._sars(0.7); Ayarlar.titret(60))
+	o.savasci.blokladi.connect(func(_a): o._sars(0.3); Ayarlar.titret(25))
 	o.savasci.saldirisi_bloklandi.connect(func(_a): o._sars(0.4))
 	o.savasci.isabet_etti.connect(func(_h, _m): o._vurus_donmasi())
 	o.savasci.oldu.connect(func(_s): o._olum = 0.0)
 	return o
 
 func _sars(g: float) -> void:
-	_sarsinti = maxf(_sarsinti, g)
+	_sarsinti = maxf(_sarsinti, g * Ayarlar.kamera_sarsinti)
 
 ## Darbe anında oyunu bir anlığına yavaşlat: vuruşa ağırlık hissi verir.
 func _vurus_donmasi() -> void:
 	_sars(0.35)
-	Input.vibrate_handheld(35)
+	Ayarlar.titret(35)
 	Engine.time_scale = 0.08
 	await get_tree().create_timer(0.06, true, false, true).timeout
 	Engine.time_scale = 1.0
