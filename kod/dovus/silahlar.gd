@@ -2,6 +2,78 @@ class_name Silahlar
 ## Kılıç, kalkan ve yayı koddan üretir (Mixamo karakterleri silahsız gelir).
 
 static var _malzemeler := {}
+## Birleştirilmiş silah ağları (anahtar -> ArrayMesh). Her silah tek ağ, en fazla iki
+## yüzey (metal / metal olmayan): telefonda çizim çağrısı sayısını çok azaltır.
+static var _aglar := {}
+static var _birlesik_malzeme := {}
+
+## Parçalardan oluşan silah düğümünü tek bir ağa çevirir (renkler köşe rengi olur).
+static func _birlestir(n: Node3D, anahtar: String) -> Node3D:
+	var ad := n.name
+	if not _aglar.has(anahtar):
+		var gruplar := [[], []]  # 0: metal olmayan, 1: metal
+		for c in n.get_children():
+			if c is MeshInstance3D:
+				var m := (c as MeshInstance3D).material_override as StandardMaterial3D
+				gruplar[1 if m.metallic > 0.5 else 0].append(c)
+		var am := ArrayMesh.new()
+		for g in 2:
+			if gruplar[g].is_empty():
+				continue
+			var kv := PackedVector3Array()
+			var nv := PackedVector3Array()
+			var rv := PackedColorArray()
+			var iv := PackedInt32Array()
+			var puruz := 0.0
+			for mi: MeshInstance3D in gruplar[g]:
+				var mat := mi.material_override as StandardMaterial3D
+				puruz += mat.roughness
+				var dz := mi.transform
+				for yi in mi.mesh.get_surface_count():
+					var a := mi.mesh.surface_get_arrays(yi)
+					var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+					var nr: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+					var bas := kv.size()
+					for i in v.size():
+						kv.append(dz * v[i])
+						nv.append((dz.basis * nr[i]).normalized() if i < nr.size() else Vector3.UP)
+						rv.append(mat.albedo_color)
+					var ix = a[Mesh.ARRAY_INDEX]
+					if ix == null or (ix as PackedInt32Array).is_empty():
+						for i in v.size():
+							iv.append(bas + i)
+					else:
+						for i in ix:
+							iv.append(bas + i)
+			var dizi := []
+			dizi.resize(Mesh.ARRAY_MAX)
+			dizi[Mesh.ARRAY_VERTEX] = kv
+			dizi[Mesh.ARRAY_NORMAL] = nv
+			dizi[Mesh.ARRAY_COLOR] = rv
+			dizi[Mesh.ARRAY_INDEX] = iv
+			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dizi)
+			am.surface_set_material(am.get_surface_count() - 1, _birlesik(g == 1, puruz / gruplar[g].size()))
+		_aglar[anahtar] = am
+	n.free()
+	var yeni := Node3D.new()
+	yeni.name = ad
+	var tek := MeshInstance3D.new()
+	tek.mesh = _aglar[anahtar]
+	if anahtar == "ok":
+		tek.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	yeni.add_child(tek)
+	return yeni
+
+static func _birlesik(metal: bool, puruz: float) -> StandardMaterial3D:
+	var k := "%s_%.1f" % [metal, puruz]
+	if not _birlesik_malzeme.has(k):
+		var m := StandardMaterial3D.new()
+		m.vertex_color_use_as_albedo = true
+		m.vertex_color_is_srgb = true
+		m.roughness = puruz
+		m.metallic = 0.85 if metal else 0.0
+		_birlesik_malzeme[k] = m
+	return _birlesik_malzeme[k]
 
 static func malzeme(renk: Color, puruz := 0.85, metal := 0.0) -> StandardMaterial3D:
 	var anahtar := "%s_%.2f_%.2f" % [renk.to_html(), puruz, metal]
@@ -39,7 +111,7 @@ static func kilic(iki_elli := false) -> Node3D:
 	n.add_child(_parca(kabza, malzeme(Color("3a2616")), Vector3(0, -0.07 if iki_elli else 0.0, 0)))
 	var topuz := SphereMesh.new(); topuz.radius = 0.028; topuz.height = 0.056
 	n.add_child(_parca(topuz, pirinc, Vector3(0, -0.23 if iki_elli else -0.09, 0)))
-	return n
+	return _birlestir(n, "kilic_%s" % iki_elli)
 
 static func kalkan(renk: Color, arma_rengi := Color("e8dcc0"), uzun := false) -> Node3D:
 	var n := Node3D.new()
@@ -54,7 +126,7 @@ static func kalkan(renk: Color, arma_rengi := Color("e8dcc0"), uzun := false) ->
 	n.add_child(_parca(gobek, malzeme(Color("a59a82"), 0.35, 0.85), Vector3(0, 0, 0.02)))
 	var serit := BoxMesh.new(); serit.size = Vector3(0.12, 0.68, 0.01)
 	n.add_child(_parca(serit, malzeme(arma_rengi, 0.8), Vector3(0, 0, 0.019), Vector3(0, 0, 35)))
-	return n
+	return _birlestir(n, "kalkan_%s_%s_%s" % [renk.to_html(), arma_rengi.to_html(), uzun])
 
 static func yay() -> Node3D:
 	var n := Node3D.new()
@@ -73,7 +145,7 @@ static func yay() -> Node3D:
 		n.add_child(mi)
 	var kiris := CylinderMesh.new(); kiris.top_radius = 0.003; kiris.bottom_radius = 0.003; kiris.height = boy
 	n.add_child(_parca(kiris, malzeme(Color("ddd6c4"))))
-	return n
+	return _birlestir(n, "yay")
 
 ## Ok: -Z yönüne bakar, ucu (0,0,-0.4)'te.
 static func ok() -> Node3D:
@@ -87,7 +159,7 @@ static func ok() -> Node3D:
 	var beyaz := malzeme(Color("e8e2d4"), 0.9)
 	n.add_child(_parca(tuy, beyaz, Vector3(0, 0, 0.33)))
 	n.add_child(_parca(tuy, beyaz, Vector3(0, 0, 0.33), Vector3(0, 0, 90)))
-	return n
+	return _birlestir(n, "ok")
 
 ## Savaş baltası: kısa sap, tek ağızlı demir baş. +Y sap boyunca.
 static func balta() -> Node3D:
@@ -119,7 +191,7 @@ static func balta() -> Node3D:
 	n.add_child(_parca(st.commit(), demir, Vector3(0, 0.6, 0)))
 	var halka := CylinderMesh.new(); halka.top_radius = 0.03; halka.bottom_radius = 0.03; halka.height = 0.09; halka.radial_segments = 8; halka.rings = 1
 	n.add_child(_parca(halka, demir, Vector3(0, 0.6, 0)))
-	return n
+	return _birlestir(n, "balta")
 
 ## Mızrak: uzun sap, yaprak biçimli uç. Elden öne doğru uzar.
 static func mizrak() -> Node3D:
@@ -130,4 +202,4 @@ static func mizrak() -> Node3D:
 	n.add_child(_parca(sap, malzeme(Color("6b4a2b"), 0.8), Vector3(0, boy * 0.5 - 0.7, 0)))
 	var uc := CylinderMesh.new(); uc.top_radius = 0.0; uc.bottom_radius = 0.035; uc.height = 0.28; uc.radial_segments = 4; uc.rings = 1
 	n.add_child(_parca(uc, malzeme(Color("9aa0a8"), 0.3, 0.9), Vector3(0, boy - 0.7 + 0.14, 0)))
-	return n
+	return _birlestir(n, "mizrak")

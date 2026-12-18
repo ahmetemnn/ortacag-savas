@@ -18,6 +18,8 @@ var _yuk := FastNoiseLite.new()
 var _makro: Image
 var _makro_doku: ImageTexture
 var _cimen_parcalari: Array[MultiMeshInstance3D] = []
+## Savaş alanından uzaktaki orman ve kayalar: gölgeleri yalnız yüksek kalitede.
+var _uzak_golge: Array[MultiMeshInstance3D] = []
 
 func kur(tohum: int) -> void:
 	rng.seed = tohum
@@ -94,7 +96,13 @@ func _ayarlar_uygula() -> void:
 	var k: int = Ayarlar.kalite
 	gunes.shadow_enabled = Ayarlar.golgeler
 	gunes.directional_shadow_max_distance = [28.0, 40.0, 60.0][k]
-	gunes.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if k == 0 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	# Telefonda (uyumluluk çizicisi) tek gölge haritası: her nesne gölge için bir kez çizilir.
+	var hafif := k == 0 or (k == 1 and RenderingServer.get_current_rendering_method() == "gl_compatibility")
+	gunes.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if hafif else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	if hafif:
+		gunes.directional_shadow_max_distance = 32.0 if k == 1 else 26.0
+	for m in _uzak_golge:
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if k == 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var yog: float = Ayarlar.cimen * [0.45, 1.0, 1.4][k]
 	for p in _cimen_parcalari:
 		var tam: int = p.get_meta("tam")
@@ -418,7 +426,7 @@ func _orman() -> void:
 	for i in 3:
 		var dz: Array[Transform3D] = []
 		dz.assign(donusumler[i])
-		_coklu(cesitler[i], dz)
+		_uzak_golge.append(_coklu(cesitler[i], dz))
 
 # ---------------------------------------------------------------- kaya ve kütükler
 
@@ -463,7 +471,7 @@ func _dagit(yol: String, adet: int, en_az: float, en_cok: float, olcek: Vector2,
 		for k in aglar.size():
 			(listeler[k] as Array[Transform3D]).append(t * (aglar[k][1] as Transform3D))
 	for k in aglar.size():
-		_coklu(aglar[k][0], listeler[k])
+		_uzak_golge.append(_coklu(aglar[k][0], listeler[k]))
 
 func _kayalar() -> void:
 	_dagit(DOGA + "boulder_01/boulder_01.gltf", 34, 26, 150, Vector2(0.6, 2.2), 0.25)

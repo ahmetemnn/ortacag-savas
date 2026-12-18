@@ -19,6 +19,10 @@ func _ready() -> void:
 			_otomatik = a.get_slice("=", 1)
 	if _otomatik != "":
 		DirAccess.make_dir_recursive_absolute(_otomatik)
+		for arg in OS.get_cmdline_user_args():
+			if arg.begins_with("--ayar="):
+				var kv := arg.substr(7).split(":")
+				Ayarlar.set(kv[0], str_to_var(kv[1]))
 
 	var dunya := Dunya.new()
 	add_child(dunya)
@@ -118,6 +122,7 @@ func _process(delta: float) -> void:
 			k.current = true
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/%02d.png" % [_otomatik, _cekim])
+		print("  perf: cizim=", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), " ucgen=", Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), " nesne=", Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME))
 		print("cekim ", _cekim, " t=", snappedf(_sure, 0.1), " muttefik=", Savas.ornek.muttefik_canli, " dusman=", Savas.ornek.dusman_canli, " kacan(m/d)=", Savas.ornek.muttefik_kacan, "/", Savas.ornek.dusman_kacan,
 			" kaciyor=", Savasci.hepsi.filter(func(x): return x.kaciyor and x.canli()).size(), " duyuru=", Savas.ornek.duyuru, " bitti=", Savas.ornek.bitti())
 		if _cekim == CEKIM_ANLARI.size():
