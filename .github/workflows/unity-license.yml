@@ -1,0 +1,61 @@
+# Unity Personal (ücretsiz) lisansını bilgisayarsız almaya çalışır.
+# Elle çalıştırılır: Actions > Unity Lisans > Run workflow
+#
+# Yol 1 (şifre gerekmez): bir etkinleştirme isteği (.alf) dosyası üretir.
+#   Bu dosyayı https://license.unity3d.com/manual adresine yükleyip .ulf alırsınız.
+# Yol 2 (UNITY_EMAIL ve UNITY_PASSWORD gizli anahtarları varsa): komut satırından
+#   giriş yapıp lisansı doğrudan almayı dener. Başarılı olursa .ulf dosyası
+#   1 gün saklanan bir "artifact" olarak yüklenir.
+name: Unity Lisans
+
+on:
+  workflow_dispatch:
+
+jobs:
+  license:
+    runs-on: ubuntu-latest
+    container: unityci/editor:ubuntu-6000.0.86f1-base-3
+    steps:
+      - name: Yol 1 - etkinleştirme isteği (.alf) üret
+        run: |
+          mkdir -p /out && cd /out
+          unity-editor -batchmode -nographics -createManualActivationFile -logFile /dev/stdout || true
+          ls -la /out
+          ls /out/*.alf
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Unity-etkinlestirme-istegi-alf
+          path: /out/*.alf
+          retention-days: 7
+
+      - name: Yol 2 - e-posta/şifre ile lisans almayı dene
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          if [ -z "$UNITY_EMAIL" ] || [ -z "$UNITY_PASSWORD" ]; then
+            echo "UNITY_EMAIL / UNITY_PASSWORD yok, Yol 2 atlandı."
+            exit 0
+          fi
+          mkdir -p /lic
+          unity-editor -batchmode -nographics -quit \
+            -username "$UNITY_EMAIL" -password "$UNITY_PASSWORD" \
+            -logFile /lic/activation.log || true
+          grep -i -E "licens|error|entitlement" /lic/activation.log | grep -v -i password | tail -40 || true
+          for f in "$HOME/.local/share/unity3d/Unity/Unity_lic.ulf" /root/.local/share/unity3d/Unity/Unity_lic.ulf; do
+            if [ -s "$f" ]; then cp "$f" /lic/Unity_lic.ulf; break; fi
+          done
+          if [ -s /lic/Unity_lic.ulf ]; then
+            echo "BAŞARILI: lisans dosyası üretildi."
+          else
+            echo "::warning::Yol 2 lisans dosyası üretemedi. Yol 1'i (.alf) kullanın."
+          fi
+          rm -f /lic/activation.log
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Unity-lisans-ulf
+          path: /lic/Unity_lic.ulf
+          retention-days: 1
+          if-no-files-found: ignore
