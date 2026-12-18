@@ -1,21 +1,8 @@
-/[Ll]ibrary/
-/[Tt]emp/
-/[Oo]bj/
-/[Bb]uild/
-/[Bb]uilds/
-/[Ll]ogs/
-/[Uu]ser[Ss]ettings/
-/[Mm]emoryCaptures/
-*.csproj
-*.sln
+# Godot
+.godot/
+/build/
 *.apk
 *.aab
-*.ulf
-*.alf
-.vs/
-.idea/
-# Build script tarafından her derlemede yeniden üretilir
-/Assets/Resources/Mats/
-/Assets/Resources/Mats.meta
-/Assets/Scenes/
-/Assets/Scenes.meta
+*.keystore
+export_credentials.cfg
+# Godot'nun FBX içinden çıkardığı dokular içe aktarmada yeniden üretilir

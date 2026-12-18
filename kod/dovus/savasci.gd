@@ -1,0 +1,210 @@
+class_name Savasci
+extends Node
+## Oyuncu ve yapay zekâ askerlerinin ortak dövüş bileşeni:
+## can, takım, yönlü saldırı / blok durum makinesi ve isabet hesabı.
+## Girdi (dokunuş ya da yapay zekâ kararı) dışarıdan saldiri_baslat / saldiri_birak /
+## blok_baslat / blok_birak ile verilir. Zamanlamalar animasyonlardan gelir (Anims.ATAK).
+
+enum Yon { TEPE, SOL, SAG, DURT }
+enum Durum { BOSTA, KALDIR, VURUS, TOPARLAN, BLOK, SERSEM, OLU }
+
+static var hepsi: Array[Savasci] = []
+
+signal hasar_aldi(saldiran: Savasci, miktar: float)
+signal blokladi(saldiran: Savasci)
+signal saldirisi_bloklandi(savunan: Savasci)
+signal isabet_etti(hedef: Savasci, miktar: float)
+signal oldu(kendisi: Savasci)
+signal durum_degisti(yeni: int)
+
+@export var takim := 0
+@export var ad := "Asker"
+@export var oyuncu_mu := false
+@export var azami_can := 100.0
+@export var hasar := 34.0
+@export var menzil := 1.9
+@export var isabet_acisi := 75.0
+@export var sersem_suresi := 0.55
+@export var blok_sersem_suresi := 0.65
+
+var can := 100.0
+var durum := Durum.BOSTA
+var yon := Yon.TEPE
+var durum_suresi := 0.0  # bu durumda geçen süre
+var guc := 1.0
+
+var govde: Node3D  # konum ve yön için (CharacterBody3D)
+var _birakildi := false
+var _isabet_cozuldu := false
+var _sersem := 0.0
+var _zaman: Dictionary = {}
+
+func _ready() -> void:
+	can = azami_can
+	govde = get_parent()
+
+func _enter_tree() -> void:
+	hepsi.append(self)
+
+func _exit_tree() -> void:
+	hepsi.erase(self)
+
+func canli() -> bool:
+	return durum != Durum.OLU
+
+func hareket_edebilir() -> bool:
+	return durum == Durum.BOSTA or durum == Durum.BLOK
+
+## Kaldırma ilerlemesi 0..1 (arayüz için)
+func kaldirma_orani() -> float:
+	if durum != Durum.KALDIR or _zaman.is_empty():
+		return 0.0
+	return clampf(durum_suresi / (_zaman.tepe - _zaman.bas), 0.0, 1.0)
+
+static func dogru_blok(saldiri: int) -> int:
+	# Soldan gelen darbe savunanın sağına iner.
+	match saldiri:
+		Yon.SOL: return Yon.SAG
+		Yon.SAG: return Yon.SOL
+	return saldiri
+
+static func yon_adi(y: int) -> String:
+	return ["Tepeden", "Sol", "Sağ", "Dürtme"][y]
+
+# ------------------------------------------------------------------ girdi
+
+func saldiri_baslat(y: int) -> void:
+	if not hareket_edebilir():
+		return
+	yon = y
+	_zaman = Anims.ATAK[Anims.atak_anahtari(y)]
+	_birakildi = false
+	_gec(Durum.KALDIR)
+
+func saldiri_birak() -> void:
+	if durum == Durum.KALDIR:
+		_birakildi = true
+
+func blok_baslat(y: int) -> void:
+	if durum == Durum.BOSTA or durum == Durum.BLOK:
+		yon = y
+		if durum != Durum.BLOK:
+			_gec(Durum.BLOK)
+
+func blok_yonu(y: int) -> void:
+	if durum == Durum.BLOK:
+		yon = y
+
+func blok_birak() -> void:
+	if durum == Durum.BLOK:
+		_gec(Durum.BOSTA)
+
+# ------------------------------------------------------------------ döngü
+
+func _process(delta: float) -> void:
+	if durum == Durum.OLU:
+		return
+	durum_suresi += delta
+	match durum:
+		Durum.KALDIR:
+			var tam: float = _zaman.tepe - _zaman.bas
+			# En az yarısı kaldırılmadan vurulamaz; tam kaldırılınca bırakılana kadar bekler.
+			if _birakildi and durum_suresi >= tam * 0.5:
+				guc = lerpf(0.6, 1.0, clampf(durum_suresi / tam, 0.0, 1.0))
+				_isabet_cozuldu = false
+				_gec(Durum.VURUS)
+		Durum.VURUS:
+			if not _isabet_cozuldu and durum_suresi >= _zaman.vurus - _zaman.tepe:
+				_isabet_cozuldu = true
+				_isabet_coz()
+			if durum == Durum.VURUS and durum_suresi >= _zaman.vurus - _zaman.tepe + 0.08:
+				_gec(Durum.TOPARLAN)
+		Durum.TOPARLAN:
+			if durum_suresi >= (_zaman.son - _zaman.vurus) * 0.8:
+				_gec(Durum.BOSTA)
+		Durum.SERSEM:
+			if durum_suresi >= _sersem:
+				_gec(Durum.BOSTA)
+
+func _gec(d: int) -> void:
+	durum = d
+	durum_suresi = 0.0
+	durum_degisti.emit(d)
+
+func _isabet_coz() -> void:
+	var hedef := _hedef_bul()
+	if hedef == null:
+		return
+	if hedef.durum == Durum.BLOK and hedef.yon == dogru_blok(yon):
+		hedef.blokladi.emit(self)
+		saldirisi_bloklandi.emit(hedef)
+		sersemle(blok_sersem_suresi)
+		return
+	var miktar := hasar * guc
+	if yon == Yon.TEPE: miktar *= 1.15
+	elif yon == Yon.DURT: miktar *= 0.9
+	hedef.darbe_al(self, miktar)
+	isabet_etti.emit(hedef, miktar)
+
+func _hedef_bul() -> Savasci:
+	var en_iyi: Savasci = null
+	var en_iyi_puan := INF
+	var konum := govde.global_position
+	var ileri := -govde.global_transform.basis.z
+	ileri.y = 0
+	ileri = ileri.normalized()
+	for s in hepsi:
+		if s == self or s.takim == takim or not s.canli():
+			continue
+		var ara := s.govde.global_position - konum
+		ara.y = 0
+		var mesafe := ara.length()
+		if mesafe > menzil + 0.35:
+			continue
+		var aci := 0.0 if mesafe < 0.01 else rad_to_deg(ileri.angle_to(ara))
+		if aci > isabet_acisi * 0.5:
+			continue
+		var puan := mesafe + aci * 0.02
+		if puan < en_iyi_puan:
+			en_iyi_puan = puan
+			en_iyi = s
+	return en_iyi
+
+func darbe_al(saldiran: Savasci, miktar: float) -> void:
+	if not canli():
+		return
+	can -= miktar
+	hasar_aldi.emit(saldiran, miktar)
+	if can <= 0.0:
+		can = 0.0
+		_gec(Durum.OLU)
+		oldu.emit(self)
+		return
+	sersemle(sersem_suresi)
+
+func sersemle(sure: float) -> void:
+	_sersem = sure
+	_birakildi = false
+	_gec(Durum.SERSEM)
+
+## Bu savaşçıya kılıç kaldırmış en yakın düşman (gösterge ve yapay zekâ için).
+func tehdit_bul(azami: float) -> Savasci:
+	var en_iyi: Savasci = null
+	var en_yakin := azami
+	for s in hepsi:
+		if s.takim == takim or not s.canli():
+			continue
+		if s.durum != Durum.KALDIR and s.durum != Durum.VURUS:
+			continue
+		var ara := govde.global_position - s.govde.global_position
+		ara.y = 0
+		var d := ara.length()
+		if d > en_yakin:
+			continue
+		var s_ileri := -s.govde.global_transform.basis.z
+		s_ileri.y = 0
+		if rad_to_deg(s_ileri.angle_to(ara)) > 50.0:
+			continue
+		en_yakin = d
+		en_iyi = s
+	return en_iyi

@@ -1,0 +1,170 @@
+class_name Dokunmatik
+extends Node
+## Dokunmatik kontroller (yatay ekran, koordinatlar ekran pikseli, y aşağı):
+##  - Sol bölge: yüzen joystick (yürüme)
+##  - Sağ bölge: parmakla sürükleyerek bakış
+##  - SALDIR: bas, yön için kaydır (yukarı tepeden, sol, sağ, aşağı dürtme),
+##    basılı tut = güç topla, bırak = vur. Kaydırmadan dokunursan son yön kullanılır.
+##  - BLOK: basılı tut, kaydırarak blok yönünü seç.
+##  - KAMERA: birinci / üçüncü şahıs arası geçiş.
+## Bilgisayarda: WASD, fare ile bakış, sol tık saldırı, sağ tık blok, V kamera.
+
+static var ornek: Dokunmatik
+
+var hareket := Vector2.ZERO
+var bakis := Vector2.ZERO  # bu karede derece cinsinden
+
+var saldiri_basildi := false
+var saldiri_tutuluyor := false
+var saldiri_birakildi := false
+var saldiri_kaydirma := Vector2.ZERO
+var blok_tutuluyor := false
+var blok_kaydirma := Vector2.ZERO
+var kamera_degisti := false
+
+var joy_aktif := false
+var joy_merkez := Vector2.ZERO
+var joy_topuz := Vector2.ZERO
+
+var hassasiyet := 0.17
+
+var _joy := -1
+var _bak := -1
+var _saldiri := -1
+var _blok := -1
+var _bak_son := Vector2.ZERO
+var _saldiri_bas := Vector2.ZERO
+var _blok_bas := Vector2.ZERO
+var _fare_yon := Vector2.ZERO
+var _dokunma_var := false
+## Test sürücüsü girdiyi kendisi verir; klavye okuması devre dışı kalır.
+var disaridan_surulur := false
+
+func _ready() -> void:
+	ornek = self
+
+func birim() -> float:
+	var b := get_viewport().get_visible_rect().size
+	return maxf(60.0, minf(b.x, b.y) / 6.5)
+
+func joy_yaricap() -> float:
+	return birim() * 0.9
+
+func saldiri_alani() -> Rect2:
+	var b := get_viewport().get_visible_rect().size
+	var u := birim()
+	return Rect2(b.x - u * 0.35 - u * 1.6, b.y - u * 0.35 - u * 1.6, u * 1.6, u * 1.6)
+
+func blok_alani() -> Rect2:
+	var u := birim()
+	var s := saldiri_alani()
+	return Rect2(s.position.x - u * 1.45, s.end.y - u * 1.35, u * 1.25, u * 1.25)
+
+func kamera_alani() -> Rect2:
+	var b := get_viewport().get_visible_rect().size
+	var u := birim()
+	return Rect2(b.x - u * 1.1, u * 1.0, u * 0.8, u * 0.55)
+
+func esik() -> float:
+	return birim() * 0.28
+
+func dokunmatik_mi() -> bool:
+	return _dokunma_var or OS.has_feature("mobile")
+
+# Kare başına sıfırlananlar oyuncu tarafından okunduktan sonra temizlenir.
+func kare_sonu() -> void:
+	saldiri_basildi = false
+	saldiri_birakildi = false
+	kamera_degisti = false
+	bakis = Vector2.ZERO
+
+func _input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch:
+		_dokunma_var = true
+		_dokunus(e)
+	elif e is InputEventScreenDrag:
+		_dokunma_var = true
+		_surukleme(e)
+	elif not _dokunma_var:
+		_fare_klavye(e)
+
+func _dokunus(e: InputEventScreenTouch) -> void:
+	var p := e.position
+	var b := get_viewport().get_visible_rect().size
+	if e.pressed:
+		if kamera_alani().has_point(p):
+			kamera_degisti = true
+		elif _saldiri < 0 and saldiri_alani().grow(birim() * 0.15).has_point(p):
+			_saldiri = e.index; _saldiri_bas = p
+			saldiri_basildi = true; saldiri_tutuluyor = true; saldiri_kaydirma = Vector2.ZERO
+		elif _blok < 0 and blok_alani().grow(birim() * 0.15).has_point(p):
+			_blok = e.index; _blok_bas = p
+			blok_tutuluyor = true; blok_kaydirma = Vector2.ZERO
+		elif _joy < 0 and p.x < b.x * 0.42:
+			_joy = e.index; joy_merkez = p; joy_topuz = p; joy_aktif = true
+		elif _bak < 0:
+			_bak = e.index; _bak_son = p
+	else:
+		if e.index == _saldiri:
+			_saldiri = -1; saldiri_tutuluyor = false; saldiri_birakildi = true
+		elif e.index == _blok:
+			_blok = -1; blok_tutuluyor = false
+		elif e.index == _joy:
+			_joy = -1; joy_aktif = false; hareket = Vector2.ZERO
+		elif e.index == _bak:
+			_bak = -1
+
+func _surukleme(e: InputEventScreenDrag) -> void:
+	var p := e.position
+	if e.index == _saldiri:
+		saldiri_kaydirma = p - _saldiri_bas
+	elif e.index == _blok:
+		blok_kaydirma = p - _blok_bas
+	elif e.index == _joy:
+		var d := (p - joy_merkez).limit_length(joy_yaricap())
+		joy_topuz = joy_merkez + d
+		var m := d / joy_yaricap()
+		hareket = Vector2.ZERO if m.length() < 0.12 else m
+	elif e.index == _bak:
+		var olcek := 720.0 / maxf(1.0, get_viewport().get_visible_rect().size.y)
+		bakis += (p - _bak_son) * hassasiyet * olcek
+		_bak_son = p
+
+func _fare_klavye(e: InputEvent) -> void:
+	if e is InputEventMouseMotion:
+		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			bakis += e.relative * 0.12
+		_fare_yon = _fare_yon.lerp(e.relative, 0.35)
+		if blok_tutuluyor and _fare_yon.length() > 2.0:
+			blok_kaydirma = _fare_yon.normalized() * 100.0
+	elif e is InputEventMouseButton:
+		if e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+			return
+		if e.button_index == MOUSE_BUTTON_LEFT:
+			if e.pressed:
+				saldiri_basildi = true; saldiri_tutuluyor = true
+				saldiri_kaydirma = _fare_yon.normalized() * 100.0 if _fare_yon.length() > 1.0 else Vector2.ZERO
+			else:
+				saldiri_tutuluyor = false; saldiri_birakildi = true
+		elif e.button_index == MOUSE_BUTTON_RIGHT:
+			blok_tutuluyor = e.pressed
+			blok_kaydirma = Vector2.ZERO
+	elif e is InputEventKey and e.pressed and not e.echo:
+		if e.keycode == KEY_ESCAPE:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		elif e.keycode == KEY_V:
+			kamera_degisti = true
+
+func _process(_d: float) -> void:
+	if not _dokunma_var and not disaridan_surulur:
+		var h := Vector2(
+			float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)),
+			float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W)))
+		hareket = h.limit_length(1.0)
+
+## Ekran kaydırmasını yöne çevirir (y aşağı).
+static func kaydirmadan_yon(v: Vector2) -> int:
+	if absf(v.x) > absf(v.y):
+		return Savasci.Yon.SOL if v.x < 0 else Savasci.Yon.SAG
+	return Savasci.Yon.TEPE if v.y < 0 else Savasci.Yon.DURT

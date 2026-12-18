@@ -1,0 +1,131 @@
+class_name Hud
+extends Control
+## Ekran arayüzü: can, ordu sayıları, gelen saldırı göstergesi, joystick ve düğmeler,
+## geri sayım ve savaş sonu ekranı.
+
+var _fps := 60.0
+var _yeniden_alani := Rect2()
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+func _process(delta: float) -> void:
+	if delta > 0.0:
+		_fps = lerpf(_fps, 1.0 / delta * Engine.time_scale, 0.05)
+	queue_redraw()
+
+func _input(e: InputEvent) -> void:
+	var s := Savas.ornek
+	if s == null or not s.bitti():
+		return
+	var p := Vector2(-1, -1)
+	if e is InputEventScreenTouch and e.pressed:
+		p = e.position
+	elif e is InputEventMouseButton and e.pressed:
+		p = e.position
+	if _yeniden_alani.has_point(p):
+		s.baslat()
+
+func _yazi(metin: String, konum: Vector2, boyut: int, renk := Color.WHITE, hiza := HORIZONTAL_ALIGNMENT_LEFT, genislik := -1.0) -> void:
+	var f := get_theme_default_font()
+	draw_string_outline(f, konum, metin, hiza, genislik, boyut, maxi(2, boyut / 7), Color(0, 0, 0, 0.6))
+	draw_string(f, konum, metin, hiza, genislik, boyut, renk)
+
+static func yon_kaymasi(y: int) -> Vector2:
+	match y:
+		Savasci.Yon.TEPE: return Vector2(0, -1)
+		Savasci.Yon.SOL: return Vector2(-1, 0)
+		Savasci.Yon.SAG: return Vector2(1, 0)
+	return Vector2(0, 1)
+
+func _draw() -> void:
+	var s := Savas.ornek
+	var g := Dokunmatik.ornek
+	if s == null or g == null or s.oyuncu == null:
+		return
+	var b := get_viewport_rect().size
+	var u := g.birim()
+	var o := s.oyuncu.savasci
+
+	# Can
+	var cr := Rect2(u * 0.3, u * 0.3, u * 3.0, u * 0.26)
+	draw_rect(cr, Color(0, 0, 0, 0.5))
+	var oran := o.can / o.azami_can
+	draw_rect(Rect2(cr.position + Vector2(3, 3), Vector2((cr.size.x - 6) * oran, cr.size.y - 6)),
+		Color("c42a2a").lerp(Color("3fbf4a"), oran))
+	_yazi("Can %d" % ceili(o.can), Vector2(u * 0.3, u * 0.85), int(u * 0.2))
+
+	# Ordu sayıları
+	_yazi("Müttefik %d" % s.muttefik_canli, Vector2(b.x * 0.5 - u * 2.8, u * 0.55), int(u * 0.24), Color("8fb3ff"), HORIZONTAL_ALIGNMENT_RIGHT, u * 2.4)
+	_yazi("—", Vector2(b.x * 0.5 - u * 0.2, u * 0.55), int(u * 0.24))
+	_yazi("Düşman %d" % s.dusman_canli, Vector2(b.x * 0.5 + u * 0.3, u * 0.55), int(u * 0.24), Color("ff8f8f"))
+	_yazi("Leş %d   %d fps" % [s.oldurulen, roundi(_fps)], Vector2(b.x - u * 2.6, u * 0.55), int(u * 0.17))
+
+	# Kamera düğmesi
+	var ka := g.kamera_alani()
+	draw_rect(ka, Color(1, 1, 1, 0.18))
+	_yazi("3. şahıs" if not s.oyuncu.ucuncu_sahis else "1. şahıs", ka.position + Vector2(0, ka.size.y * 0.65), int(u * 0.16), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, ka.size.x)
+
+	# Nişangâh
+	var c := b * 0.5
+	draw_circle(c, u * 0.035, Color(1, 1, 1, 0.7))
+
+	# Gelen saldırı göstergesi: hangi yöne blok yapılacağını gösterir
+	if o.canli() and s.savasiyor():
+		var t := o.tehdit_bul(o.menzil + 1.5)
+		if t != null:
+			var gereken := Savasci.dogru_blok(t.yon)
+			var nabiz := 0.6 + 0.4 * sin(Time.get_ticks_msec() / 1000.0 * 18.0)
+			var k := yon_kaymasi(gereken) * u * 1.3
+			draw_circle(c + k, u * 0.22, Color(1, 0.25, 0.15, nabiz))
+			_yazi("BLOK: " + Savasci.yon_adi(gereken), c + k + Vector2(-u, u * 0.5), int(u * 0.17), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, u * 2.0)
+		if o.durum == Savasci.Durum.KALDIR:
+			draw_circle(c + yon_kaymasi(o.yon) * u * 0.8, u * (0.08 + 0.1 * o.kaldirma_orani()), Color(1, 0.9, 0.4, 0.9))
+		elif o.durum == Savasci.Durum.BLOK:
+			var k2 := yon_kaymasi(o.yon) * u * 0.8
+			draw_rect(Rect2(c + k2 - Vector2(u, u) * 0.12, Vector2(u, u) * 0.24), Color(0.5, 0.8, 1.0, 0.85))
+
+	_kontroller(g, u, o)
+
+	if s.geri_sayimda():
+		var n := ceili(3.0 - s.evre_suresi)
+		_yazi(str(n) if n > 0 else "SAVAŞ!", Vector2(0, b.y * 0.4), int(u * 0.7), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, b.x)
+		_yazi("SALDIR düğmesinde parmağını kaydırarak yön seç · Kırmızı işaretin yönüne blok yap",
+			Vector2(0, b.y * 0.4 + u * 0.6), int(u * 0.17), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, b.x)
+
+	if s.bitti():
+		draw_rect(Rect2(Vector2.ZERO, b), Color(0, 0, 0, 0.45))
+		_yazi("ZAFER!" if s.kazandi else "YENİLGİ", Vector2(0, b.y * 0.35), int(u * 0.7), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, b.x)
+		_yazi("Öldürdüğün düşman: %d" % s.oldurulen, Vector2(0, b.y * 0.35 + u * 0.6), int(u * 0.24), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, b.x)
+		_yeniden_alani = Rect2(b.x * 0.5 - u * 1.5, b.y * 0.6, u * 3.0, u * 0.8)
+		draw_rect(_yeniden_alani, Color(0.15, 0.15, 0.18, 0.9))
+		draw_rect(_yeniden_alani, Color(1, 1, 1, 0.8), false, 2.0)
+		_yazi("Yeniden Savaş", _yeniden_alani.position + Vector2(0, _yeniden_alani.size.y * 0.62), int(u * 0.26), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, _yeniden_alani.size.x)
+
+func _kontroller(g: Dokunmatik, u: float, o: Savasci) -> void:
+	if not g.dokunmatik_mi():
+		_yazi("WASD yürü · fare bak · sol tık saldırı, sağ tık blok (yön = fare hareketi) · V kamera · Esc imleç",
+			Vector2(u * 0.3, get_viewport_rect().size.y - u * 0.3), int(u * 0.16))
+		return
+	if g.joy_aktif:
+		draw_circle(g.joy_merkez, g.joy_yaricap(), Color(1, 1, 1, 0.13))
+		draw_circle(g.joy_topuz, u * 0.36, Color(1, 1, 1, 0.42))
+	else:
+		draw_circle(Vector2(u * 1.7, get_viewport_rect().size.y - u * 1.7), g.joy_yaricap(), Color(1, 1, 1, 0.07))
+
+	var sa := g.saldiri_alani()
+	var aktif := o.durum == Savasci.Durum.KALDIR
+	draw_circle(sa.get_center(), sa.size.x * 0.5, Color(1, 0.75, 0.3, 0.5) if aktif else Color(1, 1, 1, 0.2))
+	_yazi("SALDIR", sa.get_center() + Vector2(-u, u * 0.08), int(u * 0.22), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, u * 2.0)
+	_isaretler(sa.get_center(), sa.size.x * 0.42, u)
+
+	var ba := g.blok_alani()
+	var bl := o.durum == Savasci.Durum.BLOK
+	draw_circle(ba.get_center(), ba.size.x * 0.5, Color(0.5, 0.8, 1, 0.5) if bl else Color(1, 1, 1, 0.2))
+	_yazi("BLOK", ba.get_center() + Vector2(-u, u * 0.08), int(u * 0.22), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, u * 2.0)
+	_isaretler(ba.get_center(), ba.size.x * 0.42, u)
+
+func _isaretler(m: Vector2, r: float, u: float) -> void:
+	for i in 4:
+		draw_circle(m + yon_kaymasi(i) * r, u * 0.045, Color(1, 1, 1, 0.5))
