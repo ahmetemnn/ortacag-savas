@@ -89,7 +89,7 @@ func _process(delta: float) -> void:
 	_otomatik_oyna(delta)
 	if _cekim < CEKIM_ANLARI.size() and _sure >= CEKIM_ANLARI[_cekim]:
 		_cekim += 1
-		if _cekim == 2:
+		if _cekim == 2 and not OS.get_cmdline_user_args().has("--yay"):
 			Dokunmatik.ornek.kamera_degisti = true  # 3. şahsa geç
 		if _cekim == 1 and OS.get_cmdline_user_args().has("--genel_kamera"):
 			# Ordunun arkasından, yukarıdan genel bakış (saflar ve emirler için)
@@ -139,13 +139,22 @@ func _otomatik_oyna(delta: float) -> void:
 	var ara := en_yakin.govde.global_position - o.global_position
 	var isaretli := (-o.global_transform.basis.z).signed_angle_to(Vector3(ara.x, 0, ara.z), Vector3.UP)
 	g.bakis.x = clampf(-rad_to_deg(isaretli), -6, 6)
-	g.hareket = Vector2(0, -1 if d > 1.7 else 0)
+	g.hareket = Vector2(0, 0 if o.yay_elde else (-1 if d > 1.7 else 0))
+	if OS.get_cmdline_user_args().has("--yay") and not o.yay_elde and _sure > 0.5:
+		g.silah_degisti = true
 	_sonraki_saldiri -= delta
 	if g.saldiri_tutuluyor:
 		_tutma -= delta
 		if _tutma <= 0:
 			g.saldiri_tutuluyor = false
 			g.saldiri_birakildi = true
+	elif o.yay_elde and _sonraki_saldiri <= 0 and d < 40.0:
+		g.saldiri_basildi = true
+		g.saldiri_tutuluyor = true
+		_tutma = 1.2
+		_sonraki_saldiri = 1.7
+		# yükseklik: hedefe göre hafif yukarı nişan
+		g.bakis.y = 0.0
 	elif _sonraki_saldiri <= 0 and d < 2.4:
 		var yonler := [Vector2(0, -100), Vector2(-100, 0), Vector2(100, 0), Vector2(0, 100)]
 		g.saldiri_kaydirma = yonler[randi() % 4]

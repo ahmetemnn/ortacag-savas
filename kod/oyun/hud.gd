@@ -86,12 +86,24 @@ func _draw() -> void:
 	draw_rect(ka, Color(1, 1, 1, 0.18))
 	_yazi("3. şahıs" if not s.oyuncu.ucuncu_sahis else "1. şahıs", ka.position + Vector2(0, ka.size.y * 0.65), int(u * 0.16), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, ka.size.x)
 
+	# Silah düğmesi
+	var sl := g.silah_alani()
+	draw_rect(sl, Color(1, 0.85, 0.5, 0.3) if s.oyuncu.yay_elde else Color(1, 1, 1, 0.18))
+	_yazi("Kılıç" if s.oyuncu.yay_elde else "Yay", sl.position + Vector2(0, sl.size.y * 0.45), int(u * 0.17), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, sl.size.x)
+	_yazi("ok %d" % s.oyuncu.ok_sayisi, sl.position + Vector2(0, sl.size.y * 0.85), int(u * 0.13), Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_CENTER, sl.size.x)
+
 	# Nişangâh
 	var c := b * 0.5
+	if s.oyuncu.yay_elde:
+		var gr := s.oyuncu.gerginlik()
+		var ac := lerpf(u * 0.35, u * 0.08, gr)
+		var renk := Color(1, 1, 1, 0.8) if gr < 0.99 else Color(1, 0.85, 0.3, 0.95)
+		for k in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+			draw_line(c + k * ac, c + k * (ac + u * 0.14), renk, maxf(2.0, u * 0.025))
 	draw_circle(c, u * 0.035, Color(1, 1, 1, 0.7))
 
 	# Gelen saldırı göstergesi: hangi yöne blok yapılacağını gösterir
-	if o.canli() and s.savasiyor():
+	if o.canli() and s.savasiyor() and not s.oyuncu.yay_elde:
 		var t := o.tehdit_bul(o.menzil + 1.5)
 		if t != null:
 			var gereken := Savasci.dogru_blok(t.yon)
@@ -130,7 +142,7 @@ func _draw() -> void:
 
 func _kontroller(g: Dokunmatik, u: float, o: Savasci) -> void:
 	if not g.dokunmatik_mi():
-		_yazi("WASD yürü · fare bak · sol tık saldırı, sağ tık blok (yön = fare hareketi) · V kamera · Esc ayarlar",
+		_yazi("WASD yürü · fare bak · sol tık saldırı, sağ tık blok (yön = fare hareketi) · V kamera · Q kılıç/yay · Esc ayarlar",
 			Vector2(u * 0.3, get_viewport_rect().size.y - u * 0.3), int(u * 0.16))
 		return
 	if g.joy_aktif:
@@ -142,7 +154,7 @@ func _kontroller(g: Dokunmatik, u: float, o: Savasci) -> void:
 	var sa := g.saldiri_alani()
 	var aktif := o.durum == Savasci.Durum.KALDIR
 	draw_circle(sa.get_center(), sa.size.x * 0.5, Color(1, 0.75, 0.3, 0.5) if aktif else Color(1, 1, 1, 0.2))
-	_yazi("SALDIR", sa.get_center() + Vector2(-u, u * 0.08), int(u * 0.22), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, u * 2.0)
+	_yazi("ÇEK / AT" if Savas.ornek.oyuncu.yay_elde else "SALDIR", sa.get_center() + Vector2(-u, u * 0.08), int(u * 0.22), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, u * 2.0)
 	_isaretler(sa.get_center(), sa.size.x * 0.42, u)
 
 	var ba := g.blok_alani()

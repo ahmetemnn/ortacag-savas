@@ -18,6 +18,9 @@ var _anim := ""
 var _bekletiliyor := false
 var _onceki_durum := -1
 var okcu_mu := false
+var _kilic_ek: Node3D
+var _kalkan_ek: Node3D
+var _yay_ek: Node3D
 ## Performans: uzaktaki askerlerin iskeleti her karede değil, birkaç karede bir güncellenir.
 var _seyrek := false
 var _biriken := 0.0
@@ -49,11 +52,11 @@ func kur(model_adi: String, takim_rengi: Color, boya := 0.3, kafa_gizle := false
 					mi.set_surface_override_material(i, d)
 
 	if model_adi != "okcu":
-		_tak("mixamorig_RightHand", Silahlar.kilic(), Vector3(0, 0.08, 0.03), Vector3(-90, 0, 0))
-		_tak("mixamorig_LeftForeArm", Silahlar.kalkan(takim_rengi), Vector3(0, 0.18, -0.08), Vector3(0, -90, 0))
+		_kilic_ek = _tak("mixamorig_RightHand", Silahlar.kilic(), Vector3(0, 0.08, 0.03), Vector3(-90, 0, 0))
+		_kalkan_ek = _tak("mixamorig_LeftForeArm", Silahlar.kalkan(takim_rengi), Vector3(0, 0.18, -0.08), Vector3(0, -90, 0))
 	else:
 		okcu_mu = true
-		_tak("mixamorig_LeftHand", Silahlar.yay(), Vector3(0, 0.05, 0.03), Vector3(0, 0, 90))
+		_yay_ek = _tak("mixamorig_LeftHand", Silahlar.yay(), Vector3(0, 0.05, 0.03), Vector3(0, 0, 90))
 
 	if kafa_gizle:
 		# Birinci şahıs: başı küçült ki kamera kaskın içini görmesin.
@@ -65,13 +68,26 @@ func kur(model_adi: String, takim_rengi: Color, boya := 0.3, kafa_gizle := false
 
 	_oynat("ok_bekle" if okcu_mu else "bekle")
 
-func _tak(kemik: String, parca: Node3D, konum: Vector3, aci: Vector3) -> void:
+## Kılıç-kalkan ile yay arasında geçiş (oyuncu için).
+func yay_kus(acik: bool) -> void:
+	if _yay_ek == null:
+		_yay_ek = _tak("mixamorig_LeftHand", Silahlar.yay(), Vector3(0, 0.05, 0.03), Vector3(0, 0, 90))
+	_yay_ek.visible = acik
+	if _kilic_ek: _kilic_ek.visible = not acik
+	if _kalkan_ek: _kalkan_ek.visible = not acik
+	okcu_mu = acik
+	_anim = ""
+	_onceki_durum = -1
+	_oynat("ok_bekle" if acik else "bekle", 0.2)
+
+func _tak(kemik: String, parca: Node3D, konum: Vector3, aci: Vector3) -> BoneAttachment3D:
 	var ek := BoneAttachment3D.new()
 	ek.bone_name = kemik
 	iskelet.add_child(ek)
 	ek.add_child(parca)
 	parca.position = konum
 	parca.rotation_degrees = aci
+	return ek
 
 func _oynat(anahtar: String, karisim := -1.0) -> void:
 	if _anim == anahtar and oynatici.is_playing():
@@ -172,8 +188,8 @@ func _okcu_animasyonu(d: int, yeni: bool) -> void:
 				_anim = ""
 				_oynat("ok_olum" if randf() < 0.5 else "ok_olum2", 0.1)
 			return
-	var okcu := govde as Okcu
-	var evre := okcu.evre if okcu != null else 0
+	var ev = govde.get("evre")
+	var evre: int = ev if ev != null else 0
 	var evre_yeni := evre != _onceki_evre or yeni
 	_onceki_evre = evre
 	match evre:
