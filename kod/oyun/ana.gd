@@ -30,6 +30,8 @@ func _ready() -> void:
 
 	var girdi := Dokunmatik.new()
 	girdi.disaridan_surulur = _otomatik != ""
+	if OS.get_cmdline_user_args().has("--dokunmatik"):
+		girdi.set("_dokunma_var", true)
 	add_child(girdi)
 	_savas = Savas.new()
 	add_child(_savas)

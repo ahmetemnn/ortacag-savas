@@ -16,6 +16,7 @@ var _adim := 0.0
 var _adim_sira := 0
 ## Oyuncunun atı: toynak sesleri daha yüksek ve her zaman çalar.
 var yakin_ses := false
+var _toz: CPUParticles3D
 
 static func olustur(renk: Color) -> AtModeli:
 	var a := AtModeli.new()
@@ -38,6 +39,7 @@ static func olustur(renk: Color) -> AtModeli:
 	ek.add_child(a.eyer)
 	a.eyer.transform = kemik.affine_inverse() * istenen
 	a._eyer_ortusu(renk)
+	a._toz = Efekt.toz_bulutu(a)
 	a.anim(0.0)
 	return a
 
@@ -102,6 +104,7 @@ func anim(hiz: float, delta := 0.0) -> void:
 		oynatici.play(a)
 	oynatici.speed_scale = -olcek if hiz < -0.3 else olcek
 	_toynak(absf(hiz), delta)
+	_toz.emitting = h > 5.5 and Ayarlar.kalite > 0
 
 ## Toynak sesleri: dörtnalda üçlü vuruş, tırısta ikili, yürüyüşte tek tek.
 func _toynak(h: float, delta: float) -> void:

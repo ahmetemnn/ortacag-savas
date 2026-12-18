@@ -165,3 +165,41 @@ static func ates(ebeveyn: Node3D, konum: Vector3) -> void:
 	tw.tween_property(isik, "light_energy", 1.1, 0.13)
 	tw.tween_property(isik, "light_energy", 1.8, 0.17)
 	tw.tween_property(isik, "light_energy", 1.4, 0.11)
+
+static var _toz_mesh: QuadMesh
+
+## Dörtnala giden atın toynaklarından kalkan toz (atın altına eklenir, sürekli).
+static func toz_bulutu(ebeveyn: Node3D) -> CPUParticles3D:
+	if _toz_mesh == null:
+		_toz_mesh = QuadMesh.new()
+		_toz_mesh.size = Vector2(0.7, 0.7)
+		var m := _malzeme(Color(0.62, 0.55, 0.42, 0.32))
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+		_toz_mesh.material = m
+	var p := CPUParticles3D.new()
+	p.mesh = _toz_mesh
+	p.amount = 14
+	p.lifetime = 1.3
+	p.local_coords = false
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(0.35, 0.05, 0.8)
+	p.position = Vector3(0, 0.15, 0.2)
+	p.direction = Vector3(0, 1, 0.6)
+	p.spread = 35.0
+	p.initial_velocity_min = 0.4
+	p.initial_velocity_max = 1.4
+	p.gravity = Vector3(0, 0.15, 0)
+	p.damping_min = 0.8
+	p.damping_max = 1.5
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.4
+	var c := Curve.new()
+	c.add_point(Vector2(0, 0.4)); c.add_point(Vector2(1, 1.6))
+	p.scale_amount_curve = c
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 0.9))
+	g.set_color(1, Color(1, 1, 1, 0.0))
+	p.color_ramp = g
+	p.emitting = false
+	ebeveyn.add_child(p)
+	return p
