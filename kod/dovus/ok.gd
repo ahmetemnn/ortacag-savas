@@ -92,7 +92,7 @@ func _carpisma(p0: Vector3, p1: Vector3) -> bool:
 
 ## Bloklayan asker oka yüzünü dönmüşse kalkan oku tutar (yön fark etmez).
 func _kalkanla_bloklandi(s: Savasci) -> bool:
-	if s.durum != Savasci.Durum.BLOK:
+	if s.durum != Savasci.Durum.BLOK or not s.kalkan:
 		return false
 	var ileri := -s.govde.global_transform.basis.z
 	var gelis := -hiz

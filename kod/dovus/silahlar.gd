@@ -41,9 +41,11 @@ static func kilic(iki_elli := false) -> Node3D:
 	n.add_child(_parca(topuz, pirinc, Vector3(0, -0.23 if iki_elli else -0.09, 0)))
 	return n
 
-static func kalkan(renk: Color, arma_rengi := Color("e8dcc0")) -> Node3D:
+static func kalkan(renk: Color, arma_rengi := Color("e8dcc0"), uzun := false) -> Node3D:
 	var n := Node3D.new()
 	n.name = "Kalkan"
+	if uzun:
+		n.scale = Vector3(0.85, 1.35, 1.0)  # mızraklılar için uzun (badem) kalkan
 	var yuz := CylinderMesh.new(); yuz.top_radius = 0.36; yuz.bottom_radius = 0.36; yuz.height = 0.035; yuz.radial_segments = 28
 	n.add_child(_parca(yuz, malzeme(renk, 0.8), Vector3.ZERO, Vector3(90, 0, 0)))
 	var kenar := TorusMesh.new(); kenar.inner_radius = 0.34; kenar.outer_radius = 0.38; kenar.rings = 28
@@ -85,4 +87,47 @@ static func ok() -> Node3D:
 	var beyaz := malzeme(Color("e8e2d4"), 0.9)
 	n.add_child(_parca(tuy, beyaz, Vector3(0, 0, 0.33)))
 	n.add_child(_parca(tuy, beyaz, Vector3(0, 0, 0.33), Vector3(0, 0, 90)))
+	return n
+
+## Savaş baltası: kısa sap, tek ağızlı demir baş. +Y sap boyunca.
+static func balta() -> Node3D:
+	var n := Node3D.new()
+	n.name = "Balta"
+	var sap := CylinderMesh.new(); sap.top_radius = 0.018; sap.bottom_radius = 0.022; sap.height = 0.85; sap.radial_segments = 6; sap.rings = 1
+	n.add_child(_parca(sap, malzeme(Color("5a3d22"), 0.8), Vector3(0, 0.25, 0)))
+	var demir := malzeme(Color("8d9096"), 0.35, 0.9)
+	# Ağız: sapın tepesinde öne uzanan yamuk
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var k := 0.012
+	var on := [Vector3(0, -0.05, 0), Vector3(0.2, -0.11, 0), Vector3(0.22, 0.13, 0), Vector3(0, 0.06, 0)]
+	for yuz in [k, -k]:
+		var d: Array = []
+		for p in on:
+			d.append(p + Vector3(0, 0, yuz))
+		var idx := [0, 1, 2, 0, 2, 3] if yuz > 0 else [0, 2, 1, 0, 3, 2]
+		for i in idx:
+			st.set_normal(Vector3(0, 0, signf(yuz)))
+			st.add_vertex(d[i])
+	for i in 4:
+		var a: Vector3 = on[i]
+		var b: Vector3 = on[(i + 1) % 4]
+		var nrm := (b - a).cross(Vector3(0, 0, 1)).normalized()
+		for v in [a + Vector3(0, 0, k), b + Vector3(0, 0, k), b - Vector3(0, 0, k), a + Vector3(0, 0, k), b - Vector3(0, 0, k), a - Vector3(0, 0, k)]:
+			st.set_normal(nrm)
+			st.add_vertex(v)
+	n.add_child(_parca(st.commit(), demir, Vector3(0, 0.6, 0)))
+	var halka := CylinderMesh.new(); halka.top_radius = 0.03; halka.bottom_radius = 0.03; halka.height = 0.09; halka.radial_segments = 8; halka.rings = 1
+	n.add_child(_parca(halka, demir, Vector3(0, 0.6, 0)))
+	return n
+
+## Mızrak: uzun sap, yaprak biçimli uç. Elden öne doğru uzar.
+static func mizrak() -> Node3D:
+	var n := Node3D.new()
+	n.name = "Mizrak"
+	var boy := 2.3
+	var sap := CylinderMesh.new(); sap.top_radius = 0.016; sap.bottom_radius = 0.02; sap.height = boy; sap.radial_segments = 6; sap.rings = 1
+	n.add_child(_parca(sap, malzeme(Color("6b4a2b"), 0.8), Vector3(0, boy * 0.5 - 0.7, 0)))
+	var uc := CylinderMesh.new(); uc.top_radius = 0.0; uc.bottom_radius = 0.035; uc.height = 0.28; uc.radial_segments = 4; uc.rings = 1
+	n.add_child(_parca(uc, malzeme(Color("9aa0a8"), 0.3, 0.9), Vector3(0, boy - 0.7 + 0.14, 0)))
 	return n

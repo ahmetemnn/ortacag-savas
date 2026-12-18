@@ -23,7 +23,9 @@ var _tehdit_sure := 0.0
 var birlik: Birlik
 var yuva := 0
 
-static func olustur(model_adi: String, takim: int, renk: Color, ad: String, beceri: float) -> Asker:
+var durt_tercihi := 0.0
+
+static func olustur(model_adi: String, takim: int, renk: Color, ad: String, beceri: float, sinif := "kilic") -> Asker:
 	var a := Asker.new()
 	a.name = ad
 	var sekil := CollisionShape3D.new()
@@ -35,6 +37,22 @@ static func olustur(model_adi: String, takim: int, renk: Color, ad: String, bece
 	a.savasci = Savasci.new()
 	a.savasci.takim = takim
 	a.savasci.ad = ad
+	match sinif:
+		"balta":
+			a.savasci.hasar = 42.0
+			a.savasci.menzil = 1.8
+			a.savasci.blok_kirici = true
+		"mizrak":
+			a.savasci.hasar = 30.0
+			a.savasci.menzil = 2.6
+			a.durt_tercihi = 0.65
+		"iki_elli":
+			a.savasci.kume = "ik_"
+			a.savasci.kalkan = false
+			a.savasci.hasar = 52.0
+			a.savasci.menzil = 2.3
+			a.savasci.azami_can = 115.0
+			a.savasci.isabet_acisi = 95.0
 	a.savasci.hasar *= randf_range(0.9, 1.1)
 	a.add_child(a.savasci)
 
@@ -42,7 +60,7 @@ static func olustur(model_adi: String, takim: int, renk: Color, ad: String, bece
 	a.add_child(a.gorsel)
 	a.gorsel.savasci = a.savasci
 	a.gorsel.govde = a
-	a.gorsel.kur(model_adi, renk, 0.3 if model_adi == "sovalye" else 0.15)
+	a.gorsel.kur(model_adi, renk, 0.3 if model_adi == "sovalye" else 0.15, false, sinif)
 
 	a.blok_becerisi = beceri
 	a.tepki_suresi = lerpf(0.42, 0.2, beceri)
@@ -206,7 +224,7 @@ func _saldiri(delta: float, mesafe: float) -> void:
 		return
 	if mesafe > savasci.menzil + 0.6:
 		return
-	savasci.saldiri_baslat(randi() % 4)
+	savasci.saldiri_baslat(Savasci.Yon.DURT if randf() < durt_tercihi else randi() % 4)
 	_tutma = randf_range(0.35, 0.8)
 	_saldiri_bekleme = randf_range(1.0, 2.4)
 

@@ -28,7 +28,13 @@ var _kare := 0
 static var _sayac := 0
 var _onceki_evre := -1
 
-func kur(model_adi: String, takim_rengi: Color, boya := 0.3, kafa_gizle := false) -> void:
+## Animasyon anahtarını savaşçının kümesine göre çevirir (iki elli için "ik_" önekli).
+func _k(ad: String) -> String:
+	if savasci != null and savasci.kume != "" and Anims.kutuphane.has_animation(savasci.kume + ad):
+		return savasci.kume + ad
+	return ad
+
+func kur(model_adi: String, takim_rengi: Color, boya := 0.3, kafa_gizle := false, sinif := "kilic") -> void:
 	model = load(MODELLER[model_adi]).instantiate()
 	add_child(model)
 	model.rotation.y = PI  # Mixamo +Z'ye bakar, Godot'da ileri -Z
@@ -52,8 +58,15 @@ func kur(model_adi: String, takim_rengi: Color, boya := 0.3, kafa_gizle := false
 					mi.set_surface_override_material(i, d)
 
 	if model_adi != "okcu":
-		_kilic_ek = _tak("mixamorig_RightHand", Silahlar.kilic(), Vector3(0, 0.08, 0.03), Vector3(-90, 0, 0))
-		_kalkan_ek = _tak("mixamorig_LeftForeArm", Silahlar.kalkan(takim_rengi), Vector3(0, 0.18, -0.08), Vector3(0, -90, 0))
+		var silah: Node3D
+		match sinif:
+			"balta": silah = Silahlar.balta()
+			"mizrak": silah = Silahlar.mizrak()
+			"iki_elli": silah = Silahlar.kilic(true)
+			_: silah = Silahlar.kilic()
+		_kilic_ek = _tak("mixamorig_RightHand", silah, Vector3(0, 0.08, 0.03), Vector3(-90, 0, 0))
+		if sinif != "iki_elli":
+			_kalkan_ek = _tak("mixamorig_LeftForeArm", Silahlar.kalkan(takim_rengi, Color("e8dcc0"), sinif == "mizrak"), Vector3(0, 0.18, -0.08), Vector3(0, -90, 0))
 	else:
 		okcu_mu = true
 		_yay_ek = _tak("mixamorig_LeftHand", Silahlar.yay(), Vector3(0, 0.05, 0.03), Vector3(0, 0, 90))
@@ -66,7 +79,12 @@ func kur(model_adi: String, takim_rengi: Color, boya := 0.3, kafa_gizle := false
 		for mi: MeshInstance3D in model.find_children("*Helmet*", "MeshInstance3D", true, false):
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 
-	_oynat("ok_bekle" if okcu_mu else "bekle")
+	_bekle_anim = "ok_bekle" if okcu_mu else _k("bekle")
+	if not okcu_mu and savasci != null and savasci.kume == "" and not kafa_gizle and randf() < 0.4:
+		_bekle_anim = "bekle2"  # bazıları farklı bekler
+	_oynat(_bekle_anim)
+
+var _bekle_anim := "bekle"
 
 ## Kılıç-kalkan ile yay arasında geçiş (oyuncu için).
 func yay_kus(acik: bool) -> void:
@@ -90,7 +108,7 @@ func _tak(kemik: String, parca: Node3D, konum: Vector3, aci: Vector3) -> BoneAtt
 	return ek
 
 func _oynat(anahtar: String, karisim := -1.0) -> void:
-	if _anim == anahtar and oynatici.is_playing():
+	if _anim == anahtar and (oynatici.is_playing() or anahtar == "ik_blok"):
 		return
 	_anim = anahtar
 	oynatici.speed_scale = 1.0
@@ -123,10 +141,10 @@ func _durum_guncelle() -> void:
 
 	match d:
 		Savasci.Durum.KALDIR:
-			var z: Dictionary = Anims.ATAK[Anims.atak_anahtari(savasci.yon)]
+			var z: Dictionary = Anims.ATAK[savasci.atak_anahtar]
 			if yeni:
 				_anim = ""
-				_oynat(Anims.atak_anahtari(savasci.yon), 0.1)
+				_oynat(savasci.atak_anahtar, 0.1)
 				oynatici.seek(z.bas, true)
 				_bekletiliyor = false
 			if not _bekletiliyor and oynatici.current_animation_position >= z.tepe:
@@ -134,7 +152,7 @@ func _durum_guncelle() -> void:
 				_bekletiliyor = true
 		Savasci.Durum.VURUS:
 			if yeni:
-				var z: Dictionary = Anims.ATAK[Anims.atak_anahtari(savasci.yon)]
+				var z: Dictionary = Anims.ATAK[savasci.atak_anahtar]
 				var p := oynatici.current_animation_position
 				oynatici.play()
 				# Erken bırakıldıysa animasyonu hızlandır ki darbe anı savaşçıyla eşleşsin.
@@ -144,37 +162,38 @@ func _durum_guncelle() -> void:
 			if yeni:
 				oynatici.speed_scale = 1.0
 		Savasci.Durum.BLOK:
-			_oynat("blok", 0.1)
+			_oynat(_k("blok"), 0.1)
 		Savasci.Durum.SERSEM:
 			if yeni:
 				_anim = ""
-				_oynat("darbe" if savasci.can < savasci.azami_can and randf() < 0.6 else "darbe2", 0.05)
+				var dl := ["darbe", "darbe2", "darbe3"] if savasci.kume == "" else ["darbe", "darbe2"]
+				_oynat(_k(dl[randi() % dl.size()]), 0.05)
 		Savasci.Durum.OLU:
 			if yeni:
 				_anim = ""
-				_oynat("olum" if randf() < 0.5 else "olum2", 0.1)
+				_oynat(_k("olum" if randf() < 0.5 else "olum2"), 0.1)
 		_:
 			_hareket_animasyonu()
 
 func _hareket_animasyonu() -> void:
 	if govde == null:
-		_oynat("bekle")
+		_oynat(_bekle_anim)
 		return
 	var v := govde.velocity
 	v.y = 0
 	var hiz := v.length()
 	if hiz < 0.3:
-		_oynat("bekle")
+		_oynat(_bekle_anim)
 		return
 	var yerel := govde.global_transform.basis.inverse() * v
 	if yerel.z > 0.3 and absf(yerel.z) > absf(yerel.x):
-		_oynat("geri")
+		_oynat(_k("geri"))
 	elif absf(yerel.x) > absf(yerel.z):
-		_oynat("yan_sag" if yerel.x > 0 else "yan_sol")
+		_oynat(_k("yan_sag" if yerel.x > 0 else "yan_sol"))
 	else:
-		_oynat("kos" if hiz > 3.0 else "yuru")
+		_oynat(_k("kos" if hiz > 3.0 else "yuru"))
 	# Ayak kaymasını azaltmak için animasyon hızını gerçek hıza uydur.
-	oynatici.speed_scale = clampf(hiz / (4.5 if _anim == "kos" else 1.6), 0.6, 1.5)
+	oynatici.speed_scale = clampf(hiz / (4.5 if _anim.ends_with("kos") else 1.6), 0.6, 1.5)
 
 func _okcu_animasyonu(d: int, yeni: bool) -> void:
 	match d:

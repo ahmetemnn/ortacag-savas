@@ -4,6 +4,8 @@ extends Node
 
 const SS := "res://assets/animasyon/kilic_kalkan/sword and shield %s.fbx"
 const LB := "res://assets/animasyon/okcu/standing %s.fbx"
+const GS := "res://assets/animasyon/iki_elli/great sword %s.fbx"
+const IE := "res://assets/animasyon/iki_elli/two handed sword %s.fbx"
 
 ## anahtar -> [dosya, döngü mü, yerinde mi (kök hareketi silinsin mi)]
 const LISTE := {
@@ -23,6 +25,28 @@ const LISTE := {
 	"darbe2": [SS % "impact (2)", false, true],
 	"olum": [SS % "death", false, false],
 	"olum2": [SS % "death (2)", false, false],
+	"bekle2": [SS % "idle (4)", true, true],
+	"darbe3": [SS % "impact (3)", false, true],
+	"tekme": [SS % "kick", false, true],
+	"atak_tepe2": [SS % "attack", false, true],
+	"atak_tepe3": [SS % "slash", false, true],
+	"atak_sag2": [SS % "slash (3)", false, true],
+	# iki elli kılıç
+	"ik_bekle": [GS % "idle", true, true],
+	"ik_yuru": [GS % "walk", true, true],
+	"ik_kos": [GS % "run (2)", true, true],
+	"ik_yan_sol": [GS % "strafe", true, true],
+	"ik_yan_sag": [GS % "strafe (2)", true, true],
+	"ik_geri": [GS % "walk (2)", true, true],
+	"ik_blok": [GS % "blocking", false, true],
+	"ik_darbe": [GS % "impact", false, true],
+	"ik_darbe2": [GS % "impact (2)", false, true],
+	"ik_olum": [IE % "death", false, false],
+	"ik_olum2": [IE % "death (2)", false, false],
+	"ik_atak_tepe": [GS % "high spin attack", false, true],
+	"ik_atak_sol": [GS % "slash (3)", false, true],
+	"ik_atak_sag": [GS % "slash", false, true],
+	"ik_atak_durt": [GS % "attack", false, true],
 	# okçu
 	"ok_bekle": [LB % "idle 01", true, true],
 	"ok_kos": [LB % "run forward", true, true],
@@ -46,7 +70,28 @@ const ATAK := {
 	"atak_sol": {"bas": 0.15, "tepe": 0.68, "vurus": 0.86, "son": 1.3},
 	"atak_sag": {"bas": 0.1, "tepe": 0.52, "vurus": 0.68, "son": 1.1},
 	"atak_durt": {"bas": 0.0, "tepe": 0.3, "vurus": 0.42, "son": 0.85},
+	"atak_tepe2": {"bas": 0.45, "tepe": 0.85, "vurus": 1.2, "son": 1.6},
+	"atak_tepe3": {"bas": 0.05, "tepe": 0.4, "vurus": 0.68, "son": 1.05},
+	"atak_sag2": {"bas": 0.2, "tepe": 0.6, "vurus": 0.88, "son": 1.25},
+	"ik_atak_tepe": {"bas": 0.45, "tepe": 0.85, "vurus": 1.15, "son": 1.6},
+	"ik_atak_sol": {"bas": 0.05, "tepe": 0.45, "vurus": 0.9, "son": 1.4},
+	"ik_atak_sag": {"bas": 0.1, "tepe": 0.42, "vurus": 0.66, "son": 1.05},
+	"ik_atak_durt": {"bas": 0.0, "tepe": 0.3, "vurus": 0.47, "son": 0.9},
 }
+
+## Aynı yöne ait farklı saldırı animasyonları: askerler hep aynı hareketi yapmasın.
+const VARYANT := {
+	"atak_tepe": ["atak_tepe", "atak_tepe2", "atak_tepe3"],
+	"atak_sag": ["atak_sag", "atak_sag2"],
+}
+
+## kume: "" (kılıç-kalkan) ya da "ik_" (iki elli). Yöne uygun bir saldırı anahtarı seçer.
+func atak_sec(kume: String, yon: int) -> String:
+	var a := kume + atak_anahtari(yon)
+	if VARYANT.has(a):
+		var l: Array = VARYANT[a]
+		return l[randi() % l.size()]
+	return a
 
 var kutuphane: AnimationLibrary
 

@@ -35,6 +35,12 @@ var guc := 1.0
 ## Moral 0..100; düşünce asker bozguna uğrar ve kaçar (oyuncu hariç).
 var moral := 80.0
 var kaciyor := false
+## Sınıf özellikleri: animasyon kümesi ("" ya da "ik_"), kalkanı var mı (okları tutar),
+## blok kırıcı mı (balta: bloklansa bile savunanı sarsar), seçilen saldırı animasyonu.
+var kume := ""
+var kalkan := true
+var blok_kirici := false
+var atak_anahtar := "atak_tepe"
 
 var govde: Node3D  # konum ve yön için (CharacterBody3D)
 var _birakildi := false
@@ -93,7 +99,8 @@ func saldiri_baslat(y: int) -> void:
 	if not hareket_edebilir():
 		return
 	yon = y
-	_zaman = Anims.ATAK[Anims.atak_anahtari(y)]
+	atak_anahtar = Anims.atak_sec(kume, y)
+	_zaman = Anims.ATAK[atak_anahtar]
 	_birakildi = false
 	_gec(Durum.KALDIR)
 
@@ -161,7 +168,12 @@ func _isabet_coz() -> void:
 		Efekt.kivilcim(hedef._ses_noktasi(1.35) - hedef.govde.global_transform.basis.z * 0.45)
 		hedef.blokladi.emit(self)
 		saldirisi_bloklandi.emit(hedef)
-		sersemle(blok_sersem_suresi)
+		if blok_kirici:
+			# Ağır balta kalkanı sarsar: savunan kısa süre sendeler, saldıran pek etkilenmez.
+			hedef.sersemle(0.5)
+			sersemle(0.2)
+		else:
+			sersemle(blok_sersem_suresi)
 		return
 	var miktar := hasar * guc
 	if yon == Yon.TEPE: miktar *= 1.15

@@ -89,14 +89,31 @@ func baslat() -> void:
 	Ses.cal_2d("boru")
 	Ses.savas_ugultusu(false)
 
+## Bölük kompozisyonu: hangi sınıftan kaç asker (ön safta mızrak / kalkan, arkada ağırlar).
+const BOLUK := {
+	0: [["mizrak", 0.3], ["kilic", 0.45], ["balta", 0.25]],
+	1: [["kilic", 0.35], ["balta", 0.3], ["iki_elli", 0.35]],
+}
+
+func _siniflar(takim: int, sayi: int) -> Array:
+	var l := []
+	for kayit in BOLUK[takim]:
+		for i in roundi(sayi * kayit[1]):
+			l.append(kayit[0])
+	while l.size() < sayi:
+		l.append("kilic")
+	l.resize(sayi)
+	return l
+
 func _piyade(takim: int, sayi: int, merkez: Vector3, yon: float, model: String, renk: Color, ad: String, beceri: float) -> Birlik:
 	var b := Birlik.new()
 	b.takim = takim
 	b.sutun = 6
 	_kok.add_child(b)
 	var liste := []
+	var siniflar := _siniflar(takim, sayi)
 	for i in sayi:
-		var a := Asker.olustur(model, takim, renk, "%s %d" % [ad, i + 1], beceri)
+		var a := Asker.olustur(model, takim, renk, "%s %d" % [ad, i + 1], beceri, siniflar[i])
 		_kok.add_child(a)
 		liste.append(a)
 	b.kur(liste, merkez, yon)

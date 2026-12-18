@@ -99,6 +99,15 @@ func _process(delta: float) -> void:
 			gk.look_at(Vector3(0, 0, -2))
 			gk.fov = 62
 			gk.current = true
+		for arg in OS.get_cmdline_user_args():
+			if _cekim == 1 and arg.begins_with("--kamera="):
+				var v := arg.substr(9).split_floats(",")
+				var kk := Camera3D.new()
+				add_child(kk)
+				kk.position = Vector3(v[0], v[1], v[2])
+				kk.look_at(Vector3(v[3], v[4], v[5]))
+				kk.fov = 55
+				kk.current = true
 		if _cekim == 3 and OS.get_cmdline_user_args().has("--okcu_kamerasi"):
 			# Müttefik okçu hattının yanından, düşmana doğru bakan sabit kamera
 			var k := Camera3D.new()
