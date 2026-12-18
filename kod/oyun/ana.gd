@@ -126,7 +126,7 @@ func _process(delta: float) -> void:
 		get_viewport().get_texture().get_image().save_png("%s/%02d.png" % [_otomatik, _cekim])
 		print("  perf: cizim=", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), " ucgen=", Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), " nesne=", Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME))
 		print("cekim ", _cekim, " t=", snappedf(_sure, 0.1), " muttefik=", Savas.ornek.muttefik_canli, " dusman=", Savas.ornek.dusman_canli, " kacan(m/d)=", Savas.ornek.muttefik_kacan, "/", Savas.ornek.dusman_kacan,
-			" kaciyor=", Savasci.hepsi.filter(func(x): return x.kaciyor and x.canli()).size(), " duyuru=", Savas.ornek.duyuru, " bitti=", Savas.ornek.bitti())
+			" kaciyor=", Savasci.hepsi.filter(func(x): return x.kaciyor and x.canli()).size(), " duyuru=", Savas.ornek.duyuru, " bitti=", Savas.ornek.bitti(), " zafer_anim=", get_tree().root.find_children("*", "AskerGorsel", true, false).filter(func(x): return x.get("_anim").ends_with("zafer")).size())
 		if _cekim == CEKIM_ANLARI.size():
 			get_tree().quit()
 

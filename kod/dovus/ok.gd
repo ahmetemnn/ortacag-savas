@@ -81,6 +81,7 @@ func _carpisma(p0: Vector3, p1: Vector3) -> bool:
 		var kafa := carpma.y - g.y > s.govde_ust - 0.28
 		if kafa:
 			miktar *= 1.6
+		s.set_meta("kafa", kafa)
 		Ses.cal("ok_beden", carpma)
 		Efekt.kan(carpma, hiz.normalized(), 0.6)
 		s.darbe_al(atan, miktar, 0.25)

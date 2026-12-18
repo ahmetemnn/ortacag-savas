@@ -32,6 +32,8 @@ var _kare := 0
 static var _sayac := 0
 var _onceki_evre := -1
 var _tam_hiz := false
+## Zafer: kazanan taraf savaş bitince silahını kaldırıp haykırır (bir kez).
+var _zafer := -1.0
 
 ## Animasyon anahtarını savaşçının kümesine göre çevirir (iki elli için "ik_" önekli).
 func _k(ad: String) -> String:
@@ -176,6 +178,8 @@ func _process(delta: float) -> void:
 
 func _durum_guncelle() -> void:
 	var d := savasci.durum
+	if _zafer_kutlamasi(d):
+		return
 	var yeni := d != _onceki_durum
 	_onceki_durum = d
 	if okcu_mu:
@@ -218,6 +222,26 @@ func _durum_guncelle() -> void:
 		_:
 			_hareket_animasyonu()
 
+func _zafer_kutlamasi(d: int) -> bool:
+	var s := Savas.ornek
+	if s == null or not s.bitti() or d == Savasci.Durum.OLU or savasci.kaciyor or binici or _tam_hiz:
+		return false
+	if savasci.takim != (0 if s.kazandi else 1):
+		return false
+	if _zafer < 0.0:
+		_zafer = randf_range(0.2, 1.8)  # herkes aynı anda değil
+	if _zafer > 0.0:
+		_zafer -= get_process_delta_time()
+		if _zafer <= 0.0:
+			_zafer = 0.0
+			_anim = ""
+			if not okcu_mu:
+				_oynat(_k("zafer"), 0.2)
+				oynatici.speed_scale = randf_range(0.9, 1.1)
+			return true
+		return false
+	return _anim.ends_with("zafer") and oynatici.is_playing()
+
 func _hareket_animasyonu() -> void:
 	if govde == null or binici:
 		_oynat(_bekle_anim if not okcu_mu else "ok_bekle")
@@ -243,7 +267,8 @@ func _okcu_animasyonu(d: int, yeni: bool) -> void:
 		Savasci.Durum.SERSEM:
 			if yeni:
 				_anim = ""
-				_oynat("ok_darbe", 0.05)
+				_oynat("ok_darbe_kafa" if savasci.get_meta("kafa", false) else "ok_darbe", 0.05)
+				savasci.set_meta("kafa", false)
 			return
 		Savasci.Durum.OLU:
 			if yeni:

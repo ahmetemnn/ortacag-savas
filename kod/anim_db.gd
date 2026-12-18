@@ -31,6 +31,7 @@ const LISTE := {
 	"atak_tepe2": [SS % "attack", false, true],
 	"atak_tepe3": [SS % "slash", false, true],
 	"atak_sag2": [SS % "slash (3)", false, true],
+	"zafer": [SS % "power up", false, true],
 	# iki elli kılıç
 	"ik_bekle": [GS % "idle", true, true],
 	"ik_yuru": [GS % "walk", true, true],
@@ -47,6 +48,7 @@ const LISTE := {
 	"ik_atak_sol": [GS % "slash (3)", false, true],
 	"ik_atak_sag": [GS % "slash", false, true],
 	"ik_atak_durt": [GS % "attack", false, true],
+	"ik_zafer": [GS % "power up", false, true],
 	# okçu
 	"ok_bekle": [LB % "idle 01", true, true],
 	"ok_kos": [LB % "run forward", true, true],
@@ -57,6 +59,7 @@ const LISTE := {
 	"ok_olum2": [LB % "death forward 01", false, false],
 	"ok_at": [LB % "aim recoil", false, true],
 	"ok_olum": [LB % "death backward 01", false, false],
+	"ok_darbe_kafa": [LB % "react small from headshot", false, true],
 }
 
 ## Saldırı animasyonlarında kılıcın kalkış ve vuruş anları (saniye).
