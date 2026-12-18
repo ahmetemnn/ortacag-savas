@@ -1,0 +1,90 @@
+# Android APK derlemesi: hesap veya lisans gerekmez (Godot açık kaynak).
+# Her main gönderiminde ve elle (Actions > Android APK > Run workflow) çalışır.
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: android
+  cancel-in-progress: true
+
+env:
+  GODOT_SURUM: "4.8"
+  GODOT_ETIKET: "4.8-stable"
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Godot ve dışa aktarma şablonları (önbellekli)
+        id: onbellek
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_ETIKET }}
+
+      - name: Godot indir
+        if: steps.onbellek.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          wget -q https://github.com/godotengine/godot/releases/download/${GODOT_ETIKET}/Godot_v${GODOT_ETIKET}_linux.x86_64.zip
+          wget -q https://github.com/godotengine/godot/releases/download/${GODOT_ETIKET}/Godot_v${GODOT_ETIKET}_export_templates.tpz
+          unzip -q Godot_v${GODOT_ETIKET}_linux.x86_64.zip
+          unzip -q Godot_v${GODOT_ETIKET}_export_templates.tpz
+          rm -f *.zip *.tpz
+          ls
+
+      - name: Kurulum (şablonlar, imza anahtarı, editör ayarları)
+        run: |
+          SABLON=~/.local/share/godot/export_templates/${GODOT_SURUM}.stable
+          mkdir -p "$SABLON"
+          cp -r ~/godot/templates/* "$SABLON/"
+          keytool -genkeypair -v -keystore ~/debug.keystore -storepass android -alias androiddebugkey \
+            -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          mkdir -p ~/.config/godot
+          for f in editor_settings-4.tres editor_settings-${GODOT_SURUM}.tres; do
+          cat > ~/.config/godot/$f <<AYAR
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_SDK_ROOT"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "$HOME/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          AYAR
+          sed -i 's/^          //' ~/.config/godot/$f
+          done
+          cat ~/.config/godot/editor_settings-4.tres
+
+      - name: Sürüm numarası
+        run: sed -i "s/^version\/code=.*/version\/code=${{ github.run_number }}/; s/^version\/name=.*/version\/name=\"0.2.${{ github.run_number }}\"/" export_presets.cfg
+
+      - name: İçe aktar ve APK üret
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: /home/runner/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+        run: |
+          GODOT=~/godot/Godot_v${GODOT_ETIKET}_linux.x86_64
+          mkdir -p build
+          $GODOT --headless --import || true
+          $GODOT --headless --export-debug "Android" build/OrtacagSavas.apk
+          ls -la build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OrtacagSavas-apk
+          path: build/OrtacagSavas.apk
+          retention-days: 14
