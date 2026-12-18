@@ -12,6 +12,7 @@ config/icon="res://icon.svg"
 
 Anims="*res://kod/anim_db.gd"
 Ses="*res://kod/ses.gd"
+Ayarlar="*res://kod/ayarlar.gd"
 
 [display]
 

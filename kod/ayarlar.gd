@@ -1,0 +1,53 @@
+extends Node
+## Oyuncu ayarları: user://ayarlar.cfg dosyasında saklanır.
+
+signal degisti
+
+const DOSYA := "user://ayarlar.cfg"
+const KALITELER := ["Düşük", "Orta", "Yüksek"]
+
+var hassasiyet := 1.0        # bakış hassasiyeti çarpanı (0.3 - 2.5)
+var dikey_ters := false
+var kalite := 1              # 0 düşük, 1 orta, 2 yüksek
+var cozunurluk := 1.0        # 3B görüntü ölçeği (0.5 - 1.0)
+var cimen := 1.0             # çimen yoğunluğu (0 - 1.5)
+var golgeler := true
+var ses := 0.8               # ana ses (0 - 1)
+var fps_goster := true
+var asker_sayisi := 1.0      # ordu büyüklüğü çarpanı (0.5 - 1.5)
+var titresim := true
+var kamera_sarsinti := 1.0
+
+const ALANLAR := ["hassasiyet", "dikey_ters", "kalite", "cozunurluk", "cimen", "golgeler", "ses",
+	"fps_goster", "asker_sayisi", "titresim", "kamera_sarsinti"]
+
+func _ready() -> void:
+	var c := ConfigFile.new()
+	if c.load(DOSYA) == OK:
+		for a in ALANLAR:
+			set(a, c.get_value("ayar", a, get(a)))
+	else:
+		# İlk açılış: web'de çözünürlüğü biraz düşür.
+		if OS.has_feature("web"):
+			cozunurluk = 0.85
+	uygula()
+
+func kaydet() -> void:
+	var c := ConfigFile.new()
+	for a in ALANLAR:
+		c.set_value("ayar", a, get(a))
+	c.save(DOSYA)
+
+func ata(alan: String, deger) -> void:
+	set(alan, deger)
+	uygula()
+	kaydet()
+	degisti.emit()
+
+func uygula() -> void:
+	var vp := get_viewport()
+	vp.scaling_3d_scale = cozunurluk
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	var bus := AudioServer.get_bus_index("Master")
+	AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(ses, 0.001)))
+	AudioServer.set_bus_mute(bus, ses <= 0.001)

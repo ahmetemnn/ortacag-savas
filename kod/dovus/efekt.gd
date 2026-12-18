@@ -99,3 +99,69 @@ static func kivilcim(konum: Vector3, olcek := 1.0) -> void:
 	g.set_color(1, Color(1.0, 0.45, 0.1, 0.0))
 	p.color_ramp = g
 	p.emitting = true
+
+## Sürekli yanan kamp ateşi: alev, duman ve titreyen ışık.
+static func ates(ebeveyn: Node3D, konum: Vector3) -> void:
+	var alev_mesh := QuadMesh.new()
+	alev_mesh.size = Vector2(0.45, 0.45)
+	alev_mesh.material = _malzeme(Color(1.0, 0.55, 0.18), true)
+	var alev := CPUParticles3D.new()
+	alev.amount = 28
+	alev.lifetime = 0.8
+	alev.mesh = alev_mesh
+	alev.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	alev.emission_sphere_radius = 0.25
+	alev.direction = Vector3.UP
+	alev.spread = 12.0
+	alev.gravity = Vector3(0, 1.5, 0)
+	alev.initial_velocity_min = 0.6
+	alev.initial_velocity_max = 1.3
+	alev.scale_amount_min = 0.6
+	alev.scale_amount_max = 1.3
+	var g := Gradient.new()
+	g.set_color(0, Color(1.0, 0.8, 0.35, 1.0))
+	g.set_color(1, Color(0.8, 0.15, 0.02, 0.0))
+	alev.color_ramp = g
+	var c := Curve.new()
+	c.add_point(Vector2(0, 0.6)); c.add_point(Vector2(0.3, 1.0)); c.add_point(Vector2(1, 0.1))
+	alev.scale_amount_curve = c
+	ebeveyn.add_child(alev)
+	alev.position = konum
+
+	var duman_mesh := QuadMesh.new()
+	duman_mesh.size = Vector2(1.2, 1.2)
+	var dm := _malzeme(Color(0.35, 0.33, 0.3, 0.35))
+	dm.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	duman_mesh.material = dm
+	var duman := CPUParticles3D.new()
+	duman.amount = 14
+	duman.lifetime = 4.5
+	duman.mesh = duman_mesh
+	duman.direction = Vector3.UP
+	duman.spread = 10.0
+	duman.gravity = Vector3(0.35, 0.5, 0)
+	duman.initial_velocity_min = 0.8
+	duman.initial_velocity_max = 1.4
+	duman.scale_amount_min = 0.7
+	duman.scale_amount_max = 1.6
+	var gd := Gradient.new()
+	gd.set_color(0, Color(0.4, 0.38, 0.35, 0.0))
+	gd.add_point(0.15, Color(0.4, 0.38, 0.35, 0.4))
+	gd.set_color(gd.get_point_count() - 1, Color(0.6, 0.6, 0.6, 0.0))
+	duman.color_ramp = gd
+	var cd := Curve.new()
+	cd.add_point(Vector2(0, 0.4)); cd.add_point(Vector2(1, 2.2))
+	duman.scale_amount_curve = cd
+	ebeveyn.add_child(duman)
+	duman.position = konum + Vector3(0, 0.9, 0)
+
+	var isik := OmniLight3D.new()
+	isik.light_color = Color(1.0, 0.6, 0.25)
+	isik.light_energy = 1.6
+	isik.omni_range = 7.0
+	ebeveyn.add_child(isik)
+	isik.position = konum + Vector3(0, 0.8, 0)
+	var tw := isik.create_tween().set_loops()
+	tw.tween_property(isik, "light_energy", 1.1, 0.13)
+	tw.tween_property(isik, "light_energy", 1.8, 0.17)
+	tw.tween_property(isik, "light_energy", 1.4, 0.11)

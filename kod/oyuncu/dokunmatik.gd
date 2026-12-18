@@ -140,13 +140,16 @@ func _surukleme(e: InputEventScreenDrag) -> void:
 		hareket = Vector2.ZERO if m.length() < 0.12 else m
 	elif e.index == _bak:
 		var olcek := 720.0 / maxf(1.0, get_viewport().get_visible_rect().size.y)
-		bakis += (p - _bak_son) * hassasiyet * olcek
+		var dd := (p - _bak_son) * hassasiyet * Ayarlar.hassasiyet * olcek
+		if Ayarlar.dikey_ters:
+			dd.y = -dd.y
+		bakis += dd
 		_bak_son = p
 
 func _fare_klavye(e: InputEvent) -> void:
 	if e is InputEventMouseMotion:
 		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-			bakis += e.relative * 0.12
+			bakis += e.relative * 0.12 * Ayarlar.hassasiyet
 		_fare_yon = _fare_yon.lerp(e.relative, 0.35)
 		if blok_tutuluyor and _fare_yon.length() > 2.0:
 			blok_kaydirma = _fare_yon.normalized() * 100.0

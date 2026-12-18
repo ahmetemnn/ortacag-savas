@@ -1,139 +1,80 @@
 class_name Dunya
 extends Node3D
-## Gökyüzü, ışık, zemin ve dekoru (ağaçlar, kayalar, kamplar) koddan kurar.
+## Savaş alanını kurar: fotoğraf gökyüzü, fotoğraf dokulu engebeli zemin, rüzgârda
+## sallanan çimen, çam ormanı, gerçek taranmış kaya ve kütükler, ordugâhlar.
+## Ağır parçalar Ayarlar'daki kaliteye göre azaltılır.
+
+const DOGA := "res://assets/doga/"
+const DOKU := DOGA + "dokular/"
+## Düz savaş alanının yarı genişlikleri: bunun dışında tepeler başlar.
+const ALAN := Vector2(50, 46)
+## Gökyüzü fotoğrafı 180° döndürülür: güneş oyuncunun arkasında kalsın, düşman aydınlansın.
+const GOK_DONUS := PI
 
 var rng := RandomNumberGenerator.new()
 var ortam: Environment
 var gunes: DirectionalLight3D
+var _yuk := FastNoiseLite.new()
+var _makro: Image
+var _makro_doku: ImageTexture
+var _cimen_parcalari: Array[MultiMeshInstance3D] = []
 
 func kur(tohum: int) -> void:
 	rng.seed = tohum
+	_yuk.seed = tohum
+	_yuk.frequency = 0.012
+	_yuk.fractal_octaves = 4
+	_makro_hazirla(tohum)
 	_ortam()
 	_zemin()
-	_agaclar()
+	_cimen()
+	_orman()
 	_kayalar()
-	_kamp(Vector3(0, 0, 32), Savas.MAVI)
-	_kamp(Vector3(0, 0, -32), Savas.KIRMIZI)
-	_tepeler()
+	_kamp(Vector3(0, 0, 33), Savas.MAVI)
+	_kamp(Vector3(0, 0, -33), Savas.KIRMIZI)
+	Ayarlar.degisti.connect(_ayarlar_uygula)
+	_ayarlar_uygula()
 
-func _ortam() -> void:
-	var we := WorldEnvironment.new()
-	ortam = Environment.new()
-	var gok := Sky.new()
-	var gm := ProceduralSkyMaterial.new()
-	gm.sky_top_color = Color("4a74b0")
-	gm.sky_horizon_color = Color("c3cfd8")
-	gm.ground_horizon_color = Color("a7ae9c")
-	gm.ground_bottom_color = Color("4d5940")
-	gm.sun_angle_max = 18
-	gok.sky_material = gm
-	ortam.background_mode = Environment.BG_SKY
-	ortam.sky = gok
-	ortam.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	ortam.ambient_light_energy = 1.0
-	ortam.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	ortam.tonemap_exposure = 1.0
-	ortam.glow_enabled = true
-	ortam.glow_intensity = 0.3
-	ortam.fog_enabled = true
-	ortam.fog_light_color = Color("b9c4cc")
-	ortam.fog_density = 0.0055
-	ortam.fog_sky_affect = 0.2
-	ortam.adjustment_enabled = true
-	ortam.adjustment_saturation = 0.95
-	ortam.adjustment_contrast = 1.08
-	if OS.has_feature("web"):
-		# Web'deki basit render (Compatibility) daha soluk görünür; renkleri biraz canlandır.
-		ortam.fog_density = 0.003
-		ortam.ambient_light_energy = 0.6
-		ortam.tonemap_exposure = 0.85
-		ortam.adjustment_saturation = 1.2
-		ortam.adjustment_contrast = 1.18
-	we.environment = ortam
-	add_child(we)
+# ---------------------------------------------------------------- yardımcılar
 
-	gunes = DirectionalLight3D.new()
-	gunes.rotation_degrees = Vector3(-40, 150, 0)
-	gunes.light_color = Color("fff0d8")
-	gunes.light_energy = 1.3
-	gunes.shadow_enabled = true
-	gunes.directional_shadow_max_distance = 40
-	gunes.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	add_child(gunes)
+## Zeminin o noktadaki yüksekliği. Savaş alanı düzdür; dışında tepeler yükselir.
+func yukseklik(x: float, z: float) -> float:
+	var d := maxf(absf(x) / ALAN.x, absf(z) / ALAN.y)
+	var t := smoothstep(1.0, 1.9, d)
+	if t <= 0.0:
+		return 0.0
+	var n := _yuk.get_noise_2d(x, z) * 0.5 + 0.5
+	return t * (3.0 + n * 16.0 + smoothstep(1.9, 4.0, d) * 22.0)
+
+func _makro_hazirla(tohum: int) -> void:
+	var resimler: Array[Image] = []
+	for i in 3:
+		var n := FastNoiseLite.new()
+		n.seed = tohum * 7 + i
+		n.frequency = 0.02 if i != 2 else 0.05
+		n.fractal_octaves = 4
+		resimler.append(n.get_seamless_image(256, 256, false, false, 0.12, true))
+	_makro = Image.create(256, 256, false, Image.FORMAT_RGBA8)
+	for y in 256:
+		for x in 256:
+			_makro.set_pixel(x, y, Color(resimler[0].get_pixel(x, y).r, resimler[1].get_pixel(x, y).r, resimler[2].get_pixel(x, y).r))
+	var kopya := _makro.duplicate() as Image
+	kopya.generate_mipmaps()
+	_makro_doku = ImageTexture.create_from_image(kopya)
+
+## Makro dokudan (zemin karışımıyla aynı) değeri okur.
+func _makro_oku(x: float, z: float) -> Color:
+	var u := fposmod(x / 70.0, 1.0)
+	var v := fposmod(z / 70.0, 1.0)
+	return _makro.get_pixel(int(u * 255.0), int(v * 255.0))
+
+func _doku(ad: String) -> Texture2D:
+	return load(DOKU + ad) as Texture2D
 
 func _m(renk: Color, puruz := 0.95) -> StandardMaterial3D:
 	return Silahlar.malzeme(renk, puruz)
 
-func _zemin() -> void:
-	var gurultu := FastNoiseLite.new()
-	gurultu.frequency = 0.018
-	gurultu.fractal_octaves = 5
-	var renk := Gradient.new()
-	renk.set_color(0, Color("3b4a22"))
-	renk.set_color(1, Color("6d6440"))
-	renk.add_point(0.5, Color("53632c"))
-	renk.add_point(0.75, Color("6f6a45"))
-	var doku := NoiseTexture2D.new()
-	doku.width = 1024; doku.height = 1024; doku.seamless = true
-	doku.noise = gurultu
-	doku.color_ramp = renk
-	var ince := FastNoiseLite.new()
-	ince.frequency = 0.25
-	var normal := NoiseTexture2D.new()
-	normal.width = 512; normal.height = 512; normal.seamless = true
-	normal.as_normal_map = true
-	normal.bump_strength = 5
-	normal.noise = ince
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = doku
-	m.normal_enabled = true
-	m.normal_texture = normal
-	m.normal_scale = 0.7
-	m.roughness = 1.0
-	m.uv1_scale = Vector3(16, 16, 16)
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-
-	var zemin := StaticBody3D.new()
-	var mi := MeshInstance3D.new()
-	var pm := PlaneMesh.new(); pm.size = Vector2(400, 400)
-	mi.mesh = pm
-	mi.material_override = m
-	zemin.add_child(mi)
-	var cs := CollisionShape3D.new()
-	cs.shape = WorldBoundaryShape3D.new()
-	zemin.add_child(cs)
-	add_child(zemin)
-
-func _halka(en_az: float, en_cok: float) -> Vector3:
-	var a := rng.randf() * TAU
-	var r := sqrt(rng.randf_range(en_az * en_az, en_cok * en_cok))
-	return Vector3(cos(a) * r, 0, sin(a) * r)
-
-func _agaclar() -> void:
-	# Ağaç parçaları MultiMesh ile çizilir: yüzlerce ağaç, birkaç çizim çağrısı.
-	var govde := CylinderMesh.new(); govde.top_radius = 0.14; govde.bottom_radius = 0.24; govde.height = 1.0; govde.radial_segments = 6
-	var koni := CylinderMesh.new(); koni.top_radius = 0.0; koni.bottom_radius = 1.0; koni.height = 1.0; koni.radial_segments = 8
-	var yuvarlak := SphereMesh.new(); yuvarlak.radius = 1.0; yuvarlak.height = 1.6; yuvarlak.radial_segments = 9; yuvarlak.rings = 6
-	var govdeler: Array[Transform3D] = []
-	var koniler: Array[Transform3D] = []
-	var yuvarlaklar: Array[Transform3D] = []
-	for i in 220:
-		var p := _halka(30, 140)
-		var s := rng.randf_range(0.9, 1.7)
-		var donus := Basis(Vector3.UP, rng.randf() * TAU)
-		govdeler.append(Transform3D(donus.scaled(Vector3(s, 2.6 * s, s)), p + Vector3(0, 1.3 * s, 0)))
-		if rng.randf() < 0.6:
-			for k in 4:
-				var gen := (2.1 - k * 0.42) * s
-				koniler.append(Transform3D(donus.rotated(Vector3.UP, k * 0.7).scaled(Vector3(gen, 2.0 * s, gen)), p + Vector3(0, (2.4 + k * 1.15) * s, 0)))
-		else:
-			yuvarlaklar.append(Transform3D(donus.scaled(Vector3(2.0, 1.7, 2.0) * s), p + Vector3(0, 3.6 * s, 0)))
-			yuvarlaklar.append(Transform3D(donus.scaled(Vector3(1.4, 1.2, 1.4) * s), p + Vector3(0.9 * s, 3.0 * s, 0.4 * s)))
-	_coklu(govde, _m(Color("4a3624")), govdeler)
-	_coklu(koni, _m(Color("22382a")), koniler)
-	_coklu(yuvarlak, _m(Color("3b5226")), yuvarlaklar)
-
-func _coklu(mesh: Mesh, m: Material, donusumler: Array[Transform3D]) -> void:
+func _coklu(mesh: Mesh, donusumler: Array[Transform3D], m: Material = null, golge := true) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mesh
@@ -142,19 +83,414 @@ func _coklu(mesh: Mesh, m: Material, donusumler: Array[Transform3D]) -> void:
 		mm.set_instance_transform(i, donusumler[i])
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
-	mmi.material_override = m
+	if m:
+		mmi.material_override = m
+	if not golge:
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mmi)
+	return mmi
+
+func _ayarlar_uygula() -> void:
+	var k: int = Ayarlar.kalite
+	gunes.shadow_enabled = Ayarlar.golgeler
+	gunes.directional_shadow_max_distance = [28.0, 40.0, 60.0][k]
+	gunes.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if k == 0 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	var yog: float = Ayarlar.cimen * [0.45, 1.0, 1.4][k]
+	for p in _cimen_parcalari:
+		var tam: int = p.get_meta("tam")
+		p.multimesh.visible_instance_count = mini(tam, int(tam * yog / 1.4))
+		p.visible = yog > 0.01
+	ortam.glow_enabled = k > 0
+
+# ---------------------------------------------------------------- gökyüzü ve ışık
+
+func _ortam() -> void:
+	var we := WorldEnvironment.new()
+	ortam = Environment.new()
+	var gok := Sky.new()
+	var gm := PanoramaSkyMaterial.new()
+	gm.panorama = load(DOGA + "gok/gok.png")
+	gok.sky_material = gm
+	gok.radiance_size = Sky.RADIANCE_SIZE_64
+	ortam.background_mode = Environment.BG_SKY
+	ortam.sky = gok
+	ortam.sky_rotation = Vector3(0, GOK_DONUS, 0)
+	ortam.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	ortam.ambient_light_energy = 0.9
+	ortam.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	ortam.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	ortam.tonemap_exposure = 0.95
+	ortam.tonemap_white = 6.0
+	ortam.glow_enabled = true
+	ortam.glow_intensity = 0.35
+	ortam.glow_bloom = 0.05
+	ortam.glow_hdr_threshold = 1.2
+	ortam.fog_enabled = true
+	ortam.fog_light_color = Color("b4bfc9")
+	ortam.fog_sun_scatter = 0.25
+	ortam.fog_density = 0.0022
+	ortam.fog_sky_affect = 0.0
+	ortam.fog_aerial_perspective = 0.15
+	ortam.adjustment_enabled = true
+	ortam.adjustment_saturation = 1.0
+	ortam.adjustment_contrast = 1.06
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		# Web'deki basit render (Compatibility) farklı ton eşler: dengele.
+		ortam.ambient_light_energy = 0.6
+		ortam.tonemap_exposure = 0.82
+		ortam.adjustment_saturation = 0.9
+		ortam.adjustment_contrast = 1.1
+	we.environment = ortam
+	add_child(we)
+
+	# Güneş: gökyüzü fotoğrafındaki güneşle aynı yönden (panorama u=0.599), biraz daha yüksekten.
+	var a := (0.599 - 0.5) * TAU
+	var yon := Vector3(sin(a), 0, -cos(a)).rotated(Vector3.UP, GOK_DONUS)
+	var yuks := deg_to_rad(27.0)
+	yon = (yon.normalized() * cos(yuks) + Vector3.UP * sin(yuks)).normalized()
+	gunes = DirectionalLight3D.new()
+	add_child(gunes)
+	gunes.look_at_from_position(Vector3.ZERO, -yon, Vector3.UP)
+	gunes.light_color = Color("ffe6c4")
+	gunes.light_energy = 1.45
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		gunes.light_energy = 1.25
+	gunes.shadow_enabled = true
+	gunes.shadow_blur = 1.2
+	gunes.directional_shadow_max_distance = 40
+
+# ---------------------------------------------------------------- zemin
+
+func _zemin() -> void:
+	var boyut := 440.0
+	var bolum := 150
+	var adim := boyut / bolum
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in bolum + 1:
+		for i in bolum + 1:
+			var x := -boyut / 2 + i * adim
+			var z := -boyut / 2 + j * adim
+			st.set_uv(Vector2(x, z))
+			st.add_vertex(Vector3(x, yukseklik(x, z), z))
+	for j in bolum:
+		for i in bolum:
+			var a := j * (bolum + 1) + i
+			var b := a + 1
+			var c := a + bolum + 1
+			var d := c + 1
+			st.add_index(a); st.add_index(b); st.add_index(c)
+			st.add_index(b); st.add_index(d); st.add_index(c)
+	st.generate_normals()
+	var mesh := st.commit()
+
+	var sm := ShaderMaterial.new()
+	sm.shader = load("res://assets/shader/zemin.gdshader")
+	sm.set_shader_parameter("cimen_a", _doku("grass_ground_diff.jpg"))
+	sm.set_shader_parameter("cimen_n", _doku("grass_ground_nor_gl.jpg"))
+	sm.set_shader_parameter("yaprak_a", _doku("leafy_grass_diff.jpg"))
+	sm.set_shader_parameter("yaprak_n", _doku("leafy_grass_nor_gl.jpg"))
+	sm.set_shader_parameter("toprak_a", _doku("forest_ground_04_diff.jpg"))
+	sm.set_shader_parameter("toprak_n", _doku("forest_ground_04_nor_gl.jpg"))
+	sm.set_shader_parameter("patika_a", _doku("rocky_trail_diff.jpg"))
+	sm.set_shader_parameter("patika_n", _doku("rocky_trail_nor_gl.jpg"))
+	sm.set_shader_parameter("makro", _makro_doku)
+
+	var zemin := StaticBody3D.new()
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = sm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	zemin.add_child(mi)
+	# Dövüş düz alanda geçer; çarpışma için düz zemin yeterli.
+	var cs := CollisionShape3D.new()
+	cs.shape = WorldBoundaryShape3D.new()
+	zemin.add_child(cs)
+	add_child(zemin)
+
+# ---------------------------------------------------------------- çimen
+
+func _cimen_dokusu() -> ImageTexture:
+	var w := 128
+	var h := 128
+	var im := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	im.fill(Color(0.35, 0.4, 0.2, 0.0))
+	var r := RandomNumberGenerator.new()
+	r.seed = 11
+	for b in 40:
+		var x0 := r.randf_range(8, w - 8)
+		var boy := r.randf_range(0.45, 1.0) * h
+		var egik := r.randf_range(-0.5, 0.5)
+		var kalin := r.randf_range(0.9, 1.8)
+		var ton := r.randf_range(0.75, 1.15)
+		var sari := r.randf_range(0.0, 0.25)
+		for yy in int(boy):
+			var t := yy / boy
+			var x := x0 + egik * yy * (0.6 + t)
+			var k := kalin * (1.0 - t) + 0.4
+			var y := h - 1 - yy
+			for xx in range(int(x - k), int(x + k) + 1):
+				if xx < 0 or xx >= w:
+					continue
+				var c := Color(0.42 + sari * 0.4, 0.52 + sari * 0.15, 0.26) * (ton * (0.7 + 0.3 * t))
+				c.a = 1.0
+				im.set_pixel(xx, y, c)
+	im.generate_mipmaps()
+	return ImageTexture.create_from_image(im)
+
+func _cimen_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var gen := 0.55
+	var boy := 0.42
+	for k in 3:
+		var a := k * PI / 3.0
+		var s := Vector3(cos(a), 0, sin(a)) * gen * 0.5
+		var u := Vector3(0, boy, 0)
+		var v := [-s, s, s + u, -s + u]
+		var uv := [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
+		for i in [0, 1, 2, 0, 2, 3]:
+			st.set_normal(Vector3.UP)
+			st.set_uv(uv[i])
+			st.add_vertex(v[i])
+	return st.commit()
+
+func _cimen() -> void:
+	var sm := ShaderMaterial.new()
+	sm.shader = load("res://assets/shader/cimen.gdshader")
+	sm.set_shader_parameter("doku", _cimen_dokusu())
+	sm.set_shader_parameter("makro", _makro_doku)
+	var mesh := _cimen_mesh()
+	var parca := 10.0
+	var yaricap := Vector2(ALAN.x + 6, ALAN.y + 6)
+	var yogunluk := 2.2  # öbek / m² (en yüksek ayar)
+	var pz := -yaricap.y
+	while pz < yaricap.y:
+		var px := -yaricap.x
+		while px < yaricap.x:
+			var d: Array[Transform3D] = []
+			var adet := int(parca * parca * yogunluk)
+			for i in adet:
+				var x := px + rng.randf() * parca
+				var z := pz + rng.randf() * parca
+				var m := _makro_oku(x, z)
+				# Toprak açıklıklarında seyrek, yapraklı çimende iri
+				if m.r > 0.62 and rng.randf() < 0.85:
+					continue
+				var s := rng.randf_range(0.7, 1.35) * (1.25 if m.r < 0.35 else 1.0)
+				var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.8, 1.3), s))
+				d.append(Transform3D(b, Vector3(x, yukseklik(x, z) - 0.02, z)))
+			# Karıştır: görünür sayı azaltıldığında öbekler eşit seyrelsin.
+			d.shuffle()
+			var mmi := _coklu(mesh, d, sm, false)
+			mmi.visibility_range_end = 38.0
+			mmi.set_meta("tam", d.size())
+			_cimen_parcalari.append(mmi)
+			px += parca
+		pz += parca
+
+# ---------------------------------------------------------------- çam ağaçları
+
+func _igne_dokusu() -> ImageTexture:
+	# Bir çam dalı: ortada dal, iki yana yoğun iğne öbekleri; uca doğru daralır.
+	var w := 256
+	var h := 128
+	var im := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	im.fill(Color(0.1, 0.15, 0.08, 0.0))
+	var r := RandomNumberGenerator.new()
+	r.seed = 5
+	var orta := h * 0.5
+	for i in 2600:
+		var x := r.randf_range(4, w - 4)
+		var t := x / w
+		var genis := orta * (0.95 - t * 0.75) * sqrt(r.randf())
+		var y := orta + (genis if r.randf() < 0.5 else -genis)
+		var aci := r.randf_range(0.3, 1.0) * (1.0 if y > orta else -1.0)
+		var uz := r.randf_range(5, 12) * (1.0 - t * 0.4)
+		var ton := r.randf_range(0.65, 1.25) * lerpf(0.8, 1.15, t)
+		var c := Color(0.11 * ton, 0.19 * ton, 0.085 * ton, 1.0)
+		for q in int(uz):
+			var nx := int(x + q * cos(aci) * 0.8)
+			var ny := int(y + q * sin(aci) * 0.6)
+			if nx >= 0 and nx < w and ny >= 0 and ny < h:
+				im.set_pixel(nx, ny, c)
+	for x in w:
+		var t := float(x) / w
+		var k := 2.5 * (1.0 - t) + 0.5
+		for y in range(int(orta - k), int(orta + k) + 1):
+			im.set_pixel(x, y, Color(0.2, 0.14, 0.08, 1.0))
+	im.generate_mipmaps()
+	return ImageTexture.create_from_image(im)
+
+func _cam_mesh(tohum: int, kabuk: Material, yaprak: Material) -> ArrayMesh:
+	var r := RandomNumberGenerator.new()
+	r.seed = tohum
+	var boy := r.randf_range(11.0, 15.0)
+	var kok_r := 0.32
+	var mesh := ArrayMesh.new()
+	# Gövde
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var dilim := 7
+	var kat := 6
+	for j in kat:
+		for i in dilim:
+			for q in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]:
+				var a := float(i + q[0]) / dilim * TAU
+				var t := float(j + q[1]) / kat
+				var rr := lerpf(kok_r, 0.04, t) * (1.25 if j + q[1] == 0 else 1.0)
+				st.set_normal(Vector3(cos(a), 0.15, sin(a)).normalized())
+				st.set_uv(Vector2(float(i + q[0]) / dilim * 2.0, t * boy / 1.6))
+				st.add_vertex(Vector3(cos(a) * rr, t * boy, sin(a) * rr))
+	st.commit(mesh)
+	mesh.surface_set_material(0, kabuk)
+	# Dallar: her katta etrafa dizilmiş, aşağı sarkan çapraz kartlar
+	st = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var katlar := 14
+	var alt := boy * 0.28
+	for k in katlar:
+		var t := float(k) / (katlar - 1)
+		var y := lerpf(alt, boy * 0.97, t) + r.randf_range(-0.2, 0.2)
+		var uz := lerpf(3.3, 0.7, pow(t, 0.9)) * r.randf_range(0.85, 1.1)
+		var adet := int(lerpf(11, 5, t))
+		var ofset := r.randf() * TAU
+		var golge := lerpf(0.55, 1.0, t)
+		for b in adet:
+			var a := ofset + float(b) / adet * TAU + r.randf_range(-0.25, 0.25)
+			var sark := deg_to_rad(r.randf_range(8, 26) * (1.0 - t * 0.5))
+			var d := Vector3(cos(a) * cos(sark), -sin(sark), sin(a) * cos(sark))
+			var yan := Vector3(-sin(a), 0, cos(a))
+			var gen := uz * 0.85
+			var p0 := Vector3(0, y, 0)
+			var p1 := p0 + d * uz
+			var dikey := d.cross(yan).normalized()
+			var renk := Color(golge, golge, golge) * r.randf_range(0.85, 1.1)
+			for kart in 2:
+				var s: Vector3 = (yan if kart == 0 else (yan * 0.5 + dikey * 0.85).normalized()) * gen * 0.5
+				var nrm := (Vector3.UP * 0.7 + d * 0.5).normalized()
+				var v := [p0 - s * 0.4, p1 - s, p1 + s, p0 + s * 0.4]
+				var uv := [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
+				for i in [0, 1, 2, 0, 2, 3]:
+					st.set_color(renk)
+					st.set_normal(nrm)
+					st.set_uv(uv[i])
+					st.add_vertex(v[i])
+	st.commit(mesh)
+	mesh.surface_set_material(1, yaprak)
+	return mesh
+
+func _orman() -> void:
+	var kabuk := StandardMaterial3D.new()
+	kabuk.albedo_texture = _doku("pine_bark_diff.jpg")
+	kabuk.normal_enabled = true
+	kabuk.normal_texture = _doku("pine_bark_nor_gl.jpg")
+	kabuk.roughness = 0.95
+	var yaprak := ShaderMaterial.new()
+	yaprak.shader = load("res://assets/shader/yaprak.gdshader")
+	yaprak.set_shader_parameter("doku", _igne_dokusu())
+	var cesitler: Array[ArrayMesh] = []
+	for i in 3:
+		cesitler.append(_cam_mesh(31 + i * 17, kabuk, yaprak))
+	var donusumler: Array = [[], [], []]
+	var orman := FastNoiseLite.new()
+	orman.seed = 99
+	orman.frequency = 0.02
+	var deneme := 0
+	var sayi := 0
+	while sayi < 420 and deneme < 8000:
+		deneme += 1
+		var x := rng.randf_range(-200, 200)
+		var z := rng.randf_range(-200, 200)
+		var d := maxf(absf(x) / ALAN.x, absf(z) / ALAN.y)
+		if d < 1.12:
+			continue
+		# Ordugâhların arkasında açıklık bırak, yanlarda sık orman
+		var sik := orman.get_noise_2d(x, z) * 0.5 + 0.5
+		if absf(x) < 40 and rng.randf() < 0.7:
+			continue
+		if sik < 0.42 and rng.randf() < 0.8:
+			continue
+		var s := rng.randf_range(0.75, 1.3)
+		var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.9, 1.15), s))
+		(donusumler[sayi % 3] as Array).append(Transform3D(b, Vector3(x, yukseklik(x, z) - 0.2, z)))
+		sayi += 1
+	for i in 3:
+		var dz: Array[Transform3D] = []
+		dz.assign(donusumler[i])
+		_coklu(cesitler[i], dz)
+
+# ---------------------------------------------------------------- kaya ve kütükler
+
+## Bir glTF sahnesindeki ağları (sahne köküne göre dönüşümleriyle) döndürür.
+func _aglar(yol: String) -> Array:
+	var sahne := (load(yol) as PackedScene).instantiate()
+	var sonuc := []
+	var yigin: Array[Node] = [sahne]
+	while not yigin.is_empty():
+		var n: Node = yigin.pop_back()
+		if n is MeshInstance3D:
+			var tr := Transform3D()
+			var p: Node = n
+			while p != null and p != sahne:
+				tr = (p as Node3D).transform * tr
+				p = p.get_parent()
+			sonuc.append([(n as MeshInstance3D).mesh, tr])
+		for c in n.get_children():
+			yigin.append(c)
+	sahne.free()
+	return sonuc
+
+func _dagit(yol: String, adet: int, en_az: float, en_cok: float, olcek: Vector2, gom := 0.1) -> void:
+	var aglar := _aglar(yol)
+	var listeler := []
+	for a in aglar:
+		var bos: Array[Transform3D] = []
+		listeler.append(bos)
+	for i in adet:
+		var p := Vector3.ZERO
+		for deneme in 20:
+			var a := rng.randf() * TAU
+			var r := sqrt(rng.randf_range(en_az * en_az, en_cok * en_cok))
+			p = Vector3(cos(a) * r * 1.1, 0, sin(a) * r)
+			# Askerlerin dövüştüğü orta alanı ve ordugâhları boş bırak
+			if absf(p.x) > 26 or absf(p.z) > 42:
+				break
+		p.y = yukseklik(p.x, p.z) - gom
+		var s := rng.randf_range(olcek.x, olcek.y)
+		var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s)
+		var t := Transform3D(b, p)
+		for k in aglar.size():
+			(listeler[k] as Array[Transform3D]).append(t * (aglar[k][1] as Transform3D))
+	for k in aglar.size():
+		_coklu(aglar[k][0], listeler[k])
 
 func _kayalar() -> void:
-	var kaya := SphereMesh.new(); kaya.radius = 1.0; kaya.height = 1.3; kaya.radial_segments = 7; kaya.rings = 4
-	var d: Array[Transform3D] = []
-	for i in 60:
-		var s := rng.randf_range(0.4, 2.0)
-		var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(1.3, 0.75, 1.0) * s)
-		d.append(Transform3D(b, _halka(18, 110) + Vector3(0, s * 0.15, 0)))
-	_coklu(kaya, _m(Color("807d75"), 0.85), d)
+	_dagit(DOGA + "boulder_01/boulder_01.gltf", 34, 26, 150, Vector2(0.6, 2.2), 0.25)
+	_dagit(DOGA + "rock_moss_set_01/rock_moss_set_01.gltf", 22, 22, 120, Vector2(0.8, 1.6), 0.05)
+	_dagit(DOGA + "tree_stump_01/tree_stump_01.gltf", 26, 30, 110, Vector2(0.8, 1.2), 0.05)
+	_dagit(DOGA + "dead_tree_trunk/dead_tree_trunk.gltf", 12, 30, 110, Vector2(0.8, 1.1), 0.05)
 
-func _kutu(boyut: Vector3, konum: Vector3, m: Material, aci := Vector3.ZERO) -> void:
+# ---------------------------------------------------------------- ordugâh
+
+func _kanvas(renk: Color, seritli: bool) -> StandardMaterial3D:
+	var im := Image.create(128, 128, false, Image.FORMAT_RGB8)
+	var n := FastNoiseLite.new()
+	n.frequency = 0.08
+	for y in 128:
+		for x in 128:
+			var c := renk * (0.92 + n.get_noise_2d(x, y) * 0.08 + ((x + y) % 2) * 0.02)
+			if seritli and (x / 10) % 3 == 0:
+				c = c.lerp(Color("d8ccb0"), 0.75)
+			im.set_pixel(x, y, c)
+	im.generate_mipmaps()
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = ImageTexture.create_from_image(im)
+	m.roughness = 0.92
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return m
+
+func _kutu(boyut: Vector3, konum: Vector3, m: Material, aci := Vector3.ZERO) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new(); bm.size = boyut
 	mi.mesh = bm
@@ -162,39 +498,101 @@ func _kutu(boyut: Vector3, konum: Vector3, m: Material, aci := Vector3.ZERO) -> 
 	mi.position = konum
 	mi.rotation_degrees = aci
 	add_child(mi)
+	return mi
+
+func _silindir(r1: float, r2: float, boy: float, konum: Vector3, m: Material, dilim := 12) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new(); cm.top_radius = r1; cm.bottom_radius = r2; cm.height = boy; cm.radial_segments = dilim; cm.rings = 1
+	mi.mesh = cm
+	mi.material_override = m
+	mi.position = konum
+	add_child(mi)
+	return mi
+
+var _bayrak_s: Shader
+func _bayrak_shader() -> Shader:
+	if _bayrak_s:
+		return _bayrak_s
+	_bayrak_s = Shader.new()
+	_bayrak_s.code = """
+shader_type spatial;
+render_mode cull_disabled;
+uniform vec3 renk : source_color;
+void vertex() {
+	float u = UV.x;
+	float t = TIME * 3.0;
+	VERTEX.z += (sin(t + u * 5.0) * 0.12 + sin(t * 1.7 + u * 9.0 + UV.y * 2.0) * 0.04) * u;
+}
+void fragment() {
+	float serit = step(0.82, UV.y) + step(UV.y, 0.18);
+	vec3 c = mix(renk, renk * 0.45 + vec3(0.35, 0.3, 0.2), serit * 0.6);
+	ALBEDO = c * (0.9 + 0.1 * sin(UV.x * 60.0));
+	ROUGHNESS = 0.9;
+	BACKLIGHT = renk * 0.3;
+}
+"""
+	return _bayrak_s
+
+func _sancak(konum: Vector3, renk: Color, boy := 6.0) -> void:
+	_silindir(0.06, 0.08, boy, konum + Vector3(0, boy * 0.5, 0), _m(Color("4e3726")), 6)
+	var bayrak := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(1.6, 2.4)
+	pm.subdivide_width = 8
+	pm.subdivide_depth = 8
+	pm.orientation = PlaneMesh.FACE_Z
+	bayrak.mesh = pm
+	var sm := ShaderMaterial.new()
+	sm.shader = _bayrak_shader()
+	sm.set_shader_parameter("renk", renk)
+	bayrak.material_override = sm
+	bayrak.position = konum + Vector3(0.82, boy - 1.5, 0)
+	add_child(bayrak)
 
 func _kamp(merkez: Vector3, renk: Color) -> void:
-	var bez := _m(Color("cfc4a4"))
-	var takim := _m(renk.darkened(0.15))
+	var bez := _kanvas(Color("cbbf9e"), false)
+	var takim := _kanvas(renk.darkened(0.25), true)
+	var takim_cadir := _kanvas(renk.darkened(0.3), false)
 	var agac := _m(Color("5a3f27"))
 	var yon := signf(merkez.z)
+	# Sırt çadırları
 	for i in range(-3, 4):
 		var cadir := MeshInstance3D.new()
-		var pm := PrismMesh.new(); pm.size = Vector3(3.2, 2.6, 4.2)
+		var pm := PrismMesh.new(); pm.size = Vector3(3.2, 2.5, 4.4)
 		cadir.mesh = pm
-		cadir.material_override = bez if i % 2 == 0 else takim
-		cadir.position = merkez + Vector3(i * 6.5 + rng.randf_range(-1, 1), 1.3, absf(i) * 1.6 * yon)
+		cadir.material_override = bez if i % 2 == 0 else takim_cadir
+		cadir.position = merkez + Vector3(i * 6.5 + rng.randf_range(-1, 1), 1.25, absf(i) * 1.6 * yon)
 		cadir.rotation.y = rng.randf_range(-0.2, 0.2)
 		add_child(cadir)
-		_kutu(Vector3(0.08, 3.8, 0.08), cadir.position + Vector3(0, 0.6, 0), agac)
-		_kutu(Vector3(0.8, 0.5, 0.03), cadir.position + Vector3(0.42, 2.2, 0), takim)
+	# Komutan otağı: yuvarlak, çizgili
+	var otag := merkez + Vector3(0, 0, 9 * yon)
+	_silindir(3.6, 3.6, 2.4, otag + Vector3(0, 1.2, 0), takim, 16)
+	_silindir(0.2, 3.9, 2.6, otag + Vector3(0, 3.7, 0), bez, 16)
+	_sancak(otag + Vector3(0, 4.6, 0), renk, 3.5)
 	for i in [-1, 1]:
-		var p: Vector3 = merkez + Vector3(i * 11, 0, -yon * 9)
-		_kutu(Vector3(0.15, 6, 0.15), p + Vector3(0, 3, 0), agac)
-		_kutu(Vector3(1.5, 2.6, 0.05), p + Vector3(0.78, 4.5, 0), takim)
-	for i in range(-7, 8):
+		_sancak(merkez + Vector3(i * 12, 0, -yon * 9), renk)
+	# Kamp ateşi
+	var ates := merkez + Vector3(-14, 0, -2 * yon)
+	for k in 5:
+		var odun := _kutu(Vector3(0.14, 0.14, 1.1), ates + Vector3(0, 0.12, 0), _m(Color("3a2a1c")))
+		odun.rotation = Vector3(0.35, k * TAU / 5.0, 0)
+	for k in 8:
+		var a := k * TAU / 8.0
+		var tas := _kutu(Vector3(0.35, 0.25, 0.3), ates + Vector3(cos(a) * 0.75, 0.1, sin(a) * 0.75), _m(Color("6d6a64"), 0.9))
+		tas.rotation.y = a
+	Efekt.ates(self, ates + Vector3(0, 0.2, 0))
+	# Fıçılar ve sandıklar
+	for k in 6:
+		var p := merkez + Vector3(rng.randf_range(-20, 20), 0, rng.randf_range(-3, 5) * yon)
+		if k % 2 == 0:
+			_silindir(0.32, 0.28, 0.85, p + Vector3(0, 0.43, 0), _m(Color("5b4129")), 10)
+		else:
+			_kutu(Vector3(0.9, 0.6, 0.6), p + Vector3(0, 0.3, 0), _m(Color("6b4e30")), Vector3(0, rng.randf_range(0, 90), 0))
+	# Çit (ortada geçit)
+	for i in range(-9, 10):
+		if absi(i) <= 1:
+			continue
 		var p: Vector3 = merkez + Vector3(i * 2.4, 0.6, -yon * 6.5)
 		_kutu(Vector3(0.14, 1.2, 0.14), p, agac)
-		if i < 7:
+		if i < 9 and i != -2:
 			_kutu(Vector3(2.4, 0.1, 0.07), p + Vector3(1.2, 0.25, 0), agac)
-
-func _tepeler() -> void:
-	var kure := SphereMesh.new(); kure.radius = 1.0; kure.height = 2.0; kure.radial_segments = 16; kure.rings = 8
-	var d: Array[Transform3D] = []
-	for i in 22:
-		var a := i / 22.0 * TAU + rng.randf_range(-0.1, 0.1)
-		var r := rng.randf_range(165, 200)
-		var h := rng.randf_range(18, 45)
-		var w := rng.randf_range(45, 85)
-		d.append(Transform3D(Basis().scaled(Vector3(w, h, w)), Vector3(cos(a) * r, -h * 0.35, sin(a) * r)))
-	_coklu(kure, _m(Color("4f5f3e")), d)
