@@ -69,7 +69,7 @@ func esik() -> float:
 	return birim() * 0.28
 
 func dokunmatik_mi() -> bool:
-	return _dokunma_var or OS.has_feature("mobile")
+	return _dokunma_var or OS.has_feature("mobile") or OS.has_feature("web_ios") or OS.has_feature("web_android")
 
 # Kare başına sıfırlananlar oyuncu tarafından okunduktan sonra temizlenir.
 func kare_sonu() -> void:

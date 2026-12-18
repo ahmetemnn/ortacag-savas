@@ -42,6 +42,13 @@ func _ortam() -> void:
 	ortam.adjustment_enabled = true
 	ortam.adjustment_saturation = 0.95
 	ortam.adjustment_contrast = 1.08
+	if OS.has_feature("web"):
+		# Web'deki basit render (Compatibility) daha soluk görünür; renkleri biraz canlandır.
+		ortam.fog_density = 0.003
+		ortam.ambient_light_energy = 0.6
+		ortam.tonemap_exposure = 0.85
+		ortam.adjustment_saturation = 1.2
+		ortam.adjustment_contrast = 1.18
 	we.environment = ortam
 	add_child(we)
 
