@@ -24,3 +24,10 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 
 ## Test
 `godot --path . -- --otomatik=/klasor` oyunu kendi kendine oynatır ve ekran görüntüleri kaydeder.
+
+## Web / iPhone sürümü (oyuncu iPhone 14 kullanıyor)
+- Oyuncu iPhone kullandığı için APK değil **web sürümü** oynanıyor: https://ahmetemnn.github.io/ortacag-savas-oyna/
+- Barındırma: herkese açık `ahmetemnn/ortacag-savas-oyna` reposu (yalnızca derlenmiş dosyalar, GitHub Pages, main / root).
+- Güncelleme: `godot --headless --export-release "Web" build/web/index.html`, sonra build/web/* dosyalarını o repoya kopyala ve gönder.
+- Web şablonları: Godot 4.8 export_templates.tpz içinden yalnızca `web_*.zip` (ağdan aralıklı indirme ile) ~/.local/share/godot/export_templates/4.8.stable/ altına.
+- İlk test (iPhone 14, Safari): sorunsuz açıldı, 60 FPS, 15 asker.
