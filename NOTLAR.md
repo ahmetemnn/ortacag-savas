@@ -50,3 +50,15 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Performans: uzaktaki askerlerin animasyonu 2-4 karede bir güncellenir (AnimationPlayer manuel mod).
 - Yeni class_name eklenince `godot --headless --import` çalıştır (yoksa "Identifier not declared" ve oyun takılır).
 - Test: `--genel_kamera` (ordunun arkasından yukarıdan bakış); test sürücüsü 9. sn'de Saldır emri verir.
+
+## 0.5 (gece çalışması): gerçekçi savaş alanı, ayarlar, yay, yeni sınıflar, atlar
+- Savaş alanı (kod/oyun/dunya.gd): Poly Haven CC0 dokular/kayalar/gökyüzü (assets/doga), karışımlı zemin shader'ı, rüzgârlı çimen (MultiMesh parçaları), prosedürel çam ormanı, ordugâhlar (çadır, otağ, sancak, ateş).
+- Ayarlar (kod/ayarlar.gd autoload + kod/oyun/ayar_menusu.gd): hassasiyet, dikey ters, kalite, çözünürlük, çimen, gölge, ses, FPS, ordu büyüklüğü, titreşim, sarsıntı. user://ayarlar.cfg.
+- Oyuncu yayı: Q / "Yay" düğmesi; SALDIR basılı tut = çek, bırak = at; nişanda yakınlaşma; 30 ok.
+- Sınıflar: kılıçlı, baltalı (blok kırıcı), mızraklı (uzun menzil, dürtme), iki elli kılıçlı (kalkansız, ik_ animasyonları).
+- Tekme: yapay zekâ bloklayan rakibi tekmeler; oyuncu TEKME düğmesi / E. Blok tutmaz, sendeletir.
+- Atlar (kod/dovus/at_modeli.gd, CC0 Quaternius at, assets/at/at.glb): süvari (hücum, çiğneme, geçerken kılıç) ve atlı okçu (çember atış) — kod/dovus/atli.gd. Binici bacakları eyer pozuna kemikten sabitlenir.
+- Oyuncu ata binebilir: başlangıçta yanında boş at; "Ata bin" düğmesi / F. Joystick ileri = hızlan, yatay = dizgin; at bakış yönüne döner. Hız vuruşa hasar ekler, 5 m/s üstünde yayaları çiğner.
+- Toynak sesleri ve dörtnalda toz; öldürme listesi (sağ üst); zafer kutlaması animasyonu.
+- Performans: silah parçaları tek ağda birleştirilir (Silahlar._birlestir, önbellekli); uzak orman/kaya gölge vermez (kalite yüksek hariç); telefonda (gl_compatibility) orta kalitede tek gölge haritası 32 m.
+- Test bayrakları: --at (oyuncu ata biner), --yay, --menu, --kamera=x,y,z,tx,ty,tz, --dokunmatik (dokunmatik arayüz), --ayar=alan:deger. Her çekimde çizim çağrısı / üçgen sayısı yazılır.
