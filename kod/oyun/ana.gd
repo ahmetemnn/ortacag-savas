@@ -1,9 +1,13 @@
+class_name AnaSahne
 extends Node3D
 ## Oyunun giriş noktası: dünyayı, girdiyi, savaşı ve arayüzü kurar.
 ## Otomatik test: `godot -- --otomatik=klasor` ile çalıştırılırsa oyuncu kendi kendine
 ## dövüşür ve belirli anlarda ekran görüntüsü kaydedilir.
 
-const SURUM := "0.17.6"
+const SURUM := "0.18.0"
+## Ana menüden nasıl gelindi: "" (doğrudan), "hizli", "ozel"
+static var mod := ""
+static var ozel_kurulum := {}
 var _otomatik := ""
 var _t_islem := 0.0
 var _t_fizik := 0.0
@@ -14,8 +18,6 @@ var _cekim := 0
 var _sonraki_saldiri := 1.0
 var _tutma := 0.0
 var _savas: Savas
-var _giris: Control
-var _giris_kamera: Camera3D
 const CEKIM_ANLARI := [2.0, 5.0, 7.0, 9.0, 12.0, 16.0, 24.0, 32.0, 40.0]
 
 var _olcum := false
@@ -63,6 +65,9 @@ func _ready() -> void:
 			kur["biyom"] = arg.get_slice("=", 1)
 			Kampanya.bekleyen_savas = {"yerlesim": y["ad"], "kurulum": kur}
 	var kampanya_savasi: bool = not Kampanya.bekleyen_savas.is_empty()
+	if (OS.has_feature("web") or OS.get_cmdline_user_args().has("--giris")) and _otomatik == "" and not kampanya_savasi and mod == "":
+		get_tree().change_scene_to_file.call_deferred("res://sahneler/ana_menu.tscn")
+		return
 	Dunya.biyom = Kampanya.bekleyen_savas["kurulum"]["biyom"] if kampanya_savasi else "ova"
 	Dunya.kusatma = Kampanya.bekleyen_savas["kurulum"].get("sur_turu", "") if kampanya_savasi else ""
 	Dunya.arena = kampanya_savasi and Kampanya.bekleyen_savas["kurulum"].get("turnuva", false)
@@ -85,82 +90,20 @@ func _ready() -> void:
 	var katman := CanvasLayer.new()
 	add_child(katman)
 	katman.add_child(Hud.new())
-	if (OS.has_feature("web") or OS.get_cmdline_user_args().has("--giris")) and _otomatik == "" and not kampanya_savasi:
-		# Tarayıcılar dokunuş olmadan ses açmaz: ilk dokunuşla başla.
-		_giris_ekrani(katman)
-	else:
-		_savas.baslat()
+	if mod != "" and _otomatik == "":
+		# Gölgelendiricileri ısıt (ilk çarpışmada takılmasın), sonra başla.
+		_isit()
+		await get_tree().create_timer(0.6).timeout
+		if _isitma != null:
+			_isitma.queue_free()
+			_isitma = null
+	_savas.baslat()
 	if _otomatik != "" and OS.get_cmdline_user_args().has("--menu"):
 		_menu_testi(katman)
 	if _otomatik != "":
 		# Test sürücüsü tek başına dalıyor; çekimler bitene kadar ölmesin.
 		Savas.ornek.oyuncu.savasci.azami_can = 5000.0
 		Savas.ornek.oyuncu.savasci.can = 5000.0
-
-func _giris_ekrani(katman: CanvasLayer) -> void:
-	_giris_kamera = Camera3D.new()
-	add_child(_giris_kamera)
-	_giris_kamera.position = Vector3(7, 6.5, 25)
-	_giris_kamera.look_at(Vector3(0, 1, 0))
-	_giris_kamera.current = true
-	_isit()
-	_giris = Control.new()
-	_giris.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_giris.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_giris.theme = Tema.olustur(get_viewport().get_visible_rect().size.y / 10.0)
-	katman.add_child(_giris)
-	var perde := ColorRect.new()
-	perde.color = Color(0, 0, 0, 0.45)
-	perde.set_anchors_preset(Control.PRESET_FULL_RECT)
-	perde.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_giris.add_child(perde)
-	var yuk := get_viewport().get_visible_rect().size.y
-	for satir in [["ORTAÇAĞ SAVAŞ", 0.12, -0.2], ["Sürüm " + SURUM, 0.03, 0.42]]:
-		var l := Label.new()
-		l.text = satir[0]
-		l.add_theme_font_size_override("font_size", int(yuk * satir[1]))
-		l.add_theme_font_override("font", Tema.baslik_fontu())
-		l.add_theme_color_override("font_color", Tema.ALTIN_ACIK)
-		l.add_theme_color_override("font_outline_color", Color.BLACK)
-		l.add_theme_constant_override("outline_size", int(yuk * 0.012))
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		l.set_anchors_preset(Control.PRESET_FULL_RECT)
-		l.position.y = yuk * satir[2]
-		_giris.add_child(l)
-	var kutu := VBoxContainer.new()
-	kutu.add_theme_constant_override("separation", int(yuk * 0.03))
-	kutu.set_anchors_preset(Control.PRESET_CENTER)
-	kutu.custom_minimum_size = Vector2(yuk * 0.75, 0)
-	kutu.position = Vector2(-yuk * 0.375, yuk * 0.02)
-	_giris.add_child(kutu)
-	var dugmeler := [["Kampanya", _kampanyaya_gec]]
-	if Kampanya.kayit_var():
-		dugmeler = [["Kampanyaya devam et", _kampanyaya_gec], ["Yeni kampanya", func():
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(Kampanya.KAYIT))
-			Kampanya.aktif = false
-			_kampanyaya_gec()]]
-	dugmeler.append(["Hızlı savaş", _hizli_savas])
-	for d in dugmeler:
-		var b := Button.new()
-		b.text = d[0]
-		b.add_theme_font_size_override("font_size", int(yuk * 0.05))
-		b.custom_minimum_size = Vector2(0, yuk * 0.1)
-		b.focus_mode = Control.FOCUS_NONE
-		b.pressed.connect(d[1])
-		kutu.add_child(b)
-
-func _kampanyaya_gec() -> void:
-	get_tree().change_scene_to_file("res://sahneler/harita.tscn")
-
-func _hizli_savas() -> void:
-	if _giris != null:
-		_giris.queue_free()
-		_giris = null
-		if _isitma != null:
-			_isitma.queue_free()
-		_giris_kamera.queue_free()
-		_savas.baslat()
 
 func _process(delta: float) -> void:
 	if _olcum:

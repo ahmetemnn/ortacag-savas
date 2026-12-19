@@ -12,7 +12,8 @@ static func _malzeme(renk: Color, parlak := false) -> StandardMaterial3D:
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.vertex_color_use_as_albedo = true
 	m.albedo_color = renk
-	m.albedo_texture = _daire()
+	m.albedo_texture = _daire_parlak() if parlak else _daire()
+	m.disable_fog = true  # sis saydam kenarları da boyar: parçacık kare görünürdü
 	if parlak:
 		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	else:
@@ -36,6 +37,25 @@ static func _daire() -> GradientTexture2D:
 		_daire_doku.width = 32
 		_daire_doku.height = 32
 	return _daire_doku
+
+static var _parlak_doku: GradientTexture2D
+
+## Toplamalı (ışıklı) parçacıklar için: kenarda renk de sıfıra iner, böylece
+## bazı sürücüler alfa'yı yok saysa bile kare görünmez.
+static func _daire_parlak() -> GradientTexture2D:
+	if _parlak_doku == null:
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 1, 1, 1))
+		g.set_color(1, Color(0, 0, 0, 0))
+		g.add_point(0.4, Color(0.75, 0.75, 0.75, 0.75))
+		_parlak_doku = GradientTexture2D.new()
+		_parlak_doku.gradient = g
+		_parlak_doku.fill = GradientTexture2D.FILL_RADIAL
+		_parlak_doku.fill_from = Vector2(0.5, 0.5)
+		_parlak_doku.fill_to = Vector2(0.5, 0.0)
+		_parlak_doku.width = 32
+		_parlak_doku.height = 32
+	return _parlak_doku
 
 static func _parcacik(konum: Vector3, sayi: int, mesh: Mesh, omur: float) -> CPUParticles3D:
 	if kok == null or not is_instance_valid(kok):

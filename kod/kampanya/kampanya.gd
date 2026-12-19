@@ -2,7 +2,18 @@ extends Node
 ## Kampanya durumu: coğrafya, krallıklar, yerleşimler, haritada gezen ordular ve zaman.
 ## Otomatik yüklenir; savaş sahnesine geçip dönünce de yaşamaya devam eder.
 
-const KAYIT := "user://kampanya.sav"
+const KAYIT := "user://kampanya.sav"  # eski tek kayıt (yuva 1'e taşınır)
+const YUVA_SAYISI := 3
+var yuva := 1
+## Karakter oluşturma ekranında seçilenler
+var oyuncu_adi := "Adsız"
+var oyuncu_model := "paladin"
+var oyuncu_renk := Color("41587f")
+var oyuncu_renk2 := Color("b3913f")
+var oyuncu_simge := 0
+
+static func yuva_yolu(y: int) -> String:
+	return "user://kampanya_%d.sav" % y
 ## Haritanın yarı boyutları (x: batı→doğu, y: kuzey→güney; 3D'de z).
 const YARI := Vector2(220, 160)
 const HUCRE := 4.0
@@ -132,6 +143,8 @@ var un := 0
 var _son_gun := 1
 
 func _ready() -> void:
+	if FileAccess.file_exists(KAYIT) and not FileAccess.file_exists(yuva_yolu(1)):
+		DirAccess.rename_absolute(ProjectSettings.globalize_path(KAYIT), ProjectSettings.globalize_path(yuva_yolu(1)))
 	_n.seed = 4242
 	_n.frequency = 0.011
 	_n.fractal_octaves = 4
@@ -667,23 +680,60 @@ func yenildi(o: Dictionary) -> void:
 # ---------------------------------------------------------------- kayıt
 
 func kaydet() -> void:
-	var f := FileAccess.open(KAYIT, FileAccess.WRITE)
+	var f := FileAccess.open(yuva_yolu(yuva), FileAccess.WRITE)
 	if f == null:
 		return
-	f.store_var({"savaslar": savaslar, "iliski": iliski, "statu": statu, "kisisel_dusman": kisisel_dusman, "yikik": yikik, "oyuncu_krallik_adi": oyuncu_krallik_adi, "yoldaslar": yoldaslar,
+	f.store_var({"oyuncu_adi": oyuncu_adi, "oyuncu_model": oyuncu_model, "oyuncu_renk": oyuncu_renk, "oyuncu_renk2": oyuncu_renk2, "oyuncu_simge": oyuncu_simge,
+		"ozet": {"ad": oyuncu_adi, "gun": gun(), "altin": altin, "asker": toplam(oyuncu()["birlik"]) if not ordular.is_empty() else 0, "baslangic": baslangic, "seviye": seviye},
+		"savaslar": savaslar, "iliski": iliski, "statu": statu, "kisisel_dusman": kisisel_dusman, "yikik": yikik, "oyuncu_krallik_adi": oyuncu_krallik_adi, "yoldaslar": yoldaslar,
 		"surum": 3, "can_yuzde": can_yuzde, "yetenek": yetenek, "yetenek_xp": yetenek_xp, "ozellik": ozellik, "odak": odak, "ozellik_puan": ozellik_puan, "odak_puan": odak_puan, "perk_secim": perk_secim, "seviye": seviye, "tecrube": tecrube, "bos_puan": bos_puan, "ekipman": ekipman, "envanter": envanter, "kusanilan": kusanilan, "turnuvalar": turnuvalar, "turnuva": turnuva, "yiyecek": yiyecek, "moral": moral, "un": un, "son_gun": _son_gun, "baslangic": baslangic, "oyuncu_krallik": oyuncu_krallik, "altin": altin, "saat": saat,
 		"yerlesimler": yerlesimler, "ordular": ordular, "sonraki_id": sonraki_id, "olaylar": olaylar, "gunluk": gunluk, "bekleyen_savas": bekleyen_savas})
 
-func kayit_var() -> bool:
-	return FileAccess.file_exists(KAYIT)
+func kayit_var(y := -1) -> bool:
+	return FileAccess.file_exists(yuva_yolu(yuva if y < 0 else y))
 
-func yukle() -> bool:
-	var f := FileAccess.open(KAYIT, FileAccess.READ)
+func kayit_sil(y: int) -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(yuva_yolu(y)))
+
+## Ana menüdeki kayıt yuvaları için kısa bilgi (dosya yoksa boş sözlük).
+func yuva_ozeti(y: int) -> Dictionary:
+	var f := FileAccess.open(yuva_yolu(y), FileAccess.READ)
+	if f == null:
+		return {}
+	var d = f.get_var()
+	if not d is Dictionary:
+		return {}
+	var o: Dictionary = d.get("ozet", {"ad": "Adsız", "gun": int(float(d.get("saat", 0.0)) / 24.0) + 1, "altin": d.get("altin", 0), "asker": 0, "baslangic": d.get("baslangic", ""), "seviye": d.get("seviye", 1)}).duplicate()
+	o["zaman"] = FileAccess.get_modified_time(yuva_yolu(y))
+	o["uyumlu"] = d.get("surum", 0) == 3
+	return o
+
+## En son oynanan yuva (yoksa -1).
+func son_yuva() -> int:
+	var en := -1
+	var t := 0
+	for y in range(1, YUVA_SAYISI + 1):
+		if FileAccess.file_exists(yuva_yolu(y)):
+			var m := FileAccess.get_modified_time(yuva_yolu(y))
+			if m >= t:
+				t = m
+				en = y
+	return en
+
+func yukle(y := -1) -> bool:
+	if y > 0:
+		yuva = y
+	var f := FileAccess.open(yuva_yolu(yuva), FileAccess.READ)
 	if f == null:
 		return false
 	var d = f.get_var()
 	if not d is Dictionary or d.get("surum", 0) != 3:
 		return false
+	oyuncu_adi = d.get("oyuncu_adi", "Adsız")
+	oyuncu_model = d.get("oyuncu_model", "paladin")
+	oyuncu_renk = d.get("oyuncu_renk", Color("41587f"))
+	oyuncu_renk2 = d.get("oyuncu_renk2", Color("b3913f"))
+	oyuncu_simge = d.get("oyuncu_simge", 0)
 	yiyecek = d["yiyecek"]
 	moral = d["moral"]
 	un = d["un"]

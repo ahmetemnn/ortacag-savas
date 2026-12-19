@@ -50,7 +50,7 @@ func _ready() -> void:
 		if a.begins_with("--otomatik="):
 			_test_dizin = a.get_slice("=", 1)
 			DirAccess.make_dir_recursive_absolute(_test_dizin)
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(K.KAYIT))
+			K.kayit_sil(K.yuva)
 	_ortam()
 	_arazi()
 	_deniz()

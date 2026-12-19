@@ -102,14 +102,28 @@ func _ready() -> void:
 	_bolum("Oyun")
 	_kademe("Silahın (yeni savaşta)", "oyuncu_silah", Ayarlar.SILAHLAR)
 	_kaydirici("Ordu büyüklüğü (yeni savaşta)", "asker_sayisi", 0.5, 2.0, 0.1, "%d%%", 100.0)
-	var yeniden := Button.new()
-	yeniden.text = "Savaşı yeniden başlat"
-	yeniden.custom_minimum_size = Vector2(0, _u * 0.6)
-	yeniden.pressed.connect(func():
-		_kapat()
-		if Savas.ornek:
+	var sahne := get_tree().current_scene.scene_file_path if get_tree().current_scene else ""
+	var savasta := sahne.ends_with("ana.tscn") and Savas.ornek != null and is_instance_valid(Savas.ornek)
+	var kampanya_savasi: bool = savasta and not Savas.ornek.kurulum.is_empty()
+	if savasta and not kampanya_savasi:
+		var yeniden := Button.new()
+		yeniden.text = "Savaşı yeniden başlat"
+		yeniden.custom_minimum_size = Vector2(0, _u * 0.6)
+		yeniden.pressed.connect(func():
+			_kapat()
 			Savas.ornek.baslat())
-	_kutu.add_child(yeniden)
+		_kutu.add_child(yeniden)
+	if not sahne.ends_with("ana_menu.tscn") and not kampanya_savasi:
+		var menu := Button.new()
+		menu.text = "Ana menüye dön" + (" (kaydedilir)" if sahne.ends_with("harita.tscn") else "")
+		menu.custom_minimum_size = Vector2(0, _u * 0.6)
+		menu.pressed.connect(func():
+			if sahne.ends_with("harita.tscn") and Kampanya.aktif:
+				Kampanya.kaydet()
+			_kapat()
+			Kampanya.aktif = false
+			get_tree().change_scene_to_file("res://sahneler/ana_menu.tscn"))
+		_kutu.add_child(menu)
 
 func _daire(r: int, renk: Color) -> ImageTexture:
 	var im := Image.create(r, r, false, Image.FORMAT_RGBA8)

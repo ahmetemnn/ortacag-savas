@@ -227,3 +227,11 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Kaldırılan (zıplama, dönme, sürünerek/çömelerek saldırı, gösteriş): SS slash (4), attack (3), slash (5), attack, slash (3), power up; GS high spin attack, power up.
 - Kılıç-kalkan: tepe/dürtme = attack (4), sol/sağ = slash. İki elli: tepe/sağ = slash, sol = slash (3), dürtme = attack.
 - Zafer: idle (2) (sakin duruş). VARYANT boş.
+
+## 0.18.0 — Yeni ana menü
+- sahneler/ana_menu.tscn (kod/arayuz/ana_menu.gd): gün batımında ordugâh, ateş başında oturan askerler (binici bacak pozu), nöbetçiler, atlar, yavaş kamera; solda menü.
+- Web'de ana.tscn açılınca menüye geçer (AnaSahne.mod == ""). Hızlı savaş: AnaSahne.mod = "hizli".
+- Kayıt yuvaları: user://kampanya_1..3.sav (eski kampanya.sav yuva 1'e taşınır). Kampanya.yuva, yuva_ozeti, son_yuva, kayit_sil.
+- Ayarlar'a "Ana menüye dön" (haritada kaydeder).
+- Parçacık malzemelerinde sis kapalı (sis saydam kenarları boyuyordu, ateş/kan kare görünüyordu).
+- Test: `--giris --menu_eylem=yukle|hizli|devam|yeni` (movie writer ile görüntü).
