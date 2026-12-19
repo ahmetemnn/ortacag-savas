@@ -239,6 +239,11 @@ func _process(delta: float) -> void:
 		print("  ort islem_ms=", snappedf(_t_islem / maxf(1, _t_kare) * 1000.0, 0.1), " fizik_ms=", snappedf(_t_fizik / maxf(1, _t_kare) * 1000.0, 0.1), " en_kotu=", snappedf(_t_en * 1000.0, 0.1))
 		_t_islem = 0.0; _t_fizik = 0.0; _t_kare = 0; _t_en = 0.0
 		print("  fps=", Engine.get_frames_per_second(), " perf: cizim=", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), " ucgen=", Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), " nesne=", Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME))
+		if Dunya.kusatma != "":
+			var tr := [0, 0, 0]
+			for x in Savasci.hepsi:
+				if x.takim == 0 and x.canli(): tr[Dunya.taraf(x.govde.global_position)] += 1
+			print("  kusatma: kapi=", Dunya.kapi_can, " koc_z=", Dunya.koc.position.z if Dunya.koc else 0.0, " muttefik taraf(on/sur/ic)=", tr)
 		print("cekim ", _cekim, " t=", snappedf(_sure, 0.1), " muttefik=", Savas.ornek.muttefik_canli, " dusman=", Savas.ornek.dusman_canli, " kacan(m/d)=", Savas.ornek.muttefik_kacan, "/", Savas.ornek.dusman_kacan,
 			" kaciyor=", Savasci.hepsi.filter(func(x): return x.kaciyor and x.canli()).size(), " duyuru=", Savas.ornek.duyuru, " bitti=", Savas.ornek.bitti(), " zafer_anim=", get_tree().root.find_children("*", "AskerGorsel", true, false).filter(func(x): return x.get("_anim").ends_with("zafer")).size())
 		if _cekim == CEKIM_ANLARI.size() or (_cekim == 6 and OS.get_cmdline_user_args().has("--kisa")):

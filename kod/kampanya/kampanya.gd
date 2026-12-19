@@ -938,7 +938,13 @@ func kusatma_kurulumu(y: Dictionary) -> Dictionary:
 	g["suvari"] = 0
 	g["atli_okcu"] = 0
 	var kd: Dictionary = kr(y["krallik"])
-	return {"muttefik": o["birlik"].duplicate(), "dusman": g,
+	var m: Dictionary = o["birlik"].duplicate()
+	# Kuşatmada atlılar attan iner
+	m["piyade"] += m["suvari"]
+	m["okcu"] += m["atli_okcu"]
+	m["suvari"] = 0
+	m["atli_okcu"] = 0
+	return {"muttefik": m, "dusman": g,
 		"m_renk": renk(o), "d_renk": kd["renk"], "m_model": model(o), "d_model": kd["model"],
 		"m_boluk": _boluk(o), "d_boluk": kd["piyade"], "d_beceri": float(kd["beceri"]) + 0.05,
 		"m_beceri": 0.36 + ortalama_kademe(o) * 0.17, "m_moral": moral,

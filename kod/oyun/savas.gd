@@ -99,10 +99,34 @@ func baslat() -> void:
 	_birlik_ekle(muttefik_birlikleri, _piyade(0, m["piyade"], Vector3(0, 0, 14), 0.0, m_model, m_renk, "Müttefik", m_beceri))
 	_birlik_ekle(muttefik_birlikleri, _okcular(0, m["okcu"], Vector3(0, 0, 21), 0.0, m_renk, "Müttefik okçu", m_beceri + 0.05))
 	var kusatma: bool = kurulum.get("kusatma", false)
-	var dp := _piyade(1, d["piyade"], Vector3(0, 0, -19 if kusatma else -14), PI, d_model, d_renk, d_ad, d_beceri)
-	if dp != null:
-		dp.emir = Birlik.Emir.ILERLE
-	_birlik_ekle(dusman_birlikleri, dp)
+	if kusatma:
+		# Garnizon: yarısı sur tepesinde, yarısı kapının ardında
+		var ust := int(ceil(d["piyade"] * 0.5))
+		var sp := _piyade(1, ust, Vector3(0, 0, Dunya.SUR_Z + 0.8), PI, d_model, d_renk, d_ad + " sur", d_beceri)
+		if sp != null:
+			sp.sutun = maxi(1, ust)
+			sp.aralik = 2.4
+			sp.kur(sp.uyeler, sp.merkez, PI)
+			sp.set_meta("sur", true)
+			for a in sp.uyeler:
+				a.global_position = sp.yuva_konumu(a.yuva) + Vector3(0, Dunya.SUR_H + 0.3, 0)
+		_birlik_ekle(dusman_birlikleri, sp)
+		var ip := _piyade(1, d["piyade"] - ust, Vector3(0, 0, Dunya.SUR_Z - 7.0), PI, d_model, d_renk, d_ad, d_beceri)
+		_birlik_ekle(dusman_birlikleri, ip)
+		# Koçbaşı ekibi: ilk dört müttefik piyade
+		var say_koc := 0
+		for b in muttefik_birlikleri:
+			if b.tur != "piyade":
+				continue
+			for a in b.uyeler:
+				if say_koc < 4 and a is Asker:
+					a.set_meta("koc", say_koc)
+					say_koc += 1
+	else:
+		var dp := _piyade(1, d["piyade"], Vector3(0, 0, -14), PI, d_model, d_renk, d_ad, d_beceri)
+		if dp != null:
+			dp.emir = Birlik.Emir.ILERLE
+		_birlik_ekle(dusman_birlikleri, dp)
 	var dok := _okcular(1, d["okcu"], Vector3(0, 0, Dunya.SUR_Z - 0.6 if kusatma else -21.0), PI, d_renk, d_ad + " okçu", d_beceri + 0.1)
 	if dok != null and kusatma:
 		# Okçular surların üstünde: yuvaları duvar tepesine kaldır
@@ -277,7 +301,7 @@ func _plan_sec() -> void:
 		b.emir = Birlik.Emir.TUT if dusman_plani != 0 else Birlik.Emir.SALDIR
 
 func plan_adi() -> String:
-	return ["Düşman hücuma geçiyor!", "Düşman kalkan duvarı kurup bekliyor", "Düşman süvarisi geride bekliyor: kanatlara dikkat", "Garnizon kapının önünde, okçular surlarda!"][dusman_plani]
+	return ["Düşman hücuma geçiyor!", "Düşman kalkan duvarı kurup bekliyor", "Düşman süvarisi geride bekliyor: kanatlara dikkat", "Koçbaşı kapıya ilerliyor! Saldır emriyle askerlerin merdivenlerden tırmanır"][dusman_plani]
 
 ## Yarım saniyede bir: düşman birliklerine durum gereği emir ver.
 func _dusman_komutani() -> void:
@@ -292,8 +316,11 @@ func _dusman_komutani() -> void:
 	for b in piyadeler:
 		if dusman_plani == 1 and b.emir == Birlik.Emir.TUT and (yakin < 9.0 or evre_suresi > 30.0):
 			b.emir = Birlik.Emir.ILERLE  # beklemekten vazgeç / üstüne gelene karşı çık
-		if dusman_plani == 3 and b.emir == Birlik.Emir.TUT and yakin < 7.0:
-			b.emir = Birlik.Emir.SALDIR  # kapıyı savunanlar göğüs göğüse
+		if dusman_plani == 3:
+			# Sur savunması: tepedekiler yerinde kalır; içeridekiler kapı kırılınca karşı çıkar
+			if not b.has_meta("sur") and Dunya.kapi_kirik and b.emir == Birlik.Emir.TUT and yakin < 14.0:
+				b.emir = Birlik.Emir.SALDIR
+			continue
 		# İlerlerken okçularımızın menzilindeyse kalkanları kaldır; çarpışmaya yakın saf aç
 		if b.emir == Birlik.Emir.ILERLE:
 			var okcu_var := muttefik_birlikleri.any(func(m): return m.tur == "okcu" and m._canli_sayisi() > 0)
@@ -445,6 +472,10 @@ func _moral_tik() -> void:
 	for takim in 2:
 		var biz: float = canli[takim]
 		var onlar: float = canli[1 - takim]
+		if kurulum.get("kusatma", false):
+			# Kuşatmada saldıranlar kalabalık garnizona hazırlıklı gelir
+			onlar *= 0.6 if takim == 0 else 1.0
+			biz *= 1.0 if takim == 0 else 0.8
 		var oran := biz / maxf(1.0, onlar)
 		var kalan := biz / float(_baslangic[takim])
 		var degisim := 0.0
@@ -507,6 +538,13 @@ func _process(delta: float) -> void:
 				Ses.savas_ugultusu(true)
 		Evre.SAVAS:
 			_say()
+			if Dunya.koc != null and not Dunya.kapi_kirik:
+				var itici := 0
+				for s in Savasci.hepsi:
+					if s.takim == 0 and s.canli() and not s.kaciyor and s.govde.global_position.distance_to(Dunya.koc.position) < 3.5:
+						itici += 1
+				if Dunya.koc_guncelle(delta, itici):
+					_duyur("Kapı kırıldı!", 2.5)
 			_komuta_sayac -= delta
 			if _komuta_sayac <= 0.0:
 				_komuta_sayac = 0.5

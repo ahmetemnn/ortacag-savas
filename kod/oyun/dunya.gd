@@ -31,6 +31,14 @@ static var kusatma := ""
 const SUR_Z := -27.0
 const SUR_H := 5.0
 const KAPI := 3.2
+## Merdivenlerin x konumları ve yatay uzunluğu (rampa ~37°)
+const MERDIVENLER := [-13.0, 13.0, -33.0, 33.0]
+const MERDIVEN_L := 6.5
+## Kapı ve koçbaşı durumu (kuşatma savaşı)
+static var kapi_can := 0.0
+static var kapi_kirik := true
+static var koc: Node3D = null
+static var _kapi: Node3D = null
 const BOLGE := {
 	# zemin rengi, karışım, çimen alt, çimen üst (çimen yoksa null), ağaç çarpanı, sis rengi, sis yoğunluğu, yaprak rengi
 	"ova": [Color.WHITE, 0.0, Color(0.2, 0.22, 0.1), Color(0.62, 0.62, 0.36), 1.0, Color("b4bfc9"), 0.0022, Color.WHITE],
@@ -80,6 +88,8 @@ func kur(tohum: int) -> void:
 	_kayalar()
 	_kamp(Vector3(0, 0, 33), Savas.MAVI)
 	if kusatma == "":
+		koc = null
+		kapi_kirik = true
 		_kamp(Vector3(0, 0, -33), Savas.KIRMIZI)
 	else:
 		_surlar()
@@ -604,7 +614,15 @@ func _surlar() -> void:
 	while x < uzun:
 		HaritaSahne.kutu(st, Vector3(x + 0.5, SUR_H + 0.6, SUR_Z + d * 0.5 - 0.3), Vector3(1.0, 1.2, 0.6), tas * r.randf_range(0.9, 1.0))
 		x += 2.0
-	carp.call(Vector3(0, SUR_H + 0.6, SUR_Z + d * 0.5 - 0.3), Vector3(uzun * 2, 1.2, 0.6))
+	# Mazgal çarpışması merdiven başlarında açık
+	var bos: Array = MERDIVENLER.duplicate()
+	bos.sort()
+	var bas := -uzun
+	for lx: float in bos:
+		var son := lx - 1.1
+		carp.call(Vector3((bas + son) * 0.5, SUR_H + 0.6, SUR_Z + d * 0.5 - 0.3), Vector3(son - bas, 1.2, 0.6))
+		bas = lx + 1.1
+	carp.call(Vector3((bas + uzun) * 0.5, SUR_H + 0.6, SUR_Z + d * 0.5 - 0.3), Vector3(uzun - bas, 1.2, 0.6))
 	HaritaSahne.kutu(st, Vector3(0, SUR_H + 0.35, SUR_Z - d * 0.5 + 0.15), Vector3(uzun * 2, 0.7, 0.3), tas * 0.85)
 	# Kuleler (okçuların dışında)
 	for kx: float in [-24.0, 24.0, -46.0, 46.0]:
@@ -618,16 +636,101 @@ func _surlar() -> void:
 	for kx: float in [-KAPI - 1.6, KAPI + 1.6]:
 		HaritaSahne.kutu(st, Vector3(kx, (SUR_H + 2.5) * 0.5, SUR_Z + 1.2), Vector3(3.2, SUR_H + 2.5, d + 2.4), tas * 0.9)
 		carp.call(Vector3(kx, (SUR_H + 2.5) * 0.5, SUR_Z + 1.2), Vector3(3.2, SUR_H + 2.5, d + 2.4))
-	# Kırık kapı kanatları (süs)
 	var tahta := Color(0.36, 0.25, 0.15)
-	HaritaSahne.kutu(st, Vector3(-KAPI + 0.9, 1.4, SUR_Z + 2.4), Vector3(1.8, 2.8, 0.25), tahta, 0.9)
-	HaritaSahne.kutu(st, Vector3(KAPI - 0.4, 0.25, SUR_Z + 3.0), Vector3(2.6, 0.25, 2.8), tahta, 0.3)
-	# Merdivenler (süs)
-	for lx: float in [-13.0, 13.0, -33.0, 33.0]:
-		for yan: float in [-0.4, 0.4]:
-			HaritaSahne.kutu(st, Vector3(lx + yan, SUR_H * 0.55, SUR_Z + d * 0.5 + 1.1), Vector3(0.12, SUR_H * 1.15, 0.12), tahta)
-		for i in 9:
-			HaritaSahne.kutu(st, Vector3(lx, 0.5 + i * 0.6, SUR_Z + d * 0.5 + 1.6 - i * 0.12), Vector3(0.8, 0.08, 0.08), tahta)
+	# Merdivenler: tırmanılabilir rampa (görsel: iki direk ve basamaklar)
+	var egim := atan2(SUR_H, MERDIVEN_L)
+	var boy := sqrt(SUR_H * SUR_H + MERDIVEN_L * MERDIVEN_L)
+	var on_yuz := SUR_Z + d * 0.5
+	for lx: float in MERDIVENLER:
+		var orta := Vector3(lx, SUR_H * 0.5, on_yuz + MERDIVEN_L * 0.5)
+		var rampa := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = Vector3(2.4, 0.2, boy)
+		rampa.shape = bs
+		rampa.position = orta
+		rampa.rotation.x = egim
+		govde.add_child(rampa)
+		for yan: float in [-0.7, 0.7]:
+			var dm := MeshInstance3D.new()
+			var dk := BoxMesh.new()
+			dk.size = Vector3(0.14, 0.14, boy + 0.6)
+			dm.mesh = dk
+			dm.position = orta + Vector3(yan, 0.1, 0)
+			dm.rotation.x = egim
+			dm.material_override = _ahsap_malzeme()
+			add_child(dm)
+		for i in 10:
+			var t := (i + 0.5) / 10.0
+			HaritaSahne.kutu(st, Vector3(lx, SUR_H * t + 0.08, on_yuz + MERDIVEN_L * (1.0 - t)), Vector3(1.4, 0.08, 0.16), tahta)
+	# Kapı: koçbaşı kırana kadar kapalı
+	kapi_can = 600.0
+	kapi_kirik = false
+	var kapi := StaticBody3D.new()
+	add_child(kapi)
+	var kc := CollisionShape3D.new()
+	var kb := BoxShape3D.new()
+	kb.size = Vector3(KAPI * 2, SUR_H - 1.5, 0.5)
+	kc.shape = kb
+	kapi.add_child(kc)
+	kapi.position = Vector3(0, (SUR_H - 1.5) * 0.5, on_yuz - 0.6)
+	var km := MeshInstance3D.new()
+	var kbm := BoxMesh.new()
+	kbm.size = kb.size
+	km.mesh = kbm
+	km.material_override = _ahsap_malzeme()
+	kapi.add_child(km)
+	for yy: float in [0.8, 2.6]:
+		var demir := MeshInstance3D.new()
+		var dbm := BoxMesh.new()
+		dbm.size = Vector3(KAPI * 2, 0.18, 0.6)
+		demir.mesh = dbm
+		demir.position.y = yy - (SUR_H - 1.5) * 0.5
+		var dmat := StandardMaterial3D.new()
+		dmat.albedo_color = Color(0.2, 0.2, 0.22)
+		dmat.metallic = 0.6
+		demir.material_override = dmat
+		kapi.add_child(demir)
+	_kapi = kapi
+	# Koçbaşı: çatılı, tekerlekli kütük
+	koc = Node3D.new()
+	koc.position = Vector3(0, 0, 4.0)
+	add_child(koc)
+	var catim := MeshInstance3D.new()
+	var prizma := PrismMesh.new()
+	prizma.size = Vector3(2.6, 1.4, 5.0)
+	catim.mesh = prizma
+	catim.position.y = 2.6
+	catim.material_override = _ahsap_malzeme()
+	koc.add_child(catim)
+	for kx: float in [-1.2, 1.2]:
+		for kz: float in [-2.0, 2.0]:
+			var direk := MeshInstance3D.new()
+			var dbm2 := BoxMesh.new()
+			dbm2.size = Vector3(0.18, 2.0, 0.18)
+			direk.mesh = dbm2
+			direk.position = Vector3(kx, 1.4, kz)
+			direk.material_override = _ahsap_malzeme()
+			koc.add_child(direk)
+			var teker := MeshInstance3D.new()
+			var tc := CylinderMesh.new()
+			tc.top_radius = 0.4
+			tc.bottom_radius = 0.4
+			tc.height = 0.18
+			teker.mesh = tc
+			teker.rotation.z = PI * 0.5
+			teker.position = Vector3(kx * 1.1, 0.4, kz)
+			teker.material_override = _ahsap_malzeme()
+			koc.add_child(teker)
+	var kutuk := MeshInstance3D.new()
+	var kcm := CylinderMesh.new()
+	kcm.top_radius = 0.28
+	kcm.bottom_radius = 0.32
+	kcm.height = 6.0
+	kutuk.mesh = kcm
+	kutuk.rotation.x = PI * 0.5
+	kutuk.position = Vector3(0, 1.3, -0.6)
+	kutuk.material_override = _ahsap_malzeme()
+	koc.add_child(kutuk)
 	# Surların ardında şehir
 	var catilar := [Color(0.55, 0.25, 0.18), Color(0.45, 0.22, 0.16), Color(0.35, 0.28, 0.22)]
 	if biyom == "col":
@@ -665,6 +768,106 @@ func _surlar() -> void:
 	var renk: Color = Kampanya.bekleyen_savas.get("kurulum", {}).get("d_renk", Savas.KIRMIZI)
 	for sx: float in [-24.0, 24.0]:
 		_sancak(Vector3(sx, SUR_H + 4.0, SUR_Z), renk, 4.0)
+
+var _ahsap: StandardMaterial3D
+
+func _ahsap_malzeme() -> StandardMaterial3D:
+	if _ahsap == null:
+		_ahsap = StandardMaterial3D.new()
+		_ahsap.albedo_color = Color(0.42, 0.3, 0.19)
+		_ahsap.roughness = 0.9
+	return _ahsap
+
+## Koçbaşının ön ucu kapıya ne kadar uzak?
+static func koc_kapiya() -> float:
+	if koc == null:
+		return INF
+	return koc.position.z - (SUR_Z + 2.0 + 2.6)
+
+## Koçbaşı ilerler (iticiler yanındaysa) ve kapıya vurur. Savaş her karede çağırır.
+static var _vurus := 0.0
+static func koc_guncelle(delta: float, itici: int) -> bool:
+	if koc == null or kapi_kirik:
+		return false
+	if koc_kapiya() > 0.05:
+		if itici > 0:
+			koc.position.z -= minf(koc_kapiya(), delta * (0.5 + 0.25 * mini(itici, 4)))
+		return false
+	if itici <= 0:
+		return false
+	_vurus += delta
+	if _vurus < 2.2:
+		koc.get_child(koc.get_child_count() - 1).position.z = -0.6 - 0.5 * sin(_vurus / 2.2 * PI)
+		return false
+	_vurus = 0.0
+	kapi_can -= 90.0 * (0.6 + 0.1 * mini(itici, 4))
+	Ses.cal("darbe", Vector3(0, 2, SUR_Z + 2.0), 4.0, 0.6)
+	if kapi_can <= 0.0:
+		kapi_kirik = true
+		if _kapi != null and is_instance_valid(_kapi):
+			_kapi.queue_free()
+		return true
+	return false
+
+## Kuşatmada yükseltiye (sura) ya da surun ardına giden yol: merdiven ya da kırık kapı.
+## 0: surun önünde, 1: sur tepesinde, 2: surun ardında
+static func taraf(p: Vector3) -> int:
+	if p.y > 3.0:
+		return 1
+	return 0 if p.z > SUR_Z else 2
+
+static func kusatma_yolu(p: Vector3, hedef: Vector3) -> Vector3:
+	var on_yuz := SUR_Z + 2.0
+	var tp := taraf(p)
+	var th := taraf(hedef)
+	if tp == 2:
+		# İçeriden dışarı yalnız kırık kapıdan
+		if th == 0 and kapi_kirik:
+			var a := Vector3(0, 0, on_yuz + 2.0) - p
+			if p.z < SUR_Z - 2.5 and absf(p.x) > 1.2:
+				a = Vector3(0, 0, SUR_Z - 3.5) - p
+			a.y = 0
+			return a.normalized()
+		return Vector3.ZERO
+	if tp == 1:
+		if th == 0:
+			# En yakın merdivenin başına, sonra aşağı
+			var en: float = MERDIVENLER[0]
+			for lx: float in MERDIVENLER:
+				if absf(lx - p.x) < absf(en - p.x):
+					en = lx
+			if absf(p.x - en) < 0.7:
+				return Vector3(0, 0, 1)
+			var a := Vector3(en, p.y, on_yuz - 1.0) - p
+			a.y = 0
+			return a.normalized()
+		var a := hedef - p
+		a.y = 0
+		return a.normalized() if a.length() > 0.01 else Vector3.ZERO
+	if kapi_kirik and (hedef.y < 2.5 or absf(hedef.x) < 8.0):
+		# Kapıdan geç
+		var kapi_on := Vector3(0, 0, on_yuz + 2.0)
+		if absf(p.x) > 1.6 and p.z < on_yuz + 4.0 and p.z > on_yuz - 0.5:
+			return (kapi_on - p).normalized() * Vector3(1, 0, 1)
+		var ic := Vector3(clampf(p.x, -1.5, 1.5), 0, on_yuz - 6.0)
+		var hedef_n := kapi_on if absf(p.x) > 1.6 else ic
+		var a := hedef_n - p
+		a.y = 0
+		return a.normalized()
+	# En yakın merdiven
+	var en := 0.0
+	var en_d := INF
+	for lx: float in MERDIVENLER:
+		var dd := absf(lx - p.x) + absf(lx - hedef.x) * 0.5
+		if dd < en_d:
+			en_d = dd
+			en = lx
+	var taban := Vector3(en, 0, on_yuz + MERDIVEN_L + 0.8)
+	if absf(p.x - en) < 1.0 and p.z < taban.z + 0.5:
+		return Vector3(clampf((en - p.x) * 2.0, -0.4, 0.4), 0, -1).normalized()  # tırman
+	var a := taban - p
+	a.y = 0
+	return a.normalized()
 
 func _kutu(boyut: Vector3, konum: Vector3, m: Material, aci := Vector3.ZERO) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()

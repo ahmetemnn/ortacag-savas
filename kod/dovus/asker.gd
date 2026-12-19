@@ -99,6 +99,15 @@ func _physics_process(delta: float) -> void:
 		yon = Asker.kacis_yonu(self, savasci)
 		_yuz(yon, delta)
 		h *= 1.1
+	elif has_meta("koc") and Dunya.koc != null and not Dunya.kapi_kirik:
+		# Koçbaşı ekibi: kapı kırılana kadar koçu iter
+		var i: int = get_meta("koc")
+		var yer: Vector3 = Dunya.koc.position + Vector3(-1.7 if i % 2 == 0 else 1.7, 0, 0.8 + float(i / 2) * 1.6)
+		var a := yer - global_position
+		a.y = 0
+		if a.length() > 0.3:
+			yon = a.normalized() * clampf(a.length(), 0.3, 1.0)
+		_yuz(Vector3(0, 0, -1), delta)
 	else:
 		var serbest := birlik == null or birlik.emir == Birlik.Emir.SALDIR
 		if serbest:
@@ -126,6 +135,10 @@ func _physics_process(delta: float) -> void:
 					savasci.blok_birak()
 		if _hedef != null:
 			yon = _dovus(delta)
+			# Kuşatma: hedef surun üstünde ya da ardındaysa merdivene/kapıya yönel
+			if Dunya.kusatma != "" and Dunya.taraf(global_position) != Dunya.taraf(_hedef.govde.global_position):
+				yon = Dunya.kusatma_yolu(global_position, _hedef.govde.global_position)
+				_yuz(yon, delta)
 
 	yon += _ayrilma()
 	yon = yon.limit_length(1.0)
@@ -278,6 +291,8 @@ func _hedef_sec(yaricap: float, merkez: Vector3) -> Savasci:
 		if yaricap < INF and s.govde.global_position.distance_to(merkez) > yaricap:
 			continue
 		var puan := global_position.distance_to(s.govde.global_position) + randf_range(0.0, 2.0)
+		if Dunya.kusatma != "" and Dunya.taraf(global_position) != Dunya.taraf(s.govde.global_position):
+			puan += 25.0
 		if s.kaciyor:
 			puan += 4.0
 		if puan < en_iyi_puan:
