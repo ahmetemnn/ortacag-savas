@@ -147,7 +147,8 @@ func _satir(ad: String) -> HBoxContainer:
 	h.add_theme_constant_override("separation", int(_u * 0.15))
 	var l := Label.new()
 	l.text = ad
-	l.custom_minimum_size = Vector2(_u * 3.4, 0)
+	l.custom_minimum_size = Vector2(_u * 3.0, 0)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	h.add_child(l)
 	_kutu.add_child(h)
@@ -163,7 +164,18 @@ func _kaydirici(ad: String, alan: String, en_az: float, en_cok: float, adim: flo
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	s.custom_minimum_size = Vector2(0, _u * 0.35)
+	# Dokunmatikte kaydırma çubuğu kaydırılabilir listeyle çakışır: - / + düğmeleri
+	var eksi := Button.new()
+	eksi.text = "−"
+	eksi.custom_minimum_size = Vector2(_u * 0.6, _u * 0.5)
+	eksi.pressed.connect(func(): s.value = clampf(s.value - adim * _dugme_adimi(en_az, en_cok, adim), en_az, en_cok))
+	h.add_child(eksi)
 	h.add_child(s)
+	var arti := Button.new()
+	arti.text = "+"
+	arti.custom_minimum_size = Vector2(_u * 0.6, _u * 0.5)
+	arti.pressed.connect(func(): s.value = clampf(s.value + adim * _dugme_adimi(en_az, en_cok, adim), en_az, en_cok))
+	h.add_child(arti)
 	var deger := Label.new()
 	deger.custom_minimum_size = Vector2(_u * 0.9, 0)
 	deger.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -178,6 +190,10 @@ func _kaydirici(ad: String, alan: String, en_az: float, en_cok: float, adim: flo
 	s.value_changed.connect(func(v: float):
 		yaz.call(v)
 		Ayarlar.ata(alan, v))
+
+## Düğmeye her basışta aralığın yaklaşık onda biri kadar değişsin.
+func _dugme_adimi(en_az: float, en_cok: float, adim: float) -> float:
+	return maxf(1.0, roundf((en_cok - en_az) / adim / 10.0))
 
 func _secim(ad: String, alan: String) -> void:
 	var h := _satir(ad)
