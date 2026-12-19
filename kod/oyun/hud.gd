@@ -147,6 +147,17 @@ func _draw() -> void:
 		for k in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
 			draw_line(c + k * ac, c + k * (ac + u * 0.14), renk, maxf(2.0, u * 0.025))
 	draw_circle(c, u * 0.035, Color(1, 1, 1, 0.7))
+	# Kilitlenilen hedefin başının üstünde kırmızı işaret
+	var hk: Savasci = s.oyuncu.hedef_kilit
+	if hk != null and is_instance_valid(hk) and hk.canli() and not s.oyuncu.yay_elde:
+		var kam := get_viewport().get_camera_3d()
+		var tp := hk.govde.global_position + Vector3.UP * 2.15
+		if kam != null and not kam.is_position_behind(tp):
+			var ep := kam.unproject_position(tp)
+			var yk := u * 0.16
+			var menzilde: bool = hk.govde.global_position.distance_to(s.oyuncu.global_position) <= s.oyuncu.savasci.menzil + 0.3
+			var hr := Color(1, 0.25, 0.2, 0.95) if menzilde else Color(1, 0.85, 0.3, 0.8)
+			draw_colored_polygon(PackedVector2Array([ep + Vector2(-yk, -yk), ep + Vector2(yk, -yk), ep + Vector2(0, 0)]), hr)
 	if s.oyuncu.isabet_isareti > 0.0:
 		var ia := s.oyuncu.isabet_isareti / 0.3
 		var ir := Color(1, 0.3, 0.2, ia) if s.oyuncu.isabet_oldurdu else Color(1, 1, 1, ia)

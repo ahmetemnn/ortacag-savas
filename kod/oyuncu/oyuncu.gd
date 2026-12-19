@@ -75,6 +75,9 @@ static func olustur(takim: int, renk: Color) -> Oyuncu:
 	Asker.sinif_uygula(o.savasci, sinif)
 	o.savasci.hasar = 40.0 if sinif == "kilic" else o.savasci.hasar * 1.15
 	o.savasci.azami_can = 145.0 if sinif == "iki_elli" else 130.0
+	# Dokunmatikte isabet: daha geniş vuruş yayı ve biraz daha uzun erim.
+	o.savasci.isabet_acisi = 140.0
+	o.savasci.menzil += 0.45
 	o._temel_menzil = o.savasci.menzil
 	o.sinif = sinif
 	o.savasci.tur_adi = "Sen"
@@ -224,6 +227,8 @@ func _physics_process(delta: float) -> void:
 	_egim = clampf(_egim - deg_to_rad(g.bakis.y), deg_to_rad(-70), deg_to_rad(70))
 	if not yay_elde and not atta:
 		rotation.y += _nisan_yardimi(delta)
+	else:
+		hedef_kilit = null
 
 	if atta:
 		_at_sur(g, delta, savasiyor)
@@ -334,28 +339,53 @@ func _akilli_yon() -> int:
 	return secenek[randi() % secenek.size()]
 
 ## Mobilde dövüşü kolaylaştırmak için yakındaki düşmana hafif dönüş.
-func _nisan_yardimi(delta: float) -> float:
+## Kilitlenilen hedef (HUD'da işaretlenir).
+var hedef_kilit: Savasci = null
+
+func _saldiriyor() -> bool:
+	return savasci.durum == Savasci.Durum.KALDIR or savasci.durum == Savasci.Durum.VURUS
+
+func hedef_sec() -> Savasci:
 	var kolay := Ayarlar.kolay_kontrol
 	var en_iyi: Savasci = null
-	var en_iyi_aci := deg_to_rad(40.0 if kolay else 25.0)
+	var en_iyi_puan := INF
 	var ileri := -global_transform.basis.z
+	var aci_siniri := deg_to_rad(65.0 if kolay else 35.0)
 	for s in Savasci.hepsi:
 		if s.takim == savasci.takim or not s.canli():
 			continue
 		var ara := s.govde.global_position - global_position
 		ara.y = 0
-		if ara.length() > (4.5 if kolay else 3.5):
+		var m := ara.length()
+		if m > (5.0 if kolay else 3.8):
 			continue
 		var a := ileri.angle_to(ara)
-		if a < en_iyi_aci:
-			en_iyi_aci = a
+		if a > aci_siniri:
+			continue
+		var puan := m + a * 3.0 - (1.5 if s == hedef_kilit else 0.0)
+		if puan < en_iyi_puan:
+			en_iyi_puan = puan
 			en_iyi = s
+	return en_iyi
+
+func _nisan_yardimi(delta: float) -> float:
+	var kolay := Ayarlar.kolay_kontrol
+	hedef_kilit = hedef_sec()
+	var en_iyi := hedef_kilit
 	if en_iyi == null:
 		return 0.0
+	var ileri := -global_transform.basis.z
 	var ara2 := en_iyi.govde.global_position - global_position
 	ara2.y = 0
+	# Saldırırken hedefe atıl: biraz uzaktaysa ona doğru bir adım
+	if kolay and _saldiriyor() and ara2.length() > savasci.menzil - 0.3 and ara2.length() < savasci.menzil + 1.8:
+		velocity += ara2.normalized() * 3.0
+		move_and_slide()
 	var isaretli := ileri.signed_angle_to(ara2, Vector3.UP)
-	var azami := deg_to_rad(90.0 if kolay else 40.0) * delta
+	var hiz := 90.0 if kolay else 40.0
+	if _saldiriyor():
+		hiz = 420.0 if kolay else 150.0  # saldırıda hedefe kilitlen
+	var azami := deg_to_rad(hiz) * delta
 	return clampf(isaretli, -azami, azami)
 
 func yay_kus(acik: bool) -> void:

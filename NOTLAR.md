@@ -131,3 +131,8 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Kampanyada oyuncu canı (can_yuzde) savaşlar arasında taşınır, günde %15 (yerleşimde %30) iyileşir.
 - Savaşta can/dayanıklılık sağ altta yuvarlak gösterge. Kampanyadan sonra at koşu animasyonu donma hatası düzeltildi.
 - Simgeler: game-icons.net (CC BY 3.0), assets/ikon.
+
+## 0.8.3 — Mobilde isabet kolaylığı
+- Oyuncunun vuruş yayı 75°→140°, erimi +0.45 m.
+- Hedef kilidi: önündeki en uygun düşman seçilir (kolay kontrolde 5 m, ±65°); saldırırken karakter ona hızla döner ve biraz uzaktaysa ona doğru atılır.
+- HUD: kilitli hedefin başının üstünde üçgen (kırmızı: vuruş menzilinde, sarı: biraz uzak).
