@@ -43,16 +43,19 @@ static func baslik_fontu() -> Font:
 		_baslik_font = FontVariation.new()
 		_baslik_font.base_font = load("res://assets/yazi/cinzel.ttf")
 		_baslik_font.variation_opentype = {"wght": 700}
+		_baslik_font.fallbacks = [govde_fontu()]
 	return _baslik_font
 
 static func govde_fontu() -> Font:
 	if _govde_font == null:
 		_govde_font = load("res://assets/yazi/alegreya_sans_orta.ttf")
+		_govde_font.fallbacks = [ThemeDB.fallback_font]
 	return _govde_font
 
 static func kalin_font() -> Font:
 	if _kalin_font == null:
 		_kalin_font = load("res://assets/yazi/alegreya_sans_kalin.ttf")
+		_kalin_font.fallbacks = [ThemeDB.fallback_font]
 	return _kalin_font
 
 ## Panel: deri doku, kenara doğru koyulaşma, çift altın çizgi, köşe süsleri.

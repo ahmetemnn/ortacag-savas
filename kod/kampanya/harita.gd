@@ -557,7 +557,7 @@ func _cek(ad: String) -> void:
 ## Otomatik test: başlangıç ekranı, genel ve yakın görünüm, yürüyüş, karşılaşma penceresi
 func _test(delta: float) -> void:
 	_test_sure += delta
-	var adimlar := [1.5, 3.5, 5.5, 7.5, 9.5, 16.0, 18.0, 20.0, 22.0, 24.0, 26.0, 28.0, 30.0, 32.0, 34.0, 36.0, 38.0, 40.0, 42.0, 45.0, 47.0, 49.0, 51.0, 53.0, 55.0, 57.0, 59.0]
+	var adimlar := [1.5, 3.5, 5.5, 7.5, 9.5, 16.0, 18.0, 20.0, 22.0, 24.0, 26.0, 28.0, 30.0, 32.0, 34.0, 36.0, 38.0, 40.0, 42.0, 45.0, 47.0, 49.0, 51.0, 53.0, 55.0, 57.0, 59.0, 61.0]
 	if _test_adim >= adimlar.size() or _test_sure < adimlar[_test_adim]:
 		return
 	match _test_adim:
@@ -757,6 +757,16 @@ func _test(delta: float) -> void:
 			_arayuz.gunluk_penceresi()
 		26:
 			_cek("h26_gunluk")
+			var y0: Dictionary = K.yerlesimler.filter(func(y): return y["tur"] == "kale")[0]
+			y0["sahip"] = "Sen"
+			K.oyuncu()["konum"] = y0["konum"] + Vector2(0, 4)
+			K.oyuncu()["birlik"] = {"piyade": 9, "okcu": 5, "suvari": 3, "atli_okcu": 0}
+			K.kademe_esitle(K.oyuncu())
+			K.oyuncu()["kademe"]["piyade"] = [4, 3, 2]
+			K.oyuncu()["tecrube"]["piyade"] = 12.0
+			_arayuz._ordu_penceresi()
+		27:
+			_cek("h27_ordu_garnizon")
 			get_tree().quit()
 	_test_adim += 1
 

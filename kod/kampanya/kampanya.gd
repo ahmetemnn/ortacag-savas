@@ -843,6 +843,22 @@ func asker_ekle(o: Dictionary, tur: String, sayi: int, kademe := 0) -> void:
 	if o.has("kademe"):
 		o["kademe"][tur][kademe] += sayi
 
+## Belirli kademeden asker çıkarır (terhis ya da garnizona bırakma)
+func asker_cikar(o: Dictionary, tur: String, kademe: int, sayi := 1) -> int:
+	kademe_esitle(o)
+	var n := mini(sayi, int(o["kademe"][tur][kademe]))
+	o["kademe"][tur][kademe] -= n
+	o["birlik"][tur] = int(o["birlik"][tur]) - n
+	return n
+
+## Oyuncunun yanında durduğu kendi yerleşimi (garnizon aktarmak için)
+func yakin_kendi_yerlesim() -> Dictionary:
+	var o := oyuncu()
+	for y in yerlesimler:
+		if y["sahip"] == "Sen" and y["tur"] != "koy" and (y["konum"] as Vector2).distance_to(o["konum"]) < 7.0:
+			return y
+	return {}
+
 func ordu_siniri() -> int:
 	return 25 + (20 if baslangic == "lord" else 0) + un / 5 + yetenek_al("liderlik") / 4
 

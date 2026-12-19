@@ -162,3 +162,7 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Kampanya.gunluk (150 olay, kayıtta), Günlük penceresi (Olaylar / Görevler).
 - Yerleşim refahı ve milis (Kampanya.refah / milis), barışta artar, savaşta ve el değiştirince düşer.
 - Alt çubuk: Karakter, Ordu, Günlük, Krallık, Menü (Kaydet/Ayarlar/Ana menü). Ordum düğmesi çubuğun üstünde sağda.
+
+## 0.11.1 — Ordu ekranı
+- İki sütun: askerlerin (kademe kartları, maaş, tecrübe çubuğu, Yükselt, terhis) ve yanındaki kendi şehir/kalen varsa garnizon (Bırak/Al), yoksa esirler.
+- Kampanya.asker_cikar, yakin_kendi_yerlesim. Yazı tipi yedekleri (Cinzel → Alegreya → varsayılan).
