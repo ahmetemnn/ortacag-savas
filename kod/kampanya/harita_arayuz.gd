@@ -95,9 +95,10 @@ func _process(delta: float) -> void:
 			kim = "Haydut reisi"
 		elif K.baslangic == "tuccar":
 			kim = "Kervan tüccarı"
-		_ust.text = "Gün %d · %02d:00   ·   %d altın   ·   %s\nOrdun: %d asker  (%d piyade, %d okçu, %d süvari%s)" % [
-			K.gun(), saat, K.altin, kim, Kampanya.toplam(b), b["piyade"], b["okcu"], b["suvari"],
-			(", %d atlı okçu" % b["atli_okcu"]) if b["atli_okcu"] > 0 else ""]
+		var net: int = K.gunluk_gelir() - K.gunluk_maas()
+		_ust.text = "Gün %d · %02d:00  ·  %d altın (%s%d/gün)  ·  %s\nOrdun: %d/%d asker  ·  Yiyecek: %d gün  ·  Moral: %d" % [
+			K.gun(), saat, K.altin, "+" if net >= 0 else "", net, kim, Kampanya.toplam(b), K.ordu_siniri(), K.yiyecek_gunu(), int(K.moral)]
+		_ust.modulate = Color(1, 0.75, 0.7) if K.yiyecek_gunu() < 2 or K.moral < 30 else Color.WHITE
 		_haber.text = "\n".join(K.olaylar.slice(0, 2))
 		_haber.position.y = get_viewport().get_visible_rect().size.y - u * (0.4 + 0.4 * mini(2, K.olaylar.size()))
 		var h := HaritaSahne.ornek
@@ -157,9 +158,10 @@ func _pencere_ac(baslik: String, metin: String, dugmeler: Array, genislik := 10.
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(l)
 	if not dugmeler.is_empty():
-		var h := HBoxContainer.new()
-		h.alignment = BoxContainer.ALIGNMENT_CENTER
-		h.add_theme_constant_override("separation", int(u * 0.18))
+		var h := HFlowContainer.new()
+		h.alignment = FlowContainer.ALIGNMENT_CENTER
+		h.add_theme_constant_override("h_separation", int(u * 0.18))
+		h.add_theme_constant_override("v_separation", int(u * 0.12))
 		v.add_child(h)
 		for d in dugmeler:
 			var b := _dugme(h, d[0], d[1])
@@ -219,17 +221,56 @@ func yerlesim_ac(y: Dictionary) -> void:
 	var tur: String = {"sehir": "Şehir", "kale": "Kale", "koy": "Köy"}[y["tur"]]
 	var metin: String = "%s · %s krallığı\nSahibi: %s\n%s" % [tur, kr["ad"], y["sahip"], kr["tarif"]]
 	var dusman: bool = (K.oyuncu_krallik >= 0 and K.savasta(K.oyuncu_krallik, y["krallik"])) or K.baslangic == "haydut"
-	if dusman:
-		metin += "\n\nBurası düşman toprağı. (Kuşatma ve yağma sonraki sürümde.)"
+	var dugmeler := [["Ayrıl", _pencere_kapat]]
+	var koyde_haydut: bool = K.baslangic == "haydut" and y["tur"] == "koy"
+	if dusman and not koyde_haydut:
+		metin += "\n\nBurası düşman toprağı. Burada asker ya da yiyecek bulamazsın."
 	else:
-		metin += "\n\nBurada dinlenebilirsin. (Asker toplama ve ticaret sonraki sürümde.)"
-	_pencere_ac(y["ad"], metin, [
-		["Ayrıl", _pencere_kapat],
-		["Bir gün bekle", func():
-			_pencere_kapat()
-			K.saat += 24.0
-			kisa_mesaj("Bir gün dinlendin")],
-	])
+		metin += "\n\nGönüllüler: %s" % birlik_metni(y["gonullu"])
+		dugmeler.append(["Asker topla", func(): _asker_penceresi(y)])
+		var f: int = K.yiyecek_fiyati(y, 5)
+		dugmeler.append(["Yiyecek al (5 gün, %d altın)" % f, func():
+			var hata: String = K.yiyecek_al(y, 5)
+			kisa_mesaj(hata if hata != "" else "5 günlük yiyecek alındı")
+			yerlesim_ac(y)])
+	dugmeler.append(["Bir gün bekle", func():
+		_pencere_kapat()
+		K.saat_ekle(24.0)
+		kisa_mesaj("Bir gün dinlendin")])
+	_pencere_ac(y["ad"], metin, dugmeler, 13.0)
+
+func _asker_penceresi(y: Dictionary) -> void:
+	var K = Kampanya
+	var kademe: String = K.KADEME_ADI[K.gonullu_kademe(y)]
+	var v := _pencere_ac("%s — Asker topla" % y["ad"], "Altın: %d  ·  Ordun: %d/%d asker  ·  Gönüllüler %s kademesinde" % [
+		K.altin, Kampanya.toplam(K.oyuncu()["birlik"]), K.ordu_siniri(), kademe.to_lower()], [], 11.0)
+	var g := GridContainer.new()
+	g.columns = 3
+	g.add_theme_constant_override("h_separation", int(u * 0.3))
+	v.add_child(g)
+	var var_mi := false
+	for t in ["piyade", "okcu", "suvari", "atli_okcu"]:
+		var n := int(y["gonullu"][t])
+		if n <= 0:
+			continue
+		var_mi = true
+		var l := Label.new()
+		l.text = "%s: %d gönüllü" % [K.TUR_ADI[t], n]
+		g.add_child(l)
+		var f := Label.new()
+		f.text = "%d altın / kişi" % K.gonullu_fiyat(y, t)
+		g.add_child(f)
+		var tur: String = t
+		_dugme(g, "Al", func():
+			var hata: String = K.asker_al(y, tur)
+			if hata != "":
+				kisa_mesaj(hata)
+			_asker_penceresi(y))
+	if not var_mi:
+		var l := Label.new()
+		l.text = "Şu an gönüllü yok. Birkaç gün sonra tekrar gel."
+		v.add_child(l)
+	_dugme(v, "Geri", func(): yerlesim_ac(y))
 
 func _ordu_penceresi() -> void:
 	var K = Kampanya
@@ -239,14 +280,48 @@ func _ordu_penceresi() -> void:
 		for s in K.SAVASLAR:
 			if s[0] == K.oyuncu_krallik: savas.append(K.KRALLIKLAR[s[1]]["ad"])
 			elif s[1] == K.oyuncu_krallik: savas.append(K.KRALLIKLAR[s[0]]["ad"])
-	var metin: String = "%d asker: %s\nAltın: %d\n" % [Kampanya.toplam(o["birlik"]), birlik_metni(o["birlik"]), K.altin]
+	K.kademe_esitle(o)
+	var metin: String = "%d/%d asker · %d altın · Ün: %d · Moral: %d\nGünlük maaş: %d altın · Gelir: %d altın · Yiyecek: %d gün\n" % [
+		Kampanya.toplam(o["birlik"]), K.ordu_siniri(), K.altin, K.un, int(K.moral), K.gunluk_maas(), K.gunluk_gelir(), K.yiyecek_gunu()]
 	if K.baslangic == "haydut":
 		metin += "Bütün krallıklar sana düşman."
 	elif savas.is_empty():
 		metin += "Yalnız haydutlarla savaştasın."
 	else:
 		metin += "Savaştığın krallıklar: " + ", ".join(savas)
-	_pencere_ac("Ordun", metin, [["Tamam", _pencere_kapat]])
+	var v := _pencere_ac("Ordun", metin, [], 14.0)
+	var g := GridContainer.new()
+	g.columns = 5
+	g.add_theme_constant_override("h_separation", int(u * 0.25))
+	g.add_theme_constant_override("v_separation", int(u * 0.08))
+	v.add_child(g)
+	for baslik in ["Tür", "Acemi · Asker · Elit", "Tecrübe", "", ""]:
+		var l := Label.new()
+		l.text = baslik
+		l.modulate = Color(1, 0.85, 0.55)
+		g.add_child(l)
+	for t in ["piyade", "okcu", "suvari", "atli_okcu"]:
+		var k: Array = o["kademe"][t]
+		if k[0] + k[1] + k[2] == 0:
+			continue
+		for metin2 in [K.TUR_ADI[t], "%d · %d · %d" % [k[0], k[1], k[2]], "%d" % int(o["tecrube"][t])]:
+			var l := Label.new()
+			l.text = metin2
+			g.add_child(l)
+		for kd in 2:
+			var tur: String = t
+			var kademe: int = kd
+			var b := _dugme(g, "%s→%s (%d altın)" % [K.KADEME_ADI[kd], K.KADEME_ADI[kd + 1], K.YUKSELTME[kd][1]], func():
+				K.yukselt(o, tur, kademe)
+				_ordu_penceresi())
+			b.disabled = not K.yukseltilebilir(o, t, kd)
+			b.add_theme_font_size_override("font_size", int(u * 0.3))
+	var not_ := Label.new()
+	not_.text = "Yükseltmek için o türün tecrübesi gerekir (acemi→asker %d, asker→elit %d). Askerler savaş kazandıkça tecrübe kazanır." % [K.YUKSELTME[0][0], K.YUKSELTME[1][0]]
+	not_.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	not_.add_theme_font_size_override("font_size", int(u * 0.27))
+	v.add_child(not_)
+	_dugme(v, "Tamam", _pencere_kapat)
 
 # ---------------------------------------------------------------- başlangıç
 

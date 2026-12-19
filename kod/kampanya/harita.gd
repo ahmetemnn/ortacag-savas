@@ -150,7 +150,7 @@ func _arazi() -> void:
 	m.set_shader_parameter("cimen", load("res://assets/doga/dokular/grass_ground_diff.jpg"))
 	m.set_shader_parameter("kaya", load("res://assets/doga/dokular/rocky_trail_diff.jpg"))
 	mi.material_override = m
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 
 func _arazi_mesh() -> ArrayMesh:
@@ -515,7 +515,7 @@ func _cek(ad: String) -> void:
 ## Otomatik test: başlangıç ekranı, genel ve yakın görünüm, yürüyüş, karşılaşma penceresi
 func _test(delta: float) -> void:
 	_test_sure += delta
-	var adimlar := [1.5, 3.5, 5.5, 7.5, 9.5, 16.0, 18.0, 20.0]
+	var adimlar := [1.5, 3.5, 5.5, 7.5, 9.5, 16.0, 18.0, 20.0, 22.0, 24.0]
 	if _test_adim >= adimlar.size() or _test_sure < adimlar[_test_adim]:
 		return
 	match _test_adim:
@@ -553,9 +553,18 @@ func _test(delta: float) -> void:
 		6:
 			_cek("h6_karsilasma")
 			_arayuz._pencere_kapat()
-			_arayuz.yerlesim_ac(K.yerlesimler[3])
+			var dost: Array = K.yerlesimler.filter(func(y): return y["krallik"] == 7 and y["tur"] == "sehir")
+			_arayuz.yerlesim_ac(dost[0])
 		7:
 			_cek("h7_yerlesim")
+			var dost: Array = K.yerlesimler.filter(func(y): return y["krallik"] == 7 and y["tur"] == "sehir")
+			_arayuz._asker_penceresi(dost[0])
+		8:
+			_cek("h8_asker")
+			K.oyuncu()["tecrube"]["piyade"] = 30.0
+			_arayuz._ordu_penceresi()
+		9:
+			_cek("h9_ordu")
 			get_tree().quit()
 	_test_adim += 1
 
@@ -568,7 +577,7 @@ func _process(delta: float) -> void:
 	var akiyor: bool = not duraklat and (bekliyor or not o["yol"].is_empty() or _hedef_ordu >= 0)
 	if akiyor:
 		var dt_h: float = delta * K.SAAT_HIZI
-		K.saat += dt_h
+		K.saat_ekle(dt_h)
 		_oyuncu_yuru(o, dt_h)
 		_karar_sayac += dt_h
 		var karar := _karar_sayac >= 1.0
@@ -748,10 +757,12 @@ func savas_sec(d: Dictionary, nasil: String) -> void:
 		"otomatik":
 			var once_m: int = Kampanya.toplam(o["birlik"])
 			var once_d: int = Kampanya.toplam(d["birlik"])
+			var once_g: float = K.guc(d)
 			var kazandi: bool = K.otomatik_coz(o, d)
 			var metin := ""
 			if kazandi:
 				metin = "ZAFER! %s yenildi.\nKaybın: %d asker · Düşman kaybı: %d asker" % [d["ad"], once_m - Kampanya.toplam(o["birlik"]), once_d]
+				K.tecrube_ver(o, once_g)
 				K.altin += _ganimet(d)
 				metin += "\nGanimet: %d altın" % _ganimet(d)
 				K.yenildi(d)

@@ -98,6 +98,11 @@ var sonraki_id := 1
 var olaylar: Array = []  # son olaylar (haber akışı)
 ## Savaş sahnesine giderken: {dusman_id, kurulum}
 var bekleyen_savas := {}
+## Ordunun yiyeceği (gün başına asker sayısı/10 tüketilir), morali (0-100) ve ünü
+var yiyecek := 0.0
+var moral := 70.0
+var un := 0
+var _son_gun := 1
 
 func _ready() -> void:
 	_n.seed = 4242
@@ -256,8 +261,14 @@ func yeni_oyun(bas: String, krallik := -1) -> void:
 	olaylar.clear()
 	sonraki_id = 1
 	bekleyen_savas = {}
+	yiyecek = 30.0
+	moral = 70.0
+	un = 0 if bas != "lord" else 40
+	_son_gun = 1
 	izgara_hazirla()
 	_yerlesimleri_kur()
+	for y in yerlesimler:
+		_gonullu_yenile(y, true)
 	for k in KRALLIKLAR.size():
 		for l in 3:
 			_lord_cikar(k, l, true)
@@ -278,6 +289,9 @@ func yeni_oyun(bas: String, krallik := -1) -> void:
 			bas_yeri = yerlesimler.filter(func(y): return y["krallik"] == 7 and y["tur"] == "sehir")[0]
 	var o := _ordu("oyuncu", "Senin ordun", oyuncu_krallik, bas_yeri["konum"] + Vector2(3, 3), BASLANGICLAR[bas]["birlik"].duplicate())
 	o["id"] = 0
+	o["kademe"] = {}
+	o["tecrube"] = {"piyade": 0.0, "okcu": 0.0, "suvari": 0.0, "atli_okcu": 0.0}
+	kademe_esitle(o)
 	ordular.push_front(o)
 	haber("Gün 1: Yolculuğun başlıyor. " + BASLANGICLAR[bas]["tarif"])
 	kaydet()
@@ -398,6 +412,10 @@ func guc(o: Dictionary) -> float:
 	var g := 0.0
 	for k in o["birlik"]:
 		g += float(o["birlik"][k]) * GUC[k]
+	if o.has("kademe"):
+		kademe_esitle(o)
+		for k in o["kademe"]:
+			g += float(o["kademe"][k][1]) * GUC[k] * KADEME_GUC[1] + float(o["kademe"][k][2]) * GUC[k] * KADEME_GUC[2]
 	var beceri := 0.4 if o["tur"] == "haydut" else (0.55 if o["krallik"] < 0 else float(KRALLIKLAR[o["krallik"]]["beceri"]))
 	if o["tur"] == "oyuncu":
 		g += 4.0
@@ -506,7 +524,7 @@ func kaydet() -> void:
 	var f := FileAccess.open(KAYIT, FileAccess.WRITE)
 	if f == null:
 		return
-	f.store_var({"surum": 1, "baslangic": baslangic, "oyuncu_krallik": oyuncu_krallik, "altin": altin, "saat": saat,
+	f.store_var({"surum": 2, "yiyecek": yiyecek, "moral": moral, "un": un, "son_gun": _son_gun, "baslangic": baslangic, "oyuncu_krallik": oyuncu_krallik, "altin": altin, "saat": saat,
 		"yerlesimler": yerlesimler, "ordular": ordular, "sonraki_id": sonraki_id, "olaylar": olaylar, "bekleyen_savas": bekleyen_savas})
 
 func kayit_var() -> bool:
@@ -517,8 +535,12 @@ func yukle() -> bool:
 	if f == null:
 		return false
 	var d = f.get_var()
-	if not d is Dictionary or d.get("surum", 0) != 1:
+	if not d is Dictionary or d.get("surum", 0) != 2:
 		return false
+	yiyecek = d["yiyecek"]
+	moral = d["moral"]
+	un = d["un"]
+	_son_gun = d["son_gun"]
 	baslangic = d["baslangic"]
 	oyuncu_krallik = d["oyuncu_krallik"]
 	altin = d["altin"]
@@ -550,7 +572,7 @@ func savas_kurulumu(d: Dictionary) -> Dictionary:
 	var db := 0.4 if d["tur"] == "haydut" else (float(KRALLIKLAR[d["krallik"]]["beceri"]) if d["krallik"] >= 0 else 0.5)
 	return {"muttefik": o["birlik"].duplicate(), "dusman": d["birlik"].duplicate(),
 		"m_renk": renk(o), "d_renk": renk(d), "m_model": model(o), "d_model": model(d),
-		"m_boluk": _boluk(o), "d_boluk": _boluk(d), "d_beceri": db, "m_beceri": 0.45,
+		"m_boluk": _boluk(o), "d_boluk": _boluk(d), "d_beceri": db, "m_beceri": 0.36 + ortalama_kademe(o) * 0.17, "m_moral": moral,
 		"biyom": biyom(p.x, p.y), "dusman_adi": d["ad"], "haydut": d["tur"] == "haydut"}
 
 ## Savaş sahnesinden dönüş: kayıp oranlarını gerçek ordulara uygula.
@@ -564,6 +586,7 @@ func savas_sonucu(kazandi: bool, m_oran: float, d_oran: float) -> void:
 	if d.is_empty():
 		metin = "Savaş bitti."
 	elif kazandi:
+		tecrube_ver(o, guc(d))
 		var g := 20 + toplam(d["birlik"]) * 6 + (150 if d["tur"] == "lord" else 0)
 		altin += g
 		metin = "ZAFER! %s yenildi.\nKaybın: %d asker · Ganimet: %d altın" % [d["ad"], once - toplam(o["birlik"]), g]
@@ -595,7 +618,206 @@ func yenilgi_uygula(d: Dictionary) -> String:
 	if not en.is_empty():
 		o["konum"] = en["konum"] + Vector2(3, 3)
 	o["yol"] = PackedVector2Array()
-	saat += 24.0
+	moral = maxf(0.0, moral - 15.0)
+	saat_ekle(24.0)
 	haber("Gün %d: %s seni yendi." % [gun(), d["ad"]])
 	return "YENİLGİ. %s seni yendi.\nOrdunun çoğu dağıldı (%d → %d asker), %d altın kaybettin.\nYaralı halde %s yakınlarına çekildin; bir gün geçti." % [
 		d["ad"], once, toplam(o["birlik"]), kayip_altin, en.get("ad", "güvenli bir yer")]
+
+
+# ---------------------------------------------------------------- ekonomi: asker, kademe, maaş, yiyecek
+
+const KADEME_ADI := ["Acemi", "Asker", "Elit"]
+## Kademe başına ek güç (acemi 0): asker +%35, elit +%80
+const KADEME_GUC := [0.0, 0.35, 0.8]
+const FIYAT := {"piyade": 25, "okcu": 30, "suvari": 70, "atli_okcu": 80}
+## Günlük maaş (acemi); asker ×2, elit ×4
+const MAAS := {"piyade": 1.0, "okcu": 1.0, "suvari": 2.0, "atli_okcu": 2.0}
+const KADEME_MAAS := [1.0, 2.0, 4.0]
+## Yükseltme: [tecrübe, altın] (acemi→asker, asker→elit)
+const YUKSELTME := [[8.0, 40], [20.0, 110]]
+const GELIR := {"koy": 30, "kale": 45, "sehir": 80}
+
+## Oyuncunun kademe tablosunu birlik sayılarıyla eşler (kayıplar rastgele kademeden düşer).
+func kademe_esitle(o: Dictionary) -> void:
+	if not o.has("kademe"):
+		return
+	for t in ["piyade", "okcu", "suvari", "atli_okcu"]:
+		if not o["kademe"].has(t):
+			o["kademe"][t] = [0, 0, 0]
+		var k: Array = o["kademe"][t]
+		var n := int(o["birlik"][t])
+		var top: int = k[0] + k[1] + k[2]
+		while top > n:
+			var adaylar := []
+			for i in 3:
+				for j in int(k[i]):
+					adaylar.append(i)
+			var i: int = adaylar[randi() % adaylar.size()]
+			k[i] -= 1
+			top -= 1
+		if top < n:
+			k[0] += n - top
+
+func asker_ekle(o: Dictionary, tur: String, sayi: int, kademe := 0) -> void:
+	kademe_esitle(o)
+	o["birlik"][tur] = int(o["birlik"][tur]) + sayi
+	if o.has("kademe"):
+		o["kademe"][tur][kademe] += sayi
+
+func ordu_siniri() -> int:
+	return 25 + (20 if baslangic == "lord" else 0) + un / 5
+
+## Ortalama kademe (0..2): savaşta askerlerin becerisi
+func ortalama_kademe(o: Dictionary) -> float:
+	if not o.has("kademe"):
+		return 0.5
+	kademe_esitle(o)
+	var t := 0.0
+	var n := 0
+	for k in o["kademe"]:
+		var a: Array = o["kademe"][k]
+		t += a[1] + a[2] * 2.0
+		n += a[0] + a[1] + a[2]
+	return t / maxf(1.0, n)
+
+func gunluk_maas() -> int:
+	var o := oyuncu()
+	kademe_esitle(o)
+	var m := 0.0
+	for k in o["kademe"]:
+		for i in 3:
+			m += o["kademe"][k][i] * MAAS[k] * KADEME_MAAS[i]
+	return int(ceil(m))
+
+func gunluk_yemek() -> float:
+	return maxf(0.5, (toplam(oyuncu()["birlik"]) + 1) / 10.0)
+
+func gunluk_gelir() -> int:
+	var g := 0
+	for y in yerlesimler:
+		if y["sahip"] == "Sen":
+			g += GELIR[y["tur"]]
+	return g
+
+func yiyecek_gunu() -> int:
+	return int(yiyecek / gunluk_yemek())
+
+## Savaştan sonra hayatta kalanlar tecrübe kazanır, ordu ün ve moral kazanır.
+func tecrube_ver(o: Dictionary, yenilen_guc: float) -> void:
+	if not o.has("tecrube"):
+		return
+	var top := maxi(1, toplam(o["birlik"]))
+	for t in o["tecrube"]:
+		if int(o["birlik"][t]) > 0:
+			o["tecrube"][t] += yenilen_guc * 1.2 * float(o["birlik"][t]) / top
+	un += int(ceil(yenilen_guc / 4.0))
+	moral = minf(100.0, moral + 8.0)
+
+func yukseltilebilir(o: Dictionary, tur: String, kademe: int) -> bool:
+	kademe_esitle(o)
+	return kademe < 2 and int(o["kademe"][tur][kademe]) > 0 and float(o["tecrube"][tur]) >= YUKSELTME[kademe][0] and altin >= YUKSELTME[kademe][1]
+
+func yukselt(o: Dictionary, tur: String, kademe: int) -> void:
+	if not yukseltilebilir(o, tur, kademe):
+		return
+	o["tecrube"][tur] -= YUKSELTME[kademe][0]
+	altin -= YUKSELTME[kademe][1]
+	o["kademe"][tur][kademe] -= 1
+	o["kademe"][tur][kademe + 1] += 1
+
+## Yerleşimdeki gönüllüler: köylerde acemi piyade/okçu, şehirlerde süvari de, kalelerde asker kademesi.
+func _gonullu_yenile(y: Dictionary, ilk := false) -> void:
+	if not y.has("gonullu"):
+		y["gonullu"] = {"piyade": 0, "okcu": 0, "suvari": 0, "atli_okcu": 0}
+	var g: Dictionary = y["gonullu"]
+	var oran: Array = KRALLIKLAR[y["krallik"]]["oran"]
+	var azami: int = {"koy": 7, "sehir": 9, "kale": 5}[y["tur"]]
+	var ekle: int = azami if ilk else randi_range(1, 3)
+	for i in ekle:
+		if toplam(g) >= azami:
+			break
+		var r := randf()
+		var t := "piyade"
+		if y["tur"] == "koy":
+			t = "okcu" if r < oran[1] + 0.15 else "piyade"
+		else:
+			var birikimli := 0.0
+			var turler := ["piyade", "okcu", "suvari", "atli_okcu"]
+			for j in 4:
+				birikimli += oran[j]
+				if r < birikimli:
+					t = turler[j]
+					break
+		g[t] += 1
+
+func gonullu_kademe(y: Dictionary) -> int:
+	return 1 if y["tur"] == "kale" else 0
+
+func gonullu_fiyat(y: Dictionary, tur: String) -> int:
+	var f := float(FIYAT[tur]) * (2.2 if gonullu_kademe(y) == 1 else 1.0)
+	if baslangic == "haydut":
+		f *= 1.5
+	return int(f)
+
+func asker_al(y: Dictionary, tur: String) -> String:
+	var o := oyuncu()
+	if int(y["gonullu"][tur]) <= 0:
+		return "Gönüllü kalmadı"
+	if toplam(o["birlik"]) >= ordu_siniri():
+		return "Ordun dolu (en fazla %d asker)" % ordu_siniri()
+	var f := gonullu_fiyat(y, tur)
+	if altin < f:
+		return "Yeterli altının yok"
+	altin -= f
+	y["gonullu"][tur] -= 1
+	asker_ekle(o, tur, 1, gonullu_kademe(y))
+	return ""
+
+func yiyecek_al(y: Dictionary, gun: int) -> String:
+	var miktar := gunluk_yemek() * gun
+	var fiyat := int(ceil(miktar * (6.0 if y["tur"] == "koy" else 8.0)))
+	if altin < fiyat:
+		return "Yeterli altının yok (%d altın)" % fiyat
+	altin -= fiyat
+	yiyecek += miktar
+	return ""
+
+func yiyecek_fiyati(y: Dictionary, gun: int) -> int:
+	return int(ceil(gunluk_yemek() * gun * (6.0 if y["tur"] == "koy" else 8.0)))
+
+## Zamanı ilerletir; her yeni günde maaş, yiyecek, moral, gelir ve gönüllüler işlenir.
+func saat_ekle(dt: float) -> void:
+	saat += dt
+	while gun() > _son_gun:
+		_son_gun += 1
+		_gun_gecti()
+
+func _gun_gecti() -> void:
+	var o := oyuncu()
+	var g := gunluk_gelir()
+	var m := gunluk_maas()
+	altin += g
+	if altin >= m:
+		altin -= m
+	else:
+		altin = 0
+		moral -= 20.0
+		haber("Gün %d: Maaşları ödeyemedin, askerlerin huzursuz." % gun())
+	var yemek := gunluk_yemek()
+	if yiyecek >= yemek:
+		yiyecek -= yemek
+		moral += 2.0
+	else:
+		yiyecek = 0.0
+		moral -= 15.0
+		haber("Gün %d: Yiyecek bitti! Askerlerin aç." % gun())
+	moral = clampf(moral + (70.0 - moral) * 0.05, 0.0, 100.0)
+	if moral < 20.0 and toplam(o["birlik"]) > 0:
+		var n := maxi(1, int(toplam(o["birlik"]) * 0.1))
+		_kayip(o, n)
+		kademe_esitle(o)
+		haber("Gün %d: Moral çok düşük, %d asker kaçtı." % [gun(), n])
+	if _son_gun % 3 == 0:
+		for y in yerlesimler:
+			_gonullu_yenile(y)

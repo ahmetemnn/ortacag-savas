@@ -95,16 +95,17 @@ func baslat() -> void:
 	var d_model: String = kurulum.get("d_model", "sovalye")
 	var d_beceri: float = kurulum.get("d_beceri", dusman_becerisi)
 	var d_ad: String = "Düşman" if kurulum.is_empty() else kurulum.get("dusman_adi", "Düşman")
-	_birlik_ekle(muttefik_birlikleri, _piyade(0, m["piyade"], Vector3(0, 0, 14), 0.0, m_model, m_renk, "Müttefik", muttefik_becerisi))
-	_birlik_ekle(muttefik_birlikleri, _okcular(0, m["okcu"], Vector3(0, 0, 21), 0.0, m_renk, "Müttefik okçu", 0.5))
+	var m_beceri: float = kurulum.get("m_beceri", muttefik_becerisi)
+	_birlik_ekle(muttefik_birlikleri, _piyade(0, m["piyade"], Vector3(0, 0, 14), 0.0, m_model, m_renk, "Müttefik", m_beceri))
+	_birlik_ekle(muttefik_birlikleri, _okcular(0, m["okcu"], Vector3(0, 0, 21), 0.0, m_renk, "Müttefik okçu", m_beceri + 0.05))
 	var dp := _piyade(1, d["piyade"], Vector3(0, 0, -14), PI, d_model, d_renk, d_ad, d_beceri)
 	if dp != null:
 		dp.emir = Birlik.Emir.ILERLE
 	_birlik_ekle(dusman_birlikleri, dp)
 	_birlik_ekle(dusman_birlikleri, _okcular(1, d["okcu"], Vector3(0, 0, -21), PI, d_renk, d_ad + " okçu", d_beceri + 0.05))
 	# Süvari kanatları
-	_birlik_ekle(muttefik_birlikleri, _atlilar(0, m["suvari"], Vector3(16, 0, 17), 0.0, m_model, m_renk, "Müttefik süvari", 0.5, Atli.Tur.HUCUM))
-	_birlik_ekle(muttefik_birlikleri, _atlilar(0, m["atli_okcu"], Vector3(-16, 0, 18), 0.0, m_model, m_renk, "Müttefik atlı okçu", 0.5, Atli.Tur.OKCU))
+	_birlik_ekle(muttefik_birlikleri, _atlilar(0, m["suvari"], Vector3(16, 0, 17), 0.0, m_model, m_renk, "Müttefik süvari", m_beceri + 0.05, Atli.Tur.HUCUM))
+	_birlik_ekle(muttefik_birlikleri, _atlilar(0, m["atli_okcu"], Vector3(-16, 0, 18), 0.0, m_model, m_renk, "Müttefik atlı okçu", m_beceri + 0.05, Atli.Tur.OKCU))
 	var da := _atlilar(1, d["suvari"], Vector3(-17, 0, -18), PI, d_model, d_renk, d_ad + " süvari", d_beceri, Atli.Tur.HUCUM)
 	if da != null:
 		da.emir = Birlik.Emir.SALDIR
@@ -117,8 +118,11 @@ func baslat() -> void:
 	_kok.call_deferred("reset_physics_interpolation")
 	emir = Birlik.Emir.TUT
 
+	var m_moral: float = kurulum.get("m_moral", 70.0)
 	for s in Savasci.hepsi:
 		s.moral = randf_range(65.0, 90.0)
+		if s.takim == 0:
+			s.moral = clampf(s.moral + (m_moral - 70.0) * 0.5, 25.0, 100.0)
 		s.oldu.connect(_birisi_oldu)
 	_say()
 	_baslangic = [maxi(1, muttefik_canli), maxi(1, dusman_canli)]
