@@ -46,7 +46,8 @@ var kaciyor := false
 ## blok kırıcı mı (balta: bloklansa bile savunanı sarsar), seçilen saldırı animasyonu.
 var kume := ""
 var kalkan := true
-## Kalkan dayanıklılığı (yalnızca oyuncuda; -1 = kırılmaz)
+## Kalkanı olmayan sınıflar dayanıklılık kullanmaz.
+var savrulma := Vector3.ZERO
 var kalkan_can := -1.0
 var kalkan_azami := 0.0
 var blok_kirici := false
@@ -102,6 +103,7 @@ func _exit_tree() -> void:
 
 ## Oyuncu ölünce bir askerinin yerine geçer: savaşçı yeniden ayağa kalkar.
 func dirilt(yeni_can: float) -> void:
+	savrulma = Vector3.ZERO
 	can = clampf(yeni_can, 1.0, azami_can)
 	dayaniklilik = AZAMI_DAYANIKLILIK
 	karsi_firsat = 0.0
@@ -357,9 +359,26 @@ func _hedef_bul() -> Savasci:
 			en_iyi = s
 	return en_iyi
 
-## sersem < 0 ise varsayılan sersemleme süresi kullanılır (oklar daha kısa sersemletir).
+## Hareket kodu her karede hızı yeniden kurar. Darbe hızını ayrıca sönümle.
+func itme_hizi(delta: float) -> Vector3:
+	var v := savrulma
+	savrulma = savrulma.move_toward(Vector3.ZERO, 14.0 * delta)
+	return v
+
+func kalkan_kur(gorsel: AskerGorsel, guc: float) -> void:
+	kalkan = guc > 0.0 and gorsel._kalkan_ek != null
+	kalkan_azami = guc if kalkan else 0.0
+	kalkan_can = kalkan_azami
+	if not kalkan:
+		return
+	kalkan_kirildi.connect(func():
+		if is_instance_valid(gorsel) and is_instance_valid(gorsel._kalkan_ek):
+			gorsel._kalkan_ek.visible = false
+		Ses.cal("celik", _ses_noktasi(), 1.0, 0.6))
+
+
 func kalkan_yipran(m: float) -> void:
-	if kalkan_can < 0.0 or not kalkan:
+	if m <= 0.0 or kalkan_can < 0.0 or not kalkan:
 		return
 	kalkan_can = maxf(0.0, kalkan_can - m)
 	if kalkan_can <= 0.0:

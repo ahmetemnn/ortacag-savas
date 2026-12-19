@@ -87,6 +87,7 @@ static func olustur(model_adi: String, takim: int, renk: Color, ad: String, bece
 	a.gorsel.govde = a
 	a.gorsel.kur("okcu" if t == Tur.OKCU else model_adi, renk, 0.3 if model_adi == "sovalye" else 0.15)
 	a.gorsel.bindir()
+	a.savasci.kalkan_kur(a.gorsel, 70.0 if t == Tur.HUCUM else 0.0)
 
 	a.isabet = beceri
 	a._saldiri_bekleme = randf_range(0.2, 0.8)
@@ -126,6 +127,10 @@ func _at_oldu() -> void:
 	yeni.reset_physics_interpolation()
 	var ys: Savasci = yeni.savasci
 	ys.tur_adi = savasci.tur_adi
+	if tur == Tur.HUCUM and ys.kalkan:
+		ys.kalkan = savasci.kalkan
+		ys.kalkan_can = savasci.kalkan_can
+		yeni.gorsel._kalkan_ek.visible = ys.kalkan
 	var oran := clampf(savasci.can / savasci.azami_can, 0.1, 1.0)
 	ys.can = maxf(8.0, ys.azami_can * oran - 12.0)
 	ys.moral = savasci.moral - 12.0
@@ -282,32 +287,58 @@ func _okcu_hareketi() -> Array:
 
 ## Hızla geçerken önündeki yayaları devirir.
 func _cigne(delta: float) -> void:
-	for k in _cignenen.keys():
-		_cignenen[k] -= delta
-		if _cignenen[k] <= 0.0:
-			_cignenen.erase(k)
-	if hiz < CIGNEME_HIZI:
-		return
-	var ileri := -global_transform.basis.z
+	hiz = hucum_darbesi(savasci, -global_transform.basis.z, hiz, _cignenen, delta)
+
+## Aynı atın önündeki en yakın temas çözülür. Hedef sırası sonucu değiştirmez.
+static func hucum_darbesi(binici: Savasci, ileri: Vector3, surat: float, bekleme: Dictionary, delta: float) -> float:
+	for k in bekleme.keys():
+		bekleme[k] -= delta
+		if not is_instance_valid(k) or bekleme[k] <= 0.0:
+			bekleme.erase(k)
+	if surat < CIGNEME_HIZI or not binici.canli():
+		return surat
+	var hedef: Savasci
+	var en := INF
+	var yan := ileri.cross(Vector3.UP)
+	var yanal := 0.0
 	for s in Savasci.hepsi:
-		if s.takim == savasci.takim or not s.canli() or s.govde is Atli or (s.govde is Oyuncu and s.govde.atta) or _cignenen.has(s):
+		if s.takim == binici.takim or not s.canli() or s.govde is Atli or (s.govde is Oyuncu and s.govde.atta) or bekleme.has(s):
 			continue
-		var ara := s.govde.global_position - global_position
-		ara.y = 0
-		if ara.length() > 1.9 or ara.dot(ileri) < 0.2:
+		var ara := s.govde.global_position - binici.govde.global_position
+		if absf(ara.y) > 1.25:
 			continue
-		_cignenen[s] = 1.5
-		if Atli.mizrak_karsilar(s, ileri, savasci, hiz):
-			hiz = 1.0
-			return
-		var miktar := 14.0 + hiz * 2.2
-		Ses.cal("darbe", s.govde.global_position + Vector3.UP)
-		Efekt.kan(s.govde.global_position + Vector3.UP * 1.1, ileri, 0.8)
-		s.darbe_al(savasci, miktar, 1.0)
-		savasci.isabet_etti.emit(s, miktar)
-		if s.govde is CharacterBody3D:
-			(s.govde as CharacterBody3D).velocity += ileri * 4.0
-		hiz *= 0.8
+		ara.y = 0.0
+		var d := ara.length_squared()
+		if d > 1.9 * 1.9 or d >= en or ara.dot(ileri) < 0.2 or absf(ara.dot(yan)) > 1.0:
+			continue
+		hedef = s
+		en = d
+		yanal = ara.dot(yan)
+	if hedef == null:
+		return surat
+	bekleme[hedef] = 1.5
+	if mizrak_karsilar(hedef, ileri, binici, surat):
+		return 1.0
+	var siddet := carpma_siddeti(surat, yanal)
+	var koruma := hedef.kalkan and hedef.durum == Savasci.Durum.BLOK and hedef.govde.global_transform.basis.z.dot(ileri) > 0.55
+	var miktar := lerpf(9.0, 38.0, siddet)
+	var konum := hedef.govde.global_position + Vector3.UP
+	if koruma:
+		hedef.kalkan_yipran(miktar * 0.8)
+		miktar *= 0.55
+		Ses.cal("ok_kalkan", konum)
+	else:
+		Efekt.kan(konum, ileri, siddet)
+	Ses.cal("darbe", konum)
+	var itme := (ileri + yan * yanal).normalized()
+	hedef.savrulma = itme * lerpf(2.0, 6.0, siddet) * (0.6 if koruma else 1.0)
+	hedef.darbe_al(binici, miktar, lerpf(0.3, 1.0, siddet))
+	binici.isabet_etti.emit(hedef, miktar)
+	return surat * (1.0 - lerpf(0.12, 0.32, siddet) - (0.12 if koruma else 0.0))
+
+static func carpma_siddeti(surat: float, yanal: float) -> float:
+	var oran := clampf(surat / AZAMI_HIZ, 0.0, 1.0)
+	return oran * oran * (1.0 - 0.65 * clampf(absf(yanal), 0.0, 1.0))
 
 ## Süvari kılıcı: menzile giren düşmana hızlı, kısa kaldırışlı vuruş.
 func _kilic(delta: float) -> void:
@@ -433,7 +464,7 @@ static func mizrak_karsilar(s: Savasci, ileri: Vector3, binici: Savasci, h: floa
 	binici.darbe_al(s, miktar, 0.9)
 	s.isabet_etti.emit(binici, miktar)
 	if s.govde is CharacterBody3D:
-		(s.govde as CharacterBody3D).velocity += ileri * 2.0
+		s.savrulma = ileri * 2.0
 	return true
 
 ## Yer dışında bir şeye (asker, at, engel) çarptı mı?

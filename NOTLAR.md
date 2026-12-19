@@ -313,3 +313,8 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Test için godot --headless araclar/meydan_test.tscn çalıştırılır. Dokunma, fare, klavye, çadır engelleri, sınırlar, çakışma ve yeniden başlatma denetlenir.
 - Ekonomi (OC-0008): stok azaldıkça fiyat artar. Köylerden şehirlere ve yakın şehirler arasında her gün mal taşınır. Savaştaki taraflar arasındaki yollar kapanır. Aynı pazarda anında alıp satarak altın kazanılamaz.
 - Bir malın günlük çıkış sınırı, bütün yollar için toplam başlangıç stoğunun %10'udur. Eski v3 kayıtları geçerlidir. Test için godot --headless araclar/ekonomi_test.tscn çalıştırılır.
+
+## 0.21.1 — Süvari darbesi ve kalkanlar
+- Piyade ve süvari kalkanları ok, yakın dövüş ve önden gelen atlı darbeleriyle yıpranır. Kırılan kalkan görünmez. Süvari yaya kaldığında kalkanın durumu korunur.
+- Oyuncu ve süvariler için ortak çarpışma hesabı hız ve yanal uzaklığı kullanır. Kalkana karşı at daha çok yavaşlar. Mızrağı hazır savunmacı hücumu durdurabilir.
+- Saha denemesi için godot --headless --fixed-fps 60 araclar/hucum_test.tscn -- --plan=2 çalıştırılır. 0, 1 ve 2 planları sırasıyla hücum, savunma ve kanat manevrasıdır.

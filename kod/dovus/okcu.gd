@@ -153,8 +153,9 @@ func _physics_process(delta: float) -> void:
 		h *= 0.62
 	if savasci.durum == Savasci.Durum.SERSEM:
 		h *= 0.3
-	velocity.x = yon.x * h
-	velocity.z = yon.z * h
+	var itme := savasci.itme_hizi(delta)
+	velocity.x = yon.x * h + itme.x
+	velocity.z = yon.z * h + itme.z
 	move_and_slide()
 	global_position = Dunya.engelden_cik(global_position, 0.35)
 

@@ -68,6 +68,7 @@ static func olustur(model_adi: String, takim: int, renk: Color, ad: String, bece
 	a.gorsel.govde = a
 	a.gorsel.kur(model_adi, renk, 0.3 if model_adi == "sovalye" else 0.15, false, sinif)
 
+	a.savasci.kalkan_kur(a.gorsel, 70.0)
 	a.blok_becerisi = beceri
 	a.tepki_suresi = lerpf(0.42, 0.2, beceri)
 	a.hiz *= randf_range(0.9, 1.1)
@@ -146,8 +147,9 @@ func _physics_process(delta: float) -> void:
 		h *= 0.45
 	if savasci.durum == Savasci.Durum.SERSEM:
 		h *= 0.3 / 0.45
-	velocity.x = yon.x * h
-	velocity.z = yon.z * h
+	var itme := savasci.itme_hizi(delta)
+	velocity.x = yon.x * h + itme.x
+	velocity.z = yon.z * h + itme.z
 	move_and_slide()
 	global_position = Dunya.engelden_cik(global_position, 0.35)
 

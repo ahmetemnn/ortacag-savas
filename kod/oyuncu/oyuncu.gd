@@ -65,7 +65,7 @@ func gelisim_uygula(g: Dictionary) -> void:
 	savasci.azami_can += float(g.get("can", 0.0))
 	ok_sayisi = int(g.get("ok_sayisi", ok_sayisi))
 	ok_azami = maxi(1, ok_sayisi)
-	savasci.kalkan_azami = maxf(40.0, float(g.get("kalkan", 70.0)))
+	savasci.kalkan_azami = maxf(40.0, float(g.get("kalkan", 70.0))) if savasci.kalkan else 0.0
 	savasci.kalkan_can = savasci.kalkan_azami
 	savasci.can = savasci.azami_can
 	gorsel.ekipman_gorunumu(int(g.get("zirh", 1)), int(g.get("migfer", 1)))
@@ -123,11 +123,8 @@ static func olustur(takim: int, renk: Color) -> Oyuncu:
 
 	o.savasci.hasar_aldi.connect(func(_a, _m): o._sars(0.7); Ayarlar.titret(60))
 	o.savasci.blokladi.connect(func(_a): o._sars(0.3); Ayarlar.titret(25))
-	o.savasci.kalkan_can = 70.0
-	o.savasci.kalkan_azami = 70.0
+	o.savasci.kalkan_kur(o.gorsel, 70.0)
 	o.savasci.kalkan_kirildi.connect(func():
-		if o.gorsel._kalkan_ek: o.gorsel._kalkan_ek.visible = false
-		Ses.cal("celik", o.global_position + Vector3.UP * 1.3, 2.0, 0.6)
 		o._sars(0.8)
 		o.bildir("Kalkanın kırıldı!", Color(1, 0.45, 0.35)))
 	o.savasci.saldirisi_bloklandi.connect(func(_a): o._sars(0.4))
@@ -267,7 +264,7 @@ func _physics_process(delta: float) -> void:
 	if atta:
 		_at_sur(g, delta, savasiyor)
 	else:
-		_yuru(g, savasiyor)
+		_yuru(g, savasiyor, delta)
 
 	if Savas.ornek == null or Savas.ornek.savasiyor():
 		if yay_elde:
@@ -304,7 +301,7 @@ func _physics_process(delta: float) -> void:
 		kamera.position = Vector3(0, 0, -0.1)
 	g.kare_sonu()
 
-func _yuru(g: Dokunmatik, savasiyor: bool) -> void:
+func _yuru(g: Dokunmatik, savasiyor: bool, delta: float) -> void:
 	var h := yurume_hizi
 	if savasci.durum != Savasci.Durum.BOSTA:
 		h *= 0.5
@@ -317,6 +314,7 @@ func _yuru(g: Dokunmatik, savasiyor: bool) -> void:
 	var ileri := -global_transform.basis.z
 	var sag := global_transform.basis.x
 	var v := (sag * g.hareket.x - ileri * g.hareket.y) * h
+	v += savasci.itme_hizi(delta)
 	velocity.x = v.x
 	velocity.z = v.z
 	move_and_slide()
@@ -715,7 +713,7 @@ func _kargi(ileri: Vector3) -> void:
 		s.darbe_al(savasci, miktar, 1.2)
 		savasci.isabet_etti.emit(s, miktar)
 		if s.govde is CharacterBody3D:
-			(s.govde as CharacterBody3D).velocity += ileri * 6.0
+			s.savrulma = ileri * 6.0 if not s.govde is Atli else Vector3.ZERO
 		savasci.saldiri_birak()
 		at_hiz *= 0.85
 		bildir("Kargı darbesi!", Color(1.0, 0.85, 0.35))
@@ -723,31 +721,11 @@ func _kargi(ileri: Vector3) -> void:
 		return
 
 func _cigne(delta: float, ileri: Vector3) -> void:
-	for k in _cignenen.keys():
-		_cignenen[k] -= delta
-		if _cignenen[k] <= 0.0:
-			_cignenen.erase(k)
-	if at_hiz < 5.0:
-		return
-	for s in Savasci.hepsi:
-		if s.takim == savasci.takim or not s.canli() or s.govde is Atli or _cignenen.has(s):
-			continue
-		var ara := s.govde.global_position - global_position
-		ara.y = 0
-		if ara.length() > 1.9 or ara.dot(ileri) < 0.2:
-			continue
-		_cignenen[s] = 1.5
-		if Atli.mizrak_karsilar(s, ileri, savasci, at_hiz):
-			at_hiz = 1.0
+	var once := at_hiz
+	at_hiz = Atli.hucum_darbesi(savasci, ileri, at_hiz, _cignenen, delta)
+	if at_hiz < once:
+		if at_hiz == 1.0:
 			bildir("Mızrak duvarına çarptın!", Color(1.0, 0.5, 0.4))
 			_sars(0.9)
-			return
-		var miktar := 14.0 + at_hiz * 2.2
-		Ses.cal("darbe", s.govde.global_position + Vector3.UP)
-		Efekt.kan(s.govde.global_position + Vector3.UP * 1.1, ileri, 0.8)
-		s.darbe_al(savasci, miktar, 1.0)
-		savasci.isabet_etti.emit(s, miktar)
-		if s.govde is CharacterBody3D:
-			(s.govde as CharacterBody3D).velocity += ileri * 4.0
-		at_hiz *= 0.8
-		_sars(0.4)
+		else:
+			_sars(0.4)

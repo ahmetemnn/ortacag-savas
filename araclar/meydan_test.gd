@@ -148,6 +148,7 @@ func _saha() -> void:
 	denetle(a.gorsel._kilic_ek.visible and not a.gorsel._yay_ek.visible and a.savasci.menzil > 0.0, "Kılıç")
 	a._silah_degistir(false)
 	denetle(a.gorsel._yay_ek.visible and not a.gorsel._kilic_ek.visible and a.savasci.menzil == 0.0, "Yay")
+	_darbe(s, at.uyeler[0])
 	s.kurulum = {"t_gecen": 2}
 	s._elenenler.assign([3, 1, 2])
 	denetle(s.turnuva_sirasi([0]) == [0, 3], "Eş zamanlı eleme")
@@ -183,3 +184,52 @@ func _bas(g: Dokunmatik, p: Vector2) -> void:
 	e.position = p
 	e.pressed = true
 	g._input(e)
+
+func _darbe(s: Savas, at: Atli) -> void:
+	var ileri := Vector3.FORWARD
+	var merkez := Vector3(-25, 0.1, 1)
+	at.global_position = merkez
+	var hedef := Asker.olustur("sovalye", 1, Savas.KIRMIZI, "Denek", 0.5)
+	s.add_child(hedef)
+	var h := hedef.savasci
+	denetle(h.kalkan and h.kalkan_can == 70.0 and at.savasci.kalkan_can > 0.0, "Piyade ve binicide kalkan")
+	denetle(Atli.carpma_siddeti(9, 0) > Atli.carpma_siddeti(6, 0), "Hız etkisi")
+	denetle(Atli.carpma_siddeti(9, 0.9) < Atli.carpma_siddeti(9, 0), "Sıyıran temas")
+	var bekleme := {}
+	for konum in [Vector3(0,0,1), Vector3(1.2,0,-0.7), Vector3(0,3,-1)]:
+		hedef.global_position = merkez + konum
+		denetle(Atli.hucum_darbesi(at.savasci, ileri, 9, bekleme, 0.01) == 9 and bekleme.is_empty(), "Temas alanı dışında")
+	hedef.global_position = merkez + ileri
+	denetle(Atli.hucum_darbesi(at.savasci, ileri, 4, bekleme, 0.01) == 4 and bekleme.is_empty(), "Yavaş atta darbe yok")
+	hedef.rotation.y = PI
+	h.blok_baslat(Savasci.Yon.TEPE)
+	var ilk := h.can
+	var kalan := Atli.hucum_darbesi(at.savasci, ileri, 9, bekleme, 0.01)
+	var korumali := ilk - h.can
+	denetle(kalan < 9 and h.kalkan_can < 70 and korumali > 0, "Kalkan darbeyi emer")
+	denetle(h.itme_hizi(0.1).z < 0 and h.savrulma.z < 0, "Birden çok kare savrulma")
+	h.itme_hizi(1.0)
+	denetle(h.savrulma == Vector3.ZERO, "İtme sönümlenir")
+	denetle(Atli.hucum_darbesi(at.savasci, ileri, 9, bekleme, 0.1) == 9 and h.can == ilk - korumali, "Tekrarlı temas engeli")
+	var say := [0]
+	h.kalkan_kirildi.connect(func(): say[0] += 1)
+	h.kalkan_yipran(100)
+	h.kalkan_yipran(100)
+	denetle(not h.kalkan and h.kalkan_can == 0 and not hedef.gorsel._kalkan_ek.visible and say[0] == 1, "Kalkan bir kez kırılır")
+	ilk = h.can
+	denetle(Atli.hucum_darbesi(at.savasci, ileri, 9, bekleme, 1.6) > kalan and ilk - h.can > korumali, "Kalkansız isabet")
+	hedef.free()
+	var mizrak := Asker.olustur("sovalye", 1, Savas.KIRMIZI, "Mızrak", 0.5, "mizrak")
+	s.add_child(mizrak)
+	mizrak.global_position = merkez + ileri
+	mizrak.rotation.y = PI
+	denetle(Atli.hucum_darbesi(at.savasci, ileri, 9, bekleme, 0.01) == 1 and at.at.can < at.at.azami_can, "Hazır mızrak süvariyi durdurur")
+	mizrak.free()
+	var iki := Asker.olustur("sovalye", 1, Savas.KIRMIZI, "İki el", 0.5, "iki_elli")
+	s.add_child(iki)
+	denetle(not iki.savasci.kalkan and iki.savasci.kalkan_azami == 0, "İki elde kalkan yok")
+	iki.free()
+	var okcu := Atli.olustur("sovalye", 1, Savas.KIRMIZI, "Atlı okçu", 0.5, Atli.Tur.OKCU)
+	s.add_child(okcu)
+	denetle(not okcu.savasci.kalkan, "Atlı okçuda kalkan yok")
+	okcu.free()
