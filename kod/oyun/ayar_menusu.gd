@@ -99,6 +99,7 @@ func _ready() -> void:
 	kaydir.add_child(_kutu)
 
 	_bolum("Kontrol")
+	_secim("Kolay kontrol (otomatik blok yönü, akıllı saldırı)", "kolay_kontrol")
 	_kaydirici("Bakış hassasiyeti", "hassasiyet", 0.3, 2.5, 0.05, "%.2fx")
 	_secim("Dikey bakışı ters çevir", "dikey_ters")
 	_kaydirici("Kamera sarsıntısı", "kamera_sarsinti", 0.0, 1.5, 0.1, "%.1fx")

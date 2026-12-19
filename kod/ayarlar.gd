@@ -4,6 +4,7 @@ extends Node
 signal degisti
 
 const DOSYA := "user://ayarlar.cfg"
+const SURUM := 2
 const KALITELER := ["Düşük", "Orta", "Yüksek"]
 
 var hassasiyet := 1.0        # bakış hassasiyeti çarpanı (0.3 - 2.5)
@@ -17,25 +18,36 @@ var fps_goster := true
 var asker_sayisi := 1.0      # ordu büyüklüğü çarpanı (0.5 - 1.5)
 var titresim := true
 var kamera_sarsinti := 1.0
+## Kolay kontrol: blok yönü otomatik, kaydırmadan saldırınca açık taraf seçilir, güçlü nişan yardımı.
+var kolay_kontrol := true
 
 const ALANLAR := ["hassasiyet", "dikey_ters", "kalite", "cozunurluk", "cimen", "golgeler", "ses",
-	"fps_goster", "asker_sayisi", "titresim", "kamera_sarsinti"]
+	"fps_goster", "asker_sayisi", "titresim", "kamera_sarsinti", "kolay_kontrol"]
 
 func _ready() -> void:
 	var c := ConfigFile.new()
 	if c.load(DOSYA) == OK:
 		for a in ALANLAR:
 			set(a, c.get_value("ayar", a, get(a)))
+		# Eski kayıt: telefon varsayılanlarını yeni (hafif) değerlere çek
+		if c.get_value("ayar", "surum", 1) < SURUM and OS.has_feature("web"):
+			cozunurluk = minf(cozunurluk, 0.7)
+			asker_sayisi = minf(asker_sayisi, 0.7)
+			kalite = mini(kalite, 1)
+			kolay_kontrol = true
+			kaydet()
 	else:
 		# İlk açılış: web'de çözünürlüğü biraz düşür.
 		if OS.has_feature("web"):
 			cozunurluk = 0.7
+			asker_sayisi = 0.7  # telefonda daha küçük ordular: takılma olmasın
 	uygula()
 
 func kaydet() -> void:
 	var c := ConfigFile.new()
 	for a in ALANLAR:
 		c.set_value("ayar", a, get(a))
+	c.set_value("ayar", "surum", SURUM)
 	c.save(DOSYA)
 
 func ata(alan: String, deger) -> void:

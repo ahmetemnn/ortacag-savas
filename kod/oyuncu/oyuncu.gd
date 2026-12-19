@@ -219,7 +219,7 @@ func _dovus(g: Dokunmatik, delta: float) -> void:
 		_bekleme += delta
 		var kaydirildi := g.saldiri_kaydirma.length() >= g.esik()
 		if kaydirildi or _bekleme > 0.12 or g.saldiri_birakildi:
-			var y := Dokunmatik.kaydirmadan_yon(g.saldiri_kaydirma) if kaydirildi else son_yon
+			var y := Dokunmatik.kaydirmadan_yon(g.saldiri_kaydirma) if kaydirildi else (_akilli_yon() if Ayarlar.kolay_kontrol else son_yon)
 			if savasci.hareket_edebilir():
 				savasci.blok_birak()
 				savasci.saldiri_baslat(y)
@@ -235,6 +235,12 @@ func _dovus(g: Dokunmatik, delta: float) -> void:
 	# --- Blok
 	if g.blok_tutuluyor and not g.saldiri_tutuluyor:
 		var by := Dokunmatik.kaydirmadan_yon(g.blok_kaydirma) if g.blok_kaydirma.length() >= g.esik() else Savasci.Yon.TEPE
+		if Ayarlar.kolay_kontrol:
+			var t := savasci.tehdit_bul(savasci.menzil + 2.0)
+			if t != null:
+				by = Savasci.dogru_blok(t.yon)
+			elif savasci.durum == Savasci.Durum.BLOK:
+				by = savasci.yon
 		if savasci.durum == Savasci.Durum.BLOK:
 			savasci.blok_yonu(by)
 		else:
@@ -242,17 +248,26 @@ func _dovus(g: Dokunmatik, delta: float) -> void:
 	elif savasci.durum == Savasci.Durum.BLOK:
 		savasci.blok_birak()
 
+## Kolay kontrol: rakip bir yönü blokluyorsa açık bir yön seç.
+func _akilli_yon() -> int:
+	var h: Savasci = savasci.call("_hedef_bul")
+	var secenek := [Savasci.Yon.TEPE, Savasci.Yon.SOL, Savasci.Yon.SAG, Savasci.Yon.DURT]
+	if h != null and h.durum == Savasci.Durum.BLOK:
+		secenek = secenek.filter(func(y): return Savasci.dogru_blok(y) != h.yon)
+	return secenek[randi() % secenek.size()]
+
 ## Mobilde dövüşü kolaylaştırmak için yakındaki düşmana hafif dönüş.
 func _nisan_yardimi(delta: float) -> float:
+	var kolay := Ayarlar.kolay_kontrol
 	var en_iyi: Savasci = null
-	var en_iyi_aci := deg_to_rad(25.0)
+	var en_iyi_aci := deg_to_rad(40.0 if kolay else 25.0)
 	var ileri := -global_transform.basis.z
 	for s in Savasci.hepsi:
 		if s.takim == savasci.takim or not s.canli():
 			continue
 		var ara := s.govde.global_position - global_position
 		ara.y = 0
-		if ara.length() > 3.5:
+		if ara.length() > (4.5 if kolay else 3.5):
 			continue
 		var a := ileri.angle_to(ara)
 		if a < en_iyi_aci:
@@ -263,7 +278,7 @@ func _nisan_yardimi(delta: float) -> float:
 	var ara2 := en_iyi.govde.global_position - global_position
 	ara2.y = 0
 	var isaretli := ileri.signed_angle_to(ara2, Vector3.UP)
-	var azami := deg_to_rad(40.0) * delta
+	var azami := deg_to_rad(90.0 if kolay else 40.0) * delta
 	return clampf(isaretli, -azami, azami)
 
 func yay_kus(acik: bool) -> void:
