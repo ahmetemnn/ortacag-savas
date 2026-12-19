@@ -125,12 +125,15 @@ func _halka(m: Vector2, r: float, oran: float, renk: Color, deger: String, ad: S
 ## Birleşik gösterge: dış halka can, ortası güç, içi kalkan/ok (uc_oran < 0 ise yok);
 ## ortada can, altında küçük güç değeri.
 func _cift_halka(m: Vector2, r: float, can_oran: float, can_renk: Color, guc_oran: float, guc_renk: Color,
-		uc_oran: float, uc_renk: Color, deger: String, etiket: String, etiket_renk: Color, u: float) -> void:
+		uc_oran: float, uc_renk: Color, deger: String, etiket: String, etiket_renk: Color, u: float,
+		at_oran := -1.0, at_renk := Color.WHITE) -> void:
 	draw_circle(m, r, Color(0.08, 0.06, 0.04, 0.72))
 	draw_arc(m, r, 0, TAU, 56, Color(Tema.ALTIN, 0.9), maxf(2.0, r * 0.05), true)
 	var halkalar := [[can_oran, can_renk, 0.18], [guc_oran, guc_renk, 0.11]]
 	if uc_oran >= 0.0:
-		halkalar.append([uc_oran, uc_renk, 0.11])
+		halkalar.append([uc_oran, uc_renk, 0.1 if at_oran >= 0.0 else 0.11])
+	if at_oran >= 0.0:
+		halkalar.append([at_oran, at_renk, 0.1])
 	var ic := r - r * 0.03
 	for h in halkalar:
 		var k: float = r * float(h[2])
@@ -169,7 +172,8 @@ func _draw() -> void:
 	# Can, güç ve kalkan tek yuvarlakta: dış halka can, ortası güç, içi kalkan (yay elde iken ok)
 	var sa := g.saldiri_alani()
 	var r := u * 0.36
-	var R := u * 0.56
+	var binik: bool = s.oyuncu.atta and is_instance_valid(s.oyuncu.at)
+	var R := u * (0.62 if binik else 0.56)
 	var cm := Vector2(sa.get_center().x, sa.position.y - R - u * 0.24)
 	var oran := o.can / o.azami_can
 	var can_renk := Color("9e3a2e").lerp(Color("6a9a4a"), oran)
@@ -190,12 +194,17 @@ func _draw() -> void:
 		if uc_oran <= 0.0:
 			hl_etiket = "Kalkan kırık"
 			hl_renk = Color(1.0, 0.5, 0.4)
-	_cift_halka(cm, R, oran, can_renk, dor, dr_renk, uc_oran, uc_renk, "%d" % ceili(o.can * 100.0 / o.azami_can), hl_etiket, hl_renk, u)
-	if s.oyuncu.atta and is_instance_valid(s.oyuncu.at):
+	# Atta iken en içte at halkası
+	var at_oran := -1.0
+	var at_renk := Color.WHITE
+	if binik:
 		var at: AtModeli = s.oyuncu.at
-		var ao := at.can / maxf(1.0, at.azami_can)
-		_halka(Vector2(cm.x - R - r - u * 0.22, cm.y + R - r), r, ao,
-			Color(0.85, 0.65, 0.35) if ao > 0.3 else Color(1.0, 0.4, 0.3), "%d" % ceili(ao * 100.0), "At", u)
+		at_oran = at.can / maxf(1.0, at.azami_can)
+		at_renk = Color(0.8, 0.6, 0.34) if at_oran > 0.3 else Color(1.0, 0.4, 0.3)
+		hl_etiket += " · At"
+		if at_oran <= 0.3:
+			hl_renk = Color(1.0, 0.55, 0.4)
+	_cift_halka(cm, R, oran, can_renk, dor, dr_renk, uc_oran, uc_renk, "%d" % ceili(o.can * 100.0 / o.azami_can), hl_etiket, hl_renk, u, at_oran, at_renk)
 
 	# Dünyadaki işaretler: birlik sancakları ve yaralı müttefiklerin can çubukları
 	if not s.bitti():

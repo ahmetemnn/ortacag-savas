@@ -219,3 +219,6 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 ## 0.17.4 — Kalkan da birleşik yuvarlakta
 - HUD._cift_halka üç halka çizer: dış can, orta güç, iç kalkan (yay elde iken ok sayısı / ok_azami). Alt yazı "Can · Güç · Kalkan" / "Can · Güç · Ok N" / "Kalkan kırık". Ayrı kalkan ve ok halkaları kaldırıldı.
 - Oyuncu.ok_azami (gelişimden gelen başlangıç ok sayısı).
+
+## 0.17.5 — At da birleşik yuvarlakta
+- Atta iken _cift_halka'ya en içte dördüncü halka (at canı) eklenir, yuvarlak biraz büyür (0.62u); alt yazıya " · At". Ayrı At halkası kaldırıldı.
