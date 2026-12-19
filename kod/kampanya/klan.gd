@@ -12,7 +12,7 @@ static func ac(a, s := "") -> void:
 		sekme = s
 	var K = Kampanya
 	var u: float = a.u
-	var baslik: String = "Klanın"
+	var baslik: String = (K.klan_adi() + " klanı") if K.klan_adi() != "" else "Klanın"
 	if K.statu == "kral":
 		baslik = K.kr(K.OYUNCU_K)["ad"]
 	var v: VBoxContainer = a._pencere_ac(baslik, "", [], 16.0, true, "")

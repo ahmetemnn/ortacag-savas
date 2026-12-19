@@ -29,6 +29,8 @@ static var biyom := "ova"
 static var kusatma := ""
 ## Turnuva arenası: merkezde çitle çevrili kum alan, kamplar yok.
 static var arena := false
+## Doluysa yakın ordugâh bu renkte kurulur (karakter oluşturma sahnesi).
+static var kamp_rengi := Color(0, 0, 0, 0)
 const ARENA_MERKEZ := Vector3(0, 0, 4)
 const ARENA_R := 12.5
 ## Sur hattı (z), yüksekliği ve kapı yarı genişliği
@@ -97,7 +99,7 @@ func kur(tohum: int) -> void:
 		Ayarlar.degisti.connect(_ayarlar_uygula)
 		_ayarlar_uygula()
 		return
-	_kamp(Vector3(0, 0, 33), Savas.MAVI)
+	_kamp(Vector3(0, 0, 33), kamp_rengi if kamp_rengi.a > 0.0 else Savas.MAVI)
 	if kusatma == "":
 		koc = null
 		kapi_kirik = true

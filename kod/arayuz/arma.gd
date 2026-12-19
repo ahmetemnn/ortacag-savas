@@ -8,6 +8,22 @@ var desen := 0
 ## Zemin bölünmesi: 0 düz, 1 dikey yarım, 2 yatay yarım, 3 dörde bölünmüş, 4 çapraz bant
 var bolum := 0
 var renk3 := Color(0.2, 0.2, 0.2)
+## Simgenin boyu (1 = normal) ve dikey kayması (kalkan yarıçapı oranında), çerçeve: 0 altın, 1 gümüş, 2 demir
+var olcek := 1.0
+var kayma := 0.0
+var cerceve := 0
+
+## desen 0-9 çizilen işaretler; 10 ve sonrası bu simgeler (game-icons.net, CC BY 3.0).
+const SIMGELER := ["kurt", "kartal", "aslan", "ayi", "geyik", "atkafa", "yaban_domuzu", "ejder", "grifon", "tekboynuz",
+	"boga", "tilki", "baykus", "kuzgun", "yilan", "kule", "kale", "tac", "kilic", "balta", "ok", "anahtar",
+	"capa", "nal", "gunes", "hilal", "yildiz", "zambak", "gul", "mese", "kafatasi"]
+const CERCEVELER := [Color(0.83, 0.68, 0.36), Color(0.78, 0.79, 0.8), Color(0.32, 0.31, 0.3)]
+static var _dokular := {}
+
+static func simge_dokusu(i: int) -> Texture2D:
+	if not _dokular.has(i):
+		_dokular[i] = load("res://assets/ikon/arma/%s.svg" % SIMGELER[i])
+	return _dokular[i]
 
 static func yeni(k: int, boyut: float) -> Arma:
 	var a := Arma.new()
@@ -17,6 +33,9 @@ static func yeni(k: int, boyut: float) -> Arma:
 	a.desen = int(kd.get("desen", k if k >= 0 else 9))
 	a.bolum = int(kd.get("bolum", 0))
 	a.renk3 = kd.get("renk3", a.renk.darkened(0.3))
+	a.olcek = float(kd.get("olcek", 1.0))
+	a.kayma = float(kd.get("kayma", 0.0))
+	a.cerceve = int(kd.get("cerceve", 0))
 	a.custom_minimum_size = Vector2(boyut, boyut * 1.15)
 	a.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return a
@@ -42,7 +61,15 @@ func _draw() -> void:
 			for parca in Geometry2D.intersect_polygons(p, k):
 				draw_colored_polygon(parca, renk3)
 	var c := renk2
-	var t := r * 0.28
+	var t := r * 0.28 * olcek
+	if desen >= 10 and desen - 10 < SIMGELER.size():
+		var tx := simge_dokusu(desen - 10)
+		var en := r * 1.5 * olcek
+		var mm := m + Vector2(0, r * (0.05 + kayma))
+		draw_texture_rect(tx, Rect2(mm - Vector2(en, en) * 0.5, Vector2(en, en)), false, c)
+		desen = -desen  # aşağıdaki çizimleri atla
+	m += Vector2(0, r * kayma)
+	r *= olcek
 	match desen:
 		0:  # haç
 			draw_rect(Rect2(m.x - t * 0.5, m.y - r, t, r * 2.15), c)
@@ -77,9 +104,15 @@ func _draw() -> void:
 		8:  # oyuncu: kılıç
 			draw_line(m + Vector2(0, -r * 0.85), m + Vector2(0, r * 0.8), c, t * 0.45)
 			draw_line(m + Vector2(-r * 0.4, r * 0.25), m + Vector2(r * 0.4, r * 0.25), c, t * 0.45)
-		_:  # yatay bant
+		9:  # yatay bant
 			draw_rect(Rect2(m.x - r, m.y - t, r * 2.0, t * 2.0), c)
+		_:
+			pass
+	if desen < 0:
+		desen = -desen
+	m -= Vector2(0, r / olcek * kayma)
+	r /= olcek
 	var k := p.duplicate()
 	k.append(p[0])
 	draw_polyline(k, Color(0, 0, 0, 0.85), maxf(2.0, r * 0.16))
-	draw_polyline(k, Tema.ALTIN, maxf(1.0, r * 0.08))
+	draw_polyline(k, CERCEVELER[clampi(cerceve, 0, 2)], maxf(1.0, r * 0.08))

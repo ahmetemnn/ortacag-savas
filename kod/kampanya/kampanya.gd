@@ -1243,7 +1243,7 @@ func kusatma_kazanildi(y: Dictionary) -> String:
 	if oyuncu_krallik >= 0:
 		yorgunluk_ekle(eski_k, 4)
 	if (statu == "bagimsiz" or statu == "haydut") and un >= KRALLIK_UN:
-		krallik_kur(y["ad"] + " Beyliği")
+		krallik_kur((klan_adi() if klan_adi() != "" else y["ad"]) + " Beyliği")
 	if statu == "vasal" or statu == "kral":
 		y["krallik"] = oyuncu_krallik
 		y["sahip"] = "Sen"
@@ -1609,6 +1609,7 @@ func kr(k: int) -> Dictionary:
 			n += 1
 	return {"ad": oyuncu_krallik_adi if oyuncu_krallik_adi != "" else "Senin krallığın", "renk": oyuncu_renk, "renk2": oyuncu_renk2, "desen": oyuncu_simge,
 		"bolum": int(oyuncu_gorunus.get("bolum", 0)), "renk3": oyuncu_gorunus.get("renk3", oyuncu_renk.darkened(0.3)),
+		"olcek": float(oyuncu_gorunus.get("olcek", 1.0)), "kayma": float(oyuncu_gorunus.get("kayma", 0.0)), "cerceve": int(oyuncu_gorunus.get("cerceve", 0)),
 		"biyom": "ova", "merkez": merkez / maxf(1, n), "model": "paladin", "piyade": VARSAYILAN_BOLUK,
 		"oran": [0.5, 0.25, 0.25, 0.0], "tarif": "Senin kurduğun krallık", "beceri": 0.55}
 
@@ -1808,6 +1809,10 @@ func ayril() -> String:
 		y["krallik"] = OYUNCU_K
 	savas_ilan(k, OYUNCU_K)
 	return ""
+
+## Karakter oluşturmada verilen klan adı (yoksa boş).
+func klan_adi() -> String:
+	return String(oyuncu_gorunus.get("klan", ""))
 
 func krallik_kur(ad: String) -> void:
 	var eski := oyuncu_krallik

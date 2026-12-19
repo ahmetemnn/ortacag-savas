@@ -20,10 +20,20 @@ uniform int sakal_tip = 0;
 uniform vec3 sakal_renk = vec3(0.2, 0.14, 0.09);
 uniform vec4 sakal_yer = vec4(-1.0); // ağız merkezi (x, y), yüz ölçeği (sx, sy)
 uniform vec3 goz_merkez = vec3(-1.0); // x, y, yarıçap (UV)
+// Yara izi (0 yok, 1 yanak, 2 kaş, 3 çene), dövme (0 yok, 1 alın, 2 yanak çizgileri, 3 çene), yaşlılık kırışıkları
+uniform int yara = 0;
+uniform int dovme = 0;
+uniform float kirisik = 0.0;
 uniform float metal = 0.0;
 uniform float puruz = 0.85;
 
 float gurultu(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+
+float cizgi(vec2 p, vec2 a, vec2 b, float k) {
+	vec2 pa = p - a, ba = b - a;
+	float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+	return 1.0 - smoothstep(k * 0.5, k, length(pa - ba * h));
+}
 
 float elips(vec2 d, vec2 r) { return 1.0 - smoothstep(0.75, 1.0, length(d / r)); }
 
@@ -65,6 +75,43 @@ void fragment() {
 		m *= (1.0 - dudak);
 		float tel = gurultu(floor(UV * 2048.0)) * 0.5 + 0.5;
 		c = mix(c, sakal_renk * (0.55 + tel * 0.6), clamp(m * guc * (0.75 + tel * 0.35), 0.0, 1.0));
+	}
+	if (sakal_yer.x >= 0.0 && (yara > 0 || dovme > 0 || kirisik > 0.0)) {
+		vec2 d = (UV - sakal_yer.xy) / sakal_yer.zw; // ağız merkezli; y eksi = yukarı
+		if (kirisik > 0.0) {
+			// Alında üç ince çizgi, göz kenarlarında kaz ayağı
+			float k = 0.0;
+			for (int i = 0; i < 3; i++) { k = max(k, cizgi(d, vec2(-1.5, -5.2 + float(i) * 0.38), vec2(1.5, -5.25 + float(i) * 0.38), 0.07)); }
+			for (int j = -1; j <= 1; j += 2) { for (int i = 0; i < 2; i++) {
+				k = max(k, cizgi(d, vec2(float(j) * 2.05, -3.15 + float(i) * 0.3), vec2(float(j) * 2.45, -3.3 + float(i) * 0.45), 0.06)); } }
+			k = max(k, cizgi(d, vec2(-1.05, -1.6), vec2(-0.75, 0.3), 0.08));  // ağız kenarı
+			k = max(k, cizgi(d, vec2(1.05, -1.6), vec2(0.75, 0.3), 0.08));
+			c *= 1.0 - k * 0.16 * kirisik;
+		}
+		if (dovme > 0) {
+			float t = 0.0;
+			if (dovme == 1) {
+				t = cizgi(d, vec2(0.0, -5.7), vec2(0.0, -4.3), 0.15);
+				t = max(t, cizgi(d, vec2(-0.6, -5.0), vec2(0.6, -5.0), 0.13));
+				t = max(t, 1.0 - smoothstep(0.2, 0.32, length(d - vec2(0.0, -5.95))));
+			} else if (dovme == 2) {
+				for (int j = -1; j <= 1; j += 2) { for (int i = 0; i < 3; i++) {
+					t = max(t, cizgi(d, vec2(float(j) * (1.3 + float(i) * 0.3), -2.4), vec2(float(j) * (1.15 + float(i) * 0.3), -0.9), 0.11)); } }
+			} else {
+				for (int i = -1; i <= 1; i++) { t = max(t, cizgi(d, vec2(float(i) * 0.45, 0.75), vec2(float(i) * 0.45, 2.1), 0.12)); }
+			}
+			c = mix(c, c * vec3(0.38, 0.45, 0.58), t * 0.8);
+		}
+		if (yara > 0) {
+			vec2 a = vec2(-1.95, -2.9), b = vec2(-1.15, -0.7);
+			if (yara == 2) { a = vec2(0.85, -4.5); b = vec2(1.45, -3.1); }
+			else if (yara == 3) { a = vec2(0.45, 0.9); b = vec2(1.35, 1.9); }
+			float y = cizgi(d, a, b, 0.15);
+			float kenar = cizgi(d, a, b, 0.27) - y;
+			float l = dot(c, vec3(0.3, 0.59, 0.11));
+			c = mix(c, vec3(l * 1.12 + 0.05, l * 1.0 + 0.03, l * 0.97 + 0.03), y * 0.7);
+			c *= 1.0 - kenar * 0.18;
+		}
 	}
 	if (goz_merkez.z > 0.0) {
 		float d = distance(UV, goz_merkez.xy);

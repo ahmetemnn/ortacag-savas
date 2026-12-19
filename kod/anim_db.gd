@@ -51,6 +51,8 @@ const LISTE := {
 	# okçu
 	"ok_bekle": [LB % "idle 01", true, true],
 	"serbest": [OK % "unarmed idle 01", true, true],
+	"incele": [LB % "idle 03 examine", true, true],
+	"bakin": [LB % "idle 02 looking", true, true],
 	"ok_kos": [LB % "run forward", true, true],
 	"ok_cek": [LB % "draw arrow", false, true],
 	"ok_nisan": [LB % "aim overdraw", false, true],

@@ -269,3 +269,11 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Solda büyük 3D önizleme (ekranın %45'i), arkasında sıcak ışık halesi. Karakter dönmüyor; silahsız, rahat bekleme animasyonuyla ("serbest" = okcu/unarmed idle 01) nefes alıp salınıyor ve hafifçe sağa sola dönüyor. Parmakla sürükleyince döner.
 - Silahlar yalnız Beden adımında (silah seçilen adım) elde görünür.
 - Sağda seçenek paneli (%55). anim_db'ye OK kalıbı eklendi; yeni animasyon eklenince araclar/filtre_guncelle.py çalıştır.
+
+## 0.18.7 — Bannerlord tarzı karakter oluşturma
+- Arka plan: tam ekran 3D sahne; seçilen krallığın biyomunda (Dunya.biyom) ve renginde ordugâh (Dunya.kamp_rengi). Karakter DURUS noktasında, kamera ordugâha bakar, h_offset ile karakter sola kayar. Krallık değişince sahne yeniden kurulur.
+- Hikâye adımlarında POZLAR tablosu: seçeneğe göre animasyon (serbest, incele, bakin, bekle, ik_bekle, ok_bekle), elde silah/yay, kültür kıyafeti rütbesi (gorunum_uygula ton_uygula=false) ve yanında at.
+- Sağ panelin altında 6 özellik kutusu ve hikâye yetenekleri; bu adımdaki seçimin kazandırdığı yeşil.
+- Son adım "Ad ve sancak": klan adı (oyuncu_gorunus["klan"], K.klan_adi(); beylik adı ve Klan penceresi başlığı), sancak: 10 çizilen işaret + 31 simge (assets/ikon/arma, game-icons.net CC BY 3.0), simge boyu/yeri, altın/gümüş/demir çerçeve, zemin bölünmesi. Ayarlar oyuncu_gorunus içinde (olcek, kayma, cerceve).
+- Yüz: baş ve boyun ölçeği, yara izi (yanak, kaş, çene), dövme (alın, yanak, çene); yaşlıda kırlaşma ve kırışıklık (ten.gdshader). Beden: omuz genişliği (Spine2 ölçeği).
+- Seçim düğmeleri listeyi en üste atmadan yeniden çizer (_goster_kaydirmadan).

@@ -353,7 +353,7 @@ func ekipman_gorunumu(zirh: int, migfer: int) -> void:
 				mi.set_surface_override_material(i, d)
 
 ## Kültüre ve rütbeye göre görünüş (Kiyafet). rutbe: 0 acemi, 1 asker, 2 elit.
-func gorunum_uygula(kultur: int, rutbe: int, renk: Color, renk2: Color) -> void:
+func gorunum_uygula(kultur: int, rutbe: int, renk: Color, renk2: Color, ton_uygula := true) -> void:
 	if model == null:
 		return
 	var k := Kiyafet.kultur(kultur)
@@ -391,6 +391,8 @@ func gorunum_uygula(kultur: int, rutbe: int, renk: Color, renk2: Color) -> void:
 		kal.position = Vector3(0, 0.18, -0.08)
 		# Kol kemiği kalkanı yana yatırır: şekilli kalkanların sivri ucu aşağı baksın.
 		kal.rotation_degrees = Vector3(0, 180, 0 if k["kalkan"] == "yuvarlak" else Kiyafet.KALKAN_Z)
+	if not ton_uygula:  # beden_uygula malzemeyi zaten yeniden kuracak
+		return
 	# Zırh tonu: acemi soluk ve kumaş gibi, elit parlak çelik
 	var ton: Color = [Color(0.72, 0.64, 0.55), Color(0.92, 0.92, 0.9), Color(1.05, 1.05, 1.05)][rutbe]
 	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
@@ -432,6 +434,19 @@ func beden_uygula(g: Dictionary) -> void:
 	var boy := float(g.get("boy", 1.0))
 	var iri := float(g.get("irilik", 1.0))
 	model.scale = Vector3(iri, boy, iri)
+	# Kemik ölçekleri: baş, boyun, omuz genişliği (birinci şahısta baş küçük kalmalı)
+	if iskelet != null:
+		var hb := iskelet.find_bone("mixamorig_Head")
+		if hb >= 0 and not _tam_hiz:
+			iskelet.set_bone_pose_scale(hb, Vector3.ONE * float(g.get("bas", 1.0)))
+		var nb := iskelet.find_bone("mixamorig_Neck")
+		if nb >= 0:
+			var bo := float(g.get("boyun", 1.0))
+			iskelet.set_bone_pose_scale(nb, Vector3(bo, 1.0, bo))
+		var sb2 := iskelet.find_bone("mixamorig_Spine2")
+		if sb2 >= 0:
+			var om := float(g.get("omuz", 1.0))
+			iskelet.set_bone_pose_scale(sb2, Vector3(om, 1.0, lerpf(1.0, om, 0.4)))
 	if not YUZ_BOLGESI.has(model_adi):
 		return
 	if _ten_shader == null:
@@ -443,6 +458,11 @@ func beden_uygula(g: Dictionary) -> void:
 	var sac_r := _kil(g.get("sac", 1))
 	var kas_r := _kil(g.get("kas", g.get("sac", 1)))
 	var sakal_r := _kil(g.get("sakal_renk", g.get("sac", 1)))
+	if yas == 2:  # yaşlılık: saç, kaş ve sakal kırlaşır
+		var kir := Color(0.62, 0.61, 0.58)
+		sac_r = sac_r.lerp(kir, 0.45)
+		kas_r = kas_r.lerp(kir, 0.4)
+		sakal_r = sakal_r.lerp(kir, 0.5)
 	var goz_r: Color = GOZLER[clampi(int(g.get("goz", 0)), 0, GOZLER.size() - 1)]
 	var sac_tip := int(g.get("sac_tipi", 0))
 	var sakal_tip := int(g.get("sakal_tipi", 0))
@@ -475,6 +495,9 @@ func beden_uygula(g: Dictionary) -> void:
 				sm.set_shader_parameter("sakal_tip", sakal_tip)
 				sm.set_shader_parameter("sakal_renk", Vector3(sakal_r.r, sakal_r.g, sakal_r.b))
 				sm.set_shader_parameter("sakal_yer", Vector4(0.083, 0.765, 0.019, 0.0125))
+				sm.set_shader_parameter("yara", int(g.get("yara", 0)))
+				sm.set_shader_parameter("dovme", int(g.get("dovme", 0)))
+				sm.set_shader_parameter("kirisik", 1.0 if yas == 2 else 0.0)
 			sm.set_shader_parameter("metal", mat.metallic)
 			sm.set_shader_parameter("puruz", mat.roughness)
 			if mat.normal_enabled and mat.normal_texture != null:
