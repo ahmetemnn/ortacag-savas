@@ -6,6 +6,7 @@ const SS := "res://assets/animasyon/kilic_kalkan/sword and shield %s.fbx"
 const LB := "res://assets/animasyon/okcu/standing %s.fbx"
 const GS := "res://assets/animasyon/iki_elli/great sword %s.fbx"
 const IE := "res://assets/animasyon/iki_elli/two handed sword %s.fbx"
+const OK := "res://assets/animasyon/okcu/%s.fbx"
 
 ## anahtar -> [dosya, döngü mü, yerinde mi (kök hareketi silinsin mi)]
 const LISTE := {
@@ -49,6 +50,7 @@ const LISTE := {
 	"ik_zafer": [GS % "idle (2)", false, true],
 	# okçu
 	"ok_bekle": [LB % "idle 01", true, true],
+	"serbest": [OK % "unarmed idle 01", true, true],
 	"ok_kos": [LB % "run forward", true, true],
 	"ok_cek": [LB % "draw arrow", false, true],
 	"ok_nisan": [LB % "aim overdraw", false, true],

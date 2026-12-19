@@ -141,11 +141,30 @@ func _baslik_kur(b: Vector2) -> void:
 	add_child(_adim_etiket)
 
 func _onizleme_kur(b: Vector2) -> void:
+	# Karakterin arkasında sıcak bir ışık halesi (sahne ışığı gibi)
+	var hale := TextureRect.new()
+	var gt := GradientTexture2D.new()
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.45)
+	gt.fill_to = Vector2(0.5, 0.0)
+	var gr := Gradient.new()
+	gr.set_color(0, Color(0.55, 0.4, 0.26, 0.55))
+	gr.set_color(1, Color(0.1, 0.07, 0.05, 0.0))
+	gt.gradient = gr
+	gt.width = 256
+	gt.height = 256
+	hale.texture = gt
+	hale.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	hale.position = Vector2(0, _u * 1.0)
+	hale.size = Vector2(b.x * 0.45, b.y - _u * 1.4)
+	hale.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(hale)
 	var kap := SubViewportContainer.new()
 	kap.stretch = true
-	kap.position = Vector2(_u * 0.4, _u * 1.5)
-	kap.size = Vector2(b.x * 0.36, b.y - _u * 2.9)
-	kap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	kap.position = Vector2(0, _u * 1.25)
+	kap.size = Vector2(b.x * 0.45, b.y - _u * 2.55)
+	kap.mouse_filter = Control.MOUSE_FILTER_STOP
+	kap.gui_input.connect(_onizleme_girdi)
 	add_child(kap)
 	var vp := SubViewport.new()
 	vp.own_world_3d = true
@@ -169,7 +188,7 @@ func _onizleme_kur(b: Vector2) -> void:
 	vp.add_child(ortam)
 	var kam := Camera3D.new()
 	kam.fov = 30.0
-	kam.position = Vector3(0, 1.05, 4.6)
+	kam.position = Vector3(0, 1.0, 3.95)
 	kam.rotation_degrees = Vector3(-4, 0, 0)
 	vp.add_child(kam)
 	_kam = kam
@@ -193,9 +212,8 @@ func _onizleme_kur(b: Vector2) -> void:
 	taban.position.y = -0.04
 	vp.add_child(taban)
 	_doner = Node3D.new()
+	_doner.rotation.y = _donus
 	vp.add_child(_doner)
-	var tw := _doner.create_tween().set_loops()
-	tw.tween_property(_doner, "rotation:y", 0.5 + TAU, 16.0).from(0.5)
 	# Arma ve ad
 	_arma = Arma.new()
 	_arma.custom_minimum_size = Vector2(_u * 1.0, _u * 1.15)
@@ -212,11 +230,44 @@ func _onizleme_kur(b: Vector2) -> void:
 	_hikaye_etiket.add_theme_font_size_override("font_size", int(_u * 0.19))
 	_hikaye_etiket.add_theme_color_override("font_color", Color(0.85, 0.79, 0.68))
 	_hikaye_etiket.position = Vector2(_u * 1.65, b.y - _u * 0.78)
-	_hikaye_etiket.size = Vector2(b.x * 0.36 - _u * 1.3, _u * 0.65)
+	_hikaye_etiket.size = Vector2(b.x * 0.43 - _u * 1.7, _u * 0.65)
 	_hikaye_etiket.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_hikaye_etiket.clip_text = true
 	_hikaye_etiket.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	add_child(_hikaye_etiket)
+
+## Önizleme: karakter parmakla döndürülür, bırakınca hafifçe salınır.
+var _donus := PI - 0.3
+var _surukleniyor := false
+var _zaman := 0.0
+
+func _onizleme_girdi(e: InputEvent) -> void:
+	if e is InputEventScreenDrag:
+		_donus += e.relative.x * 0.012
+		_surukleniyor = true
+	elif e is InputEventMouseMotion and (e.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+		_donus += e.relative.x * 0.012
+		_surukleniyor = true
+	elif (e is InputEventScreenTouch or e is InputEventMouseButton) and not e.pressed:
+		_surukleniyor = false
+
+func _process(delta: float) -> void:
+	if _doner == null:
+		return
+	_zaman += delta
+	var hedef := _donus + (0.0 if _surukleniyor else sin(_zaman * 0.45) * 0.09)
+	_doner.rotation.y = lerp_angle(_doner.rotation.y, hedef, minf(1.0, delta * 6.0))
+
+## Silah yalnız silah seçilen "Beden" adımında elde; diğer adımlarda karakter silahsız, rahat durur.
+func _durus_ayarla() -> void:
+	if _gorsel == null or _gorsel.oynatici == null:
+		return
+	var silahli := _adim == 7
+	for ek in [_gorsel._kilic_ek, _gorsel._kalkan_ek, _gorsel._yay_ek]:
+		if ek != null:
+			ek.visible = silahli
+	if not silahli:
+		_gorsel._oynat("serbest")
 
 ## Yüze yakınlaşınca paladin'in kapalı kaskı çıkarılır ki ten ve sakal görünsün.
 func _kask_goster() -> void:
@@ -234,14 +285,14 @@ func _kamera_ayarla() -> void:
 		_kam.rotation_degrees = Vector3(-2, 0, 0)
 	else:
 		_kam.fov = 30.0
-		_kam.position = Vector3(0, 1.05, 4.6)
+		_kam.position = Vector3(0, 1.0, 3.95)
 		_kam.rotation_degrees = Vector3(-4, 0, 0)
 
 func _panel_kur(b: Vector2) -> void:
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", Tema.panel(_u))
-	panel.position = Vector2(b.x * 0.4, _u * 0.35)
-	panel.size = Vector2(b.x * 0.6 - _u * 0.35, b.y - _u * 0.7)
+	panel.position = Vector2(b.x * 0.45, _u * 0.3)
+	panel.size = Vector2(b.x * 0.55 - _u * 0.3, b.y - _u * 0.6)
 	add_child(panel)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", int(_u * 0.12))
@@ -689,6 +740,7 @@ func _onizleme() -> void:
 	_arma.renk3 = _gorunus["renk3"]
 	_arma.queue_redraw()
 	_gorsel.beden_uygula(_gorunus)
+	_durus_ayarla()
 	_kamera_ayarla()
 	_kask_goster()
 	_hikaye_etiket.text = _hikaye(_adim) if _adim >= 2 else ("%s kökenli · %s" % [K.KRALLIKLAR[_koken]["ad"], K.BASLANGICLAR[_bas]["ad"]])

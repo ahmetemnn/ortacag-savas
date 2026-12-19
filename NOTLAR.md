@@ -264,3 +264,8 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Renkler assets/shader/ten.gdshader ile yüz dokusunda değiştirilir (saç derisi, kaş/sakal, iris, boyalı kısa sakallar).
 - Uzun saçlar ve gür/uzun sakal: Kiyafet._sac_perdesi / _sakal_perdesi (baş kemiği uzayında ölçülmüş baş boyutlarına göre üretilen yüzey) + assets/shader/sac.gdshader.
 - Saç ve sakal biçimleri yalnız "Zırhlı savaşçı" (paladin) modelinde; "Pelerinli şövalye" modelinde kukuleta ve sakal modelin parçası, sadece renkler değişir.
+
+## 0.18.6 — Karakter oluşturma düzeni
+- Solda büyük 3D önizleme (ekranın %45'i), arkasında sıcak ışık halesi. Karakter dönmüyor; silahsız, rahat bekleme animasyonuyla ("serbest" = okcu/unarmed idle 01) nefes alıp salınıyor ve hafifçe sağa sola dönüyor. Parmakla sürükleyince döner.
+- Silahlar yalnız Beden adımında (silah seçilen adım) elde görünür.
+- Sağda seçenek paneli (%55). anim_db'ye OK kalıbı eklendi; yeni animasyon eklenince araclar/filtre_guncelle.py çalıştır.
