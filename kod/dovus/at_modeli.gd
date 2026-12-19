@@ -12,6 +12,9 @@ var iskelet: Skeleton3D
 ## Binicinin oturduğu nokta (atın gövde kemiğine bağlı, dörtnalda iner kalkar).
 var eyer: Node3D
 var _anim := ""
+var _biriken := 0.0
+var _kare := 0
+static var _sayac := 0
 var _adim := 0.0
 var _adim_sira := 0
 ## Oyuncunun atı: toynak sesleri daha yüksek ve her zaman çalar.
@@ -27,6 +30,8 @@ static func olustur(renk: Color) -> AtModeli:
 	a.model.rotation.y = PI  # model +Z'ye bakar
 	a.oynatici = a.model.find_children("*", "AnimationPlayer", true, false)[0]
 	a.oynatici.playback_default_blend_time = 0.25
+	# Uzaktaki atların iskeleti birkaç karede bir güncellenir (askerlerdeki gibi)
+	a.oynatici.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	a.iskelet = a.model.find_children("*", "Skeleton3D", true, false)[0]
 	a._boya()
 
@@ -130,3 +135,17 @@ func _toynak(h: float, delta: float) -> void:
 	var ses := -2.0 if yakin_ses else 0.0
 	if h > 6.0: ses += 2.0
 	Ses.cal("toynak", global_position, ses, randf_range(0.9, 1.1))
+
+func _process(delta: float) -> void:
+	_biriken += delta
+	_kare += 1
+	var aralik := 1
+	if not yakin_ses:
+		var kam := get_viewport().get_camera_3d()
+		if kam != null:
+			var d := kam.global_position.distance_squared_to(global_position)
+			if d > 35.0 * 35.0: aralik = 4
+			elif d > 16.0 * 16.0: aralik = 2
+	if (_kare + get_instance_id()) % aralik == 0:
+		oynatici.advance(_biriken)
+		_biriken = 0.0

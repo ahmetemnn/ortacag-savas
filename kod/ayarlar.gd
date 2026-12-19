@@ -29,7 +29,7 @@ func _ready() -> void:
 	else:
 		# İlk açılış: web'de çözünürlüğü biraz düşür.
 		if OS.has_feature("web"):
-			cozunurluk = 0.85
+			cozunurluk = 0.7
 	uygula()
 
 func kaydet() -> void:
@@ -51,6 +51,10 @@ func uygula() -> void:
 	var bus := AudioServer.get_bus_index("Master")
 	AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(ses, 0.001)))
 	AudioServer.set_bus_mute(bus, ses <= 0.001)
+
+## Telefon / web (uyumluluk çizicisi): ağır efektler kısılır.
+static func telefon() -> bool:
+	return OS.has_feature("web") or OS.has_feature("mobile") or RenderingServer.get_current_rendering_method() == "gl_compatibility"
 
 func titret(ms: int) -> void:
 	if titresim:

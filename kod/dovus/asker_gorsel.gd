@@ -275,7 +275,7 @@ func _okcu_animasyonu(d: int, yeni: bool) -> void:
 				_anim = ""
 				_oynat("ok_olum" if randf() < 0.5 else "ok_olum2", 0.1)
 			return
-	var ev = govde.get("evre")
+	var ev = govde.get("evre") if govde != null else null
 	var evre: int = ev if ev != null else 0
 	var evre_yeni := evre != _onceki_evre or yeni
 	_onceki_evre = evre
@@ -291,6 +291,9 @@ func _okcu_animasyonu(d: int, yeni: bool) -> void:
 				_anim = ""
 				_oynat("ok_at", 0.05)
 		_:
+			if govde == null:
+				_oynat("ok_bekle")
+				return
 			var v := govde.velocity
 			v.y = 0
 			var hiz := v.length()

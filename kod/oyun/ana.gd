@@ -38,7 +38,7 @@ func _ready() -> void:
 	var katman := CanvasLayer.new()
 	add_child(katman)
 	katman.add_child(Hud.new())
-	if OS.has_feature("web") and _otomatik == "":
+	if (OS.has_feature("web") or OS.get_cmdline_user_args().has("--giris")) and _otomatik == "":
 		# Tarayıcılar dokunuş olmadan ses açmaz: ilk dokunuşla başla.
 		_giris_ekrani(katman)
 	else:
@@ -56,6 +56,7 @@ func _giris_ekrani(katman: CanvasLayer) -> void:
 	_giris_kamera.position = Vector3(7, 6.5, 25)
 	_giris_kamera.look_at(Vector3(0, 1, 0))
 	_giris_kamera.current = true
+	_isit()
 	_giris = Control.new()
 	_giris.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_giris.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -84,6 +85,8 @@ func _input(e: InputEvent) -> void:
 	if (e is InputEventScreenTouch and e.pressed) or (e is InputEventMouseButton and e.pressed):
 		_giris.queue_free()
 		_giris = null
+		if _isitma != null:
+			_isitma.queue_free()
 		_giris_kamera.queue_free()
 		_savas.baslat()
 		get_viewport().set_input_as_handled()
@@ -124,10 +127,10 @@ func _process(delta: float) -> void:
 			k.current = true
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/%02d.png" % [_otomatik, _cekim])
-		print("  perf: cizim=", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), " ucgen=", Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), " nesne=", Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME))
+		print("  fps=", Engine.get_frames_per_second(), " perf: cizim=", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), " ucgen=", Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), " nesne=", Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME))
 		print("cekim ", _cekim, " t=", snappedf(_sure, 0.1), " muttefik=", Savas.ornek.muttefik_canli, " dusman=", Savas.ornek.dusman_canli, " kacan(m/d)=", Savas.ornek.muttefik_kacan, "/", Savas.ornek.dusman_kacan,
 			" kaciyor=", Savasci.hepsi.filter(func(x): return x.kaciyor and x.canli()).size(), " duyuru=", Savas.ornek.duyuru, " bitti=", Savas.ornek.bitti(), " zafer_anim=", get_tree().root.find_children("*", "AskerGorsel", true, false).filter(func(x): return x.get("_anim").ends_with("zafer")).size())
-		if _cekim == CEKIM_ANLARI.size():
+		if _cekim == CEKIM_ANLARI.size() or (_cekim == 6 and OS.get_cmdline_user_args().has("--kisa")):
 			get_tree().quit()
 
 ## Test için basit oyuncu taklidi: en yakın düşmana yürü ve saldır.
@@ -196,3 +199,37 @@ func _menu_testi(katman: CanvasLayer) -> void:
 		await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/menu.png" % _otomatik)
 	get_tree().quit()
+
+## Giriş ekranında, savaşta kullanılacak her şeyden birer örnek göster: telefon
+## gölgelendiricileri ilk çizimde derlediği için savaş başında takılma olmasın.
+var _isitma: Node3D
+
+func _isit() -> void:
+	_isitma = Node3D.new()
+	add_child(_isitma)
+	var merkez := Vector3(1.5, 0, 14)
+	var i := 0
+	for m in [["paladin", Savas.MAVI, "kilic"], ["sovalye", Savas.KIRMIZI, "balta"], ["sovalye", Savas.KIRMIZI, "iki_elli"], ["paladin", Savas.MAVI, "mizrak"], ["okcu", Savas.KIRMIZI, "kilic"]]:
+		var g := AskerGorsel.new()
+		g.savasci = Savasci.new()  # ağaca eklenmez: savaşçı listesine girmesin
+		_isitma.tree_exiting.connect(g.savasci.free)
+		_isitma.add_child(g)
+		g.kur(m[0], m[1], 0.3 if m[0] == "sovalye" else 0.15, false, m[2])
+		g.position = merkez + Vector3(i * 1.3 - 2.6, 0, 0)
+		g.rotation.y = 0.35
+		i += 1
+	var at := AtModeli.olustur(Savas.MAVI)
+	_isitma.add_child(at)
+	at.position = merkez + Vector3(4.5, 0, -1.5)
+	at.rotation.y = 1.2
+	var ok := Silahlar.ok()
+	_isitma.add_child(ok)
+	ok.position = merkez + Vector3(0, 1, 1)
+	var eski := Efekt.kok
+	Efekt.kok = _isitma
+	Efekt.kan(merkez + Vector3(0, 1, 0), Vector3.FORWARD, 0.2)
+	Efekt.kivilcim(merkez + Vector3(0, 1, 0), 0.2)
+	Efekt.kan_golu(merkez + Vector3(-1, 0, 0.5))
+	var toz := Efekt.toz_bulutu(at)
+	toz.emitting = true
+	Efekt.kok = eski

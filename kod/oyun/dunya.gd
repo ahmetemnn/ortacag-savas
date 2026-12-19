@@ -127,12 +127,12 @@ func _ayarlar_uygula() -> void:
 		gunes.directional_shadow_max_distance = 32.0 if k == 1 else 26.0
 	for m in _uzak_golge:
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if k == 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var yog: float = Ayarlar.cimen * [0.45, 1.0, 1.4][k]
+	var yog: float = Ayarlar.cimen * ([0.3, 0.6, 1.0] if Ayarlar.telefon() else [0.45, 1.0, 1.4])[k]
 	for p in _cimen_parcalari:
 		var tam: int = p.get_meta("tam")
 		p.multimesh.visible_instance_count = mini(tam, int(tam * yog / 1.4))
 		p.visible = yog > 0.01
-	ortam.glow_enabled = k > 0
+	ortam.glow_enabled = k > 0 and not Ayarlar.telefon()  # tam ekran efekt: telefonda pahalı
 
 # ---------------------------------------------------------------- gökyüzü ve ışık
 
@@ -315,7 +315,7 @@ func _cimen() -> void:
 			# Karıştır: görünür sayı azaltıldığında öbekler eşit seyrelsin.
 			d.shuffle()
 			var mmi := _coklu(mesh, d, sm, false)
-			mmi.visibility_range_end = 38.0
+			mmi.visibility_range_end = 24.0 if Ayarlar.telefon() else 38.0
 			mmi.set_meta("tam", d.size())
 			_cimen_parcalari.append(mmi)
 			px += parca
@@ -430,7 +430,8 @@ func _orman() -> void:
 	orman.frequency = 0.02
 	var deneme := 0
 	var sayi := 0
-	while sayi < 420 and deneme < 8000:
+	var hedef_sayi := 230 if Ayarlar.telefon() else 420
+	while sayi < hedef_sayi and deneme < 8000:
 		deneme += 1
 		var x := rng.randf_range(-200, 200)
 		var z := rng.randf_range(-200, 200)
