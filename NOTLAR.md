@@ -108,3 +108,12 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Kervan (1500 altın, en fazla 3): şehirler arası kendi ticaret eder, kârın %25'i sana gelir (~60-80 altın/gün). Haydut ya da düşman lord yağmalayabilir.
 - Kervan tüccarı başlangıcı: 4 katır, 10 baharat, 10 tuz.
 - Dost şehir/kalelerde de asker toplanabiliyor (önceden yalnız köyde).
+
+### 0.8.0 Diplomasi
+- Savaşlar dinamik: `Kampanya.savaslar` = [a, b, başlangıç günü, yorgunluk_a, yorgunluk_b]. `_diplomasi_gunu` her gün barış (10 günden sonra, yorgunlukla artan olasılık) ve savaş ilanı (en yakın/zayıf komşu, en fazla 2 savaş) yapar. Oyuncu krallığına aynı anda en fazla iki krallık saldırır.
+- Toprağı kalmayan krallık yıkılır (`yikik`), lordları başka krallıklara geçer.
+- Oyuncunun durumu `statu`: bagimsiz, parali, vasal, kral, haydut. `oyuncuya_dusman(k)` tüm düşmanlık kararlarının tek kaynağı. Bağımsız oyuncu `kisisel_dusman` ile tek başına savaş açabilir.
+- Paralı asker: günlük ücret 10 + güç×0.6; ele geçirilen yer yağmalanır. Vasal: ün ≥ 40, ilişki ≥ 10; yerler krallığa ve sana geçer. Ayrılırsan toprakların kendi krallığın olur ve eski kralınla savaşa girersin.
+- Kendi krallığı: krallık 8 (`OYUNCU_K`, `kr(8)` dinamik veri). Bağımsız/haydut oyuncu ün ≥ 50 iken bir şehir/kale alırsa "<yer> Beyliği" kurulur. Kral olarak savaş ilan eder, barış yapar (zor durumdaki krallık bedava kabul eder, yoksa haraç ister).
+- İlişki (`iliski`, krallık başına): bir krallığın ordusunu yenersen −4, onun düşmanlarıyla +3; yerini alırsan −25; haydut yenersen bölgenin krallığıyla +2.
+- Arayüz: sağda "Krallıklar" penceresi (toprak, güç, savaşlar, ilişki, Görüş), lord penceresinde ve karşılaşmada "Konuş".

@@ -68,6 +68,7 @@ func _ready() -> void:
 	_bekle_dugme = _dugme(sag, "Bekle", _bekle)
 	_dugme(sag, "Ordum", func(): HaritaSahne.ornek.ordumu_goster())
 	_dugme(sag, "Ordu bilgisi", _ordu_penceresi)
+	_dugme(sag, "Krallıklar", _krallik_penceresi)
 	_dugme(sag, "Ayarlar", func(): AyarMenusu.ac(get_parent()))
 	_dugme(sag, "Ana menü", func():
 		Kampanya.kaydet()
@@ -88,13 +89,7 @@ func _process(delta: float) -> void:
 		var o: Dictionary = K.oyuncu()
 		var b: Dictionary = o["birlik"]
 		var saat := int(fmod(K.saat, 24.0))
-		var kim := "Paralı asker"
-		if K.baslangic == "lord":
-			kim = "%s lordu" % K.KRALLIKLAR[K.oyuncu_krallik]["ad"]
-		elif K.baslangic == "haydut":
-			kim = "Haydut reisi"
-		elif K.baslangic == "tuccar":
-			kim = "Kervan tüccarı"
+		var kim := _statu_metni()
 		var net: int = K.gunluk_gelir() - K.gunluk_maas()
 		_ust.text = "Gün %d · %02d:00  ·  %d altın (%s%d/gün)  ·  %s\nOrdun: %d/%d asker  ·  Yiyecek: %d gün  ·  Moral: %d  ·  Yük: %d/%d" % [
 			K.gun(), saat, K.altin, "+" if net >= 0 else "", net, kim, Kampanya.toplam(b), K.ordu_siniri(), K.yiyecek_gunu(), int(K.moral), K.yuk_agirligi(o), K.kapasite(o)]
@@ -193,7 +188,7 @@ func karsilasma_ac(d: Dictionary) -> void:
 	var o: Dictionary = K.oyuncu()
 	var kim: String = d["ad"]
 	if d["krallik"] >= 0:
-		kim += " (%s)" % K.KRALLIKLAR[d["krallik"]]["ad"]
+		kim += " (%s)" % K.kr(d["krallik"])["ad"]
 	var metin := "%s\n%d asker: %s\n\nSenin ordun: %d asker\n%s\n\nSavaş alanı: %s" % [
 		kim, Kampanya.toplam(d["birlik"]), birlik_metni(d["birlik"]), Kampanya.toplam(o["birlik"]),
 		_guc_metni(o, d), _biyom_adi(K.biyom(o["konum"].x, o["konum"].y))]
@@ -202,7 +197,7 @@ func karsilasma_ac(d: Dictionary) -> void:
 		["Savaş (kendin)", func(): _pencere_kapat(); h.savas_sec(d, "kendin")],
 		["Otomatik çöz", func(): _pencere_kapat(); h.savas_sec(d, "otomatik")],
 		["Kaç", func(): _pencere_kapat(); h.savas_sec(d, "kac")],
-	], 12.0)
+	] + ([["Konuş", func(): _krallik_gorusme(d["krallik"], d)]] if d["tur"] == "lord" and (K.statu == "kral" or K.statu == "bagimsiz") else []), 12.0)
 
 static func _biyom_adi(b: String) -> String:
 	return {"ova": "ova", "orman": "orman", "bozkir": "bozkır", "col": "çöl", "kar": "karlı dağ", "volkan": "volkanik kül toprağı", "kiyi": "soğuk kıyı", "dag": "dağlık"}.get(b, b)
@@ -211,23 +206,32 @@ func ordu_bilgisi(d: Dictionary) -> void:
 	var K = Kampanya
 	var kim := "Bağımsız"
 	if d["krallik"] >= 0:
-		kim = K.KRALLIKLAR[d["krallik"]]["ad"]
+		kim = K.kr(d["krallik"])["ad"]
 	if d["tur"] == "kervan":
 		var hedef: String = d.get("hedef_yer", "?")
 		_pencere_ac(d["ad"], "Senin kervanın · %d koruma\nSermaye: %d altın · Yük değeri: ~%d altın\nŞimdiye kadar getirdiği kâr: %d altın\nHedef: %s" % [
 			Kampanya.toplam(d["birlik"]), int(d["sermaye"]), K.yuk_degeri(d), int(d.get("kar", 0)), hedef], [["Tamam", _pencere_kapat]])
 		return
-	_pencere_ac(d["ad"], "%s\n%d asker: %s\n\nSana karşı dostça davranıyorlar." % [kim, Kampanya.toplam(d["birlik"]), birlik_metni(d["birlik"])],
-		[["Tamam", _pencere_kapat]])
+	var dugmeler := [["Tamam", _pencere_kapat]]
+	var ek := ""
+	if d["tur"] == "lord":
+		ek = "\nKrallığınla ilişkin: %d" % int(K.iliski[d["krallik"]])
+		dugmeler.append(["Konuş", func(): _krallik_gorusme(d["krallik"], d)])
+		if K.statu == "bagimsiz":
+			dugmeler.append(["Saldır (savaş açar)", func():
+				K.savas_ilan_et(d["krallik"])
+				_pencere_kapat()
+				HaritaSahne.ornek.ordu_kovala(d)])
+	_pencere_ac(d["ad"], "%s\n%d asker: %s%s\n\nSana karşı dostça davranıyorlar." % [kim, Kampanya.toplam(d["birlik"]), birlik_metni(d["birlik"]), ek], dugmeler)
 
 func yerlesim_ac(y: Dictionary) -> void:
 	var K = Kampanya
-	var kr: Dictionary = K.KRALLIKLAR[y["krallik"]]
+	var kr: Dictionary = K.kr(y["krallik"])
 	var tur: String = {"sehir": "Şehir", "kale": "Kale", "koy": "Köy"}[y["tur"]]
 	var metin: String = "%s · %s krallığı\nSahibi: %s\n%s" % [tur, kr["ad"], y["sahip"], kr["tarif"]]
-	var dusman: bool = (K.oyuncu_krallik >= 0 and K.savasta(K.oyuncu_krallik, y["krallik"])) or K.baslangic == "haydut"
+	var dusman: bool = K.oyuncuya_dusman(y["krallik"])
 	var dugmeler := [["Ayrıl", _pencere_kapat]]
-	var koyde_haydut: bool = K.baslangic == "haydut" and y["tur"] == "koy"
+	var koyde_haydut: bool = K.statu == "haydut" and y["tur"] == "koy"
 	if dusman and not koyde_haydut:
 		metin += "\n\nBurası düşman toprağı. Burada asker ya da yiyecek bulamazsın."
 		if K.kusatilabilir(y):
@@ -433,14 +437,13 @@ func _ordu_penceresi() -> void:
 	var K = Kampanya
 	var o: Dictionary = K.oyuncu()
 	var savas := []
-	if K.oyuncu_krallik >= 0:
-		for s in K.SAVASLAR:
-			if s[0] == K.oyuncu_krallik: savas.append(K.KRALLIKLAR[s[1]]["ad"])
-			elif s[1] == K.oyuncu_krallik: savas.append(K.KRALLIKLAR[s[0]]["ad"])
+	for k in K.krallik_sayisi():
+		if K.oyuncuya_dusman(k):
+			savas.append(K.kr(k)["ad"])
 	K.kademe_esitle(o)
 	var metin: String = "%d/%d asker · %d altın · Ün: %d · Moral: %d\nGünlük maaş: %d altın · Gelir: %d altın · Yiyecek: %d gün\n" % [
 		Kampanya.toplam(o["birlik"]), K.ordu_siniri(), K.altin, K.un, int(K.moral), K.gunluk_maas(), K.gunluk_gelir(), K.yiyecek_gunu()]
-	if K.baslangic == "haydut":
+	if K.statu == "haydut":
 		metin += "Bütün krallıklar sana düşman."
 	elif savas.is_empty():
 		metin += "Yalnız haydutlarla savaştasın."
@@ -479,6 +482,129 @@ func _ordu_penceresi() -> void:
 	not_.add_theme_font_size_override("font_size", int(u * 0.27))
 	v.add_child(not_)
 	_dugme(v, "Tamam", _pencere_kapat)
+
+# ---------------------------------------------------------------- diplomasi
+
+func _statu_metni() -> String:
+	var K = Kampanya
+	match K.statu:
+		"parali": return "%s paralı askeri" % K.kr(K.oyuncu_krallik)["ad"]
+		"vasal": return "%s lordu" % K.kr(K.oyuncu_krallik)["ad"]
+		"kral": return "%s hükümdarı" % K.kr(K.oyuncu_krallik)["ad"]
+		"haydut": return "Haydut reisi"
+	return "Kervan tüccarı" if K.baslangic == "tuccar" else "Bağımsız"
+
+func _krallik_penceresi() -> void:
+	var K = Kampanya
+	var metin := "Durumun: %s  ·  Ün: %d" % [_statu_metni(), K.un]
+	if K.statu == "parali":
+		metin += "  ·  Paralı ücreti: %d altın/gün" % K.parali_ucret()
+	var v := _pencere_ac("Krallıklar", metin, [], 16.0)
+	var sc := ScrollContainer.new()
+	sc.custom_minimum_size = Vector2(u * 16.0, u * 5.4)
+	v.add_child(sc)
+	var g := GridContainer.new()
+	g.columns = 6
+	g.add_theme_constant_override("h_separation", int(u * 0.25))
+	g.add_theme_constant_override("v_separation", int(u * 0.06))
+	sc.add_child(g)
+	for baslik in ["Krallık", "Toprak", "Güç", "Savaştığı", "İlişki", ""]:
+		var l := Label.new()
+		l.text = baslik
+		l.modulate = Color(1, 0.85, 0.55)
+		g.add_child(l)
+	for k in K.krallik_sayisi():
+		var kd: Dictionary = K.kr(k)
+		var ad := Label.new()
+		ad.text = kd["ad"] + (" (yıkıldı)" if not K.yasiyor(k) else "") + (" ★" if k == K.oyuncu_krallik else "")
+		ad.modulate = (kd["renk"] as Color).lerp(Color.WHITE, 0.45)
+		g.add_child(ad)
+		var toprak := Label.new()
+		toprak.text = str(K.yerlesimler.filter(func(y): return y["krallik"] == k).size())
+		g.add_child(toprak)
+		var gl := Label.new()
+		gl.text = str(int(K.krallik_gucu(k))) if K.yasiyor(k) else "—"
+		g.add_child(gl)
+		var dus := []
+		for h in K.krallik_sayisi():
+			if K.savasta(k, h):
+				dus.append(K.kr(h)["ad"])
+		var sl := Label.new()
+		sl.text = ", ".join(dus) if not dus.is_empty() else "barış"
+		sl.custom_minimum_size.x = u * 4.2
+		sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		sl.add_theme_font_size_override("font_size", int(u * 0.28))
+		g.add_child(sl)
+		var il := Label.new()
+		il.text = "—" if k == K.OYUNCU_K else str(int(K.iliski[k]))
+		if k != K.OYUNCU_K:
+			il.modulate = Color(0.6, 1, 0.6) if int(K.iliski[k]) >= 10 else (Color(1, 0.6, 0.55) if int(K.iliski[k]) < -10 else Color.WHITE)
+		g.add_child(il)
+		var kk: int = k
+		var b := _dugme(g, "Görüş", func(): _krallik_gorusme(kk, {}))
+		b.disabled = not K.yasiyor(k) or k == K.OYUNCU_K
+	_dugme(v, "Kapat", _pencere_kapat)
+
+## Bir krallıkla görüşme: kralla (pencereden) ya da onun bir lorduyla (haritada).
+func _krallik_gorusme(k: int, lord: Dictionary) -> void:
+	var K = Kampanya
+	var kd: Dictionary = K.kr(k)
+	var kim: String = ("%s, %s adına konuşuyor." % [lord["ad"], kd["ad"]]) if not lord.is_empty() else "%s sarayı" % kd["ad"]
+	var metin := "%s\n%s\nİlişkiniz: %d  ·  Ün: %d" % [kim, kd["tarif"], int(K.iliski[k]), K.un]
+	var savasta: bool = K.oyuncuya_dusman(k)
+	if savasta:
+		metin += "\nŞu an onlarla SAVAŞTASIN."
+	var dugmeler := []
+	var geri := func(): _krallik_gorusme(k, lord)
+	var islem := func(sonuc: String, basari: String):
+		kisa_mesaj(sonuc if sonuc != "" else basari)
+		HaritaSahne.ornek._yerlesimleri_yenile()
+		_krallik_gorusme(k, lord)
+	match K.statu:
+		"haydut":
+			metin += "\n\n\"Haydutlarla konuşacak sözümüz yok.\" Önce bir yer ele geçirip kendi krallığını kurmalısın."
+		"bagimsiz":
+			if savasta:
+				var h: int = K.baris_harac(k)
+				dugmeler.append(["Barış iste" + (" (%d altın)" % h if h > 0 else ""), func(): islem.call(K.baris_teklif(k, true), "Barış sağlandı.")])
+			else:
+				var ucret: int = K.parali_ucret()
+				var b1: String = K.parali_olabilir(k)
+				dugmeler.append(["Paralı asker ol (%d altın/gün)" % ucret, func(): islem.call(K.parali_ol(k), "Artık %s için savaşıyorsun." % kd["ad"])])
+				var b2: String = K.vasal_olabilir(k)
+				dugmeler.append(["Biat et (vasal ol)", func(): islem.call(K.vasal_ol(k), "Artık %s lordusun!" % kd["ad"])])
+				dugmeler.append(["Savaş aç", func(): islem.call(K.savas_ilan_et(k), "Savaş açtın!")])
+				metin += "\n\nParalı asker: %s\nBiat: %s" % ["uygun" if b1 == "" else b1, "uygun (topraklar ele geçirdikçe senin olur)" if b2 == "" else b2]
+		"parali":
+			if k == K.oyuncu_krallik:
+				metin += "\n\nOnlar için paralı asker olarak savaşıyorsun (%d altın/gün)." % K.parali_ucret()
+				var b2: String = K.vasal_olabilir(k)
+				metin += "\nBiat: %s" % ("uygun" if b2 == "" else b2)
+				dugmeler.append(["Biat et (vasal ol)", func(): islem.call(K.vasal_ol(k), "Artık %s lordusun!" % kd["ad"])])
+				dugmeler.append(["Sözleşmeyi bitir", func(): islem.call(K.ayril(), "Sözleşme bitti, artık bağımsızsın.")])
+			else:
+				metin += "\n\nŞu an %s için savaşıyorsun." % K.kr(K.oyuncu_krallik)["ad"]
+		"vasal":
+			if k == K.oyuncu_krallik:
+				var topraklar: int = K.yerlesimler.filter(func(y): return y["sahip"] == "Sen").size()
+				metin += "\n\nBu krallığın lordusun. Savaş ve barışa kral karar verir."
+				if topraklar > 0:
+					metin += "\nAyrılırsan %d yerleşiminle kendi krallığını kurarsın ama onlarla savaşa girersin." % topraklar
+				dugmeler.append(["Krallıktan ayrıl", func(): islem.call(K.ayril(), "Krallıktan ayrıldın.")])
+			else:
+				metin += "\n\nSen %s lordusun; diplomasiyi kralın yürütür." % K.kr(K.oyuncu_krallik)["ad"]
+		"kral":
+			if savasta:
+				var h: int = K.baris_harac(k)
+				metin += "\n\n" + ("Barışa hazırlar." if h == 0 else "Barış için %d altın haraç istiyorlar." % h)
+				dugmeler.append(["Barış yap" + (" (%d altın)" % h if h > 0 else ""), func(): islem.call(K.baris_teklif(k, true), "Barış sağlandı.")])
+			else:
+				var b2: String = K.vasal_olabilir(k)
+				dugmeler.append(["Savaş ilan et", func(): islem.call(K.savas_ilan_et(k), "Savaş ilan ettin!")])
+				dugmeler.append(["Biat et (topraklarınla katıl)", func(): islem.call(K.vasal_ol(k), "Krallığın artık %s'in parçası." % kd["ad"])])
+				metin += "\nBiat: %s" % ("uygun" if b2 == "" else b2)
+	dugmeler.append(["Kapat", _pencere_kapat])
+	_pencere_ac(kd["ad"], metin, dugmeler, 14.0)
 
 # ---------------------------------------------------------------- başlangıç
 

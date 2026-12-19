@@ -313,7 +313,7 @@ func _yerlesimler() -> void:
 	var r := RandomNumberGenerator.new()
 	for y in K.yerlesimler:
 		r.seed = hash(y["ad"])
-		var kr: Dictionary = K.KRALLIKLAR[y["krallik"]]
+		var kr: Dictionary = K.kr(y["krallik"])
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var tas := Color(0.62, 0.58, 0.5)
@@ -525,7 +525,7 @@ func _cek(ad: String) -> void:
 ## Otomatik test: başlangıç ekranı, genel ve yakın görünüm, yürüyüş, karşılaşma penceresi
 func _test(delta: float) -> void:
 	_test_sure += delta
-	var adimlar := [1.5, 3.5, 5.5, 7.5, 9.5, 16.0, 18.0, 20.0, 22.0, 24.0, 26.0, 28.0, 30.0]
+	var adimlar := [1.5, 3.5, 5.5, 7.5, 9.5, 16.0, 18.0, 20.0, 22.0, 24.0, 26.0, 28.0, 30.0, 32.0, 34.0, 36.0]
 	if _test_adim >= adimlar.size() or _test_sure < adimlar[_test_adim]:
 		return
 	match _test_adim:
@@ -606,6 +606,38 @@ func _test(delta: float) -> void:
 			_arayuz.yerlesim_ac(dost[0])
 		12:
 			_cek("h12_sehir")
+			_arayuz._krallik_penceresi()
+		13:
+			_cek("h13_krallik")
+			# Bağımsız olarak görüşme ekranı
+			K.statu = "bagimsiz"
+			K.oyuncu_krallik = -1
+			K.un = 60
+			K.iliski[2] = 15
+			_arayuz._krallik_gorusme(2, {})
+		14:
+			_cek("h14_gorusme")
+			print("parali: ", K.parali_ol(2), " statu=", K.statu, " ucret=", K.parali_ucret())
+			print("vasal: ", K.vasal_ol(2), " statu=", K.statu, " krallik=", K.oyuncu_krallik)
+			print("ayril: ", K.ayril(), " statu=", K.statu)
+			# 60 gün diplomasi simülasyonu
+			print("savaslar once: ", K.savaslar)
+			for i in 3000:
+				var dt_h := 0.5
+				K.saat_ekle(dt_h)
+				for d in K.ordular.duplicate():
+					if d["tur"] != "oyuncu":
+						_yz(d, dt_h, i % 2 == 0)
+				_carpismalar()
+				_arayuz._pencere_kapat()
+			print("savaslar sonra: ", K.savaslar, " yikik=", K.yikik)
+			for k in 8:
+				print(K.kr(k)["ad"], " toprak=", K.yerlesimler.filter(func(y): return y["krallik"] == k).size())
+			print("haberler: ", K.olaylar)
+			_yerlesimleri_yenile()
+			_arayuz._krallik_penceresi()
+		15:
+			_cek("h15_sonra")
 			get_tree().quit()
 	_test_adim += 1
 
@@ -843,6 +875,8 @@ func _carpismalar() -> void:
 			var kaybeden := b if a_kazandi else a
 			if kazanan["tur"] == "lord" or kaybeden["tur"] == "lord":
 				K.haber("Gün %d: %s, %s ordusunu yendi." % [K.gun(), kazanan["ad"], kaybeden["ad"]])
+			if kaybeden["tur"] == "lord":
+				K.yorgunluk_ekle(kaybeden["krallik"], 1)
 			K.yenildi(kaybeden)
 			if Kampanya.toplam(kazanan["birlik"]) <= 0:
 				K.yenildi(kazanan)
@@ -899,6 +933,7 @@ func savas_sec(d: Dictionary, nasil: String) -> void:
 				K.tecrube_ver(o, once_g)
 				K.altin += _ganimet(d)
 				metin += "\nGanimet: %d altın" % _ganimet(d)
+				K.oyuncu_yendi(d)
 				K.yenildi(d)
 				K.haber("Gün %d: %s ordusunu yendin." % [K.gun(), d["ad"]])
 			else:
@@ -918,6 +953,13 @@ func savas_sec(d: Dictionary, nasil: String) -> void:
 			d["durum"] = "bekle"
 			d["yol"] = PackedVector2Array()
 			_arayuz.bilgi_goster(metin)
+
+## Arayüzden: bir orduyu kovalamaya başla
+func ordu_kovala(d: Dictionary) -> void:
+	_hedef_yer = {}
+	_hedef_ordu = d["id"]
+	K.oyuncu()["yol"] = K.yol_bul(K.oyuncu()["konum"], d["konum"])
+	takip_et = true
 
 func _ganimet(d: Dictionary) -> int:
 	return 20 + Kampanya.toplam(d["birlik"]) * 6 + (150 if d["tur"] == "lord" else 0)

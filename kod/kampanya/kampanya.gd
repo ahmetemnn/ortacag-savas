@@ -98,6 +98,13 @@ var sonraki_id := 1
 var olaylar: Array = []  # son olaylar (haber akışı)
 ## Savaş sahnesine giderken: {dusman_id, kurulum}
 var bekleyen_savas := {}
+# Diplomasi
+var savaslar: Array = []  # [a, b, başlangıç günü, a'nın yorgunluğu, b'nin yorgunluğu]
+var iliski: Array = []  # krallık başına oyuncuyla ilişki (-100..100)
+var statu := "bagimsiz"  # bagimsiz, parali, vasal, kral, haydut
+var kisisel_dusman: Array = []  # bağımsız oyuncunun kendi başına savaştığı krallıklar
+var yikik: Array = []  # yıkılmış krallıklar
+var oyuncu_krallik_adi := ""
 ## Ordunun yiyeceği (gün başına asker sayısı/10 tüketilir), morali (0-100) ve ünü
 var yiyecek := 0.0
 var moral := 70.0
@@ -254,6 +261,18 @@ func yeni_oyun(bas: String, krallik := -1) -> void:
 	aktif = true
 	baslangic = bas
 	oyuncu_krallik = krallik if bas == "lord" else -1
+	statu = {"lord": "vasal", "haydut": "haydut"}.get(bas, "bagimsiz")
+	savaslar = []
+	for s in SAVASLAR:
+		savaslar.append([s[0], s[1], 1, 0, 0])
+	iliski = []
+	for i in KRALLIKLAR.size() + 1:
+		iliski.append(0)
+	if krallik >= 0:
+		iliski[krallik] = 30
+	kisisel_dusman = []
+	yikik = []
+	oyuncu_krallik_adi = ""
 	altin = BASLANGICLAR[bas]["altin"]
 	saat = 8.0
 	yerlesimler.clear()
@@ -345,7 +364,7 @@ func _ordu(tur: String, ad: String, krallik: int, konum: Vector2, birlik: Dictio
 	return o
 
 func krallik_birligi(k: int, sayi: int) -> Dictionary:
-	var oran: Array = KRALLIKLAR[k]["oran"]
+	var oran: Array = kr(k)["oran"]
 	var b := {"piyade": 0, "okcu": 0, "suvari": 0, "atli_okcu": 0}
 	var turler := ["piyade", "okcu", "suvari", "atli_okcu"]
 	for i in 4:
@@ -386,10 +405,23 @@ func _haydut_cikar() -> void:
 # ---------------------------------------------------------------- ilişkiler ve güç
 
 func savasta(a: int, b: int) -> bool:
-	for s in SAVASLAR:
+	return _savas_kaydi(a, b).size() > 0
+
+func _savas_kaydi(a: int, b: int) -> Array:
+	for s in savaslar:
 		if (s[0] == a and s[1] == b) or (s[0] == b and s[1] == a):
-			return true
-	return false
+			return s
+	return []
+
+## Oyuncu bu krallıkla düşman mı? (krallığı üzerinden ya da kendi başına)
+func oyuncuya_dusman(k: int) -> bool:
+	if k < 0:
+		return false
+	if statu == "haydut":
+		return true
+	if oyuncu_krallik >= 0:
+		return savasta(oyuncu_krallik, k)
+	return kisisel_dusman.has(k)
 
 func dusman_mi(a: Dictionary, b: Dictionary) -> bool:
 	var ta: String = a["tur"]
@@ -400,11 +432,11 @@ func dusman_mi(a: Dictionary, b: Dictionary) -> bool:
 		return false
 	if ta == "oyuncu" or tb == "oyuncu" or ta == "kervan" or tb == "kervan":
 		var digeri := b if (ta == "oyuncu" or ta == "kervan") else a
-		if baslangic == "haydut":
+		if statu == "haydut":
 			return digeri["tur"] != "haydut"
 		if digeri["tur"] == "haydut":
 			return true
-		return oyuncu_krallik >= 0 and savasta(oyuncu_krallik, digeri["krallik"])
+		return oyuncuya_dusman(digeri["krallik"])
 	if ta == "haydut" or tb == "haydut":
 		return true
 	return savasta(a["krallik"], b["krallik"])
@@ -423,7 +455,7 @@ func guc(o: Dictionary) -> float:
 		kademe_esitle(o)
 		for k in o["kademe"]:
 			g += float(o["kademe"][k][1]) * GUC[k] * KADEME_GUC[1] + float(o["kademe"][k][2]) * GUC[k] * KADEME_GUC[2]
-	var beceri := 0.4 if o["tur"] == "haydut" else (0.55 if o["krallik"] < 0 else float(KRALLIKLAR[o["krallik"]]["beceri"]))
+	var beceri := 0.4 if o["tur"] == "haydut" else (0.55 if o["krallik"] < 0 else float(kr(o["krallik"])["beceri"]))
 	if o["tur"] == "oyuncu":
 		g += 4.0
 	return g * (0.6 + beceri)
@@ -455,15 +487,15 @@ func renk(o: Dictionary) -> Color:
 	match o["tur"]:
 		"haydut": return Color("4a4238")
 		"oyuncu", "kervan":
-			if oyuncu_krallik >= 0: return KRALLIKLAR[oyuncu_krallik]["renk"]
+			if oyuncu_krallik >= 0: return kr(oyuncu_krallik)["renk"]
 			if baslangic == "haydut": return Color("3b3530")
 			if baslangic == "tuccar": return Color("2f7f7a")
 			return Color("8a5a2b")
-	return KRALLIKLAR[o["krallik"]]["renk"]
+	return kr(o["krallik"])["renk"]
 
 func model(o: Dictionary) -> String:
 	if o["krallik"] >= 0:
-		return KRALLIKLAR[o["krallik"]]["model"]
+		return kr(o["krallik"])["model"]
 	return "sovalye" if o["tur"] == "haydut" else "paladin"
 
 func gun() -> int:
@@ -534,7 +566,8 @@ func kaydet() -> void:
 	var f := FileAccess.open(KAYIT, FileAccess.WRITE)
 	if f == null:
 		return
-	f.store_var({"surum": 2, "yiyecek": yiyecek, "moral": moral, "un": un, "son_gun": _son_gun, "baslangic": baslangic, "oyuncu_krallik": oyuncu_krallik, "altin": altin, "saat": saat,
+	f.store_var({"savaslar": savaslar, "iliski": iliski, "statu": statu, "kisisel_dusman": kisisel_dusman, "yikik": yikik, "oyuncu_krallik_adi": oyuncu_krallik_adi,
+		"surum": 2, "yiyecek": yiyecek, "moral": moral, "un": un, "son_gun": _son_gun, "baslangic": baslangic, "oyuncu_krallik": oyuncu_krallik, "altin": altin, "saat": saat,
 		"yerlesimler": yerlesimler, "ordular": ordular, "sonraki_id": sonraki_id, "olaylar": olaylar, "bekleyen_savas": bekleyen_savas})
 
 func kayit_var() -> bool:
@@ -560,6 +593,12 @@ func yukle() -> bool:
 	sonraki_id = d["sonraki_id"]
 	olaylar = d["olaylar"]
 	bekleyen_savas = d["bekleyen_savas"]
+	statu = d.get("statu", {"lord": "vasal", "haydut": "haydut"}.get(baslangic, "bagimsiz"))
+	savaslar = d.get("savaslar", SAVASLAR.map(func(x): return [x[0], x[1], 1, 0, 0]))
+	iliski = d.get("iliski", [0, 0, 0, 0, 0, 0, 0, 0, 0])
+	kisisel_dusman = d.get("kisisel_dusman", [])
+	yikik = d.get("yikik", [])
+	oyuncu_krallik_adi = d.get("oyuncu_krallik_adi", "")
 	aktif = true
 	izgara_hazirla()
 	return true
@@ -571,7 +610,7 @@ const HAYDUT_BOLUK := [["balta", 0.4], ["kilic", 0.4], ["iki_elli", 0.2]]
 
 func _boluk(o: Dictionary) -> Array:
 	if o["krallik"] >= 0:
-		return KRALLIKLAR[o["krallik"]]["piyade"]
+		return kr(o["krallik"])["piyade"]
 	if o["tur"] == "haydut" or (o["tur"] == "oyuncu" and baslangic == "haydut"):
 		return HAYDUT_BOLUK
 	return VARSAYILAN_BOLUK
@@ -579,7 +618,7 @@ func _boluk(o: Dictionary) -> Array:
 func savas_kurulumu(d: Dictionary) -> Dictionary:
 	var o := oyuncu()
 	var p: Vector2 = o["konum"]
-	var db := 0.4 if d["tur"] == "haydut" else (float(KRALLIKLAR[d["krallik"]]["beceri"]) if d["krallik"] >= 0 else 0.5)
+	var db := 0.4 if d["tur"] == "haydut" else (float(kr(d["krallik"])["beceri"]) if d["krallik"] >= 0 else 0.5)
 	return {"muttefik": o["birlik"].duplicate(), "dusman": d["birlik"].duplicate(),
 		"m_renk": renk(o), "d_renk": renk(d), "m_model": model(o), "d_model": model(d),
 		"m_boluk": _boluk(o), "d_boluk": _boluk(d), "d_beceri": db, "m_beceri": 0.36 + ortalama_kademe(o) * 0.17, "m_moral": moral,
@@ -618,6 +657,7 @@ func savas_sonucu(kazandi: bool, m_oran: float, d_oran: float) -> void:
 		altin += g
 		metin = "ZAFER! %s yenildi.\nKaybın: %d asker · Ganimet: %d altın" % [d["ad"], once - toplam(o["birlik"]), g]
 		haber("Gün %d: %s ordusunu yendin." % [gun(), d["ad"]])
+		oyuncu_yendi(d)
 		yenildi(d)
 	else:
 		oranla_kayip(d, d_oran)
@@ -726,6 +766,8 @@ func gunluk_gelir() -> int:
 	for y in yerlesimler:
 		if y["sahip"] == "Sen":
 			g += GELIR[y["tur"]]
+	if statu == "parali":
+		g += parali_ucret()
 	return g
 
 func yiyecek_gunu() -> int:
@@ -759,7 +801,7 @@ func _gonullu_yenile(y: Dictionary, ilk := false) -> void:
 	if not y.has("gonullu"):
 		y["gonullu"] = {"piyade": 0, "okcu": 0, "suvari": 0, "atli_okcu": 0}
 	var g: Dictionary = y["gonullu"]
-	var oran: Array = KRALLIKLAR[y["krallik"]]["oran"]
+	var oran: Array = kr(y["krallik"])["oran"]
 	var azami: int = {"koy": 7, "sehir": 9, "kale": 5}[y["tur"]]
 	var ekle: int = azami if ilk else randi_range(1, 3)
 	for i in ekle:
@@ -824,6 +866,7 @@ func saat_ekle(dt: float) -> void:
 func _gun_gecti() -> void:
 	var o := oyuncu()
 	_pazar_gunu()
+	_diplomasi_gunu()
 	var g := gunluk_gelir() + _atolye_gunu()
 	var m := gunluk_maas()
 	altin += g
@@ -884,9 +927,7 @@ func garnizon_ordusu(y: Dictionary) -> Dictionary:
 func kusatilabilir(y: Dictionary) -> bool:
 	if y["tur"] == "koy":
 		return false
-	if baslangic == "haydut":
-		return true
-	return oyuncu_krallik >= 0 and savasta(oyuncu_krallik, y["krallik"])
+	return oyuncuya_dusman(y["krallik"])
 
 func kusatma_kurulumu(y: Dictionary) -> Dictionary:
 	var o := oyuncu()
@@ -896,34 +937,42 @@ func kusatma_kurulumu(y: Dictionary) -> Dictionary:
 	g["okcu"] += g["atli_okcu"]
 	g["suvari"] = 0
 	g["atli_okcu"] = 0
-	var kr: Dictionary = KRALLIKLAR[y["krallik"]]
+	var kd: Dictionary = kr(y["krallik"])
 	return {"muttefik": o["birlik"].duplicate(), "dusman": g,
-		"m_renk": renk(o), "d_renk": kr["renk"], "m_model": model(o), "d_model": kr["model"],
-		"m_boluk": _boluk(o), "d_boluk": kr["piyade"], "d_beceri": float(kr["beceri"]) + 0.05,
+		"m_renk": renk(o), "d_renk": kd["renk"], "m_model": model(o), "d_model": kd["model"],
+		"m_boluk": _boluk(o), "d_boluk": kd["piyade"], "d_beceri": float(kd["beceri"]) + 0.05,
 		"m_beceri": 0.36 + ortalama_kademe(o) * 0.17, "m_moral": moral,
 		"biyom": biyom(y["konum"].x, y["konum"].y), "dusman_adi": y["ad"] + " garnizonu", "kusatma": true,
 		"sur_turu": y["tur"]}
 
 ## Oyuncu kuşatmayı kazandı: krallığa bağlıysa yerleşim onun olur, değilse yağmalar.
 func kusatma_kazanildi(y: Dictionary) -> String:
-	var eski: String = KRALLIKLAR[y["krallik"]]["ad"]
+	var eski: String = kr(y["krallik"])["ad"]
 	var ganimet := 250 if y["tur"] == "kale" else 500
 	altin += ganimet
 	un += 15
 	moral = minf(100.0, moral + 12.0)
+	var eski_k: int = y["krallik"]
+	iliski_degistir(eski_k, -25)
 	if oyuncu_krallik >= 0:
+		yorgunluk_ekle(eski_k, 4)
+	if (statu == "bagimsiz" or statu == "haydut") and un >= KRALLIK_UN:
+		krallik_kur(y["ad"] + " Beyliği")
+	if statu == "vasal" or statu == "kral":
 		y["krallik"] = oyuncu_krallik
 		y["sahip"] = "Sen"
 		y["garnizon"] = krallik_birligi(oyuncu_krallik, 8)
-		haber("Gün %d: %s'i ele geçirdin! Artık %s krallığının." % [gun(), y["ad"], KRALLIKLAR[oyuncu_krallik]["ad"]])
-		return "ZAFER! %s artık senin (%s → %s).\nGanimet: %d altın. Her gün gelir getirecek." % [y["ad"], eski, KRALLIKLAR[oyuncu_krallik]["ad"], ganimet]
+		haber("Gün %d: %s'i ele geçirdin! Artık %s krallığının." % [gun(), y["ad"], kr(oyuncu_krallik)["ad"]])
+		return "ZAFER! %s artık senin (%s → %s).\nGanimet: %d altın. Her gün gelir getirecek." % [y["ad"], eski, kr(oyuncu_krallik)["ad"], ganimet]
 	y["garnizon"] = krallik_birligi(y["krallik"], 4)
 	haber("Gün %d: %s'i yağmaladın." % [gun(), y["ad"]])
-	return "ZAFER! %s düştü ve yağmalandı: %d altın.\nBir krallığa bağlı olmadığın için burayı elinde tutamazsın." % [y["ad"], ganimet]
+	var neden := "Paralı asker olduğun için burayı elinde tutamazsın." if statu == "parali" else "Kendi krallığını kurmak için en az %d ün gerekir (şu an %d)." % [KRALLIK_UN, un]
+	return "ZAFER! %s düştü ve yağmalandı: %d altın.\n%s" % [y["ad"], ganimet, neden]
 
 ## Yapay zekâ lordu bir yerleşimi ele geçirdi
 func yz_ele_gecir(lord: Dictionary, y: Dictionary) -> void:
 	var eski_sahip: String = y["sahip"]
+	yorgunluk_ekle(y["krallik"], 4)
 	y["krallik"] = lord["krallik"]
 	y["sahip"] = lord["ad"]
 	y["garnizon"] = krallik_birligi(lord["krallik"], 10)
@@ -1127,7 +1176,7 @@ func atolye_kar(y: Dictionary, tur: String) -> int:
 	return roundi(deger * (r_cik - 0.55 * r_gir)) - 10
 
 func atolye_kapali(y: Dictionary) -> bool:
-	return baslangic == "haydut" or (oyuncu_krallik >= 0 and savasta(oyuncu_krallik, y["krallik"]))
+	return oyuncuya_dusman(y["krallik"])
 
 func atolye_kur(y: Dictionary, tur: String) -> String:
 	if y.has("atolye"):
@@ -1218,7 +1267,7 @@ func kervan_ticaret(k: Dictionary) -> void:
 	for s in yerlesimler:
 		if s["tur"] != "sehir" or s == y:
 			continue
-		if oyuncu_krallik >= 0 and savasta(oyuncu_krallik, s["krallik"]):
+		if oyuncuya_dusman(s["krallik"]):
 			continue
 		var dd: float = (s["konum"] as Vector2).distance_to(k["konum"])
 		if dd > 140.0:
@@ -1249,3 +1298,304 @@ func kervan_ticaret(k: Dictionary) -> void:
 	k["hedef_yer"] = hedef["ad"]
 	k["yol"] = yol_bul(k["konum"], hedef["konum"] + Vector2(-3, 3))
 	k["durum"] = "gez"
+
+
+# ---------------------------------------------------------------- diplomasi
+
+const OYUNCU_K := 8  # oyuncunun kurduğu krallığın numarası
+const KRALLIK_UN := 50  # kendi krallığını kurmak için gereken ün
+const VASAL_UN := 40
+const VASAL_ILISKI := 10
+
+## Krallık verisi; 8 numara oyuncunun kurduğu krallık
+func kr(k: int) -> Dictionary:
+	if k < KRALLIKLAR.size():
+		return KRALLIKLAR[k]
+	var merkez := Vector2.ZERO
+	var n := 0
+	for y in yerlesimler:
+		if y["krallik"] == k:
+			merkez += y["konum"]
+			n += 1
+	return {"ad": oyuncu_krallik_adi if oyuncu_krallik_adi != "" else "Senin krallığın", "renk": Color("2a8f8a"), "renk2": Color("d4af37"),
+		"biyom": "ova", "merkez": merkez / maxf(1, n), "model": "paladin", "piyade": VARSAYILAN_BOLUK,
+		"oran": [0.5, 0.25, 0.25, 0.0], "tarif": "Senin kurduğun krallık", "beceri": 0.55}
+
+func krallik_sayisi() -> int:
+	return KRALLIKLAR.size() + (1 if oyuncu_krallik == OYUNCU_K else 0)
+
+func yasiyor(k: int) -> bool:
+	if k == OYUNCU_K:
+		return oyuncu_krallik == OYUNCU_K
+	return not yikik.has(k)
+
+func iliski_degistir(k: int, n: int) -> void:
+	if k < 0 or k >= iliski.size():
+		return
+	iliski[k] = clampi(int(iliski[k]) + n, -100, 100)
+
+func yorgunluk_ekle(k: int, n: int) -> void:
+	for s in savaslar:
+		if s[0] == k:
+			s[3] += n
+		elif s[1] == k:
+			s[4] += n
+
+func krallik_gucu(k: int) -> float:
+	var g := 0.0
+	for o in ordular:
+		if o.get("durum", "") == "yenik":
+			continue
+		if o["krallik"] == k and (o["tur"] == "lord" or (o["tur"] == "oyuncu" and k == OYUNCU_K)):
+			g += guc(o)
+	for y in yerlesimler:
+		if y["krallik"] == k and y["tur"] != "koy":
+			g += guc(garnizon_ordusu(y)) * 0.5
+	return g
+
+func savas_sayisi(k: int) -> int:
+	return savaslar.filter(func(s): return s[0] == k or s[1] == k).size()
+
+func savas_ilan(a: int, b: int) -> void:
+	if a == b or savasta(a, b):
+		return
+	savaslar.append([a, b, gun(), 0, 0])
+	haber("Gün %d: %s, %s'e savaş ilan etti!" % [gun(), kr(a)["ad"], kr(b)["ad"]])
+
+func baris_yap(a: int, b: int) -> void:
+	var s := _savas_kaydi(a, b)
+	if s.is_empty():
+		return
+	savaslar.erase(s)
+	haber("Gün %d: %s ile %s barış yaptı." % [gun(), kr(a)["ad"], kr(b)["ad"]])
+	for o in ordular:
+		if o["tur"] == "lord" and o["durum"] == "kusat":
+			var y := yerlesim_bul(o.get("hedef_yer", ""))
+			if not y.is_empty() and not savasta(o["krallik"], y["krallik"]):
+				o["durum"] = "bekle"
+
+func _merkez_uzaklik(a: int, b: int) -> float:
+	return (kr(a)["merkez"] as Vector2).distance_to(kr(b)["merkez"])
+
+## Her gün: savaşlar yorar, barış yapılır, yeni savaşlar çıkar, toprağı kalmayan krallık yıkılır.
+func _diplomasi_gunu() -> void:
+	# Yıkılış
+	for k in KRALLIKLAR.size():
+		if yikik.has(k):
+			continue
+		if yerlesimler.filter(func(y): return y["krallik"] == k).is_empty():
+			_krallik_yikildi(k)
+	if oyuncu_krallik == OYUNCU_K and yerlesimler.filter(func(y): return y["krallik"] == OYUNCU_K).is_empty():
+		for s in savaslar.filter(func(x): return x[0] == OYUNCU_K or x[1] == OYUNCU_K):
+			savaslar.erase(s)
+		oyuncu_krallik = -1
+		statu = "bagimsiz"
+		haber("Gün %d: Son toprağını kaybettin. Krallığın dağıldı, yeniden bağımsızsın." % gun())
+	# Barış: oyuncu kralsa kendi savaşlarına o karar verir
+	for s in savaslar.duplicate():
+		if s[0] == OYUNCU_K or s[1] == OYUNCU_K:
+			continue
+		var sure: int = gun() - int(s[2])
+		if sure < 10:
+			continue
+		var p := 0.01 + 0.012 * float(maxi(s[3], s[4])) + 0.002 * float(sure - 10)
+		if randf() < p:
+			baris_yap(s[0], s[1])
+	# Savaş ilanı
+	for k in KRALLIKLAR.size():
+		if yikik.has(k):
+			continue
+		var n := savas_sayisi(k)
+		if n >= 2 or randf() > (0.03 if n == 0 else 0.008):
+			continue
+		var hedef := -1
+		var en_d := INF
+		for h in krallik_sayisi():
+			if h == k or not yasiyor(h) or savasta(k, h):
+				continue
+			# Oyuncunun krallığına aynı anda en fazla iki krallık saldırır
+			if h == OYUNCU_K and savas_sayisi(OYUNCU_K) >= 2:
+				continue
+			var d := _merkez_uzaklik(k, h) * randf_range(0.8, 1.3)
+			# Güçsüze saldırmak cazip
+			d *= clampf(krallik_gucu(h) / maxf(1.0, krallik_gucu(k)), 0.5, 2.0)
+			if d < en_d:
+				en_d = d
+				hedef = h
+		if hedef >= 0 and en_d < 260.0:
+			savas_ilan(k, hedef)
+
+func _krallik_yikildi(k: int) -> void:
+	yikik.append(k)
+	for s in savaslar.filter(func(x): return x[0] == k or x[1] == k):
+		savaslar.erase(s)
+	var yasayan: Array = range(KRALLIKLAR.size()).filter(func(i): return not yikik.has(i))
+	for o in ordular:
+		if o["tur"] == "lord" and o["krallik"] == k and not yasayan.is_empty():
+			o["krallik"] = yasayan[randi() % yasayan.size()]
+			o["durum"] = "yenik"
+			o["dirilis"] = saat + 48.0
+	haber("Gün %d: %s krallığı yıkıldı! Lordları başka krallıklara geçti." % [gun(), kr(k)["ad"]])
+	if oyuncu_krallik == k:
+		oyuncu_krallik = -1
+		statu = "bagimsiz"
+		haber("Gün %d: Hizmet ettiğin krallık yıkıldı, artık bağımsızsın." % gun())
+
+# ---- oyuncunun diplomatik işlemleri
+
+func parali_ucret() -> int:
+	return 10 + int(guc(oyuncu()) * 0.6)
+
+func parali_olabilir(k: int) -> String:
+	if statu != "bagimsiz":
+		return "Önce şu anki bağlılığını bitirmelisin."
+	if kisisel_dusman.has(k):
+		return "Onlarla savaştasın."
+	if int(iliski[k]) < -10:
+		return "İlişkiniz çok kötü (%d)." % int(iliski[k])
+	return ""
+
+func parali_ol(k: int) -> String:
+	var h := parali_olabilir(k)
+	if h != "":
+		return h
+	statu = "parali"
+	oyuncu_krallik = k
+	haber("Gün %d: %s krallığına paralı asker olarak katıldın." % [gun(), kr(k)["ad"]])
+	return ""
+
+func vasal_olabilir(k: int) -> String:
+	if statu == "haydut":
+		return "Haydutların biatını kimse kabul etmez."
+	if statu == "vasal":
+		return "Zaten bir krallığa bağlısın."
+	if statu == "parali" and oyuncu_krallik != k:
+		return "Önce paralı asker sözleşmeni bitir."
+	if oyuncuya_dusman(k) and statu != "kral":
+		return "Onlarla savaştasın."
+	if un < VASAL_UN:
+		return "En az %d ün gerekir (şu an %d)." % [VASAL_UN, un]
+	if int(iliski[k]) < VASAL_ILISKI:
+		return "İlişkiniz en az %d olmalı (şu an %d)." % [VASAL_ILISKI, int(iliski[k])]
+	return ""
+
+func vasal_ol(k: int) -> String:
+	var h := vasal_olabilir(k)
+	if h != "":
+		return h
+	if statu == "kral":
+		for y in yerlesimler:
+			if y["krallik"] == OYUNCU_K:
+				y["krallik"] = k
+		for s in savaslar.filter(func(x): return x[0] == OYUNCU_K or x[1] == OYUNCU_K):
+			savaslar.erase(s)
+	statu = "vasal"
+	oyuncu_krallik = k
+	iliski_degistir(k, 10)
+	haber("Gün %d: %s krallığına biat ettin. Artık onun lordusun." % [gun(), kr(k)["ad"]])
+	return ""
+
+## Sözleşme ya da biattan ayrıl. Toprakların varsa onlarla kendi krallığını kurarsın.
+func ayril() -> String:
+	var k := oyuncu_krallik
+	if statu == "parali":
+		statu = "bagimsiz"
+		oyuncu_krallik = -1
+		haber("Gün %d: %s ile sözleşmeni bitirdin." % [gun(), kr(k)["ad"]])
+		return ""
+	if statu != "vasal":
+		return "Bağlı olduğun bir krallık yok."
+	var topraklar := yerlesimler.filter(func(y): return y["sahip"] == "Sen")
+	iliski_degistir(k, -40)
+	if topraklar.is_empty():
+		statu = "bagimsiz"
+		oyuncu_krallik = -1
+		haber("Gün %d: %s krallığından ayrıldın." % [gun(), kr(k)["ad"]])
+		return ""
+	krallik_kur("Özgür " + topraklar[0]["ad"])
+	for y in topraklar:
+		y["krallik"] = OYUNCU_K
+	savas_ilan(k, OYUNCU_K)
+	return ""
+
+func krallik_kur(ad: String) -> void:
+	var eski := oyuncu_krallik
+	statu = "kral"
+	oyuncu_krallik = OYUNCU_K
+	oyuncu_krallik_adi = ad
+	kisisel_dusman.clear()
+	if baslangic == "haydut":
+		# Eski haydut: bütün krallıklar düşman olarak başlar
+		for k in KRALLIKLAR.size():
+			if not yikik.has(k):
+				savaslar.append([k, OYUNCU_K, gun(), 0, 0])
+	haber("Gün %d: %s krallığını ilan ettin!" % [gun(), ad])
+	if eski >= 0 and eski != OYUNCU_K:
+		pass
+
+func savas_ilan_et(k: int) -> String:
+	if statu == "kral":
+		savas_ilan(OYUNCU_K, k)
+	elif statu == "bagimsiz":
+		if not kisisel_dusman.has(k):
+			kisisel_dusman.append(k)
+		haber("Gün %d: %s krallığına savaş açtın!" % [gun(), kr(k)["ad"]])
+	else:
+		return "Savaş kararını bağlı olduğun krallık verir."
+	iliski_degistir(k, -20)
+	return ""
+
+## Barış teklifi: zor durumdaki krallık kabul eder; yoksa haraç ister.
+func baris_harac(k: int) -> int:
+	if statu == "bagimsiz":
+		return 0 if int(iliski[k]) > -30 else 300
+	var s := _savas_kaydi(OYUNCU_K, k)
+	if s.is_empty():
+		return 0
+	var yorg_k: int = s[3] if s[0] == k else s[4]
+	var oran := krallik_gucu(k) / maxf(1.0, krallik_gucu(OYUNCU_K))
+	if yorg_k >= 4 or oran < 0.8:
+		return 0
+	return int(clampf(oran - 0.6, 0.1, 3.0) * 1500.0)
+
+func baris_teklif(k: int, harac_ode: bool) -> String:
+	if statu == "bagimsiz":
+		if not kisisel_dusman.has(k):
+			return "Onlarla savaşta değilsin."
+		var h := baris_harac(k)
+		if h > 0 and not harac_ode:
+			return "harac:%d" % h
+		if altin < h:
+			return "Yeterli altının yok."
+		altin -= h
+		kisisel_dusman.erase(k)
+		haber("Gün %d: %s ile barıştın." % [gun(), kr(k)["ad"]])
+		return ""
+	if statu != "kral":
+		return "Barış kararını bağlı olduğun krallık verir."
+	if not savasta(OYUNCU_K, k):
+		return "Onlarla savaşta değilsin."
+	var h := baris_harac(k)
+	if h > 0 and not harac_ode:
+		return "harac:%d" % h
+	if altin < h:
+		return "Yeterli altının yok."
+	altin -= h
+	baris_yap(OYUNCU_K, k)
+	return ""
+
+## Oyuncu bir orduyu yendi: ilişkiler ve savaş yorgunluğu değişir.
+func oyuncu_yendi(d: Dictionary) -> void:
+	if d["tur"] == "haydut":
+		var p: Vector2 = d["konum"]
+		iliski_degistir(bolge(p.x, p.y), 2)
+		return
+	var k: int = d["krallik"]
+	if k < 0:
+		return
+	iliski_degistir(k, -4)
+	for s in savaslar:
+		if s[0] == k: iliski_degistir(s[1], 3)
+		elif s[1] == k: iliski_degistir(s[0], 3)
+	if d["tur"] == "lord":
+		yorgunluk_ekle(k, 1)
