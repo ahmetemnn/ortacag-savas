@@ -65,8 +65,12 @@ func uygula() -> void:
 	AudioServer.set_bus_mute(bus, ses <= 0.001)
 
 ## Telefon / web (uyumluluk çizicisi): ağır efektler kısılır.
+static var _telefon := -1
+
 static func telefon() -> bool:
-	return OS.has_feature("web") or OS.has_feature("mobile") or RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	if _telefon < 0:
+		_telefon = 1 if (OS.has_feature("web") or OS.has_feature("mobile") or RenderingServer.get_current_rendering_method() == "gl_compatibility") else 0
+	return _telefon == 1
 
 func titret(ms: int) -> void:
 	if titresim:

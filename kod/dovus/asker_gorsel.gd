@@ -166,7 +166,10 @@ func _process(delta: float) -> void:
 		var kam := get_viewport().get_camera_3d()
 		if kam != null:
 			var d := kam.global_position.distance_squared_to(global_position)
-			if d > 35.0 * 35.0: aralik = 4
+			if Ayarlar.telefon():
+				if d > 28.0 * 28.0: aralik = 4
+				elif d > 9.0 * 9.0: aralik = 2
+			elif d > 35.0 * 35.0: aralik = 4
 			elif d > 16.0 * 16.0: aralik = 2
 		if binici:
 			aralik = 1 if _tam_hiz else mini(aralik, 2)

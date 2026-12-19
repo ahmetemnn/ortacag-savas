@@ -31,6 +31,11 @@ const SEVIYE := {
 }
 
 const HAVUZ_3D := 24
+## Telefonda (web, tek iş parçacığı) ses karıştırma ana döngüde yapılır: aynı anda
+## daha az ses, süzgeç yok, uzaktaki ve art arda gelen aynı sesler atlanır.
+var _telefon := false
+var _havuz_boy := HAVUZ_3D
+var _son_calis := {}
 
 var _akislar := {}
 var _havuz: Array[AudioStreamPlayer3D] = []
@@ -49,13 +54,19 @@ func _ready() -> void:
 			if a != null:
 				liste.append(a)
 		_akislar[ad] = liste
-	for i in HAVUZ_3D:
+	_telefon = OS.has_feature("web") or OS.has_feature("mobile")
+	_havuz_boy = 10 if _telefon else HAVUZ_3D
+	for i in _havuz_boy:
 		var p := AudioStreamPlayer3D.new()
 		p.unit_size = 7.0
 		p.max_distance = 90.0
 		p.max_db = 3.0
-		p.attenuation_filter_cutoff_hz = 6000.0
-		p.attenuation_filter_db = -12.0
+		if _telefon:
+			p.attenuation_filter_db = 0.0
+			p.max_distance = 45.0
+		else:
+			p.attenuation_filter_cutoff_hz = 6000.0
+			p.attenuation_filter_db = -12.0
 		add_child(p)
 		_havuz.append(p)
 	_arayuz = AudioStreamPlayer.new()
@@ -88,17 +99,26 @@ func cal(ad: String, konum: Vector3, ek_db := 0.0, perde := 1.0) -> void:
 	var a := _sec(ad)
 	if a == null:
 		return
+	var simdi := Time.get_ticks_msec()
+	if _telefon:
+		# Aynı efekt 60 ms içinde tekrar çalmasın; 45 m'den uzaktakiler hiç çalmasın.
+		if simdi - int(_son_calis.get(ad, -1000)) < 60:
+			return
+		var kam := get_viewport().get_camera_3d()
+		if kam != null and kam.global_position.distance_squared_to(konum) > 45.0 * 45.0:
+			return
+	_son_calis[ad] = simdi
 	# Boş oynatıcı ara; yoksa en eskisini kullan.
 	var p: AudioStreamPlayer3D = null
-	for i in HAVUZ_3D:
-		var aday := _havuz[(_siradaki + i) % HAVUZ_3D]
+	for i in _havuz_boy:
+		var aday := _havuz[(_siradaki + i) % _havuz_boy]
 		if not aday.playing:
 			p = aday
-			_siradaki = (_siradaki + i + 1) % HAVUZ_3D
+			_siradaki = (_siradaki + i + 1) % _havuz_boy
 			break
 	if p == null:
 		p = _havuz[_siradaki]
-		_siradaki = (_siradaki + 1) % HAVUZ_3D
+		_siradaki = (_siradaki + 1) % _havuz_boy
 	p.stream = a
 	p.volume_db = SEVIYE.get(ad, 0.0) + ek_db
 	p.pitch_scale = perde * randf_range(0.92, 1.08)

@@ -3,8 +3,12 @@ extends Node3D
 ## Otomatik test: `godot -- --otomatik=klasor` ile çalıştırılırsa oyuncu kendi kendine
 ## dövüşür ve belirli anlarda ekran görüntüsü kaydedilir.
 
-const SURUM := "0.5.4"
+const SURUM := "0.5.5"
 var _otomatik := ""
+var _t_islem := 0.0
+var _t_fizik := 0.0
+var _t_kare := 0
+var _t_en := 0.0
 var _sure := 0.0
 var _cekim := 0
 var _sonraki_saldiri := 1.0
@@ -96,6 +100,10 @@ func _process(delta: float) -> void:
 	if _otomatik == "":
 		return
 	_sure += delta
+	var ti := Performance.get_monitor(Performance.TIME_PROCESS)
+	if ti < 5.0:  # çekim karesini sayma
+		_t_islem += ti; _t_fizik += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS); _t_kare += 1
+		_t_en = maxf(_t_en, ti)
 	_otomatik_oyna(delta)
 	if _cekim < CEKIM_ANLARI.size() and _sure >= CEKIM_ANLARI[_cekim]:
 		_cekim += 1
@@ -128,6 +136,8 @@ func _process(delta: float) -> void:
 			k.current = true
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/%02d.png" % [_otomatik, _cekim])
+		print("  ort islem_ms=", snappedf(_t_islem / maxf(1, _t_kare) * 1000.0, 0.1), " fizik_ms=", snappedf(_t_fizik / maxf(1, _t_kare) * 1000.0, 0.1), " en_kotu=", snappedf(_t_en * 1000.0, 0.1))
+		_t_islem = 0.0; _t_fizik = 0.0; _t_kare = 0; _t_en = 0.0
 		print("  fps=", Engine.get_frames_per_second(), " perf: cizim=", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), " ucgen=", Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), " nesne=", Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME))
 		print("cekim ", _cekim, " t=", snappedf(_sure, 0.1), " muttefik=", Savas.ornek.muttefik_canli, " dusman=", Savas.ornek.dusman_canli, " kacan(m/d)=", Savas.ornek.muttefik_kacan, "/", Savas.ornek.dusman_kacan,
 			" kaciyor=", Savasci.hepsi.filter(func(x): return x.kaciyor and x.canli()).size(), " duyuru=", Savas.ornek.duyuru, " bitti=", Savas.ornek.bitti(), " zafer_anim=", get_tree().root.find_children("*", "AskerGorsel", true, false).filter(func(x): return x.get("_anim").ends_with("zafer")).size())

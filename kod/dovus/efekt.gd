@@ -40,6 +40,8 @@ static func _daire() -> GradientTexture2D:
 static func _parcacik(konum: Vector3, sayi: int, mesh: Mesh, omur: float) -> CPUParticles3D:
 	if kok == null or not is_instance_valid(kok):
 		return null
+	if Ayarlar.telefon():
+		sayi = maxi(3, sayi / 2)
 	var p := CPUParticles3D.new()
 	p.one_shot = true
 	p.emitting = false
