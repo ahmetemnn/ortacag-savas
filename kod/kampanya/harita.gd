@@ -557,7 +557,7 @@ func _cek(ad: String) -> void:
 ## Otomatik test: başlangıç ekranı, genel ve yakın görünüm, yürüyüş, karşılaşma penceresi
 func _test(delta: float) -> void:
 	_test_sure += delta
-	var adimlar := [1.5, 3.5, 5.5, 7.5, 9.5, 16.0, 18.0, 20.0, 22.0, 24.0, 26.0, 28.0, 30.0, 32.0, 34.0, 36.0, 38.0, 40.0, 42.0, 45.0, 47.0, 49.0, 51.0, 53.0, 55.0, 57.0, 59.0, 61.0, 63.0]
+	var adimlar := [1.5, 3.5, 5.5, 7.5, 9.5, 16.0, 18.0, 20.0, 22.0, 24.0, 26.0, 28.0, 30.0, 32.0, 34.0, 36.0, 38.0, 40.0, 42.0, 45.0, 47.0, 49.0, 51.0, 53.0, 55.0, 57.0, 59.0, 61.0, 63.0, 64.5, 66.0, 67.5, 69.0]
 	if _test_adim >= adimlar.size() or _test_sure < adimlar[_test_adim]:
 		return
 	match _test_adim:
@@ -772,6 +772,18 @@ func _test(delta: float) -> void:
 			_arayuz.envanter_penceresi()
 		28:
 			_cek("h28_envanter")
+			Ansiklopedi.git(_arayuz, "krallik", 3)
+		29:
+			_cek("h29_ans_krallik")
+			Ansiklopedi.git(_arayuz, "lord", K.LORDLAR[0][0])
+		30:
+			_cek("h30_ans_lord")
+			Ansiklopedi.git(_arayuz, "yerlesim", K.yerlesimler[12]["ad"])
+		31:
+			_cek("h31_ans_yerlesim")
+			Ansiklopedi.git(_arayuz, "asker", "piyade")
+		32:
+			_cek("h32_ans_asker")
 			get_tree().quit()
 	_test_adim += 1
 

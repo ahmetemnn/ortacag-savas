@@ -125,6 +125,7 @@ func _alt_cubuk() -> void:
 	_simge_dugme(sag, "e_canta", "Envanter", func(): envanter_penceresi())
 	_simge_dugme(sag, "ordu", "Ordu", _ordu_penceresi)
 	_simge_dugme(sag, "haber", "Günlük", gunluk_penceresi)
+	_simge_dugme(sag, "ansiklopedi", "Ansiklopedi", func(): Ansiklopedi.ac(self))
 	_simge_dugme(sag, "krallik", "Krallık", _krallik_penceresi)
 	_simge_dugme(sag, "cikis", "Menü", _menu_penceresi)
 	# Ordum: çubuğun üstünde, sağda yüzen düğme

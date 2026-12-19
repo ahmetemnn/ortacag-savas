@@ -172,3 +172,8 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Kampanya: `envanter` {id: adet}, `kusanilan` {yuva: id}; eski kademe ekipmanı `_esya_gecis()` ile dönüştürülür. `oyuncu_gelisimi()` artık eşyalardan hesaplanır.
 - Şehir silahçısı: dükkân (refaha göre kalite, haftalık yenilenir), satış ~%45. Savaş zaferi ve turnuva ödülü eşya düşürür.
 - Arayüz: `envanter_penceresi(y, kaynak)` — solda model ve yuvalar, sağda liste, süzgeçler, kıyaslama.
+
+## 0.13.0 — Ansiklopedi
+- kod/kampanya/ansiklopedi.gd (static): Krallıklar / Lordlar / Yerleşimler / Askerler sekmeleri; solda liste, sağda sayfa, sayfalar arası bağlantılar, "Haritada göster".
+- kod/arayuz/arma.gd: her krallığa özgü desenli kalkan arması (Arma.yeni(k, boyut)).
+- Alt çubukta "Ansiklopedi" düğmesi. Test adımları h29–h32.
