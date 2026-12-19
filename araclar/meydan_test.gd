@@ -203,6 +203,9 @@ func _darbe(s: Savas, at: Atli) -> void:
 	denetle(Atli.hucum_darbesi(at.savasci, ileri, 4, bekleme, 0.01) == 4 and bekleme.is_empty(), "Yavaş atta darbe yok")
 	hedef.rotation.y = PI
 	h.blok_baslat(Savasci.Yon.TEPE)
+	var ok := Ok.new()
+	ok.hiz = ileri * 30
+	denetle(ok._kalkanla_bloklandi(h), "Sağlam kalkan oku keser")
 	var ilk := h.can
 	var kalan := Atli.hucum_darbesi(at.savasci, ileri, 9, bekleme, 0.01)
 	var korumali := ilk - h.can
@@ -216,6 +219,9 @@ func _darbe(s: Savas, at: Atli) -> void:
 	h.kalkan_yipran(100)
 	h.kalkan_yipran(100)
 	denetle(not h.kalkan and h.kalkan_can == 0 and not hedef.gorsel._kalkan_ek.visible and say[0] == 1, "Kalkan bir kez kırılır")
+	h.durum = Savasci.Durum.BLOK
+	denetle(not ok._kalkanla_bloklandi(h), "Kırık kalkanla ok durmaz")
+	ok.free()
 	ilk = h.can
 	denetle(Atli.hucum_darbesi(at.savasci, ileri, 9, bekleme, 1.6) > kalan and ilk - h.can > korumali, "Kalkansız isabet")
 	hedef.free()
@@ -223,6 +229,9 @@ func _darbe(s: Savas, at: Atli) -> void:
 	s.add_child(mizrak)
 	mizrak.global_position = merkez + ileri
 	mizrak.rotation.y = PI
+	mizrak.velocity = Vector3.RIGHT * 3.0
+	denetle(not Atli.mizrak_karsilar(mizrak.savasci, ileri, at.savasci, 9), "Koşan mızraklı hücumu durduramaz")
+	mizrak.velocity = Vector3.ZERO
 	denetle(Atli.hucum_darbesi(at.savasci, ileri, 9, bekleme, 0.01) == 1 and at.at.can < at.at.azami_can, "Hazır mızrak süvariyi durdurur")
 	mizrak.free()
 	var iki := Asker.olustur("sovalye", 1, Savas.KIRMIZI, "İki el", 0.5, "iki_elli")
@@ -233,3 +242,22 @@ func _darbe(s: Savas, at: Atli) -> void:
 	s.add_child(okcu)
 	denetle(not okcu.savasci.kalkan, "Atlı okçuda kalkan yok")
 	okcu.free()
+	var oyuncu := s.oyuncu
+	var silah := oyuncu.sinif
+	var dusman_at: Atli = s._dusman_grubu("suvari")[0].uyeler[0]
+	oyuncu.sinif = "mizrak"
+	oyuncu.velocity = Vector3.ZERO
+	oyuncu.rotation.y = 0.0
+	oyuncu.savasci.durum = Savasci.Durum.BOSTA
+	denetle(not Atli.mizrak_karsilar(oyuncu.savasci, Vector3.BACK, dusman_at.savasci, 8), "Oyuncu mızrağı hazırlamalı")
+	oyuncu.savasci.blok_baslat(Savasci.Yon.TEPE)
+	denetle(not Atli.mizrak_karsilar(oyuncu.savasci, ileri, dusman_at.savasci, 8), "Arkadan hücum durdurulamaz")
+	denetle(Atli.mizrak_karsilar(oyuncu.savasci, Vector3.BACK, dusman_at.savasci, 8), "Oyuncu mızrakla karşılar")
+	Engine.time_scale = 1.0
+	oyuncu.sinif = silah
+	var birlik := at.birlik
+	var i := birlik.uyeler.find(at)
+	at.savasci.kalkan_yipran(500)
+	at.at.darbe_al(1000)
+	var yaya = birlik.uyeler[i]
+	denetle(yaya is Asker and not yaya.savasci.kalkan and not yaya.gorsel._kalkan_ek.visible, "Attan düşen süvari kırık kalkanı yenilemez")

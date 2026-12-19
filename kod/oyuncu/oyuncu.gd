@@ -702,6 +702,8 @@ func _kargi(ileri: Vector3) -> void:
 		if s.takim == savasci.takim or not s.canli() or _cignenen.has(s):
 			continue
 		var ara := s.govde.global_position - global_position
+		if absf(ara.y) > 1.6:
+			continue
 		ara.y = 0
 		var m := ara.length()
 		if m > 3.6 + s.govde_yaricap or m < 0.3 or ara.normalized().dot(ileri) < cos(deg_to_rad(22.0)):

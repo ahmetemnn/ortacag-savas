@@ -188,7 +188,8 @@ func _physics_process(delta: float) -> void:
 	_sur(yon, istenen_hiz, delta)
 	if tur == Tur.HUCUM:
 		_cigne(delta)
-		_kilic(delta)
+		if savasci.canli():
+			_kilic(delta)
 	else:
 		_ok_dongusu(delta)
 	_at_animasyonu()
@@ -444,7 +445,16 @@ func _hedef_sec(yaricap: float, merkez: Vector3) -> Savasci:
 
 ## Yüzü ata dönük, yerinde duran mızraklı süvariyi karşılar: at durur, binici yaralanır.
 static func mizrak_karsilar(s: Savasci, ileri: Vector3, binici: Savasci, h: float) -> bool:
-	if s.menzil < 2.5 or s.kume != "" or s.kaciyor or s.oyuncu_mu:
+	if s.kaciyor or not s.canli():
+		return false
+	if s.govde is Oyuncu:
+		var o := s.govde as Oyuncu
+		if o.sinif != "mizrak" or o.atta or o.yay_elde or s.durum != Savasci.Durum.BLOK:
+			return false
+	elif not (s.govde is Asker) or s.govde.gorsel.sinif != "mizrak":
+		return false
+	var v: Vector3 = s.govde.velocity
+	if Vector2(v.x, v.z).length_squared() > 1.5 * 1.5:
 		return false
 	if s.durum != Savasci.Durum.BOSTA and s.durum != Savasci.Durum.BLOK and s.durum != Savasci.Durum.KALDIR:
 		return false

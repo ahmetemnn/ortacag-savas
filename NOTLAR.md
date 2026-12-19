@@ -318,3 +318,4 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Piyade ve süvari kalkanları ok, yakın dövüş ve önden gelen atlı darbeleriyle yıpranır. Kırılan kalkan görünmez. Süvari yaya kaldığında kalkanın durumu korunur.
 - Oyuncu ve süvariler için ortak çarpışma hesabı hız ve yanal uzaklığı kullanır. Kalkana karşı at daha çok yavaşlar. Mızrağı hazır savunmacı hücumu durdurabilir.
 - Saha denemesi için godot --headless --fixed-fps 60 araclar/hucum_test.tscn -- --plan=2 çalıştırılır. 0, 1 ve 2 planları sırasıyla hücum, savunma ve kanat manevrasıdır.
+- Oyuncu yaya ve mızraklıyken ata dönüp blok tutarak hücumu karşılar. Koşarken ve arkadan gelen saldırılarda bu savunma çalışmaz.
