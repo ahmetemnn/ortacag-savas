@@ -23,6 +23,7 @@ var yay_elde := false
 var evre := Okcu.Evre.HAZIR
 var evre_suresi := 0.0
 var ok_sayisi := 30
+var ok_azami := 30
 const YAY_CEKME := 0.7
 const YAY_HIZ := 50.0
 ## At: yanındaki boş ata binilir; binince joystick ileri = hızlan, geri = yavaşla,
@@ -63,6 +64,7 @@ func gelisim_uygula(g: Dictionary) -> void:
 	savasci.hasar *= float(g.get("hasar", 1.0))
 	savasci.azami_can += float(g.get("can", 0.0))
 	ok_sayisi = int(g.get("ok_sayisi", ok_sayisi))
+	ok_azami = maxi(1, ok_sayisi)
 	savasci.kalkan_azami = maxf(40.0, float(g.get("kalkan", 70.0)))
 	savasci.kalkan_can = savasci.kalkan_azami
 	savasci.can = savasci.azami_can

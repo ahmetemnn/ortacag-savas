@@ -215,3 +215,7 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 ## 0.17.3 — Can ve güç tek yuvarlakta
 - HUD._cift_halka: dış halka can, iç ince halka güç (dayanıklılık); ortada can, altında küçük güç değeri. SALDIR düğmesinin üstünde.
 - Kalkan/ok halkası birleşik halkanın sol üstünde (sağdaki "Ata bin" düğmesiyle çakışmasın); At halkası atta iken solda.
+
+## 0.17.4 — Kalkan da birleşik yuvarlakta
+- HUD._cift_halka üç halka çizer: dış can, orta güç, iç kalkan (yay elde iken ok sayısı / ok_azami). Alt yazı "Can · Güç · Kalkan" / "Can · Güç · Ok N" / "Kalkan kırık". Ayrı kalkan ve ok halkaları kaldırıldı.
+- Oyuncu.ok_azami (gelişimden gelen başlangıç ok sayısı).
