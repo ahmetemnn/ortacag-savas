@@ -140,6 +140,7 @@ func _piyade(takim: int, sayi: int, merkez: Vector3, yon: float, model: String, 
 func _atlilar(takim: int, sayi: int, merkez: Vector3, yon: float, model: String, renk: Color, ad: String, beceri: float, tur: int) -> Birlik:
 	var b := Birlik.new()
 	b.takim = takim
+	b.tur = "suvari"
 	b.sutun = maxi(1, sayi)
 	b.aralik = 3.2
 	_kok.add_child(b)
@@ -158,6 +159,7 @@ func _okcular(takim: int, sayi: int, merkez: Vector3, yon: float, renk: Color, a
 	var b := Birlik.new()
 	b.takim = takim
 	b.okcu_birligi = true
+	b.tur = "okcu"
 	b.sutun = sayi
 	b.aralik = 2.6
 	_kok.add_child(b)
@@ -172,12 +174,63 @@ func _okcular(takim: int, sayi: int, merkez: Vector3, yon: float, renk: Color, a
 		o.rotation.y = yon
 	return b
 
-## Oyuncunun müttefik birliklere emri.
-func emir_ver(e: int) -> void:
-	emir = e
+## Emir verilecek grup: 0 hepsi, 1 piyade, 2 okçular, 3 süvari.
+var secili_grup := 0
+const GRUPLAR := ["", "piyade", "okcu", "suvari"]
+const GRUP_ADLARI := ["Hepsi", "Piyade", "Okçu", "Süvari"]
+
+func _secili_birlikler() -> Array:
+	if secili_grup == 0:
+		return muttefik_birlikleri
+	return muttefik_birlikleri.filter(func(b): return b.tur == GRUPLAR[secili_grup])
+
+## Bir grubun şu anki emri (grubun ilk birliğine göre); yoksa -1.
+func grup_emri(g: int) -> int:
+	if g == 0:
+		return emir
 	for b in muttefik_birlikleri:
+		if b.tur == GRUPLAR[g]:
+			return b.emir
+	return -1
+
+func grup_duzeni(g: int) -> int:
+	for b in muttefik_birlikleri:
+		if (g == 0 and b.tur == "piyade") or b.tur == GRUPLAR[g]:
+			return b.duzen
+	return -1
+
+func grup_sec(g: int) -> void:
+	secili_grup = g
+	if g > 0 and grup_emri(g) < 0:
+		_duyur(GRUP_ADLARI[g] + " yok", 1.2)
+
+## Oyuncunun seçili gruba emri.
+func emir_ver(e: int) -> void:
+	var hedef := _secili_birlikler()
+	if hedef.is_empty():
+		return
+	if secili_grup == 0:
+		emir = e
+	for b in hedef:
 		b.emir_ver(e)
-	_duyur("Emir: " + Birlik.emir_adi(e), 1.6)
+	var kim: String = "" if secili_grup == 0 else GRUP_ADLARI[secili_grup] + ": "
+	_duyur(kim + Birlik.emir_adi(e), 1.6)
+
+## Seçili grubun saf düzenini sırayla değiştir (süvaride düzen yok).
+func duzen_degistir() -> void:
+	var hedef := _secili_birlikler().filter(func(b): return b.tur != "suvari")
+	if hedef.is_empty():
+		_duyur("Süvaride saf düzeni yok", 1.2)
+		return
+	var yeni: int = (hedef[0].duzen + 1) % 3
+	if hedef.any(func(b): return b.tur == "okcu") and not hedef.any(func(b): return b.tur == "piyade") and yeni == Birlik.Duzen.KALKAN_DUVARI:
+		yeni = Birlik.Duzen.DAGINIK  # okçuların kalkanı yok
+	for b in hedef:
+		var d := yeni
+		if b.tur == "okcu" and d == Birlik.Duzen.KALKAN_DUVARI:
+			d = Birlik.Duzen.SAF
+		b.duzen_ver(d)
+	_duyur("Düzen: " + Birlik.duzen_adi(yeni), 1.6)
 
 func _duyur(metin: String, sure := 2.5) -> void:
 	duyuru = metin
@@ -258,6 +311,13 @@ func _process(delta: float) -> void:
 		if evre != Evre.BITTI:
 			emir_ver(g.emir_secimi)
 		g.emir_secimi = -1
+	if g != null and g.grup_secimi >= 0:
+		grup_sec(g.grup_secimi)
+		g.grup_secimi = -1
+	if g != null and g.duzen_istendi:
+		g.duzen_istendi = false
+		if evre != Evre.BITTI:
+			duzen_degistir()
 	match evre:
 		Evre.GERI_SAYIM:
 			if evre_suresi >= 3.0:

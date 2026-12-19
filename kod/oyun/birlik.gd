@@ -5,6 +5,14 @@ extends Node
 ## hattı ilerletir, ya da serbest saldırırlar.
 
 enum Emir { TUT, ILERLE, SALDIR, TAKIP }
+## Saf düzeni: sık saf, kalkan duvarı (omuz omuza, kalkanlar kalkık; oklara karşı),
+## dağınık (geniş aralık; ok yağmurunda daha az kayıp, ama tek tek kalırlar).
+enum Duzen { SAF, KALKAN_DUVARI, DAGINIK }
+## Birliğin türü (emir verirken seçmek için).
+var tur := "piyade"
+var duzen := Duzen.SAF
+var _temel_aralik := -1.0
+var _temel_sira := -1.0
 
 var takim := 0
 var emir := Emir.TUT
@@ -56,6 +64,32 @@ func yuvalari_sik() -> void:
 func emir_ver(e: int) -> void:
 	emir = e
 
+func duzen_ver(d: int) -> void:
+	if _temel_aralik < 0.0:
+		_temel_aralik = aralik
+		_temel_sira = sira_araligi
+	duzen = d
+	match d:
+		Duzen.KALKAN_DUVARI:
+			aralik = _temel_aralik * 0.7
+			sira_araligi = _temel_sira * 0.8
+		Duzen.DAGINIK:
+			aralik = _temel_aralik * 1.7
+			sira_araligi = _temel_sira * 1.6
+		_:
+			aralik = _temel_aralik
+			sira_araligi = _temel_sira
+
+## Kalkan duvarında saf yavaş yürür.
+func hiz_carpani() -> float:
+	return 0.6 if duzen == Duzen.KALKAN_DUVARI else 1.0
+
+static func duzen_adi(d: int) -> String:
+	return ["Sık saf", "Kalkan duvarı", "Dağınık"][d]
+
+static func tur_adi(t: String) -> String:
+	return {"piyade": "Piyade", "okcu": "Okçular", "suvari": "Süvari"}.get(t, t)
+
 func _physics_process(delta: float) -> void:
 	if Savas.ornek == null or not Savas.ornek.savasiyor():
 		return
@@ -70,7 +104,7 @@ func _physics_process(delta: float) -> void:
 				if mesafe < hucum_mesafesi:
 					emir = Emir.SALDIR
 				else:
-					merkez += ara.normalized() * ilerleme_hizi * delta
+					merkez += ara.normalized() * ilerleme_hizi * hiz_carpani() * delta
 		Emir.TAKIP:
 			var o := Savas.ornek.oyuncu
 			if o != null and o.savasci.canli():

@@ -117,7 +117,13 @@ func _physics_process(delta: float) -> void:
 				_hedef_sayac = randf_range(0.3, 0.7)
 			if _hedef == null:
 				yon = _yuvaya_git(yuva_k, delta)
-				h = _yuva_hizi(yuva_k)
+				h = _yuva_hizi(yuva_k) * birlik.hiz_carpani()
+				# Kalkan duvarı: yerindeki asker kalkanını kaldırır (önden gelen okları tutar)
+				if birlik.duzen == Birlik.Duzen.KALKAN_DUVARI and savasci.kalkan:
+					if savasci.durum == Savasci.Durum.BOSTA:
+						savasci.blok_baslat(Savasci.Yon.TEPE)
+				elif savasci.durum == Savasci.Durum.BLOK and savasci.tehdit_bul(savasci.menzil + 1.2) == null:
+					savasci.blok_birak()
 		if _hedef != null:
 			yon = _dovus(delta)
 
@@ -208,10 +214,16 @@ func _savunma(delta: float) -> void:
 	_tehdit_sure += delta
 	if not _tehdit_karar and _tehdit_sure >= tepki_suresi:
 		_tehdit_karar = true
-		var bloklasin := randf() < blok_becerisi
+		var beceri := blok_becerisi
+		if birlik != null and birlik.duzen == Birlik.Duzen.KALKAN_DUVARI and savasci.kalkan:
+			beceri = minf(0.95, beceri + 0.25)
+		var bloklasin := randf() < beceri
 		if savasci.durum == Savasci.Durum.KALDIR and randf() < 0.5:
 			bloklasin = false  # kendi saldırısına devam etmeyi seçti
 		if bloklasin:
+			if savasci.durum == Savasci.Durum.BLOK and savasci.durum_suresi > 1.0 and randf() < 0.5:
+				# Kalkanı hep kalkık tutan, darbe anında yeniden toplanır (kusursuz blok şansı)
+				savasci.blok_birak()
 			if savasci.durum == Savasci.Durum.KALDIR:
 				return  # kaldırırken bloğa geçemez
 			var dogru := Savasci.dogru_blok(_tehdit.yon)

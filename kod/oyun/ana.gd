@@ -156,9 +156,16 @@ func _process(delta: float) -> void:
 
 ## Test için basit oyuncu taklidi: en yakın düşmana yürü ve saldır.
 var _emir_verildi := false
+var _duzen_verildi := false
 
 func _otomatik_oyna(delta: float) -> void:
 	var g := Dokunmatik.ornek
+	if OS.get_cmdline_user_args().has("--duzen") and not _duzen_verildi and _sure > 2.5:
+		_duzen_verildi = true
+		Savas.ornek.grup_sec(1)
+		Savas.ornek.duzen_degistir()  # piyade: kalkan duvarı
+		Savas.ornek.grup_sec(2)
+		Savas.ornek.emir_ver(Birlik.Emir.ILERLE)
 	if not _emir_verildi and _sure > 9.0:
 		_emir_verildi = true
 		g.emir_secimi = Birlik.Emir.SALDIR

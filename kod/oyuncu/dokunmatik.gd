@@ -23,6 +23,9 @@ var blok_kaydirma := Vector2.ZERO
 var kamera_degisti := false
 ## Seçilen emir (Birlik.Emir), yoksa -1. Savaş yöneticisi okuyup sıfırlar.
 var emir_secimi := -1
+## Seçilen grup (0 hepsi, 1 piyade, 2 okçu, 3 süvari), yoksa -1.
+var grup_secimi := -1
+var duzen_istendi := false
 ## Ayarlar düğmesine basıldı (HUD menüyü açar).
 var ayar_istendi := false
 ## Kılıç / yay geçişi istendi.
@@ -85,7 +88,17 @@ func kamera_alani() -> Rect2:
 ## Sol üstte emir düğmeleri: Tut, İlerle, Saldır, Takip (Birlik.Emir sırasıyla)
 func emir_alani(i: int) -> Rect2:
 	var u := birim()
-	return Rect2(u * 0.3 + i * u * 1.05, u * 1.05, u * 0.98, u * 0.5)
+	return Rect2(u * 0.3 + i * u * 1.05, u * 1.65, u * 0.98, u * 0.5)
+
+## Emirlerin üstünde grup seçimi: Hepsi, Piyade, Okçu, Süvari.
+func grup_alani(i: int) -> Rect2:
+	var u := birim()
+	return Rect2(u * 0.3 + i * u * 1.05, u * 1.05, u * 0.98, u * 0.52)
+
+## Emir satırının sonunda saf düzeni düğmesi.
+func duzen_alani() -> Rect2:
+	var u := birim()
+	return Rect2(u * 0.3 + 4 * u * 1.05, u * 1.65, u * 1.2, u * 0.5)
 
 ## Sağ üstte ayarlar (dişli) düğmesi, kamera düğmesinin solunda.
 func ayar_alani() -> Rect2:
@@ -145,8 +158,16 @@ func _dokunus(e: InputEventScreenTouch) -> void:
 		for i in 4:
 			if emir_alani(i).grow(birim() * 0.05).has_point(p):
 				emir_dugmesi = i
+		var grup_dugmesi := -1
+		for i in 4:
+			if grup_alani(i).grow(birim() * 0.03).has_point(p):
+				grup_dugmesi = i
 		if emir_dugmesi >= 0:
 			emir_secimi = emir_dugmesi
+		elif grup_dugmesi >= 0:
+			grup_secimi = grup_dugmesi
+		elif duzen_alani().grow(birim() * 0.05).has_point(p):
+			duzen_istendi = true
 		elif kamera_alani().has_point(p):
 			kamera_degisti = true
 		elif ayar_alani().grow(birim() * 0.05).has_point(p):
@@ -230,6 +251,10 @@ func _fare_klavye(e: InputEvent) -> void:
 			tekme_basildi = true
 		elif e.keycode >= KEY_1 and e.keycode <= KEY_4:
 			emir_secimi = e.keycode - KEY_1
+		elif e.keycode >= KEY_5 and e.keycode <= KEY_8:
+			grup_secimi = e.keycode - KEY_5
+		elif e.keycode == KEY_9:
+			duzen_istendi = true
 
 func _process(_d: float) -> void:
 	if not _dokunma_var and not disaridan_surulur:

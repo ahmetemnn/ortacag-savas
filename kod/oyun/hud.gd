@@ -123,7 +123,7 @@ func _draw() -> void:
 		_yazi("Attan in" if atta else "Ata bin", bl.position + Vector2(0, bl.size.y * 0.62), int(u * 0.16),
 			Color(1, 1, 1, 0.45 if hizli else 1.0), HORIZONTAL_ALIGNMENT_CENTER, bl.size.x)
 		if atta:
-			_yazi("%d km/sa" % roundi(absf(s.oyuncu.at_hiz) * 3.6), Vector2(u * 0.3, u * 1.95), int(u * 0.18))
+			_yazi("%d km/sa" % roundi(absf(s.oyuncu.at_hiz) * 3.6), Vector2(u * 0.3, u * 2.55), int(u * 0.18))
 
 	# Nişangâh
 	var c := b * 0.5
@@ -236,9 +236,25 @@ func _kenar_kizilligi(b: Vector2, o: Savasci) -> void:
 
 func _emirler(g: Dokunmatik, u: float, s: Savas) -> void:
 	var adlar := ["Tut", "İlerle", "Saldır", "Takip"]
+	var kisa := ["Tut", "İlerle", "Saldır", "Takip"]
+	for i in 4:
+		var r := g.grup_alani(i)
+		var secili := s.secili_grup == i
+		var var_mi := s.grup_emri(i) >= 0
+		draw_rect(r, Color(0.4, 0.65, 1.0, 0.55) if secili else Color(0, 0, 0, 0.35 if var_mi else 0.15))
+		draw_rect(r, Color(1, 1, 1, 0.5 if var_mi else 0.2), false, 1.5)
+		var etiket: String = Savas.GRUP_ADLARI[i] if g.dokunmatik_mi() else "%d %s" % [i + 5, Savas.GRUP_ADLARI[i]]
+		_yazi(etiket, r.position + Vector2(0, r.size.y * 0.45), int(u * 0.16), Color(1, 1, 1, 1.0 if var_mi else 0.4), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+		if i > 0 and var_mi:
+			_yazi(kisa[s.grup_emri(i)], r.position + Vector2(0, r.size.y * 0.88), int(u * 0.12), Color(1, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	var dz := g.duzen_alani()
+	var gd := s.grup_duzeni(s.secili_grup)
+	draw_rect(dz, Color(0, 0, 0, 0.35))
+	draw_rect(dz, Color(1, 1, 1, 0.5), false, 1.5)
+	_yazi(Birlik.duzen_adi(gd) if gd >= 0 else "Düzen —", dz.position + Vector2(0, dz.size.y * 0.66), int(u * 0.15), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, dz.size.x)
 	for i in 4:
 		var r := g.emir_alani(i)
-		var secili := s.emir == i
+		var secili := s.grup_emri(s.secili_grup) == i
 		draw_rect(r, Color(0.95, 0.75, 0.3, 0.55) if secili else Color(0, 0, 0, 0.35))
 		draw_rect(r, Color(1, 1, 1, 0.5), false, 1.5)
 		var etiket: String = adlar[i] if g.dokunmatik_mi() else "%d %s" % [i + 1, adlar[i]]
