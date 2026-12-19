@@ -282,3 +282,6 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Ayarlar.vitrin(true): çözünürlük %100, 4x MSAA, 4096 gölge atlası, yumuşak gölge. Savaşa girince (ana.gd) vitrin(false) ile oyuncunun ayarına dönülür.
 - Dunya.vitrin: menü ve karakter oluşturma sahnesinde 4 bölmeli gölge, tam çimen, parıltı.
 - Harita: fotoğraf gökyüzü, parıltı, 4 bölmeli yumuşak gölge (mesafe yakınlaştırmaya bağlı), gölge düşüren dokulu ve salınan ağaçlar (harita_agac.gdshader), arazide normal doku, denizde fresnel ve parlama.
+
+## 0.18.9 — Turnuva arenası zemini
+- Düz renkli silindir yerine arena_kum.gdshader: dokulu, normal haritalı kum, ortası çiğnenmiş, kenarı çakıllı; çitin dışında düzensiz biçimde çimene karışır. Çimen arenadan 2.2 m dışarıya kadar çıkmaz.

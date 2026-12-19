@@ -403,7 +403,7 @@ func _cimen() -> void:
 				# Toprak açıklıklarında seyrek, yapraklı çimende iri
 				if m.r > 0.62 and rng.randf() < 0.85:
 					continue
-				if arena and Vector2(x - ARENA_MERKEZ.x, z - ARENA_MERKEZ.z).length() < ARENA_R + 0.6:
+				if arena and Vector2(x - ARENA_MERKEZ.x, z - ARENA_MERKEZ.z).length() < ARENA_R + 2.2:
 					continue
 				var s := rng.randf_range(0.7, 1.35) * (1.25 if m.r < 0.35 else 1.0)
 				var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.8, 1.3), s))
@@ -1022,15 +1022,22 @@ func _kamp(merkez: Vector3, renk: Color) -> void:
 
 ## Turnuva arenası: kum zemin, kazık çit (çarpışmalı), sancaklar ve seyirci tribünleri.
 func _arena() -> void:
+	# Kum zemin: dokulu, normal haritalı; dış kenarı düzensiz biçimde çimene karışır
 	var kum := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = ARENA_R
-	cm.bottom_radius = ARENA_R
-	cm.height = 0.06
-	cm.radial_segments = 40
-	kum.mesh = cm
-	kum.material_override = _m(Color(0.62, 0.52, 0.38))
-	kum.position = ARENA_MERKEZ + Vector3(0, 0.01, 0)
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(ARENA_R + 3.5, ARENA_R + 3.5) * 2.0
+	pm.subdivide_width = 8
+	pm.subdivide_depth = 8
+	kum.mesh = pm
+	var km := ShaderMaterial.new()
+	km.shader = load("res://assets/shader/arena_kum.gdshader")
+	km.set_shader_parameter("toprak", load("res://assets/doga/dokular/forest_ground_04_diff.jpg"))
+	km.set_shader_parameter("toprak_n", load("res://assets/doga/dokular/forest_ground_04_nor_gl.jpg"))
+	km.set_shader_parameter("kaya", load("res://assets/doga/dokular/rocky_trail_diff.jpg"))
+	km.set_shader_parameter("yaricap", ARENA_R)
+	kum.material_override = km
+	kum.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	kum.position = ARENA_MERKEZ + Vector3(0, 0.025, 0)
 	add_child(kum)
 	var ahsap := _ahsap_malzeme()
 	var govde := StaticBody3D.new()
