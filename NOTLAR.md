@@ -334,3 +334,8 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - OC-0011 ile kamera bilgisi aynı görüntü alanında kare başına bir kez okunur. Görüş dışı ve uzak iskeletler birikmiş süreyle ilerler. Oyuncunun atı ilk kareden itibaren güncellenir. Yakınlık, kalabalık, kamera arkası ve oyuncu atı için `godot --headless araclar/animasyon_test.tscn` çalıştırılır.
 - Karşılaştırma için `godot --headless --fixed-fps 60 araclar/performans_test.tscn -- --katilimci=100,150,200 --isinma=180 --olcum=300 --iz` kullanıldı. 14c18f7 görsel koduyla aynı tohumda üç özet de eşleşti. 200 katılımcının biri ısınmada elendi.
 - Tek koşuda eski ve yeni p95 kare süreleri sırasıyla 100 kişide 20,44 ve 23,33 ms, 150 kişide 33,15 ve 34,01 ms, 200 kişide 43,59 ve 37,32 ms ölçüldü. Sonuçlar yüke göre değişiyor. Genel FPS artışı doğrulanmadı. Fiziksel cihaz ve grafik testi açık.
+
+## 0.24.0 geliştirmesi — Koçbaşı ve kapı
+- Kuşatmada ordu çubuğunun altında kapı dayanıklılığı, etkin itici sayısı, kalan mesafe ve darbe hazırlığı görünür. Kapı açılınca geçit bilgisi gösterilir.
+- İticiler uzaklaşınca kütük dinlenme konumuna döner. Kalan süre darbeler arasında korunur. Her kuşatma sıfır hazırlıkla başlar. Dayanıklılık sıfırın altına düşmez.
+- `godot --headless araclar/koc_test.tscn` ile surlar, ekip kaybı, darbe zamanlaması, tek kırılma ve farklı kare hızları denenir.

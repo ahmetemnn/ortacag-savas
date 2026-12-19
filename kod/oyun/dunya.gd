@@ -44,6 +44,10 @@ const KAPI := 3.2
 const MERDIVENLER := [-13.0, 13.0, -33.0, 33.0]
 const MERDIVEN_L := 6.5
 ## Kapı ve koçbaşı durumu (kuşatma savaşı)
+const KAPI_AZAMI := 600.0
+const DARBE_SURESI := 2.2
+static var koc_ekibi := 0
+static var _kutuk: Node3D
 static var kapi_can := 0.0
 static var kapi_kirik := true
 static var koc: Node3D = null
@@ -707,7 +711,9 @@ func _surlar() -> void:
 			var t := (i + 0.5) / 10.0
 			HaritaSahne.kutu(st, Vector3(lx, SUR_H * t + 0.08, on_yuz + MERDIVEN_L * (1.0 - t)), Vector3(1.4, 0.08, 0.16), tahta)
 	# Kapı: koçbaşı kırana kadar kapalı
-	kapi_can = 600.0
+	kapi_can = KAPI_AZAMI
+	koc_ekibi = 0
+	_vurus = 0.0
 	kapi_kirik = false
 	var kapi := StaticBody3D.new()
 	add_child(kapi)
@@ -775,6 +781,7 @@ func _surlar() -> void:
 	kutuk.position = Vector3(0, 1.3, -0.6)
 	kutuk.material_override = _ahsap_malzeme()
 	koc.add_child(kutuk)
+	_kutuk = kutuk
 	# Surların ardında şehir
 	var catilar := [Color(0.55, 0.25, 0.18), Color(0.45, 0.22, 0.16), Color(0.35, 0.28, 0.22)]
 	if biyom == "col":
@@ -830,28 +837,41 @@ static func koc_kapiya() -> float:
 
 ## Koçbaşı ilerler (iticiler yanındaysa) ve kapıya vurur. Savaş her karede çağırır.
 static var _vurus := 0.0
+static func koc_durumu() -> String:
+	if kapi_kirik:
+		return "Geçit açık"
+	var kalan := koc_kapiya()
+	var durum := "Ekip bekliyor"
+	if koc_ekibi > 0:
+		durum = "%d m" % ceili(kalan) if kalan > 0.001 else "Darbe %%%d" % int(100 * _vurus / DARBE_SURESI)
+	return "Kapı %%%d  ·  Koçbaşı %d/4  ·  %s" % [ceili(100 * kapi_can / KAPI_AZAMI), koc_ekibi, durum]
+
 static func koc_guncelle(delta: float, itici: int) -> bool:
-	if koc == null or kapi_kirik:
+	if not is_instance_valid(koc) or kapi_kirik:
 		return false
-	if koc_kapiya() > 0.05:
-		if itici > 0:
-			koc.position.z -= minf(koc_kapiya(), delta * (0.5 + 0.25 * mini(itici, 4)))
-		return false
-	if itici <= 0:
-		return false
-	_vurus += delta
-	if _vurus < 2.2:
-		koc.get_child(koc.get_child_count() - 1).position.z = -0.6 - 0.5 * sin(_vurus / 2.2 * PI)
-		return false
-	_vurus = 0.0
-	kapi_can -= 90.0 * (0.6 + 0.1 * mini(itici, 4))
-	Ses.cal("darbe", Vector3(0, 2, SUR_Z + 2.0), 4.0, 0.6)
-	if kapi_can <= 0.0:
-		kapi_kirik = true
-		if _kapi != null and is_instance_valid(_kapi):
-			_kapi.queue_free()
-		return true
-	return false
+	koc_ekibi = clampi(itici, 0, 4)
+	if koc_ekibi == 0:
+		# Ekip dağılırsa hazırlanan darbe yavaşça boşa gider.
+		_vurus = maxf(0.0, _vurus - delta)
+	else:
+		var hiz := 0.5 + 0.25 * koc_ekibi
+		var yol := clampf(koc_kapiya(), 0.0, hiz * delta)
+		koc.position.z -= yol
+		_vurus += maxf(0.0, delta - yol / hiz)
+		while _vurus + 0.000001 >= DARBE_SURESI:
+			_vurus = maxf(0.0, _vurus - DARBE_SURESI)
+			kapi_can = maxf(0.0, kapi_can - 90.0 * (0.6 + 0.1 * koc_ekibi))
+			Ses.cal("darbe", Vector3(0, 2, SUR_Z + 2.0), 4.0, 0.6)
+			if kapi_can <= 0.0:
+				kapi_kirik = true
+				_vurus = 0.0
+				if is_instance_valid(_kapi):
+					_kapi.queue_free()
+				break
+	# Kütük geri çekilir, son çeyrekte kapıya hızla döner.
+	var oran := _vurus / DARBE_SURESI
+	_kutuk.position.z = -0.6 + 0.85 * minf(oran / 0.75, (1.0 - oran) / 0.25)
+	return kapi_kirik
 
 ## Kuşatmada yükseltiye (sura) ya da surun ardına giden yol: merdiven ya da kırık kapı.
 ## 0: surun önünde, 1: sur tepesinde, 2: surun ardında
