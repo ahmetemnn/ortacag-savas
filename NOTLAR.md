@@ -305,3 +305,9 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Kayıt v3 korunur. .yeni doğrulanır, sağlam eski kayıt .yedek olur. Devam et, yarım kalan savaşı tur başından açar. Eski sekizli turnuva bekleyen savaşıyla birlikte kaldırılır.
 - Ayarlar > Grafik altında FPS sınırı ve isteğe bağlı savaş çözünürlüğü. Otomatik ölçek %50 ile seçilen değer arasındadır.
 - Test komutları: godot --headless --import ve godot --headless araclar/meydan_test.tscn. Başarı için MEYDAN satırı, sıfır hata ve temiz motor günlüğü aranır.
+
+## 0.21.0 — Savaş düzeni
+- Meydan savaşında birliği sağdan seç ve mavi bölgeye dokun. Altın işaretler seçili birliği, beyaz noktalar komutanla yedek atını, kırmızı işaretler düşmanları gösterir.
+- Süvariler ve atlı okçular ayrı yerleştirilir. Sıfırla başlangıç dizilimine döner. Savaşı başlat veya Enter planı uygular ve üç saniyelik geri sayımı başlatır.
+- Hazırlık yalnız açık arazide ve müttefik birlik varsa açılır. Otomatik çekim, performans ölçümü, turnuva ve kuşatmada atlanır. Plan yalnız o savaş için geçerlidir.
+- Test için godot --headless araclar/meydan_test.tscn çalıştırılır. Dokunma, fare, klavye, çadır engelleri, sınırlar, çakışma ve yeniden başlatma denetlenir.

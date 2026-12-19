@@ -75,6 +75,8 @@ func _input(e: InputEvent) -> void:
 	if s == null:
 		return
 	var p := Vector2(-1, -1)
+	if s.mevzi != null:
+		return
 	if e is InputEventScreenTouch and e.pressed:
 		p = e.position
 	elif e is InputEventMouseButton and e.pressed:
@@ -170,6 +172,9 @@ func _draw() -> void:
 	var u := g.birim()
 	var o := s.oyuncu.savasci
 
+	if s.mevzi != null:
+		s.mevzi.ciz(self, s)
+		return
 	_kenar_kizilligi(b, o)
 
 	# Can, güç ve kalkan tek yuvarlakta: dış halka can, ortası güç, içi kalkan (yay elde iken ok)

@@ -45,7 +45,18 @@ var emir := Birlik.Emir.TUT
 var duyuru := ""
 var duyuru_suresi := 0.0
 
+var mevzi: RefCounted
 var _kok: Node3D
+
+func mevzi_onayla() -> void:
+	if mevzi == null:
+		return
+	mevzi.uygula(self)
+	mevzi = null
+	_kok.process_mode = Node.PROCESS_MODE_INHERIT
+	evre_suresi = 0.0
+	Ses.cal_2d("boru")
+
 var _oyuncu_olum := -1.0
 var _moral_sayac := 0.0
 var _bozgun_duyuruldu := [false, false]
@@ -192,7 +203,22 @@ func baslat() -> void:
 	evre = Evre.GERI_SAYIM
 	evre_suresi = 0.0
 	nara_bekleme = 0.0
-	Ses.cal_2d("boru")
+	mevzi = null
+	var g := Dokunmatik.ornek
+	if not turnuva and not kusatma and not muttefik_birlikleri.is_empty() and g != null and not g.disaridan_surulur and not OS.get_cmdline_user_args().has("--olcum"):
+		# Geniş kanatları birden çok sıraya bölerek kaçış sınırının içinde tut.
+		for b in muttefik_birlikleri:
+			if b.tur == "suvari":
+				b.sutun = mini(7, b.sutun)
+				b.sira_araligi = 3.0
+			elif b.tur == "okcu":
+				b.sutun = mini(9, b.sutun)
+		mevzi = preload("res://kod/oyun/mevzi.gd").new(self)
+		_kok.process_mode = Node.PROCESS_MODE_DISABLED
+		g.komut_acik = false
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	else:
+		Ses.cal_2d("boru")
 	Ses.savas_ugultusu(false)
 
 ## Turnuva turu: her takım arenanın bir yanında, ortaya bakar; herkes saldırır.
@@ -661,6 +687,8 @@ func _moral_tik() -> void:
 		_duyur("Askerlerimiz kaçıyor!")
 
 func _process(delta: float) -> void:
+	if mevzi != null:
+		return
 	for k in olumler:
 		k[4] -= delta
 	while not olumler.is_empty() and olumler.back()[4] <= 0.0:

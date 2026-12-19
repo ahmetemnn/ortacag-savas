@@ -93,6 +93,39 @@ func _saha() -> void:
 	var piyade := s.muttefik_birlikleri[0]
 	var ok := s.muttefik_birlikleri[1]
 	var at := s.muttefik_birlikleri[2]
+	var m = s.mevzi
+	denetle(m != null, "Meydan hazırlığı")
+	if m == null:
+		sahne.free()
+		return
+	s._process(6.0)
+	denetle(s.geri_sayimda() and s.evre_suresi == 0.0 and not piyade.can_process(), "Hazırlık sırasında zaman durur")
+	for boy in [Vector2(844,390), Vector2(1600,720), Vector2(1024,768)]:
+		m.boyut(boy)
+		denetle(Rect2(Vector2.ZERO,boy).encloses(m.harita) and Rect2(Vector2.ZERO,boy).encloses(m.dugme(5)), "Ekrana sığar")
+	m.boyut(get_viewport().get_visible_rect().size)
+	var ilk: Array = m.hedefler.duplicate()
+	for nok in [Vector2(0,-10), Vector2(38,18), Vector2(0,21), Vector2(0,11)]:
+		_bas(g, m.nokta(nok))
+		denetle(m.hedefler == ilk and not m.uyari.is_empty(), "Geçersiz konum reddi")
+	var cadir := Vector2(0,33)
+	Dunya.engeller.append([cadir,2.0,3.0])
+	_bas(g, m.nokta(Vector2(0,31)))
+	denetle(m.hedefler == ilk and "Çadır" in m.uyari, "Çadır engeli")
+	Dunya.engeller.pop_back()
+	_bas(g, m.dugme(1).get_center())
+	_bas(g, m.nokta(Vector2(-15,26)))
+	denetle(m.hedefler[1] == Vector2(-15,26) and ok.merkez.x == 0, "Okçu önizlemesi")
+	_bas(g, m.dugme(4).get_center())
+	denetle(m.hedefler == ilk, "Dizilimi sıfırla")
+	_bas(g, m.dugme(0).get_center())
+	_bas(g, m.nokta(Vector2(-18,8)))
+	_bas(g, m.dugme(5).get_center())
+	denetle(s.mevzi == null and piyade.can_process() and piyade.merkez == Vector3(-18,0,8), "Başlat")
+	for a in piyade.uyeler:
+		denetle(a.global_position.is_equal_approx(piyade.yuva_konumu(a.yuva) + Vector3.UP * 0.1), "Asker konumu")
+	s._process(3.1)
+	denetle(s.savasiyor() and not g.saldiri_basildi, "Savaşa temiz geçiş")
 	for i in [2, 0, 1]:
 		g.komut_acik = true
 		var e := InputEventScreenTouch.new()
@@ -119,4 +152,34 @@ func _saha() -> void:
 	s._elenenler.assign([3, 1, 2])
 	denetle(s.turnuva_sirasi([0]) == [0, 3], "Eş zamanlı eleme")
 	denetle(Ayarlar.olcek_hesapla(20, 60, 1.5) >= 0.5, "Ölçek sınırı")
+	s.kurulum = {"muttefik":{"suvari":10,"atli_okcu":2}, "dusman":{"piyade":2}, "m_boluk":Savas.BOLUK[0], "d_boluk":Savas.BOLUK[1]}
+	s.baslat()
+	denetle(s.mevzi != null and s.mevzi.hedefler.size() == 2, "Yeni savaşta plan yenilenir")
+	denetle(s.mevzi.ad(s.muttefik_birlikleri[1]) == "Atlı okçu", "Atlı okçular ayrı")
+	denetle(s.muttefik_birlikleri[0].sutun <= 7, "Geniş süvari kanadı")
+	var fare := InputEventMouseButton.new()
+	fare.button_index = MOUSE_BUTTON_LEFT
+	fare.pressed = true
+	s.mevzi.boyut(get_viewport().get_visible_rect().size)
+	fare.position = s.mevzi.dugme(1).get_center()
+	g._input(fare)
+	denetle(s.mevzi.secim == 1, "Fare ile seçim")
+	var tus := InputEventKey.new()
+	tus.keycode = KEY_ENTER
+	tus.pressed = true
+	g._input(tus)
+	denetle(s.mevzi == null and s.geri_sayimda(), "Enter ile başlat")
+	s.kurulum["kusatma"] = true
+	s.baslat()
+	denetle(s.mevzi == null, "Kuşatmada plan yok")
+	s.kurulum.erase("kusatma")
+	s.kurulum["turnuva"] = true
+	s.baslat()
+	denetle(s.mevzi == null, "Turnuvada plan yok")
 	sahne.free()
+
+func _bas(g: Dokunmatik, p: Vector2) -> void:
+	var e := InputEventScreenTouch.new()
+	e.position = p
+	e.pressed = true
+	g._input(e)

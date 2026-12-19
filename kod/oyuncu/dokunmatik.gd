@@ -172,6 +172,21 @@ func kare_sonu() -> void:
 	bakis = Vector2.ZERO
 
 func _input(e: InputEvent) -> void:
+	var s := Savas.ornek
+	if is_instance_valid(s) and s.mevzi != null:
+		s.mevzi.boyut(get_viewport().get_visible_rect().size)
+		if e is InputEventScreenTouch and e.pressed:
+			_dokunma_var = true
+			s.mevzi.dokun(s, e.position)
+		elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			s.mevzi.dokun(s, e.position)
+		elif e is InputEventKey and e.pressed and not e.echo:
+			if e.keycode == KEY_ENTER:
+				s.mevzi_onayla()
+			elif e.keycode == KEY_ESCAPE:
+				ayar_istendi = true
+		get_viewport().set_input_as_handled()
+		return
 	if e is InputEventScreenTouch:
 		_dokunma_var = true
 		_dokunus(e)
