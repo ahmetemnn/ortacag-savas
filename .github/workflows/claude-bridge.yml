@@ -1,0 +1,40 @@
+name: Claude görev aktarımı
+on:
+  push:
+    branches: [codex/claude-bridge]
+    paths: ['.claude-bridge/task.json']
+permissions:
+  contents: read
+jobs:
+  send:
+    if: github.repository == 'ahmetemnn/ortacag-savas' && github.actor == 'ahmetemnn' && github.triggering_actor == 'ahmetemnn' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Görevi doğrula ve Claude Code oturumu başlat
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FIRE_URL: ${{ secrets.CLAUDE_FIRE_URL }}
+          FIRE_TOKEN: ${{ secrets.CLAUDE_FIRE_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "$FIRE_URL" =~ ^https://api\.anthropic\.com/v1/claude_code/routines/trig_[A-Za-z0-9_-]+/fire$ || -z "$FIRE_TOKEN" || "$FIRE_TOKEN" =~ [[:space:]] ]]; then
+            echo "::error::Claude görev URL'sini ve tetikleme anahtarını kontrol et."
+            exit 1
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/contents/.claude-bridge/task.json?ref=$GITHUB_SHA" \
+            -H 'Accept: application/vnd.github.raw+json' > task.json
+          jq -ces 'select(length == 1) | .[0] |
+            select(.id | strings | test("^OC-[0-9]{4,8}$")) |
+            select(.task | strings | length >= 10 and length <= 3000) |
+            {text: ({id, task, base:"oyun/0.20-meydan"} | tojson)}' task.json > payload.json
+          curl --silent --show-error --fail --max-time 45 \
+            -H "Authorization: Bearer $FIRE_TOKEN" \
+            -H 'anthropic-beta: experimental-cc-routine-2026-04-01' \
+            -H 'anthropic-version: 2023-06-01' \
+            -H 'Content-Type: application/json' \
+            --data-binary @payload.json "$FIRE_URL" > response.json
+          jq -er 'select(.type=="routine_fire") | .claude_code_session_url |
+            strings | select(test("^https://claude[.]ai/code/session_[A-Za-z0-9_-]+$")) |
+            "[Claude oturumunu aç](\(.))"' response.json >> "$GITHUB_STEP_SUMMARY"
