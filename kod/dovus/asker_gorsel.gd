@@ -105,10 +105,16 @@ var _loco_sure := 0.0
 func _hareket_anim_mi(a: String) -> bool:
 	return a.ends_with("yuru") or a.ends_with("kos") or a.ends_with("geri") or a.ends_with("yan_sol") or a.ends_with("yan_sag")
 
-## Kılıç-kalkan ile yay arasında geçiş (oyuncu için).
+## Oyuncu ve yaya okçularda silah değişimi. Kısa kılıcı yalnız gerektiğinde üret.
 func yay_kus(acik: bool) -> void:
 	if _yay_ek == null:
 		_yay_ek = _tak("mixamorig_LeftHand", Silahlar.yay(), Vector3(0, 0.05, 0.03), Vector3(0, 0, 90))
+	if not acik and _kilic_ek == null and govde is Okcu:
+		var kisa := Silahlar.kilic()
+		kisa.scale = Vector3(0.9, 0.75, 0.9)
+		_kilic_ek = _tak("mixamorig_RightHand", kisa, Vector3(0, 0.08, 0.03), Vector3(0, 0, -90))
+	if govde is Okcu:
+		_bekle_anim = "ok_bekle" if acik else "bekle"
 	_yay_ek.visible = acik
 	if _kilic_ek: _kilic_ek.visible = not acik
 	if _kalkan_ek: _kalkan_ek.visible = not acik and (savasci == null or savasci.kalkan or savasci.kalkan_can < 0.0)
@@ -240,7 +246,10 @@ func _zafer_kutlamasi(d: int) -> bool:
 	var s := Savas.ornek
 	if s == null or not s.bitti() or d == Savasci.Durum.OLU or savasci.kaciyor or binici or _tam_hiz:
 		return false
-	if savasci.takim != (0 if s.kazandi else 1):
+	if s.kurulum.has("t_takimlar"):
+		if s.turnuva_gecen.size() != s.kurulum.t_gecen or not s.turnuva_gecen.has(savasci.takim):
+			return false
+	elif savasci.takim != (0 if s.kazandi else 1):
 		return false
 	if _zafer < 0.0:
 		_zafer = randf_range(0.2, 1.8)  # herkes aynı anda değil

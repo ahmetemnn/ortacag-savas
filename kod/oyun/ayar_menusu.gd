@@ -96,6 +96,8 @@ func _ready() -> void:
 	_kaydirici("Çözünürlük", "cozunurluk", 0.5, 1.0, 0.05, "%d%%", 100.0)
 	_kaydirici("Çimen yoğunluğu", "cimen", 0.0, 1.5, 0.1, "%d%%", 100.0)
 	_secim("Gölgeler", "golgeler")
+	_kademe("Kare sınırı", "kare_siniri", ["Serbest", "30 FPS", "60 FPS"])
+	_secim("Savaşta otomatik çözünürlük", "otomatik_olcek")
 	_secim("FPS göster", "fps_goster")
 	_bolum("Ses")
 	_kaydirici("Ana ses", "ses", 0.0, 1.0, 0.05, "%d%%", 100.0)
@@ -119,7 +121,8 @@ func _ready() -> void:
 		menu.custom_minimum_size = Vector2(0, _u * 0.6)
 		menu.pressed.connect(func():
 			if sahne.ends_with("harita.tscn") and Kampanya.aktif:
-				Kampanya.kaydet()
+				if not Kampanya.kaydet():
+					return
 			_kapat()
 			Kampanya.aktif = false
 			get_tree().change_scene_to_file("res://sahneler/ana_menu.tscn"))

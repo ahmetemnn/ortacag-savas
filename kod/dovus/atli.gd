@@ -215,6 +215,10 @@ func _sur(yon: Vector3, istenen_hiz: float, delta: float) -> void:
 func _karar(delta: float) -> Array:
 	var emir := birlik.emir if birlik != null else Birlik.Emir.SALDIR
 	var yuva_k := birlik.yuva_konumu(yuva) if birlik != null else global_position
+	if birlik != null and birlik.kanat:
+		_hedef = null
+		_hucum_noktasi = Vector3.INF
+		return _yuvaya(yuva_k)
 	_hedef_sayac -= delta
 	if _hedef == null or not _hedef.savasiyor() or _hedef_sayac <= 0.0:
 		var yaricap := INF

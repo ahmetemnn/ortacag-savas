@@ -31,6 +31,12 @@ var nara_istendi := false
 
 ## Bütün komutlar tek bir "Komutlar" düğmesinin arkasında: basınca panel açılır.
 var komut_acik := false
+var taktik := -1
+
+func taktik_alani(i: int) -> Rect2:
+	var u := birim()
+	return Rect2(u * (0.3 + i * 1.46), u * 3.6, u * 1.38, u * 0.53)
+
 
 func komut_alani() -> Rect2:
 	var u := birim()
@@ -39,7 +45,7 @@ func komut_alani() -> Rect2:
 ## Açık komut panelinin arka planı (grup, emir, düzen ve nara satırları).
 func komut_paneli() -> Rect2:
 	var u := birim()
-	return Rect2(u * 0.18, u * 1.7, u * 4.55, u * 1.95)
+	return Rect2(u * 0.18, u * 1.7, u * 4.55, u * 2.56)
 
 ## Panelin son satırında "Nara" düğmesi: yakındaki askerleri toparlar.
 func nara_alani() -> Rect2:
@@ -182,6 +188,12 @@ func _dokunus(e: InputEventScreenTouch) -> void:
 		var emir_dugmesi := -1
 		var emirsiz: bool = Savas.ornek != null and Savas.ornek.kurulum.get("turnuva", false)
 		var panel := komut_acik and not emirsiz
+		if panel:
+			for i in 3:
+				if taktik_alani(i).has_point(p):
+					taktik = i
+					komut_acik = false
+					return
 		for i in 4:
 			if panel and emir_alani(i).grow(birim() * 0.04).has_point(p):
 				emir_dugmesi = i
@@ -209,7 +221,7 @@ func _dokunus(e: InputEventScreenTouch) -> void:
 			kamera_degisti = true
 		elif ayar_alani().grow(birim() * 0.05).has_point(p):
 			ayar_istendi = true
-		elif silah_alani().grow(birim() * 0.05).has_point(p):
+		elif not emirsiz and silah_alani().grow(birim() * 0.05).has_point(p):
 			silah_degisti = true
 		elif tekme_alani().has_point(p):
 			tekme_basildi = true
@@ -292,6 +304,9 @@ func _fare_klavye(e: InputEvent) -> void:
 			grup_secimi = e.keycode - KEY_5
 		elif e.keycode == KEY_9:
 			duzen_istendi = true
+		elif e.keycode in [KEY_Z, KEY_X, KEY_B]:
+			taktik = [KEY_Z, KEY_X, KEY_B].find(e.keycode)
+			komut_acik = false
 		elif e.keycode == KEY_C:
 			komut_acik = not komut_acik
 		elif e.keycode == KEY_R:

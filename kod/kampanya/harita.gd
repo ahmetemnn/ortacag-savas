@@ -146,6 +146,16 @@ func _ortam() -> void:
 	g.shadow_bias = 0.05
 	g.shadow_normal_bias = 1.5
 	_gunes = g
+	_harita_grafik(e)
+	Ayarlar.degisti.connect(_harita_grafik.bind(e))
+
+func _harita_grafik(e: Environment) -> void:
+	var k: int = Ayarlar.kalite
+	e.glow_enabled = k == 2
+	_gunes.shadow_enabled = Ayarlar.golgeler
+	_gunes.directional_shadow_mode = [DirectionalLight3D.SHADOW_ORTHOGONAL, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS][k]
+	_gunes.directional_shadow_blend_splits = k == 2
+	_gunes.shadow_blur = 1.3 if k == 2 else 1.0
 
 static func renkli_malzeme() -> StandardMaterial3D:
 	if _renkli == null:
@@ -1205,7 +1215,7 @@ func _ganimet(d: Dictionary) -> int:
 func _kamera_guncelle() -> void:
 	# Gölge mesafesi yakınlaştırmaya göre: yakındayken keskin, uzaktayken geniş
 	if _gunes != null:
-		_gunes.directional_shadow_max_distance = clampf(mesafe * 2.4, 70.0, 420.0)
+		_gunes.directional_shadow_max_distance = clampf(mesafe * 2.4, 70.0, [120.0, 230.0, 420.0][Ayarlar.kalite])
 	var egim := deg_to_rad(lerpf(48.0, 62.0, inverse_lerp(40.0, 260.0, mesafe)))
 	kamera.position = odak + Vector3(0, sin(egim), cos(egim)) * mesafe
 	kamera.look_at(odak)

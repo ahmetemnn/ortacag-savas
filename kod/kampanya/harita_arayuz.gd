@@ -143,14 +143,14 @@ func _alt_cubuk() -> void:
 func _menu_penceresi() -> void:
 	_pencere_ac("Menü", "", [
 		["Kaydet", func():
-			Kampanya.kaydet()
-			kisa_mesaj("Oyun kaydedildi")],
+			if Kampanya.kaydet():
+				kisa_mesaj("Oyun kaydedildi")],
 		["Ayarlar", func():
 			_pencere_kapat()
 			AyarMenusu.ac(get_parent())],
 		["Ana menü", func():
-			Kampanya.kaydet()
-			get_tree().change_scene_to_file("res://sahneler/ana.tscn")],
+			if Kampanya.kaydet():
+				get_tree().change_scene_to_file("res://sahneler/ana_menu.tscn")],
 		["Devam et", _pencere_kapat]], 9.0)
 
 func _durum_kutusu(ebeveyn: Control, ad: String) -> void:
@@ -1534,7 +1534,7 @@ func _ekipman_penceresi(y: Dictionary) -> void:
 
 func _turnuva_penceresi(y: Dictionary) -> void:
 	var K = Kampanya
-	var metin := "%s arenasında 16 savaşçılık turnuva, 4 tur:\n1. tur 4 takım × 4 kişi · 2. tur 4 takım × 2 kişi · Yarı final herkes kendi için (4 kişi) · Final bire bir.\nHer turda son iki takım ayakta kalınca tur biter ve ikisi de geçer; sen yere düşsen bile takımın geçerse sen de geçersin. Her turun silahı rastgele seçilir. Ölümcül değil.\n\nGiriş ücreti: %d altın · Şampiyonluk ödülü: %d altın, +15 ün ve bir ekipman armağanı.\nKendi zaferine bahis koyabilirsin: şampiyon olursan bahsin 4 katını alırsın.\n\nAltının: %d" % [y["ad"], K.TURNUVA_UCRETI, K.TURNUVA_ODULU, K.altin]
+	var metin := "%s arenasında 16 savaşçılık turnuva, 4 tur:\n1. tur 4 takım × 4 kişi · 2. tur 4 takım × 2 kişi · Yarı final herkes kendi için (4 kişi) · Final bire bir.\nFinale kadar son iki takım tur atlar ve +2 ün kazanırsın. Yere düşsen bile takımın seni taşıyabilir. Finalde son ayakta kalan kazanır. Her turda herkese aynı silah verilir.\n\nGiriş ücreti: %d altın · Şampiyonluk ödülü: %d altın, +15 ün ve bir ekipman armağanı.\nKendi zaferine bahis koyabilirsin: şampiyon olursan bahsin 4 katını alırsın.\n\nAltının: %d" % [y["ad"], K.TURNUVA_UCRETI, K.TURNUVA_ODULU, K.altin]
 	var dugmeler := []
 	for bahis: int in [0, 100, 300]:
 		var bh := bahis

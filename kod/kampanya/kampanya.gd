@@ -379,7 +379,7 @@ func _duz_gecilir(a: Vector2, b: Vector2) -> bool:
 
 # ---------------------------------------------------------------- yeni oyun
 
-func yeni_oyun(bas: String, krallik := -1) -> void:
+func yeni_oyun(bas: String, krallik := -1, hemen_kaydet := true) -> void:
 	seed(int(Time.get_unix_time_from_system()))
 	aktif = true
 	baslangic = bas
@@ -403,6 +403,9 @@ func yeni_oyun(bas: String, krallik := -1) -> void:
 	yerlesimler.clear()
 	ordular.clear()
 	olaylar.clear()
+	gunluk = []
+	if has_meta("sonuc"):
+		remove_meta("sonuc")
 	sonraki_id = 1
 	bekleyen_savas = {}
 	yiyecek = 30.0
@@ -449,7 +452,8 @@ func yeni_oyun(bas: String, krallik := -1) -> void:
 	for i in 3:
 		_turnuva_ac()
 	haber("Gün 1: Yolculuğun başlıyor. " + BASLANGICLAR[bas]["tarif"])
-	kaydet()
+	if hemen_kaydet:
+		kaydet()
 
 func _bos_kara(merkez: Vector2, r: float) -> Vector2:
 	for i in 200:
@@ -700,57 +704,143 @@ func yenildi(o: Dictionary) -> void:
 
 # ---------------------------------------------------------------- kayıt
 
-func kaydet() -> void:
-	var f := FileAccess.open(yuva_yolu(yuva), FileAccess.WRITE)
-	if f == null:
-		return
-	f.store_var({"oyuncu_adi": oyuncu_adi, "oyuncu_model": oyuncu_model, "oyuncu_renk": oyuncu_renk, "oyuncu_renk2": oyuncu_renk2, "oyuncu_simge": oyuncu_simge,
+func _kayit_verisi() -> Dictionary:
+	return {"oyuncu_adi": oyuncu_adi, "oyuncu_model": oyuncu_model, "oyuncu_renk": oyuncu_renk, "oyuncu_renk2": oyuncu_renk2, "oyuncu_simge": oyuncu_simge,
 		"oyuncu_gorunus": oyuncu_gorunus, "oyuncu_hikaye": oyuncu_hikaye, "oyuncu_koken": oyuncu_koken, "gorevler": gorevler,
 		"ozet": {"ad": oyuncu_adi, "gun": gun(), "altin": altin, "asker": toplam(oyuncu()["birlik"]) if not ordular.is_empty() else 0, "baslangic": baslangic, "seviye": seviye},
 		"savaslar": savaslar, "iliski": iliski, "statu": statu, "kisisel_dusman": kisisel_dusman, "yikik": yikik, "oyuncu_krallik_adi": oyuncu_krallik_adi, "yoldaslar": yoldaslar,
 		"surum": 3, "can_yuzde": can_yuzde, "yetenek": yetenek, "yetenek_xp": yetenek_xp, "ozellik": ozellik, "odak": odak, "ozellik_puan": ozellik_puan, "odak_puan": odak_puan, "perk_secim": perk_secim, "seviye": seviye, "tecrube": tecrube, "bos_puan": bos_puan, "ekipman": ekipman, "envanter": envanter, "kusanilan": kusanilan, "turnuvalar": turnuvalar, "turnuva": turnuva, "yiyecek": yiyecek, "moral": moral, "un": un, "son_gun": _son_gun, "baslangic": baslangic, "oyuncu_krallik": oyuncu_krallik, "altin": altin, "saat": saat,
-		"yerlesimler": yerlesimler, "ordular": ordular, "sonraki_id": sonraki_id, "olaylar": olaylar, "gunluk": gunluk, "bekleyen_savas": bekleyen_savas})
+		"yerlesimler": yerlesimler, "ordular": ordular, "sonraki_id": sonraki_id, "olaylar": olaylar, "gunluk": gunluk, "bekleyen_savas": bekleyen_savas}
+
+## Dosya biçimi v3 korunur. Kısa/yarıda kalmış bir dosyada get_var çağırma.
+func _oku(yol: String) -> Dictionary:
+	if not FileAccess.file_exists(yol):
+		return {}
+	var f := FileAccess.open(yol, FileAccess.READ)
+	if f == null or f.get_length() < 8 or f.get_32() != f.get_length() - 4:
+		return {}
+	f.seek(0)
+	var veri = f.get_var(false)
+	return veri if veri is Dictionary else {}
+
+func _uyumlu(d: Dictionary) -> bool:
+	if d.get("surum") != 3 or not d.has_all(["yiyecek", "moral", "un", "son_gun", "baslangic",
+			"oyuncu_krallik", "altin", "saat", "yerlesimler", "ordular", "sonraki_id", "olaylar", "bekleyen_savas"]):
+		return false
+	if not d.ordular is Array or d.ordular.is_empty() or not d.ordular[0] is Dictionary:
+		return false
+	if not d.ordular[0].has_all(["birlik", "konum"]) or d.ordular[0].get("tur") != "oyuncu":
+		return false
+	if not d.yerlesimler is Array or d.yerlesimler.is_empty() or not d.olaylar is Array:
+		return false
+	if not d.bekleyen_savas is Dictionary or not d.get("turnuva", {}) is Dictionary:
+		return false
+	return BASLANGICLAR.has(d.baslangic)
+
+## Ana kayıt ilk tercih. Yarım kalan değiştirmede önce doğrulanmış geçici dosya, sonra yedek.
+func _kaynak(y: int) -> Dictionary:
+	var yol := yuva_yolu(y)
+	for ek in ["", ".yeni", ".yedek"]:
+		var veri := _oku(yol + ek)
+		if _uyumlu(veri):
+			return {"veri": veri, "yol": yol + ek, "kurtarildi": ek != ""}
+	return {}
+
+var _uyari: CanvasLayer
+
+func _kayit_hatasi() -> bool:
+	if not is_instance_valid(_uyari):
+		_uyari = CanvasLayer.new()
+		_uyari.layer = 110
+		add_child(_uyari)
+		var l := Label.new()
+		_uyari.add_child(l)
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		l.set_anchors_preset(Control.PRESET_CENTER_TOP)
+		l.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		l.position.y = 8
+		l.text = "Kayıt başarısız. Depolama alanını kontrol edip tekrar dene."
+		l.add_theme_color_override("font_color", Color("ffcc8e"))
+		l.add_theme_constant_override("outline_size", 7)
+		l.add_theme_font_size_override("font_size", 24)
+		get_tree().create_timer(6.0).timeout.connect(_uyari.queue_free)
+	return false
+
+func kaydet() -> bool:
+	if ordular.is_empty() or yerlesimler.is_empty():
+		return _kayit_hatasi()
+	var yol := yuva_yolu(yuva)
+	var ad := ProjectSettings.globalize_path(yol)
+	var yeni := ad + ".yeni"
+	var yedek := ad + ".yedek"
+	# Kurtarılabilecek tek kopya geçici dosya ise üzerine yazma.
+	var ana_saglam := _uyumlu(_oku(yol))
+	if not ana_saglam and _uyumlu(_oku(yol + ".yeni")):
+		if DirAccess.rename_absolute(yeni, ad) != OK:
+			return _kayit_hatasi()
+		ana_saglam = true
+	var f := FileAccess.open(yol + ".yeni", FileAccess.WRITE)
+	if f == null:
+		return _kayit_hatasi()
+	var basarili := f.store_var(_kayit_verisi())
+	f.flush()
+	var hata := f.get_error()
+	f.close()
+	if not basarili or hata != OK or not _uyumlu(_oku(yol + ".yeni")):
+		DirAccess.remove_absolute(yeni)
+		return _kayit_hatasi()
+	if ana_saglam and DirAccess.rename_absolute(ad, yedek) != OK:
+		return _kayit_hatasi()
+	if DirAccess.rename_absolute(yeni, ad) != OK:
+		if ana_saglam:
+			DirAccess.rename_absolute(yedek, ad)
+		return _kayit_hatasi()
+	if is_instance_valid(_uyari):
+		_uyari.queue_free()
+	return true
 
 func kayit_var(y := -1) -> bool:
-	return FileAccess.file_exists(yuva_yolu(yuva if y < 0 else y))
+	var yol := yuva_yolu(yuva if y < 0 else y)
+	return FileAccess.file_exists(yol) or FileAccess.file_exists(yol + ".yedek") or FileAccess.file_exists(yol + ".yeni")
 
 func kayit_sil(y: int) -> void:
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(yuva_yolu(y)))
+	for ek in ["", ".yedek", ".yeni"]:
+		var yol: String = yuva_yolu(y) + ek
+		if FileAccess.file_exists(yol):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(yol))
 
-## Ana menüdeki kayıt yuvaları için kısa bilgi (dosya yoksa boş sözlük).
 func yuva_ozeti(y: int) -> Dictionary:
-	var f := FileAccess.open(yuva_yolu(y), FileAccess.READ)
-	if f == null:
+	var kaynak := _kaynak(y)
+	if kaynak.is_empty():
+		if kayit_var(y):
+			return {"ad": "Okunamıyor", "uyumlu": false, "zaman": 0}
 		return {}
-	var d = f.get_var()
-	if not d is Dictionary:
-		return {}
-	var o: Dictionary = d.get("ozet", {"ad": "Adsız", "gun": int(float(d.get("saat", 0.0)) / 24.0) + 1, "altin": d.get("altin", 0), "asker": 0, "baslangic": d.get("baslangic", ""), "seviye": d.get("seviye", 1)}).duplicate()
-	o["zaman"] = FileAccess.get_modified_time(yuva_yolu(y))
-	o["uyumlu"] = d.get("surum", 0) == 3
+	var d: Dictionary = kaynak.veri
+	var o: Dictionary = d.get("ozet", {"ad": d.get("oyuncu_adi", "Adsız"), "gun": int(float(d.saat) / 24.0) + 1,
+		"altin": d.altin, "asker": toplam(d.ordular[0].birlik), "baslangic": d.baslangic, "seviye": d.get("seviye", 1)}).duplicate()
+	o["zaman"] = FileAccess.get_modified_time(kaynak.yol)
+	o["uyumlu"] = true
+	o["yedek"] = kaynak.kurtarildi
+	o["savas"] = not d.bekleyen_savas.is_empty()
 	return o
 
-## En son oynanan yuva (yoksa -1).
 func son_yuva() -> int:
 	var en := -1
 	var t := 0
 	for y in range(1, YUVA_SAYISI + 1):
-		if FileAccess.file_exists(yuva_yolu(y)):
-			var m := FileAccess.get_modified_time(yuva_yolu(y))
-			if m >= t:
-				t = m
-				en = y
+		var o := yuva_ozeti(y)
+		if o.get("uyumlu", false) and o.zaman >= t:
+			t = o.zaman
+			en = y
 	return en
 
 func yukle(y := -1) -> bool:
-	if y > 0:
-		yuva = y
-	var f := FileAccess.open(yuva_yolu(yuva), FileAccess.READ)
-	if f == null:
+	var hedef := y if y > 0 else yuva
+	var kaynak := _kaynak(hedef)
+	if kaynak.is_empty():
 		return false
-	var d = f.get_var()
-	if not d is Dictionary or d.get("surum", 0) != 3:
-		return false
+	yuva = hedef
+	var d: Dictionary = kaynak.veri
 	oyuncu_adi = d.get("oyuncu_adi", "Adsız")
 	oyuncu_model = d.get("oyuncu_model", "paladin")
 	oyuncu_renk = d.get("oyuncu_renk", Color("41587f"))
@@ -801,8 +891,17 @@ func yukle(y := -1) -> bool:
 		_esya_gecis()
 	turnuvalar = d.get("turnuvalar", {})
 	turnuva = d.get("turnuva", {})
-	if not turnuva.is_empty() and (turnuva.get("katilimci", []) as Array).size() < 16:
-		turnuva = {}  # eski biçim (8 kişilik bire bir) turnuva: yarıda kalan turnuva iptal
+	if kaynak.kurtarildi:
+		haber("Gün %d: Kayıt yedekten kurtarıldı." % gun())
+	if not turnuva.is_empty() and not _turnuva_gecerli():
+		turnuva = {}
+		haber("Eski veya eksik turnuva kaydı kapatıldı. Kampanyan devam ediyor.")
+	if bekleyen_savas.get("turnuva", false) or bekleyen_savas.get("kurulum", {}).get("turnuva", false):
+		bekleyen_savas = {}
+	if not turnuva.is_empty():
+		bekleyen_savas = {"turnuva": true, "kurulum": turnuva_kurulumu()}
+	elif not bekleyen_savas.is_empty() and not bekleyen_savas.get("kurulum", {}).has("biyom"):
+		bekleyen_savas = {}
 	aktif = true
 	izgara_hazirla()
 	return true
@@ -2278,8 +2377,8 @@ func hekim_carpani() -> float:
 	return (1.0 - yetenek_al("hekimlik") * 0.003) * (1.0 - perk("kayip"))
 
 ## Savaşta oyuncunun gücü: silah, zırh, yetenekler.
-func oyuncu_gelisimi() -> Dictionary:
-	var sinif: String = Ayarlar.SILAH_SINIFLARI[clampi(Ayarlar.oyuncu_silah, 0, 3)]
+func oyuncu_gelisimi(arena_silahi := "") -> Dictionary:
+	var sinif: String = arena_silahi if not arena_silahi.is_empty() else Ayarlar.SILAH_SINIFLARI[clampi(Ayarlar.oyuncu_silah, 0, 3)]
 	var sy: String = SILAH_YETENEGI[sinif]
 	var istenen: String = {"kilic": "tek_el", "balta": "tek_el", "mizrak": "mizrak", "iki_elli": "iki_el"}[sinif]
 	var hasar := 0.9
@@ -2507,6 +2606,10 @@ const TURNUVA_RENKLERI := [Color("41587f"), Color("8a3a2c"), Color("a3843e"), Co
 const TURNUVA_RENK_ADLARI := ["Mavi", "Kızıl", "Sarı", "Yeşil"]
 
 func turnuva_basla(y: Dictionary, bahis: int) -> String:
+	if not turnuva.is_empty() or not bekleyen_savas.is_empty():
+		return "Devam eden bir karşılaşma var."
+	if bahis not in [0, 100, 300]:
+		return "Geçersiz bahis."
 	if altin < TURNUVA_UCRETI + bahis:
 		return "Yeterli altının yok."
 	altin -= TURNUVA_UCRETI + bahis
@@ -2525,6 +2628,31 @@ func turnuva_basla(y: Dictionary, bahis: int) -> String:
 	return ""
 
 ## Bu turun takımlarını kur: oyuncu 0. takımda; kalanlar karışık dağıtılır.
+func _turnuva_gecerli() -> bool:
+	if not turnuva.has_all(["tur", "yer", "katilimci", "takimlar", "set", "bahis"]):
+		return false
+	if not turnuva.tur is int or turnuva.tur < 0 or turnuva.tur >= TURNUVA_TURLARI.size():
+		return false
+	if not turnuva.set is int or turnuva.set < 0 or turnuva.set >= TURNUVA_SETLERI.size():
+		return false
+	var bicim: Dictionary = TURNUVA_TURLARI[turnuva.tur]
+	if not turnuva.katilimci is Array or turnuva.katilimci.size() != 16:
+		return false
+	if not turnuva.takimlar is Array or turnuva.takimlar.size() != bicim.takim:
+		return false
+	var gorulen := {}
+	for takim in turnuva.takimlar:
+		if not takim is Array or takim.size() != bicim.kisi:
+			return false
+		for id in takim:
+			if not id is int or id < 0 or id >= 16 or gorulen.has(id):
+				return false
+			var kisi = turnuva.katilimci[id]
+			if not kisi is Dictionary or not kisi.has_all(["ad", "model", "beceri"]):
+				return false
+			gorulen[id] = true
+	return turnuva.takimlar[0].has(0)
+
 func _turnuva_eslestir() -> void:
 	var bicim: Dictionary = TURNUVA_TURLARI[int(turnuva["tur"])]
 	var digerleri: Array = (turnuva["kalan"] as Array).filter(func(i): return i != 0)
@@ -2565,30 +2693,39 @@ func turnuva_kurulumu() -> Dictionary:
 		"m_renk": TURNUVA_RENKLERI[0], "d_renk": TURNUVA_RENKLERI[1], "m_model": "paladin", "d_model": "sovalye",
 		"m_boluk": [["kilic", 1.0]], "d_boluk": [["kilic", 1.0]], "d_beceri": 0.5,
 		"m_beceri": 0.5, "m_moral": 100.0, "m_can": 100.0, "biyom": biyom(p.x, p.y), "dusman_adi": "Rakipler",
-		"tur_adi": bicim["ad"], "oyuncu": oyuncu_gelisimi(),
+		"tur_adi": bicim["ad"], "oyuncu": oyuncu_gelisimi(set_[0]),
 		"t_takimlar": takimlar, "t_set": set_[0], "t_set_adi": set_[1], "t_aciklama": aciklama,
 		"t_gecen": 1 if tur == TURNUVA_TURLARI.size() - 1 else 2}
 
 ## Bir tur bitti. gecen: üst tura geçen takımların sırası. Turnuva sürüyorsa "" döner, bittiyse sonuç metni.
 func turnuva_sonucu(kazandi: bool, gecen: Array = []) -> String:
+	if not _turnuva_gecerli():
+		turnuva = {}
+		return "Turnuva kaydı geçersiz. Kampanyaya dönüyorsun."
 	var t := turnuva
 	var tur: int = t["tur"]
 	var bicim: Dictionary = TURNUVA_TURLARI[tur]
 	if not kazandi:
 		turnuva = {}
-		un += tur * 2
+		# Geçilen turların ünü zaten işlendi.
+		haber("Gün %d: %s turnuvasında elendin (%s)." % [gun(), t.yer, bicim.ad])
 		return "TURNUVA: %s aşamasında takımın yenildi ve elendin.\n%s" % [bicim["ad"],
 			("Bahsini (%d altın) kaybettin." % t["bahis"]) if t["bahis"] > 0 else "Bir dahaki sefere!"]
-	var yeni := []
+	# Eksik/tekrarlı sonuçta bir sonraki turu boş takımlarla başlatma.
+	var gerekli := 1 if tur == TURNUVA_TURLARI.size() - 1 else 2
+	var kazananlar := [0]
 	for ti in gecen:
-		if ti >= 0 and ti < (t["takimlar"] as Array).size():
-			yeni.append_array(t["takimlar"][ti])
-	if not yeni.has(0):
-		yeni.push_front(0)
+		if ti is int and ti > 0 and ti < t.takimlar.size() and not kazananlar.has(ti):
+			kazananlar.append(ti)
+	if kazananlar.size() != gerekli:
+		return ""  # Geçerli rakip sırası yoksa aynı tur tekrar oynanır, ödül verilmez.
+	var yeni := []
+	for ti in kazananlar:
+		yeni.append_array(t.takimlar[ti])
 	t["kalan"] = yeni
 	t["tur"] = tur + 1
-	un += 2
 	if int(t["tur"]) < TURNUVA_TURLARI.size():
+		un += 2
 		_turnuva_eslestir()
 		return ""
 	# Şampiyon

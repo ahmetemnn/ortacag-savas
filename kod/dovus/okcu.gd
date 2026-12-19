@@ -2,7 +2,7 @@ class_name Okcu
 extends CharacterBody3D
 ## Okçu yapay zekâsı: en yakın düşmanı seçer, menzile girer, ok çeker, nişan alır
 ## (hedefin hareketini hesaba katarak) ve atar. Düşman fazla yaklaşırsa geri kaçar.
-## Yakın dövüş yapmaz; savunmasızdır.
+## Yakalanırsa kısa kılıçla kendini savunur, güvenli mesafede yeniden yayına döner.
 
 enum Evre { HAZIR, CEK, NISAN, AT }
 
@@ -11,6 +11,13 @@ const ATIS_SURESI := 0.55   # "aim recoil" sonrası toparlanma
 const OK_HIZI := 40.0
 const MENZIL := 55.0
 const KACIS := 7.0
+const KILIC_CEK := 3.25
+const YAY_DON := 5.8
+var kilicta := false
+var _degisim := 0.0
+var _guvenli := 0.0
+var _savunma_bekle := 0.0
+var _tehlike: Savasci
 
 var savasci: Savasci
 var gorsel: AskerGorsel
@@ -40,7 +47,9 @@ static func olustur(takim: int, renk: Color, ad: String, beceri: float) -> Okcu:
 	o.savasci.ad = ad
 	o.savasci.tur_adi = "Okçu"
 	o.savasci.azami_can = 70.0
-	o.savasci.menzil = 0.0  # yakın dövüş yok
+	o.savasci.menzil = 0.0
+	o.savasci.kalkan = false
+	o.savasci.hasar = lerpf(17.0, 24.0, clampf(beceri, 0.0, 1.0))
 	o.add_child(o.savasci)
 
 	o.gorsel = AskerGorsel.new()
@@ -82,6 +91,16 @@ func _physics_process(delta: float) -> void:
 
 	var yon := Vector3.ZERO
 	var yakin := _en_yakin_dusman_mesafesi()
+	_degisim = maxf(0.0, _degisim - delta)
+	_savunma_bekle = maxf(0.0, _savunma_bekle - delta)
+	_guvenli = _guvenli + delta if yakin > YAY_DON else 0.0
+	if savasci.durum == Savasci.Durum.KALDIR:
+		savasci.saldiri_birak()
+	if not savasci.kaciyor and savasci.hareket_edebilir() and _degisim <= 0.0:
+		if not kilicta and yakin <= KILIC_CEK:
+			_silah_degistir(true)
+		elif kilicta and _guvenli >= 1.2:
+			_silah_degistir(false)
 	var serbest := birlik == null or birlik.emir == Birlik.Emir.SALDIR
 	var yuva_k := birlik.yuva_konumu(yuva) if birlik != null else global_position
 	var yuvadan := Vector3(yuva_k.x - global_position.x, 0, yuva_k.z - global_position.z)
@@ -92,6 +111,10 @@ func _physics_process(delta: float) -> void:
 		_hedef = null
 	elif savasci.durum == Savasci.Durum.SERSEM:
 		pass
+	elif kilicta:
+		yon = _yakin_dovus(yakin)
+	elif _degisim > 0.0:
+		_evre(Evre.HAZIR)
 	elif not serbest and yuvadan.length() > 1.2 and yakin >= KACIS:
 		# Emirle yer değiştir: atışı bırak, yuvaya git.
 		_evre(Evre.HAZIR)
@@ -99,8 +122,8 @@ func _physics_process(delta: float) -> void:
 	elif yakin < KACIS:
 		# Kılıçlı düşman yaklaştı: atışı bırak, geri kaç (yüzü düşmana dönük).
 		_evre(Evre.HAZIR)
-		if _hedef != null:
-			var uzak := global_position - _hedef.govde.global_position
+		if _tehlike != null:
+			var uzak := global_position - _tehlike.govde.global_position
 			uzak.y = 0
 			yon = uzak.normalized()
 	elif _hedef != null:
@@ -113,8 +136,9 @@ func _physics_process(delta: float) -> void:
 		else:
 			_atis_dongusu(delta)
 
-	if _hedef != null and not savasci.kaciyor:
-		var ara := _hedef.govde.global_position - global_position
+	var bak := _tehlike if kilicta or yakin < KACIS else _hedef
+	if bak != null and not savasci.kaciyor:
+		var ara := bak.govde.global_position - global_position
 		if yon.length_squared() > 0.01 and evre == Evre.HAZIR and yakin >= KACIS and yuvadan.length() > 3.0:
 			ara = yon  # uzun yürüyüşte gittiği yöne baksın
 		var istenen := atan2(-ara.x, -ara.z)
@@ -125,6 +149,8 @@ func _physics_process(delta: float) -> void:
 	var h := hiz if evre == Evre.HAZIR else 0.0
 	if savasci.kaciyor:
 		h = hiz * 1.1
+	if kilicta and not savasci.kaciyor:
+		h *= 0.62
 	if savasci.durum == Savasci.Durum.SERSEM:
 		h *= 0.3
 	velocity.x = yon.x * h
@@ -204,23 +230,63 @@ func _hedef_sec() -> Savasci:
 			en_iyi = s
 	return en_iyi
 
-var _yakin_onbellek := INF
 var _yakin_tik := randi() % 3
 
 func _en_yakin_dusman_mesafesi() -> float:
 	_yakin_tik += 1
-	if _yakin_tik % 3 != 0 and _yakin_onbellek != INF:
-		return _yakin_onbellek
-	_yakin_onbellek = _yakin_hesap()
-	return _yakin_onbellek
+	if _yakin_tik % 3 == 0 or (_tehlike != null and not _tehlike.savasiyor()):
+		_tehlike = null
+		var en := INF
+		for s in Savasci.hepsi:
+			if s.takim == savasci.takim or not s.savasiyor():
+				continue
+			var p := s.govde.global_position
+			if absf(p.y - global_position.y) > 2.1:
+				continue  # Surun altında duran düşman okçuyu surdan indirmesin.
+			var d := global_position.distance_squared_to(p)
+			if d < en:
+				en = d
+				_tehlike = s
+	return global_position.distance_to(_tehlike.govde.global_position) if _tehlike != null else INF
 
-func _yakin_hesap() -> float:
-	var m := INF
-	for s in Savasci.hepsi:
-		if s.takim == savasci.takim or not s.savasiyor() or s.menzil <= 0.0:
-			continue  # okçular okçuyu kovalamaz
-		m = minf(m, global_position.distance_to(s.govde.global_position))
-	return m
+func _silah_degistir(kilic: bool) -> void:
+	kilicta = kilic
+	_degisim = 0.38 if kilic else 0.55
+	_guvenli = 0.0
+	_bekleme = 0.25
+	_evre(Evre.HAZIR)
+	savasci.blok_birak()
+	savasci.menzil = 1.48 if kilic else 0.0
+	if gorsel != null:
+		gorsel.yay_kus(not kilic)
+
+func _yakin_dovus(mesafe: float) -> Vector3:
+	if _tehlike == null:
+		savasci.blok_birak()
+		return Vector3.ZERO
+	var ara := _tehlike.govde.global_position - global_position
+	ara.y = 0.0
+	var yon := ara.normalized()
+	if _degisim > 0.0:
+		return -yon * 0.55
+	if mesafe > KILIC_CEK + 0.4:
+		savasci.blok_birak()
+		return -yon * 0.82
+	var karsida := (-global_transform.basis.z).dot(yon) > 0.78
+	if savasci.durum == Savasci.Durum.BLOK and savasci.durum_suresi > 0.42:
+		savasci.blok_birak()
+	if karsida and savasci.durum == Savasci.Durum.BOSTA and _savunma_bekle <= 0.0:
+		if _tehlike.durum == Savasci.Durum.KALDIR and mesafe < 2.6 and randf() < isabet:
+			savasci.blok_baslat(Savasci.dogru_blok(_tehlike.yon))
+			_savunma_bekle = 0.55
+		elif mesafe < 1.78 and not savasci.yorgun():
+			savasci.saldiri_baslat(Savasci.Yon.DURT if randf() < 0.5 else Savasci.Yon.SAG)
+			_savunma_bekle = randf_range(1.1, 1.7)
+		else:
+			_savunma_bekle = 0.18
+	if mesafe < 1.0 or savasci.yorgun():
+		return -yon * 0.75
+	return yon * 0.7 if mesafe > 1.4 else Vector3.ZERO
 
 ## İtişme kuvveti her karede değil, 3 fizik adımında bir hesaplanır (telefonda işlemci yükü).
 var _ayr_onbellek := Vector3.ZERO

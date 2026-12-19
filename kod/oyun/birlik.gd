@@ -16,6 +16,62 @@ var _temel_sira := -1.0
 
 var takim := 0
 var emir := Emir.TUT
+var korunan: Birlik
+var kanat := false
+var _sure := 0.0
+var _karar := 0.0
+
+func canli_merkez() -> Vector3:
+	var p := Vector3.ZERO
+	var n := 0
+	for u in uyeler:
+		if is_instance_valid(u) and u.savasci.savasiyor():
+			p += u.global_position
+			n += 1
+	p.y = 0.0
+	return p / n if n > 0 else merkez
+
+func kanada_git(hedef: Vector3) -> void:
+	emir_ver(Emir.TUT)
+	kanat = true
+	merkez = Vector3(clampf(hedef.x, -42.0, 42.0), 0, clampf(hedef.z, -39.0, 39.0))
+	_sure = 12.0
+	_karar = 0.0
+
+func okcu_koru(okcular: Birlik) -> void:
+	emir_ver(Emir.TUT)
+	korunan = okcular
+	duzen_ver(Duzen.KALKAN_DUVARI)
+	_karar = 0.0
+
+func _manevra(delta: float) -> void:
+	_sure -= delta
+	_karar -= delta
+	if _karar > 0.0:
+		return
+	_karar = 0.35
+	if kanat:
+		if _sure <= 0.0 or canli_merkez().distance_to(merkez) < 5.0:
+			emir_ver(Emir.SALDIR)
+	elif is_instance_valid(korunan):
+		if korunan._canli_sayisi() == 0:
+			emir_ver(Emir.SALDIR)
+			duzen_ver(Duzen.SAF)
+			return
+		var ok := korunan.canli_merkez()
+		var tehdit := INF
+		var cephe := ileri()
+		for s in Savasci.hepsi:
+			if s.takim == takim or not s.savasiyor():
+				continue
+			var fark := s.govde.global_position - ok
+			fark.y = 0
+			if fark.length_squared() < tehdit and fark.length_squared() > 0.01:
+				tehdit = fark.length_squared()
+				cephe = fark.normalized()
+		merkez = ok + cephe * clampf(sqrt(tehdit) * 0.5, 1.5, 4.0)
+		yon = atan2(-cephe.x, -cephe.z)
+
 var uyeler: Array = []  # Asker veya Okcu
 var merkez := Vector3.ZERO
 var yon := 0.0  # saf cephesinin baktığı açı (rotation.y)
@@ -41,7 +97,7 @@ func ileri() -> Vector3:
 ## i. askerin saftaki yeri (canlı üyelere göre sıkışır ki saf boş kalmasın).
 func yuva_konumu(i: int) -> Vector3:
 	var sag := ileri().cross(Vector3.UP)
-	var n := mini(sutun, maxi(1, _canli_sayisi()))
+	var n := clampi(_canli_sayisi() - (i / sutun) * sutun, 1, sutun)
 	var c := i % sutun
 	var r := i / sutun
 	return merkez + sag * (c - (n - 1) * 0.5) * aralik - ileri() * r * sira_araligi
@@ -62,6 +118,10 @@ func yuvalari_sik() -> void:
 			i += 1
 
 func emir_ver(e: int) -> void:
+	if korunan != null:
+		duzen_ver(Duzen.SAF)
+	korunan = null
+	kanat = false
 	emir = e
 
 func duzen_ver(d: int) -> void:
@@ -93,6 +153,8 @@ static func tur_adi(t: String) -> String:
 func _physics_process(delta: float) -> void:
 	if Savas.ornek == null or not Savas.ornek.savasiyor():
 		return
+	if kanat or korunan != null:
+		_manevra(delta)
 	match emir:
 		Emir.ILERLE:
 			var d := _en_yakin_dusman()

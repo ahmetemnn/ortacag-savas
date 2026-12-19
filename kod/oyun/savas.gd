@@ -66,6 +66,12 @@ func baslat() -> void:
 	_kok.name = "Ordular"
 	add_child(_kok)
 	Efekt.kok = _kok
+	turnuva_gecen.clear()
+	_elenenler.clear()
+	secili_grup = 0
+	devir_adayi = null
+	_komuta_sayac = 0.0
+	_moral_sayac = 0.0
 	oldurulen = 0
 	olumler.clear()
 	_oyuncu_olum = -1.0
@@ -192,6 +198,19 @@ func baslat() -> void:
 ## Turnuva turu: her takım arenanın bir yanında, ortaya bakar; herkes saldırır.
 ## Takım 0 oyuncunun takımı (oyuncu + takım arkadaşları), diğerleri 1, 2, 3.
 var turnuva_gecen: Array = []
+var _elenenler: Array[int] = []
+
+## Aynı fizik adımında birden çok takım düşerse en son elenen önce gelir.
+func turnuva_sirasi(ayakta: Array) -> Array:
+	var sonuc := ayakta.duplicate()
+	var kota := int(kurulum.get("t_gecen", 2))
+	for takim in _elenenler:
+		if sonuc.size() >= kota:
+			break
+		if not sonuc.has(takim):
+			sonuc.append(takim)
+	return sonuc
+
 var _izle_kam: Camera3D
 func _turnuva_takimlari() -> void:
 	var takimlar: Array = kurulum["t_takimlar"]
@@ -427,9 +446,6 @@ func _plan_sec() -> void:
 
 func plan_adi() -> String:
 	if kurulum.has("t_takimlar"):
-		var gecen := "son iki takım üst tura geçer" if int(kurulum.get("t_gecen", 2)) == 2 else "ayakta kalan şampiyon olur"
-		if kurulum["t_aciklama"] == "herkes kendi için, 4 kişi":
-			gecen = "son iki kişi finale çıkar"
 		return "%s: %s · %s" % [kurulum.get("tur_adi", "Turnuva"), kurulum["t_aciklama"], kurulum["t_set_adi"]]
 	if kurulum.get("turnuva", false):
 		return "%s: %s karşında!" % [kurulum.get("tur_adi", "Turnuva"), kurulum.get("dusman_adi", "Rakip")]
@@ -572,6 +588,10 @@ func _duyur(metin: String, sure := 2.5) -> void:
 var _olu := [0, 0]
 
 func _birisi_oldu(olen: Savasci) -> void:
+	if kurulum.has("t_takimlar"):
+		if not _turnuva_ayakta().has(olen.takim):
+			_elenenler.push_front(olen.takim)
+		return
 	if not olen.oyuncu_mu:
 		_olu[mini(olen.takim, 1)] += 1
 	var p := olen.govde.global_position
@@ -649,6 +669,16 @@ func _process(delta: float) -> void:
 	if duyuru_suresi > 0.0:
 		duyuru_suresi -= delta
 	var g := Dokunmatik.ornek
+	if g != null and g.taktik >= 0:
+		if evre != Evre.BITTI and not kurulum.get("turnuva", false):
+			taktik_ver(g.taktik)
+		g.taktik = -1
+	if g != null and kurulum.get("turnuva", false):
+		g.emir_secimi = -1
+		g.grup_secimi = -1
+		g.duzen_istendi = false
+		g.nara_istendi = false
+		g.komut_acik = false
 	if g != null and g.emir_secimi >= 0:
 		if evre != Evre.BITTI:
 			emir_ver(g.emir_secimi)
@@ -693,8 +723,8 @@ func _process(delta: float) -> void:
 				# Turnuva: son iki (finalde son bir) takım kalınca tur biter
 				var ayakta := _turnuva_ayakta()
 				if ayakta.size() <= int(kurulum.get("t_gecen", 2)):
-					turnuva_gecen = ayakta
-					_bitir(ayakta.has(0))
+					turnuva_gecen = turnuva_sirasi(ayakta)
+					_bitir(turnuva_gecen.has(0))
 				elif not oyuncu.savasci.canli():
 					if not ayakta.has(0):
 						turnuva_gecen = ayakta
@@ -744,3 +774,48 @@ func olum_kaydi(olduren: Savasci, olen: Savasci) -> void:
 	olumler.push_front([o_ad, o_tk, olen.tur_adi, olen.takim, 6.0])
 	if olumler.size() > 5:
 		olumler.pop_back()
+
+## Birleşik emirler grup seçimini değiştirmez. Yeni bir doğrudan emir manevrayı keser.
+func taktik_ver(t: int) -> void:
+	if kurulum.get("turnuva", false) or bitti():
+		return
+	if kurulum.get("kusatma", false):
+		_duyur("Bu manevra yalnız açık arazide kullanılabilir.")
+		return
+	var okcular: Birlik
+	var piyade: Birlik
+	var atlilar: Array[Birlik] = []
+	for b in muttefik_birlikleri:
+		if b._canli_sayisi() == 0:
+			continue
+		match b.tur:
+			"okcu": okcular = b
+			"piyade": piyade = b
+			"suvari": atlilar.append(b)
+	if t == 2:
+		if okcular == null or piyade == null:
+			_duyur("Koruma için piyade ve yaya okçu gerekiyor.")
+			return
+		piyade.okcu_koru(okcular)
+		_duyur("Piyade okçuların önünde kalkan duvarı kuruyor.")
+		return
+	if atlilar.is_empty():
+		_duyur("Kanat hücumu için süvari gerekiyor.")
+		return
+	var dusman := Vector3.ZERO
+	var n := 0
+	for s in Savasci.hepsi:
+		if s.takim != 0 and s.savasiyor():
+			dusman += s.govde.global_position
+			n += 1
+	if n == 0:
+		return
+	dusman /= n
+	var ileri := dusman - oyuncu.global_position
+	ileri.y = 0
+	ileri = ileri.normalized() if ileri.length_squared() > 0.1 else Vector3.FORWARD
+	var yan := ileri.cross(Vector3.UP) * (-1.0 if t == 0 else 1.0)
+	for i in atlilar.size():
+		atlilar[i].set_meta("yon_emri", t)
+		atlilar[i].kanada_git(dusman + yan * (17.0 + i * 6.0) + ileri * 3.0)
+	_duyur("Süvari sol kanattan dolaşıyor!" if t == 0 else "Süvari sağ kanattan dolaşıyor!")

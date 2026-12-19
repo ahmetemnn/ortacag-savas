@@ -232,7 +232,7 @@ func _ana_sayfa() -> void:
 	var son := Kampanya.son_yuva()
 	if son > 0:
 		var oz := Kampanya.yuva_ozeti(son)
-		_dugme("Devam et", "%s · Gün %d · Yuva %d" % [oz.get("ad", "Adsız"), int(oz.get("gun", 1)), son], func(): _kampanya_ac(son), oz.get("uyumlu", false))
+		_dugme("Yedekten devam et" if oz.get("yedek", false) else ("Savaşa dön" if oz.get("savas", false) else "Devam et"), "%s · Gün %d · Yuva %d" % [oz.get("ad", "Adsız"), int(oz.get("gun", 1)), son], func(): _kampanya_ac(son), oz.get("uyumlu", false))
 	_dugme("Yeni kampanya", "", _yeni_sayfa)
 	_dugme("Kampanya yükle", "", _yukle_sayfa)
 	_dugme("Özel savaş", "", _ozel_sayfa)
@@ -249,7 +249,11 @@ func _ozet_metni(y: int) -> Array:
 	var tarih := Time.get_datetime_string_from_unix_time(int(oz["zaman"]) + int(Time.get_time_zone_from_system().get("bias", 0)) * 60, true).substr(0, 16)
 	var alt := "Gün %d · Seviye %d · %d altın · %d asker\n%s · %s" % [int(oz.get("gun", 1)), int(oz.get("seviye", 1)), int(oz.get("altin", 0)), int(oz.get("asker", 0)), bas, tarih]
 	if not oz.get("uyumlu", true):
-		alt = "Bu kayıt eski bir sürümden, açılamıyor."
+		alt = "Kayıt bozuk veya bu sürümle uyumsuz."
+	if oz.get("yedek", false):
+		alt = "Yedekten kurtarılacak · " + alt
+	if oz.get("savas", false):
+		alt = "Savaş başlangıcı · " + alt
 	return ["Yuva %d — %s" % [y, oz.get("ad", "Adsız")], alt, oz]
 
 func _yukle_sayfa() -> void:
@@ -298,15 +302,17 @@ func _onay(soru: String, evet: Callable, hayir: Callable) -> void:
 	_dugme("Vazgeç", "", hayir)
 
 func _yeni_basla(y: int) -> void:
-	Kampanya.kayit_sil(y)
+	# Yuva ancak karakter tamamlanıp ilk kayıt doğrulanınca değişir.
 	Kampanya.yuva = y
 	Kampanya.aktif = false
 	get_tree().change_scene_to_file("res://sahneler/karakter_olustur.tscn" if ResourceLoader.exists("res://sahneler/karakter_olustur.tscn") else "res://sahneler/harita.tscn")
 
 func _kampanya_ac(y: int) -> void:
-	Kampanya.yuva = y
-	Kampanya.aktif = false
-	get_tree().change_scene_to_file("res://sahneler/harita.tscn")
+	if not Kampanya.yukle(y):
+		_yukle_sayfa()
+		return
+	var sahne := "harita" if Kampanya.bekleyen_savas.is_empty() else "ana"
+	get_tree().change_scene_to_file("res://sahneler/%s.tscn" % sahne)
 
 # ---------------------------------------------------------------- özel savaş
 

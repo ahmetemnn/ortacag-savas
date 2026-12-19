@@ -15,6 +15,14 @@ var cimen := 1.0             # çimen yoğunluğu (0 - 1.5)
 var golgeler := true
 var ses := 0.8               # ana ses (0 - 1)
 var fps_goster := true
+var kare_siniri := 0
+const KARE_HIZLARI := [0, 30, 60]
+var otomatik_olcek := false
+var _olcek := 1.0
+var _sure := 0.0
+var _kare := 0
+var _iyi_sure := 0.0
+var _bekle := 2.0
 var asker_sayisi := 1.0      # ordu büyüklüğü çarpanı (0.5 - 1.5)
 var titresim := true
 var kamera_sarsinti := 1.0
@@ -26,7 +34,7 @@ const SILAHLAR := ["Kılıç", "Balta", "Mızrak", "İki elli"]
 const SILAH_SINIFLARI := ["kilic", "balta", "mizrak", "iki_elli"]
 
 const ALANLAR := ["hassasiyet", "dikey_ters", "kalite", "cozunurluk", "cimen", "golgeler", "ses",
-	"fps_goster", "asker_sayisi", "titresim", "kamera_sarsinti", "kolay_kontrol", "oyuncu_silah"]
+	"fps_goster", "kare_siniri", "otomatik_olcek", "asker_sayisi", "titresim", "kamera_sarsinti", "kolay_kontrol", "oyuncu_silah"]
 
 func _ready() -> void:
 	var c := ConfigFile.new()
@@ -60,7 +68,7 @@ func ata(alan: String, deger) -> void:
 	kaydet()
 	degisti.emit()
 
-## Ana menü, karakter oluşturma ve kampanya haritası: savaş kadar yük yok, en yüksek görüntü kalitesi.
+## Vitrin kalitesi de oyuncunun belirlediği sınırlar içinde kalır.
 var vitrin_acik := false
 
 func vitrin(acik: bool) -> void:
@@ -69,22 +77,32 @@ func vitrin(acik: bool) -> void:
 
 ## Bir alt görüntü alanını (SubViewport) da vitrin kalitesine getirir.
 func vitrin_alani(vp: Viewport) -> void:
-	vp.msaa_3d = Viewport.MSAA_4X
-	vp.scaling_3d_scale = 1.0
-	vp.positional_shadow_atlas_size = 2048
+	vp.msaa_3d = Viewport.MSAA_4X if kalite == 2 else Viewport.MSAA_DISABLED
+	vp.scaling_3d_scale = cozunurluk
+	vp.positional_shadow_atlas_size = 2048 if golgeler and kalite == 2 else 0
 
 func uygula() -> void:
+	kalite = clampi(kalite, 0, 2)
+	cozunurluk = clampf(cozunurluk, 0.5, 1.0)
+	kare_siniri = clampi(kare_siniri, 0, KARE_HIZLARI.size() - 1)
+	Engine.max_fps = KARE_HIZLARI[kare_siniri]
+	_olcek = cozunurluk
+	_sure = 0.0
+	_kare = 0
+	_iyi_sure = 0.0
+	_bekle = 2.0
+	set_process(otomatik_olcek and not vitrin_acik and cozunurluk > 0.5)
 	var vp := get_viewport()
-	if vitrin_acik:
-		vp.scaling_3d_scale = 1.0
-		vp.msaa_3d = Viewport.MSAA_4X
-		RenderingServer.directional_shadow_atlas_set_size(4096, true)
-		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
-	else:
-		vp.scaling_3d_scale = cozunurluk
-		vp.msaa_3d = Viewport.MSAA_DISABLED
-		RenderingServer.directional_shadow_atlas_set_size(2048, true)
-		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_HARD if OS.has_feature("web") else RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW)
+	vp.scaling_3d_scale = _olcek
+	var yuksek := vitrin_acik and kalite == 2
+	vp.msaa_3d = Viewport.MSAA_4X if yuksek else Viewport.MSAA_DISABLED
+	RenderingServer.directional_shadow_atlas_set_size(4096 if yuksek else (1024 if kalite == 0 else 2048), true)
+	var filtre := RenderingServer.SHADOW_QUALITY_HARD
+	if yuksek:
+		filtre = RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM
+	elif kalite > 0 and not OS.has_feature("web"):
+		filtre = RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW
+	RenderingServer.directional_soft_shadow_filter_set_quality(filtre)
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	var bus := AudioServer.get_bus_index("Master")
 	AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(ses, 0.001)))
@@ -101,3 +119,33 @@ static func telefon() -> bool:
 func titret(ms: int) -> void:
 	if titresim:
 		Input.vibrate_handheld(ms)
+
+## Yalnızca 3B savaş görüntüsünü değiştir. Arayüz, dokunma alanları ve kayıtlı
+## üst sınır değişmez. Isınmada kademeli düşür, toparlamada acele etme.
+func _process(delta: float) -> void:
+	if not is_equal_approx(Engine.time_scale, 1.0) or delta <= 0.0 or delta > 0.25:
+		return
+	if _bekle > 0.0:
+		_bekle -= delta
+		return
+	_kare += 1
+	_sure += delta
+	if _sure < 1.5:
+		return
+	var hedef := 30.0 if Engine.max_fps == 30 else 60.0
+	var yeni := olcek_hesapla(_kare / _sure, hedef, _sure)
+	_sure = 0.0
+	_kare = 0
+	if not is_equal_approx(yeni, _olcek):
+		_olcek = yeni
+		get_viewport().scaling_3d_scale = yeni
+		_bekle = 1.0
+
+func olcek_hesapla(fps: float, hedef: float, sure: float) -> float:
+	_iyi_sure = _iyi_sure + sure if fps >= hedef * 0.97 else 0.0
+	if fps < hedef * 0.83:
+		return maxf(0.5, _olcek - 0.05)
+	if _iyi_sure >= 6.0:
+		_iyi_sure = 0.0
+		return minf(cozunurluk, _olcek + 0.05)
+	return _olcek

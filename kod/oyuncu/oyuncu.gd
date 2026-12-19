@@ -244,7 +244,7 @@ func _physics_process(delta: float) -> void:
 
 	if g.kamera_degisti:
 		kamera_modu(not ucuncu_sahis)
-	if g.silah_degisti and savasci.hareket_edebilir():
+	if g.silah_degisti and savasci.hareket_edebilir() and not Savas.ornek.kurulum.get("turnuva", false):
 		yay_kus(not yay_elde)
 	g.binek_gorunur = atta or ata_yakin()
 	if g.binek_degisti and savasci.hareket_edebilir():

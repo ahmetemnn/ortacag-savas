@@ -297,3 +297,11 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Oyuncu düşerse takımı ayaktayken izleme kamerası; takım elenirse yenilgi.
 - Savaş: _turnuva_takimlari, _turnuva_ayakta, _turnuva_izle; turnuva_gecen HUD üzerinden Kampanya.turnuva_sonucu(kazandi, gecen)'e gider. Eski 8 kişilik yarım kalmış turnuva kayıtta iptal edilir.
 - Test bayrakları: --turnuva_savasi=N (tur seçimi), --oyuncu_dussun.
+
+## 0.20.0 — Meydan
+- Komutlar panelinde Sol kanat (Z), Sağ kanat (X) süvariyi hedefin yanına götürür. Toplanma veya 12 saniye sonunda hücum başlar. Okçu koru (B) piyadeyi okçu hattıyla yaklaşan tehdit arasına dizer. Bu üç emir açık arazide ilgili sınıfa uygulanır. Normal emirle iptal edilir.
+- Yaya okçular 3,25 m içinde kısa kılıç çeker. Düşman 5,8 m dışına çıkıp 1,2 saniye uzakta kalınca tekrar yay kuşanır.
+- Dört renkli arena göstergesi ve ayrı takım sonuçları. İlk üç tur başına 2, şampiyonluğa 15 ün. Turda eşit silah sınıfı, yay ve komutlar kapalı.
+- Kayıt v3 korunur. .yeni doğrulanır, sağlam eski kayıt .yedek olur. Devam et, yarım kalan savaşı tur başından açar. Eski sekizli turnuva bekleyen savaşıyla birlikte kaldırılır.
+- Ayarlar > Grafik altında FPS sınırı ve isteğe bağlı savaş çözünürlüğü. Otomatik ölçek %50 ile seçilen değer arasındadır.
+- Test komutları: godot --headless --import ve godot --headless araclar/meydan_test.tscn. Başarı için MEYDAN satırı, sıfır hata ve temiz motor günlüğü aranır.

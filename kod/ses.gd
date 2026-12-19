@@ -85,7 +85,8 @@ func _dongu(dosya: String, db: float) -> AudioStreamPlayer:
 	p.stream = a
 	p.volume_db = db
 	add_child(p)
-	p.play()
+	if DisplayServer.get_name() != "headless":
+		p.play()
 	return p
 
 func _sec(ad: String) -> AudioStream:
@@ -96,6 +97,7 @@ func _sec(ad: String) -> AudioStream:
 
 ## Dünyada bir noktada efekt çal.
 func cal(ad: String, konum: Vector3, ek_db := 0.0, perde := 1.0) -> void:
+	if DisplayServer.get_name() == "headless": return
 	var a := _sec(ad)
 	if a == null:
 		return
@@ -127,6 +129,7 @@ func cal(ad: String, konum: Vector3, ek_db := 0.0, perde := 1.0) -> void:
 
 ## Konumsuz (arayüz / müzik) efekt çal.
 func cal_2d(ad: String, ek_db := 0.0) -> void:
+	if DisplayServer.get_name() == "headless": return
 	var a := _sec(ad)
 	if a == null:
 		return

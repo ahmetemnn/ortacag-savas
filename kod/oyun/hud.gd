@@ -89,6 +89,9 @@ func _input(e: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	if _yeniden_alani.has_point(p):
+		get_viewport().set_input_as_handled()
+		_yeniden_alani = Rect2()
+		_skor_acik = false
 		if s.kurulum.get("turnuva", false):
 			Kampanya.savas_kazanimi(s.oyuncu.kazanim)
 			var tm: String = Kampanya.turnuva_sonucu(s.kazandi, s.turnuva_gecen)
@@ -219,18 +222,24 @@ func _draw() -> void:
 	var cw := u * 4.6
 	var cr := Rect2(b.x * 0.5 - cw * 0.5, u * 0.22, cw, u * 0.5)
 	_kutu(cr.grow(u * 0.08), "normal", u)
-	var toplam := maxf(1.0, float(s.muttefik_canli + s.dusman_canli))
-	var mo := s.muttefik_canli / toplam
-	var cic := cr.grow(-u * 0.06)
-	draw_rect(Rect2(cic.position, Vector2(cic.size.x * mo, cic.size.y)), Color(MUTTEFIK_RENK, 0.95))
-	draw_rect(Rect2(cic.position + Vector2(cic.size.x * mo, 0), Vector2(cic.size.x * (1.0 - mo), cic.size.y)), Color(DUSMAN_RENK, 0.95))
-	draw_line(cic.position + Vector2(cic.size.x * mo, -u * 0.04), cic.position + Vector2(cic.size.x * mo, cic.size.y + u * 0.04), Tema.ALTIN_ACIK, maxf(2.0, u * 0.04))
-	_yazi("%d" % s.muttefik_canli, cic.position + Vector2(u * 0.12, cic.size.y * 0.78), int(u * 0.26), Color.WHITE)
-	_yazi("%d" % s.dusman_canli, cic.position + Vector2(cic.size.x - u * 1.12, cic.size.y * 0.78), int(u * 0.26), Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, u * 1.0)
+	if not s.kurulum.has("t_takimlar"):
+		var toplam := maxf(1.0, float(s.muttefik_canli + s.dusman_canli))
+		var mo := s.muttefik_canli / toplam
+		var cic := cr.grow(-u * 0.06)
+		draw_rect(Rect2(cic.position, Vector2(cic.size.x * mo, cic.size.y)), Color(MUTTEFIK_RENK, 0.95))
+		draw_rect(Rect2(cic.position + Vector2(cic.size.x * mo, 0), Vector2(cic.size.x * (1.0 - mo), cic.size.y)), Color(DUSMAN_RENK, 0.95))
+		draw_line(cic.position + Vector2(cic.size.x * mo, -u * 0.04), cic.position + Vector2(cic.size.x * mo, cic.size.y + u * 0.04), Tema.ALTIN_ACIK, maxf(2.0, u * 0.04))
+		_yazi("%d" % s.muttefik_canli, cic.position + Vector2(u * 0.12, cic.size.y * 0.78), int(u * 0.26), Color.WHITE)
+		_yazi("%d" % s.dusman_canli, cic.position + Vector2(cic.size.x - u * 1.12, cic.size.y * 0.78), int(u * 0.26), Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, u * 1.0)
+	else:
+		_turnuva_seridi(s, cr, u)
 	_skor_alani = cr.grow(u * 0.15)
 	if not s.bitti():
 		_yazi("Skor için dokun" if g.dokunmatik_mi() else "Skor: Tab", Vector2(cr.position.x, cr.end.y + u * 0.27), int(u * 0.14), Color(1, 1, 1, 0.55), HORIZONTAL_ALIGNMENT_CENTER, cr.size.x)
-	_yazi(("Leş %d   %d fps" % [s.oldurulen, roundi(_fps)]) if Ayarlar.fps_goster else ("Leş %d" % s.oldurulen), Vector2(b.x - u * 2.6, u * 0.55), int(u * 0.17))
+	var sayac := ("Eleme %d" if s.kurulum.has("t_takimlar") else "Etkisiz %d") % s.oldurulen
+	if Ayarlar.fps_goster:
+		sayac += "   %d fps" % roundi(_fps)
+	_yazi(sayac, Vector2(b.x - u * 2.6, u * 0.55), int(u * 0.17))
 
 	# Öldürme listesi (sağ üst, ayarlar düğmesinin solunda): öldüren ⚔ ölen
 	var ky := u * 1.2
@@ -262,10 +271,11 @@ func _draw() -> void:
 	_yazi("3. şahıs" if not s.oyuncu.ucuncu_sahis else "1. şahıs", ka.position + Vector2(0, ka.size.y * 0.65), int(u * 0.16), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, ka.size.x)
 
 	# Silah düğmesi
-	var sl := g.silah_alani()
-	_kutu(sl, "secili" if s.oyuncu.yay_elde else "normal", u)
-	_yazi("Kılıç" if s.oyuncu.yay_elde else "Yay", sl.position + Vector2(0, sl.size.y * 0.45), int(u * 0.17), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, sl.size.x)
-	_yazi("ok %d" % s.oyuncu.ok_sayisi, sl.position + Vector2(0, sl.size.y * 0.85), int(u * 0.13), Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_CENTER, sl.size.x)
+	if not s.kurulum.get("turnuva", false):
+		var sl := g.silah_alani()
+		_kutu(sl, "secili" if s.oyuncu.yay_elde else "normal", u)
+		_yazi("Kılıç" if s.oyuncu.yay_elde else "Yay", sl.position + Vector2(0, sl.size.y * 0.45), int(u * 0.17), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, sl.size.x)
+		_yazi("ok %d" % s.oyuncu.ok_sayisi, sl.position + Vector2(0, sl.size.y * 0.85), int(u * 0.13), Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_CENTER, sl.size.x)
 
 	# At düğmesi
 	if g.binek_gorunur:
@@ -341,6 +351,8 @@ func _draw() -> void:
 		var a := clampf(s.duyuru_suresi * 2.0, 0.0, 1.0)
 		_baslik_yazi(s.duyuru, Vector2(0, b.y * 0.27), int(u * 0.3), Color(Tema.ALTIN_ACIK, a), b.x)
 
+	if s.kurulum.has("t_takimlar") and not o.canli() and s.savasiyor() and not _skor_acik:
+		_yazi("Takımını izliyorsun  ·  Mavi tur atlarsa sen de geçersin", Vector2(0, b.y * 0.84), int(u * 0.2), Tema.ALTIN_ACIK, HORIZONTAL_ALIGNMENT_CENTER, b.x)
 	if s.devir_adayi != null and not s.bitti():
 		var da := g.devral_alani()
 		_yazi("Öldün", Vector2(0, da.position.y - u * 0.5), int(u * 0.4), Color(1, 0.8, 0.75), HORIZONTAL_ALIGNMENT_CENTER, b.x)
@@ -356,15 +368,25 @@ func _draw() -> void:
 	if s.geri_sayimda():
 		var n := ceili(3.0 - s.evre_suresi)
 		_baslik_yazi(str(n) if n > 0 else "Savaş!", Vector2(0, b.y * 0.4), int(u * 0.75), Tema.ALTIN_ACIK, b.x)
-		_yazi("BLOK'a darbe gelmeden hemen önce bas: kusursuz blok ve güçlü karşı saldırı · Sarı çubuk dayanıklılığın",
+		var ipucu := "Darbe gelmeden hemen önce blok yap. Kusursuz blok, hızlı karşı saldırı fırsatı verir."
+		if s.kurulum.has("t_takimlar"):
+			ipucu = "Mavi takımdasın. " + ("Son iki takım tur atlar." if s.kurulum.t_gecen == 2 else "Finalde son ayakta kalan kazanır.")
+		_yazi(ipucu,
 			Vector2(0, b.y * 0.4 + u * 0.6), int(u * 0.17), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, b.x)
 
 	if s.bitti():
 		draw_rect(Rect2(Vector2.ZERO, b), Color(0, 0, 0, 0.55))
 		var pr := Rect2(b.x * 0.5 - u * 4.6, u * 0.3, u * 9.2, b.y - u * 0.6)
 		_kutu(pr, "panel", u)
-		_baslik_yazi("Zafer" if s.kazandi else "Yenilgi", Vector2(0, pr.position.y + u * 0.95), int(u * 0.7), Tema.ALTIN_ACIK if s.kazandi else Color(0.95, 0.45, 0.38), b.x)
+		var baslik := "Zafer" if s.kazandi else "Yenilgi"
+		if s.kurulum.has("t_takimlar"):
+			baslik = ("Şampiyonsun" if s.kurulum.t_gecen == 1 else "Tur atladın") if s.kazandi else "Elendin"
+		_baslik_yazi(baslik, Vector2(0, pr.position.y + u * 0.95), int(u * 0.7), Tema.ALTIN_ACIK if s.kazandi else Color(0.95, 0.45, 0.38), b.x)
 		var alt_m := "Öldürdüğün düşman: %d" % s.oldurulen
+		if s.kurulum.has("t_takimlar"):
+			alt_m = "%s  ·  %s  ·  %d rakip eledin" % [s.kurulum.tur_adi, s.kurulum.t_set_adi, s.oldurulen]
+			if s.kazandi:
+				alt_m += "  ·  +15 ün" if s.kurulum.t_gecen == 1 else "  ·  +2 ün"
 		if s.kazandi and s.dusman_kacan > 0:
 			alt_m += "  ·  Düşman bozguna uğradı, %d asker kaçtı" % s.dusman_kacan
 		_yazi(alt_m, Vector2(0, pr.position.y + u * 1.4), int(u * 0.22), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, b.x)
@@ -461,6 +483,17 @@ func _emirler(g: Dokunmatik, u: float, s: Savas) -> void:
 		_yazi(etiket, r.position + Vector2(0, r.size.y * 0.45), int(u * 0.16), Color(1, 1, 1, 1.0 if var_mi else 0.4), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 		if i > 0 and var_mi:
 			_yazi(kisa[s.grup_emri(i)], r.position + Vector2(0, r.size.y * 0.88), int(u * 0.12), Color(1, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	for i in 3:
+		var alan := g.taktik_alani(i)
+		var ad: String = ["Sol kanat", "Sağ kanat", "Okçu koru"][i]
+		if not g.dokunmatik_mi():
+			ad = ["Z ", "X ", "B "][i] + ad
+		var etkin := false
+		for birlik in s.muttefik_birlikleri:
+			if (i == 2 and birlik.korunan != null) or (i < 2 and birlik.kanat and birlik.get_meta("yon_emri", -1) == i):
+				etkin = true
+		_kutu(alan, "secili" if etkin else "normal", u)
+		_yazi(ad, alan.position + Vector2(0, alan.size.y * 0.65), int(u * 0.17), Tema.ALTIN_ACIK, HORIZONTAL_ALIGNMENT_CENTER, alan.size.x)
 	var dz := g.duzen_alani()
 	var gd := s.grup_duzeni(s.secili_grup)
 	_kutu(dz, "normal", u)
@@ -520,6 +553,8 @@ func _tablo(liste: Array) -> Array:
 	return turler.values().filter(func(x): return x[1] > 0)
 
 func _skor_tablosu(s: Savas, r: Rect2, u: float) -> float:
+	if s.kurulum.has("t_takimlar"):
+		return _turnuva_tablosu(s, r, u)
 	var fs := int(u * 0.18)
 	var sutun := [0.0, 0.34, 0.5, 0.66, 0.82]
 	var basliklar := ["", "Başta", "Ayakta", "Ölü", "Kaçan"]
@@ -620,6 +655,8 @@ func _sancaklar(s: Savas, u: float) -> void:
 		var liste: Array = s.muttefik_birlikleri if taraf == 0 else s.dusman_birlikleri
 		var renk: Color = MUTTEFIK_RENK if taraf == 0 else DUSMAN_RENK
 		for bl in liste:
+			if s.kurulum.has("t_takimlar"):
+				renk = Kampanya.TURNUVA_RENKLERI[bl.takim]
 			var top := Vector3.ZERO
 			var n := 0
 			for uy in bl.uyeler:
@@ -641,6 +678,8 @@ func _sancaklar(s: Savas, u: float) -> void:
 			draw_line(e + Vector2(-w * 0.5, 0), e + Vector2(-w * 0.5, h * 1.9), Color(0.15, 0.1, 0.05, 0.9), maxf(1.5, u * 0.03))
 			draw_colored_polygon(PackedVector2Array([e + Vector2(-w * 0.5, 0), e + Vector2(w * 0.5, 0), e + Vector2(w * 0.5, h), e + Vector2(0, h * 1.25), e + Vector2(-w * 0.5, h)]), Color(renk, 0.92))
 			var harf: String = {"piyade": "P", "okcu": "O", "suvari": "A"}.get(bl.tur, "P")
+			if s.kurulum.has("t_takimlar"):
+				harf = Kampanya.TURNUVA_RENK_ADLARI[bl.takim].left(1)
 			_yazi(harf, e + Vector2(-w * 0.5, h * 0.78), int(u * 0.22 * k), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, w)
 			_yazi(str(n), e + Vector2(-w, -u * 0.06), int(u * 0.17 * k), Color(1, 1, 1, 0.9), HORIZONTAL_ALIGNMENT_CENTER, w * 2.0)
 
@@ -669,3 +708,53 @@ func _can_cubuklari(s: Savas, u: float) -> void:
 			var oran := sv.can / sv.azami_can
 			draw_rect(Rect2(cr.position, Vector2(cr.size.x * oran, cr.size.y)), Color("9e3a2e").lerp(Color("6a9a4a"), oran))
 			sayac += 1
+
+## Takım numarası tek gerçek kaynak. Bir kişilik turda oyuncuya ait Birlik olmayabilir.
+func _arena_sayilari(s: Savas) -> Array[int]:
+	var adet: Array[int] = [0, 0, 0, 0]
+	for sv in Savasci.hepsi:
+		if sv.canli() and sv.takim >= 0 and sv.takim < s.kurulum.t_takimlar.size():
+			adet[sv.takim] += 1
+	return adet
+
+func _turnuva_seridi(s: Savas, r: Rect2, u: float) -> void:
+	var adet := _arena_sayilari(s)
+	var n: int = s.kurulum.t_takimlar.size()
+	var genislik := r.size.x / n
+	for i in n:
+		var bolme := Rect2(r.position.x + i * genislik, r.position.y, genislik, r.size.y).grow(-u * 0.025)
+		var renk: Color = Kampanya.TURNUVA_RENKLERI[i]
+		draw_rect(bolme, renk if adet[i] > 0 else renk.darkened(0.72))
+		if i == 0:
+			draw_rect(bolme, Tema.ALTIN_ACIK, false, maxf(1.0, u * 0.018))
+		var metin := "%s  %d" % [Kampanya.TURNUVA_RENK_ADLARI[i], adet[i]]
+		_yazi(metin, bolme.position + Vector2(0, bolme.size.y * 0.67), int(u * 0.18), Color.WHITE if adet[i] else Tema.SOLUK, HORIZONTAL_ALIGNMENT_CENTER, bolme.size.x)
+
+func _turnuva_tablosu(s: Savas, r: Rect2, u: float) -> float:
+	var adet := _arena_sayilari(s)
+	var y := r.position.y + u * 0.27
+	var takimlar: Array = s.kurulum.t_takimlar
+	var final_turu: bool = s.kurulum.t_gecen == 1
+	var bilgi := "Final  ·  Tek kazanan" if final_turu else "Son iki takım tur atlar"
+	if s.bitti() and not s.kazandi and s.turnuva_gecen.size() > s.kurulum.t_gecen:
+		bilgi = "Takımın elendi. Diğer takımların maçı sürüyor."
+	_yazi(bilgi, Vector2(r.position.x, y), int(u * 0.21), Tema.ALTIN_ACIK, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	for i in takimlar.size():
+		y += u * 0.48
+		var renk: Color = Kampanya.TURNUVA_RENKLERI[i]
+		var satir := Rect2(r.position.x, y - u * 0.29, r.size.x, u * 0.41)
+		draw_rect(satir, Color(renk, 0.4))
+		draw_rect(Rect2(satir.position, Vector2(u * 0.07, satir.size.y)), renk.lightened(0.32))
+		var ad: String = takimlar[i].ad
+		if i == 0:
+			ad += "  ·  Sen"
+		elif takimlar[i].uyeler.size() == 1:
+			ad += "  ·  " + str(takimlar[i].uyeler[0].ad)
+		_yazi(ad, Vector2(r.position.x + u * 0.18, y), int(u * 0.2), Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.48)
+		var ilk: int = takimlar[i].uyeler.size() + int(i == 0)
+		_yazi("%d / %d ayakta" % [adet[i], ilk], Vector2(r.position.x + r.size.x * 0.49, y), int(u * 0.18), Color.WHITE)
+		var durum := "Elendi" if not adet[i] else "Sürüyor"
+		if s.bitti() and s.turnuva_gecen.size() == s.kurulum.t_gecen and i in s.turnuva_gecen:
+			durum = "Şampiyon" if final_turu else "Tur atladı"
+		_yazi(durum, Vector2(r.position.x, y), int(u * 0.19), Tema.ALTIN_ACIK if adet[i] else Tema.SOLUK, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - u * 0.18)
+	return y + u * 0.35

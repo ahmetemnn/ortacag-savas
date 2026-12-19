@@ -1022,7 +1022,7 @@ func _basla() -> void:
 	K.oyuncu_koken = _koken
 	K.oyuncu_hikaye = _ad + ". " + _hikaye()
 	Ayarlar.ata("oyuncu_silah", _silah)
-	K.yeni_oyun(_bas, _koken if _bas == "lord" else -1)
+	K.yeni_oyun(_bas, _koken if _bas == "lord" else -1, false)
 	var temel := _temel_ozellik()
 	for o in K.OZELLIKLER:
 		K.ozellik[o] = clampi(int(temel[o]) + int(_ek[o]), 1, K.OZELLIK_SINIRI)
