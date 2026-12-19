@@ -72,9 +72,10 @@ func kur(model_adi: String, takim_rengi: Color, boya := 0.3, kafa_gizle := false
 			"mizrak": silah = Silahlar.mizrak()
 			"iki_elli": silah = Silahlar.kilic(true)
 			_: silah = Silahlar.kilic()
-		_kilic_ek = _tak("mixamorig_RightHand", silah, Vector3(0, 0.08, 0.03), Vector3(-90, 0, 0))
+		# Kabza avuçta, namlu başparmak tarafından (elin +X yönü) çıkar.
+		_kilic_ek = _tak("mixamorig_RightHand", silah, Vector3(0, 0.08, 0.03), Vector3(0, 0, -90))
 		if sinif != "iki_elli":
-			_kalkan_ek = _tak("mixamorig_LeftForeArm", Silahlar.kalkan(takim_rengi, Color("e8dcc0"), sinif == "mizrak"), Vector3(0, 0.18, -0.08), Vector3(0, -90, 0))
+			_kalkan_ek = _tak("mixamorig_LeftForeArm", Silahlar.kalkan(takim_rengi, Color("e8dcc0"), sinif == "mizrak"), Vector3(0, 0.18, -0.08), Vector3(0, 180, 0))
 	else:
 		okcu_mu = true
 		_yay_ek = _tak("mixamorig_LeftHand", Silahlar.yay(), Vector3(0, 0.05, 0.03), Vector3(0, 0, 90))
@@ -93,6 +94,11 @@ func kur(model_adi: String, takim_rengi: Color, boya := 0.3, kafa_gizle := false
 	_oynat(_bekle_anim)
 
 var _bekle_anim := "bekle"
+var _v_yumusak := Vector3.ZERO
+var _loco_sure := 0.0
+
+func _hareket_anim_mi(a: String) -> bool:
+	return a.ends_with("yuru") or a.ends_with("kos") or a.ends_with("geri") or a.ends_with("yan_sol") or a.ends_with("yan_sag")
 
 ## Kılıç-kalkan ile yay arasında geçiş (oyuncu için).
 func yay_kus(acik: bool) -> void:
@@ -249,21 +255,32 @@ func _hareket_animasyonu() -> void:
 	if govde == null or binici:
 		_oynat(_bekle_anim if not okcu_mu else "ok_bekle")
 		return
+	# Hızı yumuşat: itişip kakışmadan gelen anlık sarsıntılar animasyonu titretmesin.
+	var dt := get_process_delta_time()
 	var v := govde.velocity
 	v.y = 0
-	var hiz := v.length()
-	if hiz < 0.3:
-		_oynat(_bekle_anim)
-		return
-	var yerel := govde.global_transform.basis.inverse() * v
-	if yerel.z > 0.3 and absf(yerel.z) > absf(yerel.x):
-		_oynat(_k("geri"))
-	elif absf(yerel.x) > absf(yerel.z):
-		_oynat(_k("yan_sag" if yerel.x > 0 else "yan_sol"))
+	var yerel_ham := govde.global_transform.basis.inverse() * v
+	_v_yumusak = _v_yumusak.lerp(yerel_ham, clampf(dt * 7.0, 0.0, 1.0))
+	var yerel := _v_yumusak
+	var hiz := Vector2(yerel.x, yerel.z).length()
+	_loco_sure += dt
+	var istenen: String
+	if hiz < 0.35:
+		istenen = _bekle_anim
+	elif yerel.z > 0.3 and absf(yerel.z) > absf(yerel.x) * 1.2:
+		istenen = _k("geri")
+	elif absf(yerel.x) > absf(yerel.z) * 1.2:
+		istenen = _k("yan_sag" if yerel.x > 0 else "yan_sol")
 	else:
-		_oynat(_k("kos" if hiz > 3.0 else "yuru"))
-	# Ayak kaymasını azaltmak için animasyon hızını gerçek hıza uydur.
-	oynatici.speed_scale = clampf(hiz / (4.5 if _anim.ends_with("kos") else 1.6), 0.6, 1.5)
+		istenen = _k("kos" if hiz > (2.4 if not _anim.ends_with("kos") else 2.0) else "yuru")
+	# Kısa süreli yön değişimlerinde animasyonu değiştirme (en az 0.3 sn kalır)
+	if istenen != _anim and (_loco_sure > 0.3 or not _hareket_anim_mi(_anim)):
+		_loco_sure = 0.0
+		_oynat(istenen, 0.3)
+	# Ayak kaymasın: oynatma hızını animasyonun kendi adım hızına uydur.
+	var dogal: float = Anims.dogal_hiz.get(_anim, 0.0)
+	if dogal > 0.1:
+		oynatici.speed_scale = clampf(hiz / dogal, 0.55, 1.8)
 
 func _okcu_animasyonu(d: int, yeni: bool) -> void:
 	match d:

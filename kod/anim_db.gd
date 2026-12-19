@@ -12,8 +12,9 @@ const LISTE := {
 	"bekle": [SS % "idle", true, true],
 	"yuru": [SS % "walk", true, true],
 	"kos": [SS % "run", true, true],
-	"yan_sol": [SS % "strafe", true, true],
-	"yan_sag": [SS % "strafe (2)", true, true],
+	# Not: "strafe" sağa, "strafe (2)" sola yürür (kalça hareketi ölçülerek bulundu).
+	"yan_sol": [SS % "strafe (2)", true, true],
+	"yan_sag": [SS % "strafe", true, true],
 	"geri": [SS % "walk (2)", true, true],
 	"atak_tepe": [SS % "slash (4)", false, true],
 	"atak_sol": [SS % "attack (3)", false, true],
@@ -98,19 +99,21 @@ func atak_sec(kume: String, yon: int) -> String:
 	return a
 
 var kutuphane: AnimationLibrary
+## Yürüme / koşma animasyonlarının kendi hızı (m/s): ayak kaymasın diye oynatma hızı buna göre ayarlanır.
+var dogal_hiz: Dictionary = {}
 
 func _ready() -> void:
 	kutuphane = AnimationLibrary.new()
 	for anahtar in LISTE:
 		var kayit: Array = LISTE[anahtar]
-		var an := _yukle(kayit[0], kayit[2])
+		var an := _yukle(kayit[0], kayit[2], anahtar)
 		if an == null:
 			push_warning("Animasyon yüklenemedi: " + kayit[0])
 			continue
 		an.loop_mode = Animation.LOOP_LINEAR if kayit[1] else Animation.LOOP_NONE
 		kutuphane.add_animation(anahtar, an)
 
-func _yukle(yol: String, yerinde: bool) -> Animation:
+func _yukle(yol: String, yerinde: bool, anahtar := "") -> Animation:
 	var paket = load(yol)
 	if paket == null:
 		return null
@@ -123,6 +126,9 @@ func _yukle(yol: String, yerinde: bool) -> Animation:
 		for t in an.get_track_count():
 			if an.track_get_type(t) == Animation.TYPE_POSITION_3D and String(an.track_get_path(t)).ends_with("mixamorig_Hips"):
 				var ilk: Vector3 = an.track_get_key_value(t, 0)
+				var son: Vector3 = an.track_get_key_value(t, an.track_get_key_count(t) - 1)
+				if an.length > 0.0:
+					dogal_hiz[anahtar] = Vector2(son.x - ilk.x, son.z - ilk.z).length() / an.length
 				for k in an.track_get_key_count(t):
 					var v: Vector3 = an.track_get_key_value(t, k)
 					an.track_set_key_value(t, k, Vector3(ilk.x, v.y, ilk.z))

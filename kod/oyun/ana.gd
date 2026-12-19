@@ -20,6 +20,12 @@ const CEKIM_ANLARI := [2.0, 5.0, 7.0, 9.0, 12.0, 16.0, 24.0, 32.0, 40.0]
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--vitrin="):
+			var v = load("res://kod/oyun/vitrin.gd").new()
+			add_child(v)
+			v.kur(a.get_slice("=", 1))
+			return
+	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--otomatik="):
 			_otomatik = a.get_slice("=", 1)
 	if _otomatik != "":
@@ -134,6 +140,21 @@ func _process(delta: float) -> void:
 			k.look_at(Vector3(-2, 2.5, 0))
 			k.fov = 60
 			k.current = true
+		if OS.get_cmdline_user_args().has("--yakin"):
+			# Bir düşman piyadenin önüne yakın kamera (kalkan, kılıç ve yürüyüş pozu için)
+			var adaylar := Savasci.hepsi.filter(func(x): return x.takim == 1 and x.canli() and x.govde is Asker)
+			if not adaylar.is_empty():
+				var hs: Savasci = adaylar[_cekim % adaylar.size()]
+				var yk2 := Camera3D.new()
+				add_child(yk2)
+				var gv: Node3D = hs.govde
+				var on := -gv.global_transform.basis.z
+				var yan2 := gv.global_transform.basis.x
+				yk2.global_position = gv.global_position + on * 2.4 + yan2 * (1.2 if _cekim % 2 == 0 else -1.2) + Vector3(0, 1.3, 0)
+				yk2.look_at(gv.global_position + Vector3(0, 1.0, 0))
+				yk2.fov = 45
+				yk2.current = true
+				print("  yakin: ", hs.tur_adi, " durum=", hs.durum, " anim=", gv.gorsel._anim)
 		if OS.get_cmdline_user_args().has("--yan_kamera"):
 			# Oyuncunun yanından, yer hizasından bakan kamera (at adımı, zemine basma)
 			var o: Oyuncu = Savas.ornek.oyuncu
