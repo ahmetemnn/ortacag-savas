@@ -1,4 +1,4 @@
 {
-  "id": "OC-0008",
-  "task": "Godot 4.8 Ortacag 0.21 için mevcut kampanya ekonomisini incele, şehir stoklarına ve arz-talebe bağlı sınırlı dinamik fiyatlar ile şehirler arası ticaret akışını geliştir. Alış satış arbitrajını önle, v3 eski kayıt uyumunu koru. Sadece kod/kampanya ve yeni araclar/ekonomi_test* dosyalarında çalış. Küçük ve test edilebilir ilk sürüm hazırla. Yalnızca oyun/0.20-meydan tabanından claude/oc-0008-ekonomi dalında çalış, erkenden taslak PR aç, test ve sınırlamaları Türkçe yaz. Ana dala yazma, birleştirme, yayınlama."
+  "id": "OC-0009",
+  "task": "Godot 4.8 Ortacag 0.21.1 için codex/0.21-ortak tabanından yeni claude/ dalı aç. Yalnız kod/oyun/savas.gd ve yeni araclar/komutan_test* dosyalarında çalış. Açık arazi düşman komutanını geliştir: oyuncu taktiğine göre okçulara yakın tehdide koruma, süvaride tehdit durumuna göre yandan hücum, kararlarda bekleme süresi. Kuşatma ve turnuva etkilenmesin. Test yaz ve codex/0.21-ortak hedefli taslak PR aç. Birleştirme veya yayın yapma. İlk çalışır sürümü erken gönder."
 }
