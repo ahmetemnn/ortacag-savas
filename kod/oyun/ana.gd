@@ -160,6 +160,12 @@ var _duzen_verildi := false
 
 func _otomatik_oyna(delta: float) -> void:
 	var g := Dokunmatik.ornek
+	if OS.get_cmdline_user_args().has("--devral"):
+		var oy: Oyuncu = Savas.ornek.oyuncu
+		if _sure > 8.0 and _sure < 8.5 and oy.savasci.canli():
+			oy.savasci.darbe_al(null, 99999.0)
+		if _sure > 11.5 and not oy.savasci.canli():
+			g.devral_istendi = true
 	if OS.get_cmdline_user_args().has("--duzen") and not _duzen_verildi and _sure > 2.5:
 		_duzen_verildi = true
 		Savas.ornek.grup_sec(1)

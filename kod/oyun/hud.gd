@@ -164,6 +164,14 @@ func _draw() -> void:
 		var a := clampf(s.duyuru_suresi * 2.0, 0.0, 1.0)
 		_yazi(s.duyuru, Vector2(0, b.y * 0.27), int(u * 0.3), Color(1, 0.92, 0.7, a), HORIZONTAL_ALIGNMENT_CENTER, b.x)
 
+	if s.devir_adayi != null and not s.bitti():
+		var da := g.devral_alani()
+		_yazi("Öldün", Vector2(0, da.position.y - u * 0.5), int(u * 0.4), Color(1, 0.8, 0.75), HORIZONTAL_ALIGNMENT_CENTER, b.x)
+		draw_rect(da, Color(0.12, 0.2, 0.35, 0.9))
+		draw_rect(da, Color(1, 1, 1, 0.8), false, 2.0)
+		var etiket := "Bir askerinin yerine geç" if g.dokunmatik_mi() else "Bir askerinin yerine geç (Boşluk)"
+		_yazi(etiket, da.position + Vector2(0, da.size.y * 0.62), int(u * 0.22), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, da.size.x)
+
 	if s.geri_sayimda():
 		var n := ceili(3.0 - s.evre_suresi)
 		_yazi(str(n) if n > 0 else "SAVAŞ!", Vector2(0, b.y * 0.4), int(u * 0.7), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, b.x)

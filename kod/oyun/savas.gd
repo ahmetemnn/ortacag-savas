@@ -176,6 +176,8 @@ func _okcular(takim: int, sayi: int, merkez: Vector3, yon: float, renk: Color, a
 
 ## Emir verilecek grup: 0 hepsi, 1 piyade, 2 okçular, 3 süvari.
 var secili_grup := 0
+## Oyuncu ölünce yerine geçebileceği asker (yoksa null).
+var devir_adayi: Asker = null
 const GRUPLAR := ["", "piyade", "okcu", "suvari"]
 const GRUP_ADLARI := ["Hepsi", "Piyade", "Okçu", "Süvari"]
 
@@ -335,11 +337,21 @@ func _process(delta: float) -> void:
 			elif muttefik_canli == 0:
 				_bitir(false)
 			elif not oyuncu.savasci.canli():
+				# Oyuncu öldü: geçecek piyade kalmadıysa yenilgi, yoksa "askerine geç" düğmesi.
 				if _oyuncu_olum < 0.0:
 					_oyuncu_olum = 0.0
 				_oyuncu_olum += delta
-				if _oyuncu_olum > 3.0:
+				devir_adayi = oyuncu.devralinacak() if _oyuncu_olum > 1.5 else null
+				if g != null and g.devral_istendi:
+					g.devral_istendi = false
+					if devir_adayi != null:
+						oyuncu.devral(devir_adayi)
+						devir_adayi = null
+						_oyuncu_olum = -1.0
+				if _oyuncu_olum > 3.0 and oyuncu.devralinacak() == null:
 					_bitir(false)
+			else:
+				_oyuncu_olum = -1.0
 
 func _bitir(k: bool) -> void:
 	kazandi = k

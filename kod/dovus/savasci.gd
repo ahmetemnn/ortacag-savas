@@ -94,6 +94,14 @@ func _enter_tree() -> void:
 func _exit_tree() -> void:
 	hepsi.erase(self)
 
+## Oyuncu ölünce bir askerinin yerine geçer: savaşçı yeniden ayağa kalkar.
+func dirilt(yeni_can: float) -> void:
+	can = clampf(yeni_can, 1.0, azami_can)
+	dayaniklilik = AZAMI_DAYANIKLILIK
+	karsi_firsat = 0.0
+	kaciyor = false
+	_gec(Durum.BOSTA)
+
 func canli() -> bool:
 	return durum != Durum.OLU
 

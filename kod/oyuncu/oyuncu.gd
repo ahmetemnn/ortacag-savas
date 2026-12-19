@@ -110,6 +110,41 @@ static func olustur(takim: int, renk: Color) -> Oyuncu:
 			o._attan_dus())
 	return o
 
+## Ölünce yerine geçilebilecek en yakın müttefik piyade.
+func devralinacak() -> Asker:
+	var en: Asker = null
+	var m := INF
+	for s in Savasci.hepsi:
+		if s.takim != savasci.takim or not s.savasiyor() or not (s.govde is Asker):
+			continue
+		var d := global_position.distance_squared_to(s.govde.global_position)
+		if d < m:
+			m = d
+			en = s.govde
+	return en
+
+## Askerin bedenine geç: oyuncu onun yerinde, onun canıyla savaşa döner.
+func devral(a: Asker) -> void:
+	var oran := a.savasci.can / a.savasci.azami_can
+	var konum := a.global_position
+	var yon := a.rotation.y
+	a.queue_free()
+	global_position = konum + Vector3(0, 0.05, 0)
+	rotation.y = yon
+	velocity = Vector3.ZERO
+	_olum = -1.0
+	_egim = 0.0
+	pivot.position = Vector3(0, GOZ, 0)
+	pivot.rotation = Vector3.ZERO
+	kamera.position = Vector3(0, 0, -0.1)
+	kamera_modu(ucuncu_sahis)
+	if yay_elde:
+		yay_kus(false)
+	savasci.dirilt(savasci.azami_can * oran)
+	gorsel._anim = ""
+	gorsel._onceki_durum = -1
+	bildir("Bir askerinin yerine geçtin", Color(0.6, 0.85, 1.0))
+
 func _sars(g: float) -> void:
 	_sarsinti = maxf(_sarsinti, g * Ayarlar.kamera_sarsinti)
 

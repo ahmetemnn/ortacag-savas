@@ -26,6 +26,13 @@ var emir_secimi := -1
 ## Seçilen grup (0 hepsi, 1 piyade, 2 okçu, 3 süvari), yoksa -1.
 var grup_secimi := -1
 var duzen_istendi := false
+var devral_istendi := false
+
+## Oyuncu ölünce ekranın ortasında "askerine geç" düğmesi.
+func devral_alani() -> Rect2:
+	var b := get_viewport().get_visible_rect().size
+	var u := birim()
+	return Rect2(b.x * 0.5 - u * 1.9, b.y * 0.58, u * 3.8, u * 0.8)
 ## Ayarlar düğmesine basıldı (HUD menüyü açar).
 var ayar_istendi := false
 ## Kılıç / yay geçişi istendi.
@@ -162,7 +169,9 @@ func _dokunus(e: InputEventScreenTouch) -> void:
 		for i in 4:
 			if grup_alani(i).grow(birim() * 0.03).has_point(p):
 				grup_dugmesi = i
-		if emir_dugmesi >= 0:
+		if Savas.ornek != null and Savas.ornek.devir_adayi != null and devral_alani().has_point(p):
+			devral_istendi = true
+		elif emir_dugmesi >= 0:
 			emir_secimi = emir_dugmesi
 		elif grup_dugmesi >= 0:
 			grup_secimi = grup_dugmesi
@@ -255,6 +264,8 @@ func _fare_klavye(e: InputEvent) -> void:
 			grup_secimi = e.keycode - KEY_5
 		elif e.keycode == KEY_9:
 			duzen_istendi = true
+		elif e.keycode == KEY_SPACE or e.keycode == KEY_ENTER:
+			devral_istendi = true
 
 func _process(_d: float) -> void:
 	if not _dokunma_var and not disaridan_surulur:
