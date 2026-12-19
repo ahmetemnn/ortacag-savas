@@ -54,7 +54,7 @@ func _boya() -> void:
 				var d: StandardMaterial3D = m.duplicate()
 				var parlak := d.albedo_color.get_luminance()
 				d.albedo_color = ton.lerp(Color(0.12, 0.1, 0.09), 0.0 if parlak > 0.3 else 0.6)
-				d.roughness = 0.75
+				d.roughness = 0.6
 				mi.set_surface_override_material(i, d)
 
 ## Eyer ve at örtüsü (takım renginde, kenarları sarkık).
