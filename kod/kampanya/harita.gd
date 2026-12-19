@@ -5,11 +5,11 @@ extends Node3D
 ## Düşmanla karşılaşınca: kendin savaş / otomatik çöz / kaç.
 
 const BIYOM_RENK := {
-	"ova": Color(0.3, 0.37, 0.17), "orman": Color(0.18, 0.26, 0.12), "bozkir": Color(0.52, 0.48, 0.29),
-	"col": Color(0.76, 0.62, 0.41), "kar": Color(0.9, 0.92, 0.95), "volkan": Color(0.2, 0.17, 0.15),
-	"kiyi": Color(0.4, 0.44, 0.33), "dag": Color(0.4, 0.43, 0.34),
+	"ova": Color(0.34, 0.42, 0.19), "orman": Color(0.2, 0.29, 0.13), "bozkir": Color(0.55, 0.5, 0.3),
+	"col": Color(0.72, 0.6, 0.42), "kar": Color(0.92, 0.94, 0.97), "volkan": Color(0.3, 0.27, 0.24),
+	"kiyi": Color(0.38, 0.43, 0.3), "dag": Color(0.36, 0.4, 0.26),
 }
-const ADIM := 2.0
+const ADIM := 1.5
 
 static var ornek: HaritaSahne
 static var _renkli: StandardMaterial3D
@@ -170,12 +170,37 @@ func _arazi_mesh() -> ArrayMesh:
 			if h <= 0.15:
 				c = Color(0.55, 0.5, 0.38).lerp(Color(0.25, 0.3, 0.3), clampf(-h / 3.0, 0.0, 1.0))
 			else:
-				var b: String = K.biyom(x, z)
-				c = BIYOM_RENK[b]
-				if b == "kar" and h < 11.0:
-					c = BIYOM_RENK["dag"].lerp(c, smoothstep(6.0, 10.5, h))
-				if h < 0.75 and b != "kar":
-					c = c.lerp(Color(0.78, 0.7, 0.52), smoothstep(0.75, 0.35, h))
+				var ag: PackedFloat32Array = K.bolge_agirliklari(x, z)
+				var bk: String = "ova"
+				c = Color(0, 0, 0)
+				var en_w := 0.0
+				for k in ag.size():
+					if ag[k] < 0.01:
+						continue
+					var kb: String = K.KRALLIKLAR[k]["biyom"]
+					c += BIYOM_RENK[kb] * ag[k]
+					if ag[k] > en_w:
+						en_w = ag[k]
+						bk = kb
+				var b: String = bk
+				# Doğal benekler: tarla, kuru ot, koyu çayır
+				var ben: float = Kampanya._n.get_noise_2d(x * 3.1 + 911.0, z * 3.1)
+				var ben2: float = Kampanya._n2.get_noise_2d(x * 5.0, z * 5.0 + 333.0)
+				c = c * (0.9 + ben * 0.22 + ben2 * 0.08)
+				if bk in ["ova", "bozkir", "dag"]:
+					c = c.lerp(Color(0.6, 0.55, 0.32), smoothstep(0.2, 0.55, ben2) * 0.35)
+				if bk == "volkan":
+					c = c.lerp(Color(0.45, 0.2, 0.12), smoothstep(0.35, 0.7, ben) * 0.4)
+				# Yükseldikçe: çayır → kaya → kar
+				if bk != "volkan":
+					c = c.lerp(Color(0.42, 0.4, 0.36), smoothstep(5.0, 9.0, h) * 0.85)
+					c = c.lerp(BIYOM_RENK["kar"], smoothstep(10.0, 12.5, h))
+				# Nehir kıyıları yeşil ve verimli (çölde bile)
+				var nd: float = K.nehir_uzakligi(Vector2(x, z))
+				if nd < 12.0 and h < 3.0:
+					c = c.lerp(Color(0.28, 0.4, 0.16), (1.0 - smoothstep(2.0, 12.0, nd)) * (0.85 if bk == "col" else 0.45))
+				if h < 0.75:
+					c = c.lerp(Color(0.62, 0.58, 0.44) if nd < 6.0 else Color(0.78, 0.7, 0.52), smoothstep(0.75, 0.35, h))
 			renk[j * nx + i] = c
 	# Bölge sınırlarında renkleri yumuşat
 	for gecis in 2:
@@ -237,7 +262,10 @@ func _agac_mesh(cam: bool) -> ArrayMesh:
 		koni(st, Vector3(0, 0.7, 0), 1.25, 2.4, Color(0.75, 0.85, 0.7), 7)
 		koni(st, Vector3(0, 1.9, 0), 0.9, 2.0, Color(0.85, 0.95, 0.8), 7)
 	else:
-		kure(st, Vector3(0, 2.0, 0), 1.35, Color(0.85, 0.95, 0.75))
+		# Yaprak kümesi: üç top, farklı tonlarda
+		kure(st, Vector3(0, 1.9, 0), 1.15, Color(0.8, 0.9, 0.7))
+		kure(st, Vector3(0.55, 2.45, 0.2), 0.85, Color(0.95, 1.0, 0.8))
+		kure(st, Vector3(-0.45, 2.3, -0.35), 0.8, Color(0.7, 0.82, 0.62))
 	return st.commit()
 
 func _agaclar() -> void:
@@ -356,8 +384,8 @@ func _yerlesimler() -> void:
 				for i in 4:
 					var a := r.randf() * TAU
 					var p := Vector3(cos(a), 0, sin(a)) * r.randf_range(7.0, 10.0)
-					var tarla := Color(0.62, 0.55, 0.25) if i % 2 == 0 else Color(0.42, 0.48, 0.22)
-					kutu(st, p + Vector3(0, 0.05, 0), Vector3(r.randf_range(3.5, 5.5), 0.3, r.randf_range(2.5, 4.0)), tarla, a)
+					var tarla := Color(0.5, 0.45, 0.22) if i % 2 == 0 else Color(0.32, 0.38, 0.17)
+					kutu(st, p + Vector3(0, -0.12, 0), Vector3(r.randf_range(3.5, 5.5), 0.4, r.randf_range(2.5, 4.0)), tarla, a)
 		# Sancak
 		var bh := 9.0 if y["tur"] == "sehir" else 8.0
 		kutu(st, Vector3(0, bh * 0.5, 0) + (Vector3(0, 0, 0) if y["tur"] != "koy" else Vector3(0, -2, 0)), Vector3(0.18, bh, 0.18), Color(0.3, 0.22, 0.15))

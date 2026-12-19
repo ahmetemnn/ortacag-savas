@@ -41,14 +41,14 @@ const KRALLIKLAR := [
 ]
 
 const YER_ADLARI := [
-	["Aldrenhal", "Westmarch", "Brunvale", "Caer Lodan", "Harrowby", "Elmsford", "Dunmere"],
-	["Karvhold", "Skarnheim", "Ulvgrat", "Dornak", "Grimsfjell", "Hollvik", "Járnberg"],
-	["Sereth-Ka", "Ashmir", "Qadesh", "Zahrun", "Tel Varis", "Minra", "Suhail"],
-	["Tuvra Orda", "Karasu", "Altınyurt", "Böriyar", "Ulagan", "Kızılbel", "Tengiz"],
-	["Velmirith", "Silvarel", "Thornhollow", "Ilwen", "Mossgate", "Lirendal", "Fenhollow"],
-	["Ostgard", "Kaldvik", "Stormholm", "Ravnsund", "Hvítnes"],
-	["Drakmor", "Ashgrave", "Kul-Varak", "Emberfall", "Morrowgate", "Cinderreach", "Vulgrath"],
-	["Halvenna", "Aurelion", "Valcastra", "Pontirra", "Mirabel", "Severa", "Lucerna"],
+	["Aldrenhal", "Westmarch", "Brunvale", "Caer Lodan", "Harrowby", "Elmsford", "Dunmere", "Ashcombe", "Redwick", "Thornbury"],
+	["Karvhold", "Skarnheim", "Ulvgrat", "Dornak", "Grimsfjell", "Hollvik", "Járnberg", "Frostgil", "Hrafnvik", "Skeldal"],
+	["Sereth-Ka", "Ashmir", "Qadesh", "Zahrun", "Tel Varis", "Minra", "Suhail", "Kharim", "Ozzara", "Bayt Amar"],
+	["Tuvra Orda", "Karasu", "Altınyurt", "Böriyar", "Ulagan", "Kızılbel", "Tengiz", "Aktepe", "Sarıgöl", "Yelbük"],
+	["Velmirith", "Silvarel", "Thornhollow", "Ilwen", "Mossgate", "Lirendal", "Fenhollow", "Briarwood", "Elderglen", "Willowmere"],
+	["Ostgard", "Kaldvik", "Stormholm", "Ravnsund", "Hvítnes", "Skerholm", "Sælvik"],
+	["Drakmor", "Ashgrave", "Kul-Varak", "Emberfall", "Morrowgate", "Cinderreach", "Vulgrath", "Scorchmere", "Blackspire", "Smoldar"],
+	["Halvenna", "Aurelion", "Valcastra", "Pontirra", "Mirabel", "Severa", "Lucerna", "Tiberna", "Castra Nova", "Ostiana"],
 ]
 const LORDLAR := [
 	["Kral Edric", "Leydi Rowena", "Lord Galbrecht"],
@@ -149,21 +149,80 @@ func yukseklik(x: float, z: float) -> float:
 	var v := kara_degeri(x, z)
 	if v <= 0.0:
 		return maxf(-4.0, v * 30.0) - 0.4
-	var h := 0.3 + minf(v, 0.25) * 4.0
-	h += (_n2.get_noise_2d(x, z) * 0.5 + 0.5) * 2.2 * smoothstep(0.0, 0.15, v)
-	# Kuzey dağları (Karvhal)
-	var dag := smoothstep(-55.0, -100.0, z) * smoothstep(-200.0, -150.0, x) * (1.0 - smoothstep(60.0, 110.0, x))
-	dag *= smoothstep(55.0, 85.0, Vector2(x, z).distance_to(KRALLIKLAR[5]["merkez"]))
-	if dag > 0.0:
-		var r := 1.0 - absf(_n.get_noise_2d(x * 2.3, z * 2.3))
-		h += dag * pow(r, 3.0) * 20.0 * smoothstep(0.02, 0.2, v)
-	# Doğu-güney sırt (Sereth ile Drakmor arası)
-	var sirt := 1.0 - smoothstep(0.0, 14.0, _parca_uzakligi(Vector2(x, z), Vector2(70, 60), Vector2(78, 150)))
-	h += sirt * (6.0 + _n2.get_noise_2d(x * 2.0, z * 2.0) * 4.0)
+	var p := Vector2(x, z)
+	var kiyi := smoothstep(0.0, 0.15, v)
+	# Ovalar: hafif dalgalı; bazı yerlerde yumuşak tepeler
+	var h := 0.3 + minf(v, 0.25) * 3.0
+	h += (_n2.get_noise_2d(x, z) * 0.5 + 0.5) * 1.0 * kiyi
+	var tepe := smoothstep(0.15, 0.5, _n.get_noise_2d(x * 0.7 + 300.0, z * 0.7))
+	h += tepe * (_n2.get_noise_2d(x * 1.6, z * 1.6) * 0.5 + 0.5) * 3.5 * kiyi
+	# Dağ sıraları: sırt çizgisi boyunca keskin zirveler, aralarda geçitler
+	for dg in DAGLAR:
+		var d := _cizgi_uzakligi(p, dg[0], dg[1] * 1.6)
+		if d >= dg[1]:
+			continue
+		var w := 1.0 - d / float(dg[1])
+		w = w * w * (3.0 - 2.0 * w)
+		var gecit := clampf(_n2.get_noise_2d(x * 0.45 + 77.0, z * 0.45) * 1.6 + 0.75, 0.25, 1.0)
+		var sirt := 1.0 - absf(_n.get_noise_2d(x * 2.6, z * 2.6))
+		h += w * kiyi * gecit * (float(dg[2]) * 0.35 + pow(sirt, 3.0) * float(dg[2]) * 0.8)
 	# Volkan
-	var dv := Vector2(x, z).distance_to(VOLKAN)
+	var dv := p.distance_to(VOLKAN)
 	h += 17.0 * pow(maxf(0.0, 1.0 - dv / 28.0), 1.6) - 5.0 * maxf(0.0, 1.0 - dv / 4.0)
+	# Nehirler: yatak suyun altına iner, çevresi düzleşir (verimli vadi)
+	var nd := nehir_uzakligi(p)
+	if nd < 14.0:
+		var gen := nehir_genisligi(p)
+		h = lerpf(h, minf(h, 0.55), (1.0 - smoothstep(gen, gen * 5.0, nd)) * 0.75)
+		if nd < gen:
+			h = lerpf(h, -0.45, 1.0 - smoothstep(gen * 0.45, gen, nd))
 	return h
+
+## Dağ sıraları: [sırt noktaları, genişlik, yükseklik]
+const DAGLAR := [
+	[[Vector2(-165, -88), Vector2(-112, -112), Vector2(-55, -122), Vector2(5, -135), Vector2(60, -122), Vector2(105, -98)], 30.0, 19.0],
+	[[Vector2(84, -78), Vector2(100, -40), Vector2(96, -8), Vector2(80, 34)], 15.0, 12.0],
+	[[Vector2(70, 58), Vector2(76, 100), Vector2(80, 150)], 14.0, 10.0],
+	[[Vector2(-178, 34), Vector2(-160, 70), Vector2(-138, 100)], 16.0, 8.0],
+	[[Vector2(-48, -70), Vector2(-40, -36), Vector2(-52, -8)], 11.0, 7.0],
+	[[Vector2(140, 50), Vector2(175, 58), Vector2(200, 40)], 13.0, 9.0],
+]
+## Nehirler: kaynaktan denize
+const NEHIRLER := [
+	[Vector2(-40, -98), Vector2(-62, -66), Vector2(-78, -44), Vector2(-108, -14), Vector2(-146, 6), Vector2(-200, 18)],
+	[Vector2(38, -100), Vector2(30, -62), Vector2(8, -26), Vector2(-6, 28), Vector2(-12, 80), Vector2(-24, 160)],
+	[Vector2(102, -32), Vector2(132, -24), Vector2(168, -44), Vector2(214, -58)],
+	[Vector2(62, 84), Vector2(44, 112), Vector2(38, 160)],
+	[Vector2(-120, 92), Vector2(-90, 110), Vector2(-60, 150)],
+]
+
+static func _cizgi_uzakligi(p: Vector2, noktalar: Array, kaba: float) -> float:
+	var en := INF
+	for i in noktalar.size() - 1:
+		var a: Vector2 = noktalar[i]
+		var b: Vector2 = noktalar[i + 1]
+		if p.x < minf(a.x, b.x) - kaba or p.x > maxf(a.x, b.x) + kaba or p.y < minf(a.y, b.y) - kaba or p.y > maxf(a.y, b.y) + kaba:
+			continue
+		en = minf(en, _parca_uzakligi(p, a, b))
+	return en
+
+## Nehir yatağına uzaklık (kıvrımlı).
+func nehir_uzakligi(p: Vector2) -> float:
+	var en := INF
+	var k := Vector2(_n2.get_noise_2d(p.x * 1.3, p.y * 1.3), _n2.get_noise_2d(p.x * 1.3 + 500.0, p.y * 1.3)) * 7.0
+	var q := p + k
+	for nh in NEHIRLER:
+		en = minf(en, _cizgi_uzakligi(q, nh, 16.0))
+	return en
+
+## Nehir yarı genişliği: denize yaklaştıkça genişler.
+func nehir_genisligi(p: Vector2) -> float:
+	return lerpf(1.4, 3.0, clampf(1.0 - kara_degeri(p.x, p.y) * 3.0, 0.0, 1.0))
+
+## Sığ geçit: nehirden yürüyerek (yavaş) geçilebilir.
+func nehirde(p: Vector2) -> bool:
+	var h := yukseklik(p.x, p.y)
+	return h <= 0.15 and kara_degeri(p.x, p.y) > 0.02 and nehir_uzakligi(p) < 4.0
 
 ## Noktanın ait olduğu krallık bölgesi (sınırlar gürültüyle kıvrılır).
 func bolge(x: float, z: float) -> int:
@@ -176,13 +235,29 @@ func bolge(x: float, z: float) -> int:
 			en = i
 	return en
 
+## Bölge sınırlarında yumuşak geçiş için krallık ağırlıkları (toplamı 1).
+func bolge_agirliklari(x: float, z: float) -> PackedFloat32Array:
+	var d := PackedFloat32Array()
+	d.resize(KRALLIKLAR.size())
+	var en := INF
+	for i in KRALLIKLAR.size():
+		d[i] = Vector2(x, z).distance_to(KRALLIKLAR[i]["merkez"]) + _n2.get_noise_2d(x * 0.8 + i * 173.0, z * 0.8) * 34.0
+		en = minf(en, d[i])
+	var t := 0.0
+	for i in d.size():
+		d[i] = exp(-(d[i] - en) / 7.0)
+		t += d[i]
+	for i in d.size():
+		d[i] /= t
+	return d
+
 ## Savaş alanı türü: "ova", "orman", "bozkir", "col", "kar", "volkan", "kiyi"
 func biyom(x: float, z: float) -> String:
 	var h := yukseklik(x, z)
 	var b: String = KRALLIKLAR[bolge(x, z)]["biyom"]
 	if b == "volkan" or b == "col":
 		return b
-	if h > 9.0 or (b == "dag" and h > 6.0):
+	if h > 10.0 or (b == "dag" and h > 7.0):
 		return "kar"
 	return b
 
@@ -192,7 +267,7 @@ func kara_mi(p: Vector2) -> bool:
 ## Yürünemez: deniz ve karlı zirveler.
 func gecilir_mi(p: Vector2) -> bool:
 	var h := yukseklik(p.x, p.y)
-	return h > 0.15 and h < 13.0
+	return (h > 0.15 and h < 13.0) or nehirde(p)
 
 func izgara_hazirla() -> void:
 	if izgara != null:
@@ -211,7 +286,7 @@ func izgara_hazirla() -> void:
 			else:
 				var h := yukseklik(p.x, p.y)
 				var b := biyom(p.x, p.y)
-				izgara.set_point_weight_scale(Vector2i(i, j), 1.0 + maxf(0.0, h - 4.0) * 0.25 + (0.4 if b == "orman" else 0.0))
+				izgara.set_point_weight_scale(Vector2i(i, j), 4.0 if h <= 0.15 else 1.0 + maxf(0.0, h - 4.0) * 0.25 + (0.4 if b == "orman" else 0.0))
 
 func hucre(p: Vector2) -> Vector2i:
 	return Vector2i(clampi(int((p.x + YARI.x) / HUCRE), 0, izgara.region.size.x - 1), clampi(int((p.y + YARI.y) / HUCRE), 0, izgara.region.size.y - 1))
@@ -336,23 +411,23 @@ func _yerlesimleri_kur() -> void:
 	r.seed = 777
 	for k in KRALLIKLAR.size():
 		var adlar: Array = YER_ADLARI[k]
-		var turler := ["sehir", "kale", "koy", "sehir", "koy", "kale", "koy"]
+		var turler := ["sehir", "kale", "koy", "sehir", "koy", "kale", "koy", "koy", "sehir", "koy", "koy"]
 		var merkez: Vector2 = KRALLIKLAR[k]["merkez"]
 		var konumlar: Array[Vector2] = []
 		var deneme := 0
 		while konumlar.size() < adlar.size() and deneme < 4000:
 			deneme += 1
-			var p: Vector2 = merkez if konumlar.is_empty() else merkez + Vector2(r.randf_range(-62, 62), r.randf_range(-58, 58))
-			if not gecilir_mi(p) or yukseklik(p.x, p.y) > 7.0 or bolge(p.x, p.y) != k:
+			var p: Vector2 = merkez if konumlar.is_empty() else merkez + Vector2(r.randf_range(-66, 66), r.randf_range(-60, 60))
+			if not gecilir_mi(p) or yukseklik(p.x, p.y) > 7.0 or yukseklik(p.x, p.y) < 0.4 or bolge(p.x, p.y) != k:
 				if konumlar.is_empty():
 					merkez += Vector2(r.randf_range(-6, 6), r.randf_range(-6, 6))
 				continue
 			var yakin := false
 			for y in yerlesimler:
-				if p.distance_to(y["konum"]) < 20.0:
+				if p.distance_to(y["konum"]) < 16.0:
 					yakin = true
 			for q in konumlar:
-				if p.distance_to(q) < 20.0:
+				if p.distance_to(q) < 16.0:
 					yakin = true
 			if yakin:
 				continue
@@ -571,7 +646,7 @@ func kaydet() -> void:
 	if f == null:
 		return
 	f.store_var({"savaslar": savaslar, "iliski": iliski, "statu": statu, "kisisel_dusman": kisisel_dusman, "yikik": yikik, "oyuncu_krallik_adi": oyuncu_krallik_adi, "yoldaslar": yoldaslar,
-		"surum": 2, "can_yuzde": can_yuzde, "yiyecek": yiyecek, "moral": moral, "un": un, "son_gun": _son_gun, "baslangic": baslangic, "oyuncu_krallik": oyuncu_krallik, "altin": altin, "saat": saat,
+		"surum": 3, "can_yuzde": can_yuzde, "yiyecek": yiyecek, "moral": moral, "un": un, "son_gun": _son_gun, "baslangic": baslangic, "oyuncu_krallik": oyuncu_krallik, "altin": altin, "saat": saat,
 		"yerlesimler": yerlesimler, "ordular": ordular, "sonraki_id": sonraki_id, "olaylar": olaylar, "bekleyen_savas": bekleyen_savas})
 
 func kayit_var() -> bool:
@@ -582,7 +657,7 @@ func yukle() -> bool:
 	if f == null:
 		return false
 	var d = f.get_var()
-	if not d is Dictionary or d.get("surum", 0) != 2:
+	if not d is Dictionary or d.get("surum", 0) != 3:
 		return false
 	yiyecek = d["yiyecek"]
 	moral = d["moral"]
