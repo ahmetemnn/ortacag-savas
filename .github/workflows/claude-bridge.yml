@@ -42,16 +42,24 @@ jobs:
           if ((invalid)); then exit 1; fi
           gh api "repos/$GITHUB_REPOSITORY/contents/.claude-bridge/task.json?ref=$GITHUB_SHA" \
             -H 'Accept: application/vnd.github.raw+json' > task.json
+          echo "Görev dosyası alındı."
           jq -ces 'select(length == 1) | .[0] |
             select(.id | strings | test("^OC-[0-9]{4,8}$")) |
             select(.task | strings | length >= 10 and length <= 3000) |
             {text: ({id, task, base:"oyun/0.20-meydan"} | tojson)}' task.json > payload.json
-          curl --silent --show-error --fail --max-time 45 \
+          echo "Görev doğrulandı."
+          status=$(curl --silent --show-error --fail --max-time 45 \
             -H "Authorization: Bearer $FIRE_TOKEN" \
-            -H 'anthropic-beta: experimental-cc-routine-2026-04-01' \
-            -H 'anthropic-version: 2023-06-01' \
+            -H 'anthropic-version: 2026-10-21' \
             -H 'Content-Type: application/json' \
-            --data-binary @payload.json "$FIRE_URL" > response.json
-          jq -er 'select(.type=="routine_fire") | .claude_code_session_url |
-            strings | select(test("^https://claude[.]ai/code/session_[A-Za-z0-9_-]+$")) |
+            --data-binary @payload.json "$FIRE_URL" -o response.json -w "%{http_code}")
+          echo "Claude HTTP $status"
+          [[ "$status" == 2?? ]] || exit 1
+          if ! jq -e '.claude_code_session_id | strings | test("^[a-zA-Z0-9_-]{8,128}$")' response.json >/dev/null; then
+            echo "::error::Yanıtta geçerli oturum kimliği yok."
+            exit 1
+          fi
+          echo "Claude Code oturumu doğrulandı."
+          jq -r '.claude_code_session_url | strings |
+            select(test("^https://claude[.]ai/code/[A-Za-z0-9_/-]+$")) |
             "[Claude oturumunu aç](\(.))"' response.json >> "$GITHUB_STEP_SUMMARY"
