@@ -1,5 +1,5 @@
 extends Node
-## Kalabalık savaş performans ölçümü (OC-0010 · 0.22.1).
+## Kalabalık savaş performans ölçümü (OC-0010 · 0.22.1; gerçek katılımcı senaryoları OC-0011).
 ##
 ## Çalıştırma (proje kökünde, kişisel kayıtları ayırmak için geçici veri diziniyle):
 ##   XDG_DATA_HOME="$(mktemp -d)" godot --headless --fixed-fps 60 araclar/performans_test.tscn
@@ -8,6 +8,15 @@ extends Node
 ##   --isinma=180          ısınma karesi (ölçülmez)
 ##   --olcum=900           ölçüm karesi (savaş erken biterse daha az örnek)
 ##   --tohum=10010         sabit rastgelelik tohumu (her senaryodan önce yeniden kurulur)
+##   --katilimci=100,150,200  (OC-0011) gerçek katılımcı sayısıyla ek senaryolar. Hızlı
+##                         savaşın birlik oranları korunarak sayılar yalnız bellekte
+##                         ayarlanır; oyuncu dahil başlangıç toplamı tam bu sayıdır.
+##                         Yalnız bu verilirse çarpan senaryoları çalışmaz; ikisi de
+##                         istenirse --carpanlar açıkça yazılmalıdır.
+##   --iz                  her senaryonun sonunda oynanış özeti (canlı/ölü sayısı, toplam
+##                         can, konum sağlaması) yazar: animasyon değişikliklerinin hedef
+##                         seçimi, zamanlama ve hasarı değiştirmediğini sürümler arasında
+##                         aynı tohumla karşılaştırmak için.
 ##
 ## Yöntem: Gerçek savaş sahnesi (sahneler/ana.tscn) hızlı savaş kurulumuyla açılır.
 ## Her senaryoda asker çarpanı yalnız bellekte değiştirilir, aynı tohumla Savas.baslat()
@@ -32,11 +41,18 @@ var carpanlar: Array[float] = [0.7, 1.5]
 var isinma := 180
 var olcum := 900
 var tohum := 10010
+var katilimcilar: Array[int] = []
+var iz := false
+## Hızlı savaş sayılarının oranı (savas.gd varsayılanları; oyuncu hariç 42 kişi).
+const ORAN := [["muttefik_sayisi", 10], ["muttefik_okcu", 5], ["muttefik_atli", 4],
+	["dusman_sayisi", 12], ["dusman_okcu", 5], ["dusman_atli", 3], ["dusman_atli_okcu", 3]]
 
 func _ready() -> void:
+	var carpan_acik := false
 	for a in OS.get_cmdline_user_args():
 		var deger := a.get_slice("=", 1)
 		if a.begins_with("--carpanlar="):
+			carpan_acik = true
 			carpanlar.clear()
 			for p in deger.split(",", false):
 				carpanlar.append(clampf(p.to_float(), 0.1, 4.0))
@@ -46,6 +62,13 @@ func _ready() -> void:
 			olcum = maxi(1, deger.to_int())
 		elif a.begins_with("--tohum="):
 			tohum = deger.to_int()
+		elif a.begins_with("--katilimci="):
+			for p in deger.split(",", false):
+				katilimcilar.append(clampi(p.to_int(), 8, 400))
+		elif a == "--iz":
+			iz = true
+	if not katilimcilar.is_empty() and not carpan_acik:
+		carpanlar.clear()
 	Kampanya.aktif = false
 	Kampanya.bekleyen_savas = {}
 	AnaSahne.mod = ""
@@ -69,12 +92,30 @@ func _ready() -> void:
 			c, r.katilimci, r.son, r.en_az, r.ornek, r.medyan, r.p95, r.ortalama, r.en_cok, r.sabit, r.bitti])
 		if r.ornek < olcum:
 			print("NOT · çarpan=%.2f savaş erken bitti, örnek sayısı hedefin altında." % c)
+	var eski_sayilar := {}
+	for o in ORAN:
+		eski_sayilar[o[0]] = s.get(o[0])
+	for n in katilimcilar:
+		_sayilari_kur(s, n)
+		var r: Dictionary = await _senaryo(s, 1.0, n)
+		if r.is_empty():
+			hata += 1
+			continue
+		print("SONUÇ hedef=%d başlangıç=%d katılımcı=%d (son %d, en az %d) örnek=%d medyan=%.3f ms p95=%.3f ms ortalama=%.3f ms en çok=%.3f ms anim_ilerletme/kare=%.1f sabit_delta=%s savaş_bitti=%s" % [
+			n, r.baslangic, r.katilimci, r.son, r.en_az, r.ornek, r.medyan, r.p95, r.ortalama, r.en_cok, r.ilerletme, r.sabit, r.bitti])
+		if r.baslangic != n:
+			printerr("BAŞARISIZ · hedef=%d başlangıç katılımcısı %d" % [n, r.baslangic])
+			hata += 1
+		if r.ornek < olcum:
+			print("NOT · hedef=%d savaş erken bitti, örnek sayısı hedefin altında." % n)
+	for k in eski_sayilar:
+		s.set(k, eski_sayilar[k])
 	Ayarlar.asker_sayisi = eski_carpan
 	Engine.max_fps = eski_fps
 	sahne.free()
 	get_tree().quit(1 if hata else 0)
 
-func _senaryo(s: Savas, carpan: float) -> Dictionary:
+func _senaryo(s: Savas, carpan: float, hedef := 0) -> Dictionary:
 	Ayarlar.asker_sayisi = carpan  # yalnız bellekte; Ayarlar.kaydet() çağrılmaz
 	Engine.max_fps = 0
 	seed(tohum)
@@ -88,6 +129,7 @@ func _senaryo(s: Savas, carpan: float) -> Dictionary:
 		if bekle > 600:
 			printerr("BAŞARISIZ · çarpan=%.2f savaş başlamadı" % carpan)
 			return {}
+	var baslangic := _katilimci()
 	s.grup_sec(0)
 	s.emir_ver(Birlik.Emir.SALDIR)
 	for i in isinma:
@@ -100,6 +142,7 @@ func _senaryo(s: Savas, carpan: float) -> Dictionary:
 	var sabit := true
 	var delta_ilk := get_process_delta_time()
 	await get_tree().process_frame
+	var ilerletme_ilk := AskerGorsel.ilerletme_sayaci
 	var onceki := Time.get_ticks_usec()
 	while sureler.size() < olcum and not s.bitti():
 		await get_tree().process_frame
@@ -112,18 +155,71 @@ func _senaryo(s: Savas, carpan: float) -> Dictionary:
 	if sureler.is_empty():
 		printerr("BAŞARISIZ · çarpan=%.2f ölçüm örneği yok" % carpan)
 		return {}
+	var ilerletme := float(AskerGorsel.ilerletme_sayaci - ilerletme_ilk) / sureler.size()
 	var son := _katilimci()
+	if iz:
+		_iz_yaz(("hedef=%d" % hedef) if hedef > 0 else ("çarpan=%.2f" % carpan), sureler.size())
 	var sirali := sureler.duplicate()
 	sirali.sort()
 	var toplam := 0.0
 	for x in sirali:
 		toplam += x
 	return {
+		"baslangic": baslangic, "ilerletme": ilerletme,
 		"katilimci": katilimci, "son": son, "en_az": mini(en_az, son), "ornek": sirali.size(),
 		"medyan": _yuzdelik(sirali, 0.5), "p95": _yuzdelik(sirali, 0.95),
 		"ortalama": toplam / sirali.size(), "en_cok": sirali[sirali.size() - 1],
 		"sabit": sabit, "bitti": s.bitti(),
 	}
+
+## Hızlı savaş birlik oranlarını koruyarak oyuncu dahil tam `n` kişilik ordular kurar
+## (yalnız bu Savas örneğinin bellekteki alanları; kurulum ve ayar dosyası değişmez).
+func _sayilari_kur(s: Savas, n: int) -> void:
+	var toplam := 0
+	for o in ORAN:
+		toplam += int(o[1])
+	var kalan := n - 1  # oyuncu
+	var verilen := 0
+	for o in ORAN:
+		var v := maxi(1, roundi(float(o[1]) * kalan / toplam))
+		s.set(o[0], v)
+		verilen += v
+	# Yuvarlama farkını piyadeye dağıt (önce düşman, sonra müttefik).
+	var i := 0
+	while verilen != kalan:
+		var ad: String = "dusman_sayisi" if i % 2 == 0 else "muttefik_sayisi"
+		var adim := 1 if verilen < kalan else -1
+		s.set(ad, int(s.get(ad)) + adim)
+		verilen += adim
+		i += 1
+
+## Oynanış özeti: canlı/ölü/kaçan sayıları, toplam can ve konum sağlaması (görsel değil,
+## yalnız Savasci ve gövde durumu). Aynı tohumla sürümler arası eşitlik denetimi içindir.
+func _iz_yaz(etiket: String, kare: int) -> void:
+	var canli := [0, 0]
+	var olu := [0, 0]
+	var kacan := [0, 0]
+	var can_top := 0.0
+	var konum := 0.0
+	var durum := 0
+	for i in Savasci.hepsi.size():
+		var x := Savasci.hepsi[i]
+		if not is_instance_valid(x):
+			continue
+		var t := clampi(x.takim, 0, 1)
+		if x.canli():
+			canli[t] += 1
+		else:
+			olu[t] += 1
+		if x.kaciyor:
+			kacan[t] += 1
+		can_top += x.can
+		durum += (i % 7 + 1) * int(x.durum)
+		if is_instance_valid(x.govde):
+			var p: Vector3 = x.govde.global_position
+			konum += (i % 13 + 1) * (p.x * 1.7 + p.z * 0.9)
+	print("İZ %s kare=%d canlı=%s ölü=%s kaçan=%s toplam_can=%.2f durum_sağlama=%d konum_sağlama=%.3f öldürülen=%d" % [
+		etiket, kare, canli, olu, kacan, can_top, durum, konum, Savas.ornek.oldurulen])
 
 func _katilimci() -> int:
 	var n := 0
