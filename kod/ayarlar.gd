@@ -20,9 +20,13 @@ var titresim := true
 var kamera_sarsinti := 1.0
 ## Kolay kontrol: blok yönü otomatik, kaydırmadan saldırınca açık taraf seçilir, güçlü nişan yardımı.
 var kolay_kontrol := true
+## Oyuncunun yakın dövüş silahı (yeni savaşta geçerli).
+var oyuncu_silah := 0
+const SILAHLAR := ["Kılıç", "Balta", "Mızrak", "İki elli"]
+const SILAH_SINIFLARI := ["kilic", "balta", "mizrak", "iki_elli"]
 
 const ALANLAR := ["hassasiyet", "dikey_ters", "kalite", "cozunurluk", "cimen", "golgeler", "ses",
-	"fps_goster", "asker_sayisi", "titresim", "kamera_sarsinti", "kolay_kontrol"]
+	"fps_goster", "asker_sayisi", "titresim", "kamera_sarsinti", "kolay_kontrol", "oyuncu_silah"]
 
 func _ready() -> void:
 	var c := ConfigFile.new()

@@ -16,6 +16,10 @@ signal saldirisi_bloklandi(savunan: Savasci)
 signal isabet_etti(hedef: Savasci, miktar: float)
 signal oldu(kendisi: Savasci)
 signal durum_degisti(yeni: int)
+## Tam zamanında yapılan blok (saldıran uzun sendeler, savunan karşı saldırı fırsatı kazanır).
+signal kusursuz_blok(saldiran: Savasci)
+## Dayanıklılığı bitmişken darbe bloklandı: savunma çöktü.
+signal savunma_coktu(saldiran: Savasci)
 
 @export var takim := 0
 @export var ad := "Asker"
@@ -55,6 +59,30 @@ var _birakildi := false
 var _isabet_cozuldu := false
 var _sersem := 0.0
 var _zaman: Dictionary = {}
+
+## Dayanıklılık (0..100): saldırı, tekme ve bloklanan her darbe harcar; boşta dolar.
+## Bitince vuruşlar zayıflar ve gelen darbe bloğu çökertir.
+const AZAMI_DAYANIKLILIK := 100.0
+var dayaniklilik := AZAMI_DAYANIKLILIK
+var _dinlenme := 0.0
+## Blok bu süreden kısa bir süre önce kaldırıldıysa "kusursuz blok" sayılır.
+const KUSURSUZ_PENCERE := 0.28
+## Kusursuz bloktan sonra karşı saldırı penceresi (hızlı ve güçlü vuruş).
+var karsi_firsat := 0.0
+var _karsi_atak := false
+
+func harca(miktar: float) -> void:
+	dayaniklilik = maxf(0.0, dayaniklilik - miktar)
+	_dinlenme = 0.7
+
+func yorgun() -> bool:
+	return dayaniklilik < 15.0
+
+## Silahın ağırlığına göre saldırı bedeli.
+func saldiri_bedeli() -> float:
+	if kume == "ik_": return 16.0
+	if blok_kirici: return 14.0
+	return 11.0
 
 func _ready() -> void:
 	can = azami_can
@@ -108,6 +136,9 @@ func saldiri_baslat(y: int) -> void:
 		return
 	yon = y
 	tekmeliyor = false
+	_karsi_atak = karsi_firsat > 0.0
+	karsi_firsat = 0.0
+	harca(saldiri_bedeli() * (0.5 if _karsi_atak else 1.0))
 	atak_anahtar = Anims.atak_sec(kume, y)
 	_zaman = Anims.ATAK[atak_anahtar]
 	_birakildi = false
@@ -120,6 +151,8 @@ func tekme() -> void:
 		_gec(Durum.BOSTA)
 	yon = Yon.DURT
 	tekmeliyor = true
+	_karsi_atak = false
+	harca(14.0)
 	atak_anahtar = "tekme"
 	_zaman = Anims.ATAK["tekme"]
 	_birakildi = true
@@ -149,12 +182,21 @@ func _process(delta: float) -> void:
 	if durum == Durum.OLU:
 		return
 	durum_suresi += delta
+	karsi_firsat = maxf(0.0, karsi_firsat - delta)
+	_dinlenme -= delta
+	if _dinlenme <= 0.0 and dayaniklilik < AZAMI_DAYANIKLILIK:
+		var dolum := 7.0 if durum == Durum.BLOK else (18.0 if durum == Durum.BOSTA else 4.0)
+		dayaniklilik = minf(AZAMI_DAYANIKLILIK, dayaniklilik + dolum * delta)
 	match durum:
 		Durum.KALDIR:
 			var tam: float = _zaman.tepe - _zaman.bas
 			# En az yarısı kaldırılmadan vurulamaz; tam kaldırılınca bırakılana kadar bekler.
-			if _birakildi and durum_suresi >= tam * 0.5:
-				guc = lerpf(0.6, 1.0, clampf(durum_suresi / tam, 0.0, 1.0))
+			# Karşı saldırıda kaldırma kısa sürer ve vuruş tam güçtedir.
+			var en_az := 0.2 if _karsi_atak else 0.5
+			if _birakildi and durum_suresi >= tam * en_az:
+				guc = 1.0 if _karsi_atak else lerpf(0.6, 1.0, clampf(durum_suresi / tam, 0.0, 1.0))
+				if yorgun():
+					guc *= 0.7
 				_isabet_cozuldu = false
 				_gec(Durum.VURUS)
 		Durum.VURUS:
@@ -200,6 +242,22 @@ func _isabet_coz() -> void:
 		Efekt.kivilcim(hedef._ses_noktasi(1.35) - hedef.govde.global_transform.basis.z * 0.45)
 		hedef.blokladi.emit(self)
 		saldirisi_bloklandi.emit(hedef)
+		var bedel := 10.0 * guc
+		if blok_kirici or kume == "ik_": bedel *= 1.8
+		if not hedef.kalkan: bedel *= 1.3
+		if hedef.durum_suresi <= KUSURSUZ_PENCERE:
+			# Tam zamanında blok: saldıran dengesini kaybeder, savunan karşılık verir.
+			hedef.karsi_firsat = 1.1
+			hedef.kusursuz_blok.emit(self)
+			sersemle(blok_sersem_suresi + 0.45)
+			return
+		if hedef.dayaniklilik < bedel:
+			# Yorgun savunma çöker: kalkan/silah düşer gibi açılır, savunan sendeler.
+			hedef.dayaniklilik = 0.0
+			hedef.savunma_coktu.emit(self)
+			hedef.sersemle(0.9)
+			return
+		hedef.harca(bedel)
 		if blok_kirici:
 			# Ağır balta kalkanı sarsar: savunan kısa süre sendeler, saldıran pek etkilenmez.
 			hedef.sersemle(0.5)
@@ -210,6 +268,9 @@ func _isabet_coz() -> void:
 	var miktar := hasar * guc
 	if yon == Yon.TEPE: miktar *= 1.15
 	elif yon == Yon.DURT: miktar *= 0.9
+	if _karsi_atak: miktar *= 1.25
+	# Sendeleyen ya da saldırı kaldırırken yakalanan rakip daha ağır yara alır.
+	if hedef.durum == Durum.SERSEM or hedef.durum == Durum.KALDIR: miktar *= 1.15
 	Ses.cal("darbe", hedef._ses_noktasi(1.2))
 	Efekt.kan(hedef._ses_noktasi(1.25), -govde.global_transform.basis.z)
 	hedef.darbe_al(self, miktar)

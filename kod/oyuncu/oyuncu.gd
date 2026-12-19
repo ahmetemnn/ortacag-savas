@@ -39,6 +39,16 @@ var at_hiz := 0.0
 var _sekil: CollisionShape3D
 var _cignenen := {}
 var _temel_hasar := 40.0
+var _temel_menzil := 1.9
+## Ekranın ortasında kısa süre beliren dövüş bildirimi ("Kusursuz blok!" gibi).
+var bildirim := ""
+var bildirim_rengi := Color.WHITE
+var bildirim_suresi := 0.0
+
+func bildir(metin: String, renk := Color.WHITE) -> void:
+	bildirim = metin
+	bildirim_rengi = renk
+	bildirim_suresi = 1.3
 var _eyer_dinlenme := 1.39
 
 static func olustur(takim: int, renk: Color) -> Oyuncu:
@@ -56,15 +66,19 @@ static func olustur(takim: int, renk: Color) -> Oyuncu:
 	o.savasci.ad = "Sen"
 	o.savasci.tur_adi = "Sen"
 	o.savasci.oyuncu_mu = true
-	o.savasci.azami_can = 130.0
-	o.savasci.hasar = 40.0
+	var sinif: String = Ayarlar.SILAH_SINIFLARI[clampi(Ayarlar.oyuncu_silah, 0, 3)]
+	Asker.sinif_uygula(o.savasci, sinif)
+	o.savasci.hasar = 40.0 if sinif == "kilic" else o.savasci.hasar * 1.15
+	o.savasci.azami_can = 145.0 if sinif == "iki_elli" else 130.0
+	o._temel_menzil = o.savasci.menzil
+	o.savasci.tur_adi = "Sen"
 	o.add_child(o.savasci)
 
 	o.gorsel = AskerGorsel.new()
 	o.add_child(o.gorsel)
 	o.gorsel.savasci = o.savasci
 	o.gorsel.govde = o
-	o.gorsel.kur("paladin", renk, 0.15, true)
+	o.gorsel.kur("paladin", renk, 0.15, true, sinif)
 
 	o.pivot = Node3D.new()
 	o.pivot.position = Vector3(0, GOZ, 0)
@@ -81,6 +95,15 @@ static func olustur(takim: int, renk: Color) -> Oyuncu:
 	o.savasci.blokladi.connect(func(_a): o._sars(0.3); Ayarlar.titret(25))
 	o.savasci.saldirisi_bloklandi.connect(func(_a): o._sars(0.4))
 	o.savasci.isabet_etti.connect(func(_h, _m): o._vurus_donmasi())
+	o.savasci.kusursuz_blok.connect(func(_a):
+		o.bildir("Kusursuz blok! Karşı saldır", Color(1.0, 0.85, 0.35))
+		o._vurus_donmasi())
+	o.savasci.savunma_coktu.connect(func(_a):
+		o.bildir("Savunman çöktü: yorgunsun!", Color(1.0, 0.45, 0.35))
+		o._sars(0.8))
+	o.savasci.saldirisi_bloklandi.connect(func(h: Savasci):
+		if h.karsi_firsat > 0.0:
+			o.bildir("Rakip tam zamanında blokladı!", Color(1.0, 0.6, 0.4)))
 	o.savasci.oldu.connect(func(_s):
 		o._olum = 0.0
 		if o.atta:
@@ -107,6 +130,7 @@ func kamera_modu(ucuncu: bool) -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ucuncu else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 
 func _physics_process(delta: float) -> void:
+	bildirim_suresi = maxf(0.0, bildirim_suresi - delta)
 	var g := Dokunmatik.ornek
 	if g == null:
 		return
@@ -375,7 +399,7 @@ func ata_bin() -> void:
 	savasci.govde_alt = 0.3
 	savasci.govde_ust = 2.75
 	savasci.govde_yaricap = 0.6
-	savasci.menzil = 2.4
+	savasci.menzil = maxf(2.4, _temel_menzil + 0.4)
 	savasci.sersem_suresi *= 0.5  # eyerde sarsılsan da düşmezsin
 	if savasci.durum == Savasci.Durum.BLOK:
 		savasci.blok_birak()
@@ -398,7 +422,7 @@ func attan_in() -> void:
 	savasci.govde_alt = 0.15
 	savasci.govde_ust = 1.78
 	savasci.govde_yaricap = 0.32
-	savasci.menzil = 1.9
+	savasci.menzil = _temel_menzil
 	savasci.sersem_suresi *= 2.0
 	# Atın soluna in
 	var sol := -at.global_transform.basis.x

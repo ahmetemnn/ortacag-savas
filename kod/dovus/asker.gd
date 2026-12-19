@@ -25,6 +25,24 @@ var yuva := 0
 
 var durt_tercihi := 0.0
 
+## Silah sınıfının dövüş değerleri (yapay zekâ ve oyuncu ortak kullanır).
+static func sinif_uygula(s: Savasci, sinif: String) -> void:
+	match sinif:
+		"balta":
+			s.hasar = 42.0
+			s.menzil = 1.8
+			s.blok_kirici = true
+		"mizrak":
+			s.hasar = 30.0
+			s.menzil = 2.6
+		"iki_elli":
+			s.kume = "ik_"
+			s.kalkan = false
+			s.hasar = 52.0
+			s.menzil = 2.3
+			s.azami_can = 115.0
+			s.isabet_acisi = 95.0
+
 static func olustur(model_adi: String, takim: int, renk: Color, ad: String, beceri: float, sinif := "kilic") -> Asker:
 	var a := Asker.new()
 	a.name = ad
@@ -38,22 +56,9 @@ static func olustur(model_adi: String, takim: int, renk: Color, ad: String, bece
 	a.savasci.takim = takim
 	a.savasci.ad = ad
 	a.savasci.tur_adi = {"balta": "Baltalı", "mizrak": "Mızraklı", "iki_elli": "İki elli kılıçlı"}.get(sinif, "Kılıçlı")
-	match sinif:
-		"balta":
-			a.savasci.hasar = 42.0
-			a.savasci.menzil = 1.8
-			a.savasci.blok_kirici = true
-		"mizrak":
-			a.savasci.hasar = 30.0
-			a.savasci.menzil = 2.6
-			a.durt_tercihi = 0.65
-		"iki_elli":
-			a.savasci.kume = "ik_"
-			a.savasci.kalkan = false
-			a.savasci.hasar = 52.0
-			a.savasci.menzil = 2.3
-			a.savasci.azami_can = 115.0
-			a.savasci.isabet_acisi = 95.0
+	sinif_uygula(a.savasci, sinif)
+	if sinif == "mizrak":
+		a.durt_tercihi = 0.65
 	a.savasci.hasar *= randf_range(0.9, 1.1)
 	a.add_child(a.savasci)
 
@@ -222,10 +227,18 @@ func _saldiri(delta: float, mesafe: float) -> void:
 	if savasci.durum == Savasci.Durum.BLOK and (_tehdit == null or _tehdit.durum == Savasci.Durum.TOPARLAN or _tehdit.durum == Savasci.Durum.SERSEM):
 		savasci.blok_birak()
 		_saldiri_bekleme = minf(_saldiri_bekleme, randf_range(0.05, 0.3))
+	# Kusursuz bloktan sonra becerili asker hemen karşı saldırır
+	if savasci.karsi_firsat > 0.0 and savasci.durum == Savasci.Durum.BLOK and randf() < blok_becerisi:
+		savasci.blok_birak()
+		_saldiri_bekleme = 0.0
 	_saldiri_bekleme -= delta * saldirganlik
 	if _saldiri_bekleme > 0.0 or savasci.durum != Savasci.Durum.BOSTA:
 		return
 	if mesafe > savasci.menzil + 0.6:
+		return
+	# Yorgunken soluklan (karşı saldırı fırsatı hariç)
+	if savasci.dayaniklilik < 25.0 and savasci.karsi_firsat <= 0.0 and randf() < 0.75:
+		_saldiri_bekleme = randf_range(0.4, 0.9)
 		return
 	# Kalkanının arkasına saklanan rakibe ara sıra tekme
 	if _hedef != null and _hedef.durum == Savasci.Durum.BLOK and _hedef.durum_suresi > 0.4 \

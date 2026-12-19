@@ -69,7 +69,13 @@ func _draw() -> void:
 	var oran := o.can / o.azami_can
 	draw_rect(Rect2(cr.position + Vector2(3, 3), Vector2((cr.size.x - 6) * oran, cr.size.y - 6)),
 		Color("c42a2a").lerp(Color("3fbf4a"), oran))
-	_yazi("Can %d" % ceili(o.can), Vector2(u * 0.3, u * 0.85), int(u * 0.2))
+	_yazi("%d" % ceili(o.can), Vector2(u * 3.4, u * 0.52), int(u * 0.2))
+	# Dayanıklılık (yorgunken yanıp söner)
+	var dr := Rect2(u * 0.3, u * 0.6, u * 3.0, u * 0.1)
+	draw_rect(dr, Color(0, 0, 0, 0.5))
+	var dor := o.dayaniklilik / Savasci.AZAMI_DAYANIKLILIK
+	var dr_renk := Color(0.95, 0.8, 0.3) if not o.yorgun() else Color(1.0, 0.4, 0.2, 0.6 + 0.4 * sin(Time.get_ticks_msec() / 1000.0 * 10.0))
+	draw_rect(Rect2(dr.position + Vector2(2, 2), Vector2((dr.size.x - 4) * dor, dr.size.y - 4)), dr_renk)
 
 	# Ordu sayıları
 	_emirler(g, u, s)
@@ -145,6 +151,14 @@ func _draw() -> void:
 			draw_rect(Rect2(c + k2 - Vector2(u, u) * 0.12, Vector2(u, u) * 0.24), Color(0.5, 0.8, 1.0, 0.85))
 
 	_kontroller(g, u, o)
+
+	var oy := s.oyuncu
+	if oy.bildirim_suresi > 0.0:
+		var ba := clampf(oy.bildirim_suresi * 2.5, 0.0, 1.0)
+		_yazi(oy.bildirim, Vector2(0, b.y * 0.36), int(u * 0.26), Color(oy.bildirim_rengi, ba), HORIZONTAL_ALIGNMENT_CENTER, b.x)
+	if o.karsi_firsat > 0.0:
+		# Karşı saldırı penceresi: nişangâhın etrafında daralan altın halka
+		draw_arc(c, u * (0.2 + 0.25 * o.karsi_firsat), 0.0, TAU, 32, Color(1, 0.85, 0.3, 0.9), maxf(2.0, u * 0.04))
 
 	if s.duyuru_suresi > 0.0 and s.duyuru != "":
 		var a := clampf(s.duyuru_suresi * 2.0, 0.0, 1.0)

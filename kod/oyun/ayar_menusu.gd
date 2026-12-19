@@ -113,6 +113,7 @@ func _ready() -> void:
 	_bolum("Ses")
 	_kaydirici("Ana ses", "ses", 0.0, 1.0, 0.05, "%d%%", 100.0)
 	_bolum("Oyun")
+	_kademe("Silahın (yeni savaşta)", "oyuncu_silah", Ayarlar.SILAHLAR)
 	_kaydirici("Ordu büyüklüğü (yeni savaşta)", "asker_sayisi", 0.5, 2.0, 0.1, "%d%%", 100.0)
 	var yeniden := Button.new()
 	yeniden.text = "Savaşı yeniden başlat"
