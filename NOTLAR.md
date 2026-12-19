@@ -74,3 +74,4 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
   Mızraklı oyuncu dörtnalda SALDIR'ı tutarsa kargı hücumu.
 - Test bayrakları: --seyirci (denge), --at_kos, --yan_kamera, --duzen, --devral, --nara, --plan=N.
 - Web yayını: araclar/web_yayinla.sh "<mesaj>" (önbellek kırma dahil).
+- iPhone 14, 0.6.0, varsayılan ordu (%70): ~40 FPS, takılma azaldı (kullanıcı ölçümü).
