@@ -3,6 +3,7 @@ extends Node3D
 ## Otomatik test: `godot -- --otomatik=klasor` ile çalıştırılırsa oyuncu kendi kendine
 ## dövüşür ve belirli anlarda ekran görüntüsü kaydedilir.
 
+const SURUM := "0.5.4"
 var _otomatik := ""
 var _sure := 0.0
 var _cekim := 0
@@ -67,7 +68,7 @@ func _giris_ekrani(katman: CanvasLayer) -> void:
 	perde.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_giris.add_child(perde)
 	var yuk := get_viewport().get_visible_rect().size.y
-	for satir in [["ORTAÇAĞ SAVAŞ", 0.12, -0.08], ["Başlamak için ekrana dokun", 0.05, 0.08]]:
+	for satir in [["ORTAÇAĞ SAVAŞ", 0.12, -0.08], ["Başlamak için ekrana dokun", 0.05, 0.08], ["Sürüm " + SURUM, 0.03, 0.42]]:
 		var l := Label.new()
 		l.text = satir[0]
 		l.add_theme_font_size_override("font_size", int(yuk * satir[1]))
