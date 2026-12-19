@@ -25,11 +25,14 @@ var _kemikler := {}
 var _kilic_ek: Node3D
 var _kalkan_ek: Node3D
 var _yay_ek: Node3D
-## Performans: uzaktaki askerlerin iskeleti her karede değil, birkaç karede bir güncellenir.
+## Performans: uzaktaki askerlerin iskeleti her karede değil, birkaç karede bir güncellenir
+## (bkz. _aralik). Yalnız görseldir: dövüş zamanlaması Savasci'nin kendi sayaçlarındadır.
 var _seyrek := false
 var _biriken := 0.0
-var _kare := 0
+var _bekleme := 0
 static var _sayac := 0
+## Ölçüm: toplam AnimationPlayer.advance çağrısı (araclar/performans_test.gd okur).
+static var ilerletme_sayaci := 0
 var _onceki_evre := -1
 var _tam_hiz := false
 ## Zafer: kazanan taraf savaş bitince silahını kaldırıp haykırır (bir kez).
@@ -59,7 +62,7 @@ func kur(model_adi: String, takim_rengi: Color, boya := 0.3, kafa_gizle := false
 		_seyrek = true
 		oynatici.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 		_sayac += 1
-		_kare = _sayac  # güncellemeleri karelere yay
+		_bekleme = _sayac % 4  # güncellemeleri karelere yay
 
 	if boya > 0.0:
 		for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
@@ -178,23 +181,98 @@ func _process(delta: float) -> void:
 	_durum_guncelle()
 	if _seyrek:
 		_biriken += delta
-		_kare += 1
-		var aralik := 1
-		var kam := get_viewport().get_camera_3d()
-		if kam != null:
-			var d := kam.global_position.distance_squared_to(global_position)
-			if Ayarlar.telefon():
-				if d > 28.0 * 28.0: aralik = 4
-				elif d > 9.0 * 9.0: aralik = 2
-			elif d > 35.0 * 35.0: aralik = 4
-			elif d > 16.0 * 16.0: aralik = 2
-		if binici:
-			aralik = 1 if _tam_hiz else mini(aralik, 2)
-		if _kare % aralik == 0:
+		# Ölü beden: ölüm animasyonu bitince son poz donar, iskelet artık ilerletilmez.
+		if savasci.durum == Savasci.Durum.OLU and not oynatici.is_playing():
+			_biriken = 0.0
+			return
+		ortak_guncelle(get_viewport())
+		_sayim += 1
+		_bekleme -= 1
+		if _bekleme <= 0:
+			_bekleme = _aralik()
+			ilerletme_sayaci += 1
 			oynatici.advance(_biriken)
 			_biriken = 0.0
 			if binici:
 				_binici_pozu()
+
+## Kare başına bir kez hesaplanan ortak bilgiler: her asker kamerayı ayrı ayrı sormasın.
+static var _ortak_kare := -1
+static var _ortak_vp: Viewport
+static var _kam_var := false
+static var _kam_konum := Vector3.ZERO
+static var _kam_duzlemler: Array[Plane] = []
+static var _telefon := false
+## Bir önceki karede seyrek güncellenen (ölü olmayan) görsel sayısı: kalabalık ölçüsü.
+static var _kalabalik := 0
+static var _sayim := 0
+
+static func ortak_guncelle(vp: Viewport) -> void:
+	var f := Engine.get_process_frames()
+	if f == _ortak_kare and vp == _ortak_vp:
+		return
+	if f != _ortak_kare:
+		_ortak_kare = f
+		_kalabalik = _sayim
+		_sayim = 0
+		_telefon = Ayarlar.telefon()
+	# Karakter oluşturma ekranı gibi alt görüntü alanları kendi kamerasıyla hesaplanır.
+	_ortak_vp = vp
+	var kam := vp.get_camera_3d() if vp != null else null
+	_kam_var = kam != null
+	if _kam_var:
+		_kam_konum = kam.global_position
+		_kam_duzlemler = kam.get_frustum()
+
+## Görsel ayrıntı düzeyi (yalnız iskelet güncelleme sıklığı; oynanış etkilenmez):
+## yakın askerler her karede, uzaklaştıkça 2, 4, 6 karede bir. Kalabalık savaşta orta
+## ve uzak eşikler yaklaşır (yakın eşik sabit kalır). Yakın eşiğin dışında olup kamera
+## görüş alanına girmeyenler 8 karede bir güncellenir.
+func _aralik() -> int:
+	if _tam_hiz:  # oyuncunun kendi gövdesi (atlıyken de) her karede
+		return 1
+	var a := lod_araligi(global_position + Vector3(0, 0.9, 0), 1.3, binici)
+	if binici:
+		a = mini(a, 4 if a == 8 else 2)  # atın üstündeki gövde atla birlikte akıcı kalsın
+	return a
+
+const KALABALIK_ESIK := 60
+const EKRAN_DISI_YAKIN := 6.0
+
+## Ortak ayrıntı düzeyi (AtModeli de kullanır). Önce ortak_guncelle çağrılmış olmalı.
+## merkez/yaricap: görüş alanı testi için kabaca sınır küresi.
+## yakin_tam: yakın eşiğin içinde ekran dışı olsa da her karede güncelle.
+static func lod_araligi(merkez: Vector3, yaricap: float, yakin_tam := false) -> int:
+	if not _kam_var:
+		return 1
+	var yakin := 9.0 if _telefon else 16.0
+	var orta := 28.0 if _telefon else 35.0
+	var uzak := 42.0 if _telefon else 55.0
+	if _kalabalik > KALABALIK_ESIK:
+		var k := sqrt(float(KALABALIK_ESIK) / _kalabalik)
+		orta = maxf(yakin + 4.0, orta * k)
+		uzak = maxf(orta + 8.0, uzak * k)
+	var d := _kam_konum.distance_squared_to(merkez)
+	if d <= yakin * yakin:
+		# Yakın ve görünen asker her karede. Kameranın hemen arkasındakiler (6 m dışı,
+		# görüş alanı dışında) yalnız gölgeleriyle görünür: 2 karede bir yeter.
+		if not yakin_tam and d > EKRAN_DISI_YAKIN * EKRAN_DISI_YAKIN and not _gorunur(merkez, yaricap):
+			return 2
+		return 1
+	if not _gorunur(merkez, yaricap):
+		return 8
+	if d > uzak * uzak:
+		return 6
+	if d > orta * orta:
+		return 4
+	return 2
+
+## Kabaca küre testi: sınır küresi kamera piramidiyle kesişiyor mu?
+static func _gorunur(merkez: Vector3, yaricap: float) -> bool:
+	for p in _kam_duzlemler:
+		if p.distance_to(merkez) > yaricap:
+			return false
+	return true
 
 func _durum_guncelle() -> void:
 	var d := savasci.durum

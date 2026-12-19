@@ -13,7 +13,7 @@ var iskelet: Skeleton3D
 var eyer: Node3D
 var _anim := ""
 var _biriken := 0.0
-var _kare := 0
+var _bekleme := 0
 static var _sayac := 0
 var _adim := 0.0
 var _adim_sira := 0
@@ -86,6 +86,8 @@ func _devril(delta: float) -> void:
 
 static func olustur(renk: Color) -> AtModeli:
 	var a := AtModeli.new()
+	_sayac += 1
+	a._bekleme = _sayac % 4  # güncellemeleri karelere yay
 	a.name = "At"
 	a.model = load("res://assets/at/at.glb").instantiate()
 	a.add_child(a.model)
@@ -240,14 +242,13 @@ func _process(delta: float) -> void:
 		_devril(delta)
 		return
 	_biriken += delta
-	_kare += 1
-	var aralik := 1
-	if not yakin_ses:
-		var kam := get_viewport().get_camera_3d()
-		if kam != null:
-			var d := kam.global_position.distance_squared_to(global_position)
-			if d > 35.0 * 35.0: aralik = 4
-			elif d > 16.0 * 16.0: aralik = 2
-	if (_kare + get_instance_id()) % aralik == 0:
+	_bekleme -= 1
+	if yakin_ses or _bekleme <= 0:
+		# Ayrıntı düzeyi askerlerle ortak (AskerGorsel.lod_araligi); oyuncunun atı her karede.
+		_bekleme = 1
+		if not yakin_ses:
+			AskerGorsel.ortak_guncelle(get_viewport())
+			_bekleme = AskerGorsel.lod_araligi(global_position + Vector3(0, 1.0, 0), 1.7)
+		AskerGorsel.ilerletme_sayaci += 1
 		oynatici.advance(_biriken)
 		_biriken = 0.0
