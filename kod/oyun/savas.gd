@@ -616,15 +616,21 @@ func _dusman_komutani() -> void:
 	var acik := _acik_arazi()
 	if acik:
 		_okculari_koru()
+	var kusatma: bool = dusman_plani == 3 and kurulum.get("kusatma", false)
+	var tehdit := kusatma_tehdidi() if kusatma else []
 	for b in piyadeler:
 		if b.korunan != null:
 			continue  # okçu koruması kendi manevrasını yürütür
 		if dusman_plani == 1 and b.emir == Birlik.Emir.TUT and (yakin < 9.0 or evre_suresi > 30.0):
 			b.emir = Birlik.Emir.ILERLE  # beklemekten vazgeç / üstüne gelene karşı çık
 		if dusman_plani == 3:
-			# Sur savunması: tepedekiler yerinde kalır; içeridekiler kapı kırılınca karşı çıkar
-			if not b.has_meta("sur") and Dunya.kapi_kirik and b.emir == Birlik.Emir.TUT and yakin < 14.0:
-				b.emir = Birlik.Emir.SALDIR
+			# Sur savunması: tepedekiler (sur muhafızları) yerinde kalır; iç garnizon kapıyı tutar
+			if b.has_meta("sur"):
+				continue
+			if kusatma:
+				_garnizon_karari(b, tehdit)
+			elif Dunya.kapi_kirik and b.emir == Birlik.Emir.TUT and yakin < 14.0:
+				b.emir = Birlik.Emir.SALDIR  # sursuz alanda --plan=3 denemesi: eski davranış
 			continue
 		# İlerlerken okçularımızın menzilindeyse kalkanları kaldır; çarpışmaya yakın saf aç
 		if b.emir == Birlik.Emir.ILERLE:
@@ -649,6 +655,74 @@ func _dusman_komutani() -> void:
 			b.emir = Birlik.Emir.SALDIR
 			if dusman_plani == 2:
 				_duyur("Düşman süvarisi kanattan saldırıyor!", 2.0)
+
+# ---------------------------------------------------------------- kuşatma garnizonu
+
+## İç garnizonun görevi. YEDEK: kapı sağlamken surun ardında bekler, dışarı çıkmaz.
+## GECIT: kapı kırılınca kapının iç ağzını kalkan duvarıyla tutar.
+## KARSI_HUCUM: içeri sızan saldırganların üstüne yürür, temizleyince mevziye döner.
+enum Garnizon { YEDEK, GECIT, KARSI_HUCUM }
+## Kapı kapalıyken iç garnizonun bekleme hattı.
+const YEDEK_Z := Dunya.SUR_Z - 7.0
+## Kalkan duvarının ön safı: surun iç yüzünün (SUR_Z - 2) hemen ardı; yanları kapı kuleleri örter.
+const GECIT_Z := Dunya.SUR_Z - 2.8
+## Kalkan duvarının bu kadar gerisine geçen saldırgan içeri sızmış sayılır.
+const SIZMA_PAYI := 1.2
+## Kapı ağzına bu kadar yakın (surun önünde ya da geçitte) saldırgan kapıyı zorluyor sayılır.
+const KAPI_BASKISI := 9.0
+## Karşı hücum en az bu kadar sürer; sonra içeride kimse kalmayınca mevziye dönülür.
+const KARSI_HUCUM_SURESI := 2.0
+
+func garnizon_durumu(b: Birlik) -> int:
+	return int(b.get_meta("garnizon", Garnizon.YEDEK))
+
+## Saldıranların kuşatmadaki durumu: [içeri sızan, kapıyı zorlayan].
+## Kapı sağlamken surun ardına inen herkes sızmıştır; kırıkken kalkan duvarının
+## gerisine ya da geçidin yanlarına geçen sızmış sayılır. Sur tepesindekiler sayılmaz.
+func kusatma_tehdidi() -> Array:
+	var sizan := 0
+	var kapida := 0
+	var agiz := Vector3(0, 0, Dunya.SUR_Z - 2.0)
+	var gecit_disi := Dunya.KAPI + 1.0
+	for s in Savasci.hepsi:
+		if s.takim != 0 or not s.savasiyor():
+			continue
+		var p: Vector3 = s.govde.global_position
+		var t := Dunya.taraf(p)
+		if t == 1:
+			continue
+		if t == 2 and (not Dunya.kapi_kirik or p.z < GECIT_Z - SIZMA_PAYI or absf(p.x) > gecit_disi):
+			sizan += 1
+		elif Dunya.kapi_kirik and Vector2(p.x - agiz.x, p.z - agiz.z).length() < KAPI_BASKISI:
+			kapida += 1
+	return [sizan, kapida]
+
+## İç garnizon kararı (yarım saniyede bir). Kapı sağlamken asla dışarı yürümez:
+## SALDIR emrinde bile askerlerin yolu kapalı kapıda kesilir, hedefleri içeridekilerdir.
+func _garnizon_karari(b: Birlik, tehdit: Array) -> void:
+	var durum := garnizon_durumu(b)
+	var sizan: int = tehdit[0]
+	var kapida: int = tehdit[1]
+	var istenen := Garnizon.GECIT if Dunya.kapi_kirik else Garnizon.YEDEK
+	# Tek bir sızan, kapıda baskı sürerken kalkan duvarını bozdurmaz (arka saf ilgilenir).
+	if sizan >= 2 or (sizan >= 1 and (kapida == 0 or not Dunya.kapi_kirik)):
+		istenen = Garnizon.KARSI_HUCUM
+	elif durum == Garnizon.KARSI_HUCUM and (sizan > 0 or evre_suresi - float(b.get_meta("garnizon_t", -INF)) < KARSI_HUCUM_SURESI):
+		istenen = Garnizon.KARSI_HUCUM
+	if istenen == durum and (durum == Garnizon.KARSI_HUCUM or b.emir == Birlik.Emir.TUT):
+		return
+	b.set_meta("garnizon", istenen)
+	b.set_meta("garnizon_t", evre_suresi)
+	if istenen == Garnizon.KARSI_HUCUM:
+		b.emir_ver(Birlik.Emir.SALDIR)
+		b.duzen_ver(Birlik.Duzen.SAF)
+		if durum != Garnizon.KARSI_HUCUM and duyuru_suresi <= 0.0:
+			_duyur("Garnizon içeri girenlere karşı hücuma geçti!", 2.0)
+		return
+	b.emir_ver(Birlik.Emir.TUT)
+	b.merkez = Vector3(0, 0, GECIT_Z if istenen == Garnizon.GECIT else YEDEK_Z)
+	b.yon = PI  # kapıya (+z) bakar
+	b.duzen_ver(Birlik.Duzen.KALKAN_DUVARI)
 
 ## Nara (savaş çığlığı): yakındaki dostların morali yükselir, kaçanlar geri döner,
 ## yakındaki düşmanlar sarsılır. Bekleme süresi var.
