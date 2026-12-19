@@ -253,6 +253,9 @@ func darbe_al(saldiran: Savasci, miktar: float, sersem := -1.0) -> void:
 		oldu.emit(self)
 		get_tree().create_timer(0.75).timeout.connect(func():
 			if is_instance_valid(govde): Ses.cal("dusme", govde.global_position + Vector3.UP * 0.3))
+		get_tree().create_timer(1.3).timeout.connect(func():
+			if is_instance_valid(govde) and not (govde is Atli):
+				Efekt.kan_golu(govde.global_position - govde.global_transform.basis.z * randf_range(-0.6, 0.6)))
 		return
 	sersemle(sersem_suresi if sersem < 0.0 else sersem)
 

@@ -203,3 +203,47 @@ static func toz_bulutu(ebeveyn: Node3D) -> CPUParticles3D:
 	p.emitting = false
 	ebeveyn.add_child(p)
 	return p
+
+static var _gol_malzeme: StandardMaterial3D
+static var _gol_mesh: QuadMesh
+
+## Düzensiz kenarlı kan gölü dokusu (gürültüyle kesilmiş daire).
+static func _gol_dokusu() -> ImageTexture:
+	var n := 128
+	var im := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	var g := FastNoiseLite.new()
+	g.seed = 7
+	g.frequency = 0.06
+	for y in n:
+		for x in n:
+			var d := Vector2(x - n * 0.5, y - n * 0.5).length() / (n * 0.5)
+			var e := d + g.get_noise_2d(x, y) * 0.45
+			var a := clampf((0.8 - e) * 6.0, 0.0, 1.0)
+			var koyu := 0.75 + 0.25 * clampf(1.0 - d, 0.0, 1.0)
+			im.set_pixel(x, y, Color(koyu, koyu, koyu, a))
+	return ImageTexture.create_from_image(im)
+
+## Ölen askerin altında yavaşça yayılan kan gölü.
+static func kan_golu(konum: Vector3) -> void:
+	if kok == null or Ayarlar.kalite == 0:
+		return
+	if _gol_mesh == null:
+		_gol_malzeme = StandardMaterial3D.new()
+		_gol_malzeme.albedo_texture = _gol_dokusu()
+		_gol_malzeme.albedo_color = Color(0.22, 0.015, 0.015, 0.92)
+		_gol_malzeme.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_gol_malzeme.roughness = 0.15
+		_gol_malzeme.metallic_specular = 0.7
+		_gol_mesh = QuadMesh.new()
+		_gol_mesh.size = Vector2(1.4, 1.4)
+		_gol_mesh.orientation = PlaneMesh.FACE_Y
+		_gol_mesh.material = _gol_malzeme
+	var mi := MeshInstance3D.new()
+	mi.mesh = _gol_mesh
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	kok.add_child(mi)
+	mi.global_position = Vector3(konum.x, 0.025 + randf() * 0.01, konum.z)
+	mi.rotation.y = randf() * TAU
+	var son := randf_range(0.7, 1.2)
+	mi.scale = Vector3.ONE * 0.1
+	mi.create_tween().tween_property(mi, "scale", Vector3.ONE * son, 6.0).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
