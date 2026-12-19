@@ -469,9 +469,9 @@ func haber(metin: String) -> void:
 # ---------------------------------------------------------------- otomatik çözüm
 
 ## İki ordu arasında savaşı hesaplar; kayıpları uygular. Kazanan a ise true.
-func otomatik_coz(a: Dictionary, b: Dictionary) -> bool:
+func otomatik_coz(a: Dictionary, b: Dictionary, b_carpan := 1.0) -> bool:
 	var ga := guc(a)
-	var gb := guc(b)
+	var gb := guc(b) * b_carpan
 	var ba := toplam(a["birlik"])
 	var bb := toplam(b["birlik"])
 	var tur := 0
@@ -480,7 +480,7 @@ func otomatik_coz(a: Dictionary, b: Dictionary) -> bool:
 		_kayip(a, int(ceil(gb / maxf(1.0, ga + gb) * maxf(ba, bb) * randf_range(0.05, 0.12))))
 		_kayip(b, int(ceil(ga / maxf(1.0, ga + gb) * maxf(ba, bb) * randf_range(0.05, 0.12))))
 		ga = guc(a)
-		gb = guc(b)
+		gb = guc(b) * b_carpan
 		# Dörtte birinin altına düşen taraf bozulur
 		if toplam(a["birlik"]) <= ba * 0.25 or toplam(b["birlik"]) <= bb * 0.25:
 			break
@@ -578,6 +578,23 @@ func savas_kurulumu(d: Dictionary) -> Dictionary:
 ## Savaş sahnesinden dönüş: kayıp oranlarını gerçek ordulara uygula.
 func savas_sonucu(kazandi: bool, m_oran: float, d_oran: float) -> void:
 	var o := oyuncu()
+	if bekleyen_savas.has("yerlesim"):
+		var y := yerlesim_bul(bekleyen_savas["yerlesim"])
+		bekleyen_savas = {}
+		var once := toplam(o["birlik"])
+		oranla_kayip(o, m_oran)
+		var metin := ""
+		if kazandi:
+			metin = kusatma_kazanildi(y) + "\nKaybın: %d asker" % (once - toplam(o["birlik"]))
+		else:
+			var g := garnizon_ordusu(y)
+			oranla_kayip(g, d_oran)
+			y["garnizon"] = g["birlik"]
+			metin = yenilgi_uygula(g)
+		o["kacis"] = saat + 2.5
+		set_meta("sonuc", metin)
+		kaydet()
+		return
 	var d := ordu_bul(bekleyen_savas.get("dusman_id", -1))
 	bekleyen_savas = {}
 	var once := toplam(o["birlik"])
@@ -821,3 +838,84 @@ func _gun_gecti() -> void:
 	if _son_gun % 3 == 0:
 		for y in yerlesimler:
 			_gonullu_yenile(y)
+	for y in yerlesimler:
+		if y["tur"] != "koy":
+			var gz: Dictionary = garnizon(y)
+			if toplam(gz) < GARNIZON[y["tur"]] and randf() < 0.7:
+				var ek := krallik_birligi(y["krallik"], 3)
+				for t in ek:
+					gz[t] = int(gz.get(t, 0)) + ek[t]
+
+
+# ---------------------------------------------------------------- kuşatma
+
+const GARNIZON := {"sehir": 32, "kale": 22, "koy": 0}
+## Surların savunmaya kattığı güç (otomatik çözümde)
+const SUR_CARPANI := 1.6
+
+func yerlesim_bul(ad: String) -> Dictionary:
+	for y in yerlesimler:
+		if y["ad"] == ad:
+			return y
+	return {}
+
+func garnizon(y: Dictionary) -> Dictionary:
+	if not y.has("garnizon"):
+		y["garnizon"] = krallik_birligi(y["krallik"], GARNIZON[y["tur"]])
+	return y["garnizon"]
+
+## Garnizonu geçici bir ordu sözlüğü olarak verir (savaş hesapları için)
+func garnizon_ordusu(y: Dictionary) -> Dictionary:
+	return {"id": -2, "ad": y["ad"] + " garnizonu", "tur": "garnizon", "krallik": y["krallik"], "konum": y["konum"],
+		"birlik": garnizon(y), "kacis": 0.0}
+
+func kusatilabilir(y: Dictionary) -> bool:
+	if y["tur"] == "koy":
+		return false
+	if baslangic == "haydut":
+		return true
+	return oyuncu_krallik >= 0 and savasta(oyuncu_krallik, y["krallik"])
+
+func kusatma_kurulumu(y: Dictionary) -> Dictionary:
+	var o := oyuncu()
+	var g: Dictionary = garnizon(y).duplicate()
+	# Garnizonda atlılar surlarda yaya savaşır
+	g["piyade"] += g["suvari"]
+	g["okcu"] += g["atli_okcu"]
+	g["suvari"] = 0
+	g["atli_okcu"] = 0
+	var kr: Dictionary = KRALLIKLAR[y["krallik"]]
+	return {"muttefik": o["birlik"].duplicate(), "dusman": g,
+		"m_renk": renk(o), "d_renk": kr["renk"], "m_model": model(o), "d_model": kr["model"],
+		"m_boluk": _boluk(o), "d_boluk": kr["piyade"], "d_beceri": float(kr["beceri"]) + 0.05,
+		"m_beceri": 0.36 + ortalama_kademe(o) * 0.17, "m_moral": moral,
+		"biyom": biyom(y["konum"].x, y["konum"].y), "dusman_adi": y["ad"] + " garnizonu", "kusatma": true,
+		"sur_turu": y["tur"]}
+
+## Oyuncu kuşatmayı kazandı: krallığa bağlıysa yerleşim onun olur, değilse yağmalar.
+func kusatma_kazanildi(y: Dictionary) -> String:
+	var eski: String = KRALLIKLAR[y["krallik"]]["ad"]
+	var ganimet := 250 if y["tur"] == "kale" else 500
+	altin += ganimet
+	un += 15
+	moral = minf(100.0, moral + 12.0)
+	if oyuncu_krallik >= 0:
+		y["krallik"] = oyuncu_krallik
+		y["sahip"] = "Sen"
+		y["garnizon"] = krallik_birligi(oyuncu_krallik, 8)
+		haber("Gün %d: %s'i ele geçirdin! Artık %s krallığının." % [gun(), y["ad"], KRALLIKLAR[oyuncu_krallik]["ad"]])
+		return "ZAFER! %s artık senin (%s → %s).\nGanimet: %d altın. Her gün gelir getirecek." % [y["ad"], eski, KRALLIKLAR[oyuncu_krallik]["ad"], ganimet]
+	y["garnizon"] = krallik_birligi(y["krallik"], 4)
+	haber("Gün %d: %s'i yağmaladın." % [gun(), y["ad"]])
+	return "ZAFER! %s düştü ve yağmalandı: %d altın.\nBir krallığa bağlı olmadığın için burayı elinde tutamazsın." % [y["ad"], ganimet]
+
+## Yapay zekâ lordu bir yerleşimi ele geçirdi
+func yz_ele_gecir(lord: Dictionary, y: Dictionary) -> void:
+	var eski_sahip: String = y["sahip"]
+	y["krallik"] = lord["krallik"]
+	y["sahip"] = lord["ad"]
+	y["garnizon"] = krallik_birligi(lord["krallik"], 10)
+	if eski_sahip == "Sen":
+		haber("Gün %d: %s senin %s'ini ele geçirdi!" % [gun(), lord["ad"], y["ad"]])
+	else:
+		haber("Gün %d: %s, %s'i ele geçirdi." % [gun(), lord["ad"], y["ad"]])

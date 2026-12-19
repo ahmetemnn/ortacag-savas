@@ -301,6 +301,14 @@ func _agaclar() -> void:
 
 # ---------------------------------------------------------------- yerleşimler
 
+var _yerlesim_dugumleri: Array[Node] = []
+
+func _yerlesimleri_yenile() -> void:
+	for n in _yerlesim_dugumleri:
+		n.queue_free()
+	_yerlesim_dugumleri.clear()
+	_yerlesimler()
+
 func _yerlesimler() -> void:
 	var r := RandomNumberGenerator.new()
 	for y in K.yerlesimler:
@@ -360,6 +368,7 @@ func _yerlesimler() -> void:
 		var p3 := _v3(y["konum"])
 		mi.position = p3 - Vector3(0, 0.3, 0)
 		add_child(mi)
+		_yerlesim_dugumleri.append(mi)
 		var l := Label3D.new()
 		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		l.fixed_size = true
@@ -373,6 +382,7 @@ func _yerlesimler() -> void:
 		if y["tur"] == "koy":
 			l.visibility_range_end = 150.0
 		add_child(l)
+		_yerlesim_dugumleri.append(l)
 
 func _sur(st: SurfaceTool, r: float, n: int, renk: Color, h: float) -> void:
 	for i in n:
@@ -643,6 +653,8 @@ func _yz(d: Dictionary, dt_h: float, karar: bool) -> void:
 	if d.get("durum", "") == "yenik":
 		if K.saat >= d["dirilis"]:
 			var baskent: Array = K.yerlesimler.filter(func(y): return y["krallik"] == d["krallik"])
+			if baskent.is_empty():
+				return  # krallığın hiç toprağı kalmadı
 			d["konum"] = baskent[0]["konum"] + Vector2(3, 2)
 			d["birlik"] = K.krallik_birligi(d["krallik"], 20)
 			d["durum"] = "bekle"
@@ -655,6 +667,9 @@ func _yz(d: Dictionary, dt_h: float, karar: bool) -> void:
 			d["birlik"][k] += ek[k]
 	if karar:
 		_yz_karar(d)
+	if d["durum"] == "kusat":
+		_yz_kusatma(d, dt_h)
+		return
 	var v: float = K.hiz(d)
 	if d["durum"] == "kovala":
 		var h: Dictionary = K.ordu_bul(d["takip"])
@@ -671,12 +686,61 @@ func _yz(d: Dictionary, dt_h: float, karar: bool) -> void:
 		if d["bekle"] <= 0.0:
 			_yeni_gezinti(d)
 
+## Lord bir düşman kalesine/şehrine yürür, bir gün kuşatır, sonra saldırır.
+func _yz_kusatma(d: Dictionary, dt_h: float) -> void:
+	var y: Dictionary = K.yerlesim_bul(d.get("hedef_yer", ""))
+	if y.is_empty() or not K.savasta(d["krallik"], y["krallik"]):
+		d["durum"] = "bekle"
+		return
+	if (d["konum"] as Vector2).distance_to(y["konum"]) > 5.0:
+		if d["yol"].is_empty():
+			d["yol"] = K.yol_bul(d["konum"], y["konum"] + Vector2(0, 5))
+		_yuru(d, K.hiz(d) * dt_h)
+		return
+	d["kusat_sure"] = d.get("kusat_sure", 0.0) + dt_h
+	if d["kusat_sure"] < 24.0:
+		return
+	d["kusat_sure"] = 0.0
+	d["durum"] = "bekle"
+	var g: Dictionary = K.garnizon_ordusu(y)
+	if K.otomatik_coz(d, g, K.SUR_CARPANI):
+		K.yz_ele_gecir(d, y)
+		_yerlesimleri_yenile()
+	else:
+		y["garnizon"] = g["birlik"]
+		K.haber("Gün %d: %s'in %s kuşatması başarısız oldu." % [K.gun(), d["ad"], y["ad"]])
+		if Kampanya.toplam(d["birlik"]) <= 0:
+			K.yenildi(d)
+
+## Güçlü lord yakındaki zayıf bir düşman kalesini/şehrini hedef alır.
+func _kusatma_hedefi(d: Dictionary) -> Dictionary:
+	if d["tur"] != "lord" or Kampanya.toplam(d["birlik"]) < 30:
+		return {}
+	var g: float = K.guc(d)
+	for y in K.yerlesimler:
+		if y["tur"] == "koy" or not K.savasta(d["krallik"], y["krallik"]):
+			continue
+		if (y["konum"] as Vector2).distance_to(d["konum"]) > 55.0:
+			continue
+		if K.guc(K.garnizon_ordusu(y)) * K.SUR_CARPANI * 1.3 < g:
+			return y
+	return {}
+
 func _yeni_gezinti(d: Dictionary) -> void:
+	if randf() < 0.35:
+		var y := _kusatma_hedefi(d)
+		if not y.is_empty():
+			d["durum"] = "kusat"
+			d["hedef_yer"] = y["ad"]
+			d["yol"] = K.yol_bul(d["konum"], y["konum"] + Vector2(0, 5))
+			return
 	d["durum"] = "gez"
 	d["bekle"] = randf_range(3.0, 14.0)
 	var hedef: Vector2
 	if d["tur"] == "lord":
 		var evler: Array = K.yerlesimler.filter(func(y): return y["krallik"] == d["krallik"])
+		if evler.is_empty():
+			evler = K.yerlesimler
 		hedef = evler[randi() % evler.size()]["konum"] + Vector2(randf_range(-6, 6), randf_range(-6, 6))
 	else:
 		hedef = K._bos_kara(d["konum"], 40.0)
@@ -745,6 +809,29 @@ func _karsilasma(d: Dictionary) -> void:
 	_hedef_ordu = -1
 	bekliyor = false
 	_arayuz.karsilasma_ac(d)
+
+## Arayüzden: kuşatma saldırısı
+func kusatma_sec(y: Dictionary, nasil: String) -> void:
+	var o: Dictionary = K.oyuncu()
+	match nasil:
+		"kendin":
+			K.bekleyen_savas = {"yerlesim": y["ad"], "kurulum": K.kusatma_kurulumu(y)}
+			K.kaydet()
+			get_tree().change_scene_to_file("res://sahneler/ana.tscn")
+		"otomatik":
+			var once: int = Kampanya.toplam(o["birlik"])
+			var g: Dictionary = K.garnizon_ordusu(y)
+			var metin := ""
+			if K.otomatik_coz(o, g, K.SUR_CARPANI):
+				K.tecrube_ver(o, K.guc(K.garnizon_ordusu(y)) + 10.0)
+				metin = K.kusatma_kazanildi(y) + "\nKaybın: %d asker" % (once - Kampanya.toplam(o["birlik"]))
+				_yerlesimleri_yenile()
+			else:
+				y["garnizon"] = g["birlik"]
+				metin = K.yenilgi_uygula(g)
+			o["kacis"] = K.saat + 2.0
+			_arayuz.bilgi_goster(metin)
+			K.kaydet()
 
 ## Arayüzden: savaş seçimi
 func savas_sec(d: Dictionary, nasil: String) -> void:

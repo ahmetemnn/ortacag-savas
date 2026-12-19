@@ -25,6 +25,12 @@ var _uzak_golge: Array[MultiMeshInstance3D] = []
 static var engeller: Array = []
 ## Savaş alanının bölgesi (kampanyadan): ova, orman, bozkir, col, kar, volkan, kiyi, dag
 static var biyom := "ova"
+## Kuşatma savaşı: "sehir" ya da "kale" ise düşman tarafında surlar kurulur.
+static var kusatma := ""
+## Sur hattı (z), yüksekliği ve kapı yarı genişliği
+const SUR_Z := -27.0
+const SUR_H := 5.0
+const KAPI := 3.2
 const BOLGE := {
 	# zemin rengi, karışım, çimen alt, çimen üst (çimen yoksa null), ağaç çarpanı, sis rengi, sis yoğunluğu, yaprak rengi
 	"ova": [Color.WHITE, 0.0, Color(0.2, 0.22, 0.1), Color(0.62, 0.62, 0.36), 1.0, Color("b4bfc9"), 0.0022, Color.WHITE],
@@ -73,7 +79,10 @@ func kur(tohum: int) -> void:
 	_orman()
 	_kayalar()
 	_kamp(Vector3(0, 0, 33), Savas.MAVI)
-	_kamp(Vector3(0, 0, -33), Savas.KIRMIZI)
+	if kusatma == "":
+		_kamp(Vector3(0, 0, -33), Savas.KIRMIZI)
+	else:
+		_surlar()
 	Ayarlar.degisti.connect(_ayarlar_uygula)
 	_ayarlar_uygula()
 
@@ -558,6 +567,104 @@ func _kanvas(renk: Color, seritli: bool) -> StandardMaterial3D:
 	m.roughness = 0.92
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return m
+
+# ---------------------------------------------------------------- kuşatma surları
+
+func _surlar() -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 5
+	var tas := Color(0.78, 0.76, 0.72)
+	if biyom == "col":
+		tas = Color(0.95, 0.82, 0.62)
+	elif biyom == "volkan":
+		tas = Color(0.42, 0.38, 0.36)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var govde := StaticBody3D.new()
+	add_child(govde)
+	var carp := func(m: Vector3, b: Vector3):
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = b
+		cs.shape = bs
+		cs.position = m
+		govde.add_child(cs)
+	var d := 4.0  # sur kalınlığı
+	var uzun := 64.0
+	# Sol ve sağ duvar, kapının üstünde kemer
+	for taraf: float in [-1.0, 1.0]:
+		var orta := taraf * (KAPI + (uzun - KAPI) * 0.5)
+		var b := Vector3(uzun - KAPI, SUR_H, d)
+		HaritaSahne.kutu(st, Vector3(orta, SUR_H * 0.5, SUR_Z), b, tas)
+		carp.call(Vector3(orta, SUR_H * 0.5, SUR_Z), b)
+	HaritaSahne.kutu(st, Vector3(0, SUR_H - 0.75, SUR_Z), Vector3(KAPI * 2, 1.5, d), tas * 0.95)
+	carp.call(Vector3(0, SUR_H - 0.75, SUR_Z), Vector3(KAPI * 2, 1.5, d))
+	# Mazgallar (ön kenar) ve arka korkuluk
+	var x := -uzun
+	while x < uzun:
+		HaritaSahne.kutu(st, Vector3(x + 0.5, SUR_H + 0.6, SUR_Z + d * 0.5 - 0.3), Vector3(1.0, 1.2, 0.6), tas * r.randf_range(0.9, 1.0))
+		x += 2.0
+	carp.call(Vector3(0, SUR_H + 0.6, SUR_Z + d * 0.5 - 0.3), Vector3(uzun * 2, 1.2, 0.6))
+	HaritaSahne.kutu(st, Vector3(0, SUR_H + 0.35, SUR_Z - d * 0.5 + 0.15), Vector3(uzun * 2, 0.7, 0.3), tas * 0.85)
+	# Kuleler (okçuların dışında)
+	for kx: float in [-24.0, 24.0, -46.0, 46.0]:
+		var b := Vector3(6.5, SUR_H + 4.0, 6.5)
+		HaritaSahne.kutu(st, Vector3(kx, b.y * 0.5, SUR_Z), b, tas * 0.92)
+		carp.call(Vector3(kx, b.y * 0.5, SUR_Z), b)
+		for i in 4:
+			var a := i * PI * 0.5
+			HaritaSahne.kutu(st, Vector3(kx, b.y + 0.6, SUR_Z) + Vector3(cos(a), 0, sin(a)) * 2.8, Vector3(1.4, 1.2, 1.4), tas)
+	# Kapı kuleleri: kemerin iki yanında, duvardan öne taşar
+	for kx: float in [-KAPI - 1.6, KAPI + 1.6]:
+		HaritaSahne.kutu(st, Vector3(kx, (SUR_H + 2.5) * 0.5, SUR_Z + 1.2), Vector3(3.2, SUR_H + 2.5, d + 2.4), tas * 0.9)
+		carp.call(Vector3(kx, (SUR_H + 2.5) * 0.5, SUR_Z + 1.2), Vector3(3.2, SUR_H + 2.5, d + 2.4))
+	# Kırık kapı kanatları (süs)
+	var tahta := Color(0.36, 0.25, 0.15)
+	HaritaSahne.kutu(st, Vector3(-KAPI + 0.9, 1.4, SUR_Z + 2.4), Vector3(1.8, 2.8, 0.25), tahta, 0.9)
+	HaritaSahne.kutu(st, Vector3(KAPI - 0.4, 0.25, SUR_Z + 3.0), Vector3(2.6, 0.25, 2.8), tahta, 0.3)
+	# Merdivenler (süs)
+	for lx: float in [-13.0, 13.0, -33.0, 33.0]:
+		for yan: float in [-0.4, 0.4]:
+			HaritaSahne.kutu(st, Vector3(lx + yan, SUR_H * 0.55, SUR_Z + d * 0.5 + 1.1), Vector3(0.12, SUR_H * 1.15, 0.12), tahta)
+		for i in 9:
+			HaritaSahne.kutu(st, Vector3(lx, 0.5 + i * 0.6, SUR_Z + d * 0.5 + 1.6 - i * 0.12), Vector3(0.8, 0.08, 0.08), tahta)
+	# Surların ardında şehir
+	var catilar := [Color(0.55, 0.25, 0.18), Color(0.45, 0.22, 0.16), Color(0.35, 0.28, 0.22)]
+	if biyom == "col":
+		catilar = [Color(0.85, 0.78, 0.62)]
+	var ev_sayisi := 34 if kusatma == "sehir" else 10
+	for i in ev_sayisi:
+		var p := Vector3(r.randf_range(-55, 55), 0, r.randf_range(-36, -75))
+		p.y = yukseklik(p.x, p.z)
+		var w := r.randf_range(4, 7)
+		var dd := r.randf_range(5, 8)
+		var h := r.randf_range(3.5, 6.5)
+		var a := r.randf_range(-0.2, 0.2)
+		HaritaSahne.kutu(st, p + Vector3(0, h * 0.5, 0), Vector3(w, h, dd), tas * r.randf_range(0.85, 1.05), a)
+		HaritaSahne.prizma(st, p + Vector3(0, h, 0), Vector3(w * 1.1, h * 0.55, dd * 1.08), catilar[r.randi() % catilar.size()], a)
+	# İç kale
+	var ic := Vector3(0, yukseklik(0, -58), -58)
+	HaritaSahne.kutu(st, ic + Vector3(0, 8, 0), Vector3(14, 16, 14), tas * 0.95)
+	for i in 4:
+		var a := PI * 0.25 + i * PI * 0.5
+		HaritaSahne.kutu(st, ic + Vector3(cos(a) * 9.5, 10, sin(a) * 9.5), Vector3(4.5, 20, 4.5), tas * 0.9)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.albedo_texture = _doku("rocky_trail_diff.jpg")
+	m.uv1_triplanar = true
+	m.uv1_scale = Vector3(0.35, 0.35, 0.35)
+	m.albedo_color = Color(1.25, 1.25, 1.25)
+	m.roughness = 0.95
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	add_child(mi)
+	# Sancaklar
+	var renk: Color = Kampanya.bekleyen_savas.get("kurulum", {}).get("d_renk", Savas.KIRMIZI)
+	for sx: float in [-24.0, 24.0]:
+		_sancak(Vector3(sx, SUR_H + 4.0, SUR_Z), renk, 4.0)
 
 func _kutu(boyut: Vector3, konum: Vector3, m: Material, aci := Vector3.ZERO) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()

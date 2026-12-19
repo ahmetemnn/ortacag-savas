@@ -98,11 +98,18 @@ func baslat() -> void:
 	var m_beceri: float = kurulum.get("m_beceri", muttefik_becerisi)
 	_birlik_ekle(muttefik_birlikleri, _piyade(0, m["piyade"], Vector3(0, 0, 14), 0.0, m_model, m_renk, "Müttefik", m_beceri))
 	_birlik_ekle(muttefik_birlikleri, _okcular(0, m["okcu"], Vector3(0, 0, 21), 0.0, m_renk, "Müttefik okçu", m_beceri + 0.05))
-	var dp := _piyade(1, d["piyade"], Vector3(0, 0, -14), PI, d_model, d_renk, d_ad, d_beceri)
+	var kusatma: bool = kurulum.get("kusatma", false)
+	var dp := _piyade(1, d["piyade"], Vector3(0, 0, -19 if kusatma else -14), PI, d_model, d_renk, d_ad, d_beceri)
 	if dp != null:
 		dp.emir = Birlik.Emir.ILERLE
 	_birlik_ekle(dusman_birlikleri, dp)
-	_birlik_ekle(dusman_birlikleri, _okcular(1, d["okcu"], Vector3(0, 0, -21), PI, d_renk, d_ad + " okçu", d_beceri + 0.05))
+	var dok := _okcular(1, d["okcu"], Vector3(0, 0, Dunya.SUR_Z - 0.6 if kusatma else -21.0), PI, d_renk, d_ad + " okçu", d_beceri + 0.1)
+	if dok != null and kusatma:
+		# Okçular surların üstünde: yuvaları duvar tepesine kaldır
+		for o in Savasci.hepsi:
+			if o.takim == 1 and o.govde is Okcu:
+				o.govde.global_position.y = Dunya.SUR_H + 0.3
+	_birlik_ekle(dusman_birlikleri, dok)
 	# Süvari kanatları
 	_birlik_ekle(muttefik_birlikleri, _atlilar(0, m["suvari"], Vector3(16, 0, 17), 0.0, m_model, m_renk, "Müttefik süvari", m_beceri + 0.05, Atli.Tur.HUCUM))
 	_birlik_ekle(muttefik_birlikleri, _atlilar(0, m["atli_okcu"], Vector3(-16, 0, 18), 0.0, m_model, m_renk, "Müttefik atlı okçu", m_beceri + 0.05, Atli.Tur.OKCU))
@@ -249,6 +256,8 @@ func _dusman_grubu(t: String) -> Array:
 
 func _plan_sec() -> void:
 	dusman_plani = randi() % 3
+	if kurulum.get("kusatma", false):
+		dusman_plani = 3
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--plan="):
 			dusman_plani = int(arg.substr(7))
@@ -261,11 +270,14 @@ func _plan_sec() -> void:
 				b.duzen_ver(Birlik.Duzen.KALKAN_DUVARI)
 			2:
 				b.emir = Birlik.Emir.ILERLE
+			3:
+				b.emir = Birlik.Emir.TUT
+				b.duzen_ver(Birlik.Duzen.KALKAN_DUVARI)
 	for b in _dusman_grubu("suvari"):
 		b.emir = Birlik.Emir.TUT if dusman_plani != 0 else Birlik.Emir.SALDIR
 
 func plan_adi() -> String:
-	return ["Düşman hücuma geçiyor!", "Düşman kalkan duvarı kurup bekliyor", "Düşman süvarisi geride bekliyor: kanatlara dikkat"][dusman_plani]
+	return ["Düşman hücuma geçiyor!", "Düşman kalkan duvarı kurup bekliyor", "Düşman süvarisi geride bekliyor: kanatlara dikkat", "Garnizon kapının önünde, okçular surlarda!"][dusman_plani]
 
 ## Yarım saniyede bir: düşman birliklerine durum gereği emir ver.
 func _dusman_komutani() -> void:
@@ -280,6 +292,8 @@ func _dusman_komutani() -> void:
 	for b in piyadeler:
 		if dusman_plani == 1 and b.emir == Birlik.Emir.TUT and (yakin < 9.0 or evre_suresi > 30.0):
 			b.emir = Birlik.Emir.ILERLE  # beklemekten vazgeç / üstüne gelene karşı çık
+		if dusman_plani == 3 and b.emir == Birlik.Emir.TUT and yakin < 7.0:
+			b.emir = Birlik.Emir.SALDIR  # kapıyı savunanlar göğüs göğüse
 		# İlerlerken okçularımızın menzilindeyse kalkanları kaldır; çarpışmaya yakın saf aç
 		if b.emir == Birlik.Emir.ILERLE:
 			var okcu_var := muttefik_birlikleri.any(func(m): return m.tur == "okcu" and m._canli_sayisi() > 0)

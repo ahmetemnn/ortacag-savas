@@ -178,9 +178,9 @@ static func birlik_metni(b: Dictionary) -> String:
 			parca.append("%d %s" % [b[k], Kampanya.TUR_ADI[k].to_lower()])
 	return ", ".join(parca) if not parca.is_empty() else "kimse kalmadı"
 
-func _guc_metni(o: Dictionary, d: Dictionary) -> String:
+func _guc_metni(o: Dictionary, d: Dictionary, carpan := 1.0) -> String:
 	var g: float = Kampanya.guc(o)
-	var gd: float = Kampanya.guc(d)
+	var gd: float = Kampanya.guc(d) * carpan
 	var r := gd / maxf(g, 0.1)
 	if r < 0.6: return "Onlar senden çok zayıf."
 	if r < 0.9: return "Onlar senden biraz zayıf."
@@ -225,6 +225,11 @@ func yerlesim_ac(y: Dictionary) -> void:
 	var koyde_haydut: bool = K.baslangic == "haydut" and y["tur"] == "koy"
 	if dusman and not koyde_haydut:
 		metin += "\n\nBurası düşman toprağı. Burada asker ya da yiyecek bulamazsın."
+		if K.kusatilabilir(y):
+			metin += "\nGarnizon: %d asker (%s)" % [Kampanya.toplam(K.garnizon(y)), birlik_metni(K.garnizon(y))]
+			dugmeler.append(["Kuşat", func(): _kusatma_penceresi(y)])
+	elif y["tur"] != "koy":
+		metin += "\nGarnizon: %d asker" % Kampanya.toplam(K.garnizon(y))
 	else:
 		metin += "\n\nGönüllüler: %s" % birlik_metni(y["gonullu"])
 		dugmeler.append(["Asker topla", func(): _asker_penceresi(y)])
@@ -238,6 +243,25 @@ func yerlesim_ac(y: Dictionary) -> void:
 		K.saat_ekle(24.0)
 		kisa_mesaj("Bir gün dinlendin")])
 	_pencere_ac(y["ad"], metin, dugmeler, 13.0)
+
+func _kusatma_penceresi(y: Dictionary) -> void:
+	var K = Kampanya
+	var o: Dictionary = K.oyuncu()
+	var g: Dictionary = K.garnizon_ordusu(y)
+	var metin := "Ordun surların önünde kamp kurdu. Merdivenler ve koçbaşı bir günde hazır olur.\n\nGarnizon: %d asker: %s\nSenin ordun: %d asker\n%s\n(Surlar savunmaya büyük üstünlük sağlar.)" % [
+		Kampanya.toplam(g["birlik"]), birlik_metni(g["birlik"]), Kampanya.toplam(o["birlik"]), _guc_metni(o, {"birlik": g["birlik"], "tur": "garnizon", "krallik": g["krallik"]}, K.SUR_CARPANI)]
+	var h := HaritaSahne.ornek
+	_pencere_ac("%s kuşatması" % y["ad"], metin, [
+		["Bir gün hazırlan ve saldır (kendin)", func():
+			_pencere_kapat()
+			K.saat_ekle(24.0)
+			h.kusatma_sec(y, "kendin")],
+		["Bir gün hazırlan, otomatik çöz", func():
+			_pencere_kapat()
+			K.saat_ekle(24.0)
+			h.kusatma_sec(y, "otomatik")],
+		["Vazgeç", _pencere_kapat],
+	], 13.0)
 
 func _asker_penceresi(y: Dictionary) -> void:
 	var K = Kampanya

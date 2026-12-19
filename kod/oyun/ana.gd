@@ -3,7 +3,7 @@ extends Node3D
 ## Otomatik test: `godot -- --otomatik=klasor` ile çalıştırılırsa oyuncu kendi kendine
 ## dövüşür ve belirli anlarda ekran görüntüsü kaydedilir.
 
-const SURUM := "0.7.1"
+const SURUM := "0.7.2"
 var _otomatik := ""
 var _t_islem := 0.0
 var _t_fizik := 0.0
@@ -50,8 +50,15 @@ func _ready() -> void:
 			var kur: Dictionary = Kampanya.savas_kurulumu(d)
 			kur["biyom"] = arg.get_slice("=", 1)
 			Kampanya.bekleyen_savas = {"dusman_id": d["id"], "kurulum": kur}
+		if arg.begins_with("--kusatma_savasi="):
+			Kampanya.yeni_oyun("lord", 3)
+			var y: Dictionary = Kampanya.yerlesimler.filter(func(x): return x["krallik"] == 7 and x["tur"] == "sehir")[0]
+			var kur: Dictionary = Kampanya.kusatma_kurulumu(y)
+			kur["biyom"] = arg.get_slice("=", 1)
+			Kampanya.bekleyen_savas = {"yerlesim": y["ad"], "kurulum": kur}
 	var kampanya_savasi: bool = not Kampanya.bekleyen_savas.is_empty()
 	Dunya.biyom = Kampanya.bekleyen_savas["kurulum"]["biyom"] if kampanya_savasi else "ova"
+	Dunya.kusatma = Kampanya.bekleyen_savas["kurulum"].get("sur_turu", "") if kampanya_savasi else ""
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--biyom="):
 			Dunya.biyom = arg.substr(8)

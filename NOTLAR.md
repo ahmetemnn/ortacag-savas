@@ -91,3 +91,10 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
   renkler/modeller/bölük karışımı krallığa göre; `Dunya.biyom` savaş alanını boyar (çöl, kar, kül, bozkır...).
 - Test: `godot --path . res://sahneler/harita.tscn -- --otomatik=<dizin>` harita çekimleri;
   `-- --otomatik=<dizin> --kisa --kampanya_savasi=col` kampanya savaşı (çöl).
+
+### 0.7.2 Kuşatma
+- Düşman şehir/kalesinde "Kuşat": bir gün hazırlık, sonra 3D sur savaşı (kendin) ya da otomatik (garnizon ×1.6 sur avantajı).
+- Dunya.kusatma ("sehir"/"kale"): düşman kampı yerine surlar (z=-27, h=5, kapı ±3.2), kuleler, merdivenler, arkada şehir ve iç kale.
+- Savas: kusatma kurulumunda garnizon piyadesi kapı önünde kalkan duvarı (plan 3), okçular sur tepesinde.
+- Kazanınca: ganimet, yerleşim oyuncu krallığına ya da (bağımsızsa) yağma. Yapay zekâ lordları da kuşatıp ele geçiriyor.
+- Test: `-- --otomatik=<dir> --kisa --kusatma_savasi=ova`
