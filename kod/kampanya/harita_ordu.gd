@@ -53,6 +53,7 @@ func kur(model_adi: String, renk: Color, ad: String) -> void:
 	etiket.position = Vector3(0, 10.0, 0)
 	etiket.text = ad
 	add_child(etiket)
+	etiket.visible = false  # adlar HaritaEtiketleri ile 2D çizilir
 	_onceki = global_position
 
 func guncelle(konum: Vector3, metin: String, yakin: bool, delta: float) -> void:

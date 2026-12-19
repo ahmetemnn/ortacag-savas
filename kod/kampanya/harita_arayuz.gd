@@ -12,6 +12,10 @@ var _haber: Label
 var _tarih: Label
 var _rozet: Label
 var _zaman_dugmeleri := {}
+var _ordum: Button
+var _kart: Control
+var _ipucu: Control
+var _ipucu_sure := 0.0
 var _pencere: Control
 var _mesaj: Label
 var _mesaj_sure := 0.0
@@ -23,6 +27,7 @@ func _ready() -> void:
 	u = get_viewport().get_visible_rect().size.y / 10.0
 	_tema = Tema.olustur(u)
 	theme = _tema
+	add_child(HaritaEtiketleri.new())
 
 	# Sol üst: durum ve yük
 	_ust = Label.new()
@@ -118,18 +123,43 @@ func _alt_cubuk() -> void:
 	_rozet.position = Vector2(u * 0.62, -u * 0.05)
 	_karakter_dugme.add_child(_rozet)
 	_simge_dugme(sag, "ordu", "Ordu", _ordu_penceresi)
+	_simge_dugme(sag, "haber", "Günlük", gunluk_penceresi)
 	_simge_dugme(sag, "krallik", "Krallık", _krallik_penceresi)
-	_simge_dugme(sag, "hedef", "Ordum", func(): HaritaSahne.ornek.ordumu_goster())
-	_simge_dugme(sag, "ayar", "Ayarlar", func(): AyarMenusu.ac(get_parent()))
-	_simge_dugme(sag, "cikis", "Menü", func():
-		Kampanya.kaydet()
-		get_tree().change_scene_to_file("res://sahneler/ana.tscn"))
+	_simge_dugme(sag, "cikis", "Menü", _menu_penceresi)
+	# Ordum: çubuğun üstünde, sağda yüzen düğme
+	var od := Control.new()
+	od.anchor_left = 1.0
+	od.anchor_right = 1.0
+	od.anchor_top = 1.0
+	od.anchor_bottom = 1.0
+	od.offset_left = -u * 1.15
+	od.offset_top = -u * 2.3
+	od.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(od)
+	_ordum = _simge_dugme(od, "hedef", "", func(): HaritaSahne.ornek.ordumu_goster(), u * 0.8)
+
+func _menu_penceresi() -> void:
+	_pencere_ac("Menü", "", [
+		["Kaydet", func():
+			Kampanya.kaydet()
+			kisa_mesaj("Oyun kaydedildi")],
+		["Ayarlar", func():
+			_pencere_kapat()
+			AyarMenusu.ac(get_parent())],
+		["Ana menü", func():
+			Kampanya.kaydet()
+			get_tree().change_scene_to_file("res://sahneler/ana.tscn")],
+		["Devam et", _pencere_kapat]], 9.0)
 
 func _durum_kutusu(ebeveyn: Control, ad: String) -> void:
 	var k := VBoxContainer.new()
 	k.add_theme_constant_override("separation", -int(u * 0.04))
 	k.alignment = BoxContainer.ALIGNMENT_CENTER
 	ebeveyn.add_child(k)
+	k.mouse_filter = Control.MOUSE_FILTER_STOP
+	k.gui_input.connect(func(e: InputEvent):
+		if (e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed:
+			ipucu_goster(ad, k))
 	var ust := HBoxContainer.new()
 	ust.add_theme_constant_override("separation", int(u * 0.07))
 	k.add_child(ust)
@@ -227,6 +257,12 @@ func _process(delta: float) -> void:
 	_haber.visible = K.aktif
 	_durum_panel.visible = K.aktif
 	_rozet.text = "+%d" % K.bos_puan if K.bos_puan > 0 else ""
+	_ordum.get_parent().visible = K.aktif
+	if _ipucu != null:
+		_ipucu_sure -= delta
+		if _ipucu_sure <= 0.0 or pencere_acik():
+			_ipucu.queue_free()
+			_ipucu = null
 	if _mesaj_sure > 0.0:
 		_mesaj_sure -= delta
 		_mesaj.modulate.a = clampf(_mesaj_sure, 0.0, 1.0)
@@ -1347,3 +1383,254 @@ func _turnuva_penceresi(y: Dictionary) -> void:
 				kisa_mesaj(hata)])
 	dugmeler.append(["Geri", func(): yerlesim_ac(y)])
 	_pencere_ac("%s — Turnuva" % y["ad"], metin, dugmeler, 13.0)
+
+
+# ---------------------------------------------------------------- ipuçları, bilgi kartı, günlük
+
+## Alt çubuktaki bir değere dokununca nedenleriyle döküm
+func ipucu_goster(ad: String, kutu: Control) -> void:
+	var K = Kampanya
+	if _ipucu != null:
+		_ipucu.queue_free()
+	var satirlar := []  # [metin, değer, renk]
+	var baslik := ""
+	match ad:
+		"altin":
+			baslik = "Altın: %d" % K.altin
+			var toprak := 0
+			for y in K.yerlesimler:
+				if y["sahip"] == "Sen":
+					toprak += K.GELIR[y["tur"]]
+			if toprak > 0: satirlar.append(["Topraklarının vergisi", "+%d" % toprak, Tema.YESIL])
+			if K.statu == "parali": satirlar.append(["Paralı asker ücreti", "+%d" % K.parali_ucret(), Tema.YESIL])
+			satirlar.append(["Asker maaşları", "-%d" % K.gunluk_maas(), Tema.KIRMIZI])
+			if K.atolye_sayisi() > 0: satirlar.append(["Atölyeler (%d)" % K.atolye_sayisi(), "günlük değişir", Tema.SOLUK])
+			satirlar.append(["Günlük toplam", "%+d" % (K.gunluk_gelir() - K.gunluk_maas()), Tema.ALTIN_ACIK])
+		"asker":
+			var b: Dictionary = K.oyuncu()["birlik"]
+			baslik = "Ordu: %d / %d" % [Kampanya.toplam(b), K.ordu_siniri()]
+			for t in ["piyade", "okcu", "suvari", "atli_okcu"]:
+				if int(b[t]) > 0: satirlar.append([K.TUR_ADI[t], str(b[t]), Tema.YAZI])
+			satirlar.append(["Sınır: taban + liderlik/4 + ün", "", Tema.SOLUK])
+		"yiyecek":
+			baslik = "Yiyecek: %d gün" % K.yiyecek_gunu()
+			satirlar.append(["Stok", "%.1f" % K.yiyecek, Tema.YAZI])
+			satirlar.append(["Günlük tüketim", "-%.1f" % K.gunluk_yemek(), Tema.KIRMIZI])
+			satirlar.append(["Biterse moral günde", "-15", Tema.KIRMIZI])
+		"moral":
+			baslik = "Moral: %d" % int(K.moral)
+			satirlar.append(["Doyurulmuş ordu", "+2/gün" if K.yiyecek >= K.gunluk_yemek() else "-15/gün", Tema.YESIL if K.yiyecek >= K.gunluk_yemek() else Tema.KIRMIZI])
+			satirlar.append(["Maaş ödenmezse", "-20", Tema.KIRMIZI])
+			satirlar.append(["Kazanılan savaş", "+8", Tema.YESIL])
+			satirlar.append(["Moral her gün 70'e doğru yaklaşır", "", Tema.SOLUK])
+			if K.moral < 20: satirlar.append(["20'nin altında askerler kaçar!", "", Tema.KIRMIZI])
+		"can":
+			baslik = "Can: %%%d" % int(K.can_yuzde)
+			satirlar.append(["Günlük iyileşme", "+15", Tema.YESIL])
+			satirlar.append(["Dost yerleşimde", "+30", Tema.YESIL])
+			satirlar.append(["Hekimlik", "+%.1f" % (K.yetenek_al("hekimlik") * 0.1), Tema.YESIL])
+		"un":
+			baslik = "Ün: %d" % K.un
+			satirlar.append(["Savaş kazandıkça ve turnuvada artar", "", Tema.SOLUK])
+			satirlar.append(["Krallık kurmak için", str(K.KRALLIK_UN), Tema.YAZI])
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", Tema.panel(u * 0.8, false, 0.97))
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(p)
+	_ipucu = p
+	_ipucu_sure = 5.0
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", int(u * 0.04))
+	p.add_child(v)
+	v.add_child(Tema.baslik(baslik, u, 0.32))
+	var g := GridContainer.new()
+	g.columns = 2
+	g.add_theme_constant_override("h_separation", int(u * 0.4))
+	v.add_child(g)
+	for sa in satirlar:
+		var l := Label.new()
+		l.text = sa[0]
+		l.add_theme_font_size_override("font_size", int(u * 0.26))
+		g.add_child(l)
+		var d := Label.new()
+		d.text = sa[1]
+		d.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		d.add_theme_font_size_override("font_size", int(u * 0.26))
+		d.add_theme_color_override("font_color", sa[2])
+		g.add_child(d)
+	await get_tree().process_frame
+	if not is_instance_valid(p):
+		return
+	var ek := get_viewport().get_visible_rect().size
+	var x := clampf(kutu.global_position.x + kutu.size.x * 0.5 - p.size.x * 0.5, u * 0.1, ek.x - p.size.x - u * 0.1)
+	p.position = Vector2(x, _durum_panel.global_position.y - p.size.y - u * 0.1)
+
+func kart_acik() -> bool:
+	return _kart != null
+
+func kart_kapat() -> void:
+	if _kart != null:
+		_kart.queue_free()
+		_kart = null
+
+## Basılı tutunca açılan bilgi kartı (yerleşim ya da ordu)
+func bilgi_karti(nesne: Dictionary, yerlesim: bool, ekran: Vector2) -> void:
+	kart_kapat()
+	var K = Kampanya
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", Tema.panel(u * 0.85, true, 0.96))
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(p)
+	_kart = p
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", int(u * 0.05))
+	v.custom_minimum_size.x = u * 5.2
+	p.add_child(v)
+	var kd: Dictionary = K.kr(nesne["krallik"]) if nesne.get("krallik", -1) >= 0 else {}
+	var satir := func(simge: String, ad: String, deger: String, renk := Tema.YAZI):
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", int(u * 0.1))
+		if simge != "":
+			h.add_child(Ikon.kutu(simge, u * 0.34))
+		var l := Label.new()
+		l.text = ad
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.add_theme_font_size_override("font_size", int(u * 0.26))
+		l.add_theme_color_override("font_color", Tema.SOLUK)
+		h.add_child(l)
+		var d := Label.new()
+		d.text = deger
+		d.add_theme_font_size_override("font_size", int(u * 0.27))
+		d.add_theme_color_override("font_color", renk)
+		h.add_child(d)
+		v.add_child(h)
+	if yerlesim:
+		var y := nesne
+		v.add_child(Tema.baslik(y["ad"], u, 0.4))
+		var tur: String = {"sehir": "Şehir", "kale": "Kale", "koy": "Köy"}[y["tur"]]
+		var alt := Label.new()
+		alt.text = "%s · %s" % [tur, kd.get("ad", "")]
+		alt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		alt.add_theme_font_size_override("font_size", int(u * 0.25))
+		alt.add_theme_color_override("font_color", kd.get("renk", Tema.YAZI).lightened(0.35))
+		v.add_child(alt)
+		v.add_child(Tema.ayrac(u))
+		satir.call("karakter", "Sahibi", y["sahip"])
+		satir.call("altin", "Refah", "%d · %s" % [int(K.refah(y)), K.refah_adi(y)])
+		satir.call("asker", "Milis", str(K.milis(y)))
+		if y["tur"] != "koy":
+			satir.call("kalkan", "Garnizon", "%d asker" % Kampanya.toplam(K.garnizon(y)))
+		if not K.oyuncuya_dusman(y["krallik"]) and y.has("gonullu"):
+			satir.call("moral", "Gönüllüler", str(Kampanya.toplam(y["gonullu"])))
+		satir.call("krallik", "Durum", "Savaşta" if K.krallik_savasta(y["krallik"]) else "Barışta",
+			Tema.KIRMIZI if K.krallik_savasta(y["krallik"]) else Tema.YESIL)
+		if K.oyuncuya_dusman(y["krallik"]):
+			satir.call("", "Sana karşı", "Düşman", Tema.KIRMIZI)
+		if K.turnuva_var_mi(y):
+			satir.call("kupa", "Turnuva", "%d. güne kadar" % int(K.turnuvalar[y["ad"]]), Tema.ALTIN_ACIK)
+	else:
+		var d := nesne
+		var oy: bool = d["tur"] == "oyuncu"
+		v.add_child(Tema.baslik("Senin ordun" if oy else String(d["ad"]), u, 0.38))
+		var kim: String = {"haydut": "Haydutlar", "kervan": "Kervan", "lord": "Lord ordusu", "oyuncu": _statu_metni()}.get(d["tur"], d["tur"])
+		var alt := Label.new()
+		alt.text = kim + (" · " + kd["ad"] if not kd.is_empty() and d["tur"] != "haydut" else "")
+		alt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		alt.add_theme_font_size_override("font_size", int(u * 0.25))
+		alt.add_theme_color_override("font_color", Tema.SOLUK)
+		v.add_child(alt)
+		v.add_child(Tema.ayrac(u))
+		var b: Dictionary = d["birlik"]
+		satir.call("asker", "Toplam", "%d asker" % Kampanya.toplam(b))
+		var simge := {"piyade": "kilic", "okcu": "yay", "suvari": "atli", "atli_okcu": "at"}
+		for t in ["piyade", "okcu", "suvari", "atli_okcu"]:
+			if int(b[t]) > 0:
+				satir.call(simge[t], "   " + K.TUR_ADI[t], str(b[t]))
+		if not oy:
+			var gm := _guc_metni(K.oyuncu(), d)
+			satir.call("taktik", "Güç", gm.trim_prefix("Onlar ").trim_suffix("."), Tema.KIRMIZI if "güçlü" in gm else Tema.YESIL)
+			var ne: String = {"gez": "Dolaşıyor", "bekle": "Bekliyor", "kovala": "Birini kovalıyor", "kac": "Kaçıyor", "kusat": "Kuşatıyor"}.get(d.get("durum", ""), "—")
+			satir.call("hedef", "Ne yapıyor", ne)
+			if d["tur"] == "lord" and d["krallik"] < K.iliski.size():
+				var il: int = int(K.iliski[d["krallik"]])
+				satir.call("el", "Krallıkla ilişkin", "%+d" % il, Tema.YESIL if il >= 0 else Tema.KIRMIZI)
+			var dus: bool = d["tur"] == "haydut" or K.oyuncuya_dusman(d["krallik"])
+			satir.call("", "Sana karşı", "Düşman" if dus else "Dost", Tema.KIRMIZI if dus else Tema.YESIL)
+		else:
+			satir.call("moral", "Moral", str(int(K.moral)))
+			satir.call("yiyecek", "Yiyecek", "%d gün" % K.yiyecek_gunu())
+	var ip := Label.new()
+	ip.text = "Kapatmak için dokun"
+	ip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ip.add_theme_font_size_override("font_size", int(u * 0.2))
+	ip.add_theme_color_override("font_color", Color(Tema.SOLUK, 0.7))
+	v.add_child(ip)
+	await get_tree().process_frame
+	if not is_instance_valid(p):
+		return
+	var ek := get_viewport().get_visible_rect().size
+	var x := ekran.x + u * 0.6 if ekran.x < ek.x * 0.55 else ekran.x - p.size.x - u * 0.6
+	p.position = Vector2(clampf(x, u * 0.1, ek.x - p.size.x - u * 0.1), clampf(ekran.y - p.size.y * 0.5, u * 0.1, ek.y - p.size.y - u * 1.4))
+
+## Olay günlüğü ve görevler
+func gunluk_penceresi(sekme := "olay") -> void:
+	var K = Kampanya
+	var v := _pencere_ac("Günlük", "", [], 16.0, true)
+	var sh := HBoxContainer.new()
+	sh.alignment = BoxContainer.ALIGNMENT_CENTER
+	sh.add_theme_constant_override("separation", int(u * 0.1))
+	v.add_child(sh)
+	for t in [["olay", "Olaylar"], ["gorev", "Görevler"]]:
+		var tb := Button.new()
+		tb.text = t[1]
+		tb.toggle_mode = true
+		tb.button_pressed = t[0] == sekme
+		tb.focus_mode = Control.FOCUS_NONE
+		tb.custom_minimum_size = Vector2(u * 2.8, u * 0.62)
+		if t[0] != sekme:
+			tb.pressed.connect(func(): gunluk_penceresi(t[0]))
+		sh.add_child(tb)
+	var sc := ScrollContainer.new()
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(sc)
+	var liste := VBoxContainer.new()
+	liste.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	liste.add_theme_constant_override("separation", int(u * 0.06))
+	sc.add_child(liste)
+	if sekme == "gorev":
+		var l := Label.new()
+		l.text = "Henüz görevin yok.\nGörevler (lordlardan ve köylülerden iş almak) yakında eklenecek."
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.add_theme_color_override("font_color", Tema.SOLUK)
+		liste.add_child(l)
+		return
+	if K.gunluk.is_empty():
+		var l := Label.new()
+		l.text = "Henüz kayda değer bir olay yok."
+		l.add_theme_color_override("font_color", Tema.SOLUK)
+		liste.add_child(l)
+	for metin: String in K.gunluk:
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", int(u * 0.18))
+		liste.add_child(h)
+		h.add_child(Ikon.kutu(_olay_simgesi(metin), u * 0.42))
+		var l := Label.new()
+		l.text = metin
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.add_theme_font_size_override("font_size", int(u * 0.28))
+		h.add_child(l)
+
+func _olay_simgesi(m: String) -> String:
+	var k := m.to_lower()
+	if "savaş ilan" in k or "savaşa" in k: return "kilic"
+	if "barış" in k: return "el"
+	if "kuşat" in k or "ele geçir" in k or "düştü" in k or "yağma" in k: return "kale"
+	if "seviye" in k: return "kupa"
+	if "turnuva" in k: return "kupa"
+	if "kervan" in k: return "kervan"
+	if "yiyecek" in k or "aç" in k: return "yiyecek"
+	if "maaş" in k or "altın" in k: return "altin"
+	if "esir" in k: return "kalkan"
+	return "haber"

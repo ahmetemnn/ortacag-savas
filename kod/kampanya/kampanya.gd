@@ -100,6 +100,7 @@ var olaylar: Array = []  # son olaylar (haber akışı)
 var bekleyen_savas := {}
 # Diplomasi
 var savaslar: Array = []  # [a, b, başlangıç günü, a'nın yorgunluğu, b'nin yorgunluğu]
+var gunluk: Array = []  # olay günlüğü (en yeni başta)
 var iliski: Array = []  # krallık başına oyuncuyla ilişki (-100..100)
 var statu := "bagimsiz"  # bagimsiz, parali, vasal, kral, haydut
 var kisisel_dusman: Array = []  # bağımsız oyuncunun kendi başına savaştığı krallıklar
@@ -595,6 +596,9 @@ func gun() -> int:
 	return int(saat / 24.0) + 1
 
 func haber(metin: String) -> void:
+	gunluk.push_front(metin)
+	if gunluk.size() > 150:
+		gunluk.pop_back()
 	olaylar.push_front(metin)
 	if olaylar.size() > 6:
 		olaylar.pop_back()
@@ -661,7 +665,7 @@ func kaydet() -> void:
 		return
 	f.store_var({"savaslar": savaslar, "iliski": iliski, "statu": statu, "kisisel_dusman": kisisel_dusman, "yikik": yikik, "oyuncu_krallik_adi": oyuncu_krallik_adi, "yoldaslar": yoldaslar,
 		"surum": 3, "can_yuzde": can_yuzde, "yetenek": yetenek, "yetenek_xp": yetenek_xp, "seviye": seviye, "tecrube": tecrube, "bos_puan": bos_puan, "ekipman": ekipman, "turnuvalar": turnuvalar, "turnuva": turnuva, "yiyecek": yiyecek, "moral": moral, "un": un, "son_gun": _son_gun, "baslangic": baslangic, "oyuncu_krallik": oyuncu_krallik, "altin": altin, "saat": saat,
-		"yerlesimler": yerlesimler, "ordular": ordular, "sonraki_id": sonraki_id, "olaylar": olaylar, "bekleyen_savas": bekleyen_savas})
+		"yerlesimler": yerlesimler, "ordular": ordular, "sonraki_id": sonraki_id, "olaylar": olaylar, "gunluk": gunluk, "bekleyen_savas": bekleyen_savas})
 
 func kayit_var() -> bool:
 	return FileAccess.file_exists(KAYIT)
@@ -685,6 +689,7 @@ func yukle() -> bool:
 	ordular = d["ordular"]
 	sonraki_id = d["sonraki_id"]
 	olaylar = d["olaylar"]
+	gunluk = d.get("gunluk", olaylar.duplicate())
 	bekleyen_savas = d["bekleyen_savas"]
 	statu = d.get("statu", {"lord": "vasal", "haydut": "haydut"}.get(baslangic, "bagimsiz"))
 	savaslar = d.get("savaslar", SAVASLAR.map(func(x): return [x[0], x[1], 1, 0, 0]))
@@ -975,6 +980,7 @@ func _gun_gecti() -> void:
 	if can_yuzde < 100.0:
 		yetenek_kazan("hekimlik", 3.0)
 	_turnuva_gunu()
+	_refah_gunu()
 	_pazar_gunu()
 	_diplomasi_gunu()
 	_lord_gunu()
@@ -1024,6 +1030,36 @@ func yerlesim_bul(ad: String) -> Dictionary:
 		if y["ad"] == ad:
 			return y
 	return {}
+
+## Refah: şehirde nüfus ve zenginlik, köyde hane. Barışta artar, savaşta ve el değiştirince düşer.
+func refah(y: Dictionary) -> float:
+	if not y.has("refah"):
+		var taban: float = {"sehir": 4000.0, "kale": 1400.0, "koy": 380.0}[y["tur"]]
+		y["refah"] = taban * (0.7 + float(abs(hash(y["ad"])) % 600) / 1000.0)
+	return y["refah"]
+
+func refah_adi(y: Dictionary) -> String:
+	var taban: float = {"sehir": 4000.0, "kale": 1400.0, "koy": 380.0}[y["tur"]]
+	var o := refah(y) / taban
+	if o < 0.6: return "Yoksul"
+	if o < 0.9: return "Orta"
+	if o < 1.2: return "Varlıklı"
+	return "Zengin"
+
+func milis(y: Dictionary) -> int:
+	return int(refah(y) / {"sehir": 110.0, "kale": 60.0, "koy": 14.0}[y["tur"]])
+
+func krallik_savasta(k: int) -> bool:
+	for s in savaslar:
+		if s[0] == k or s[1] == k:
+			return true
+	return false
+
+func _refah_gunu() -> void:
+	for y in yerlesimler:
+		var taban: float = {"sehir": 4000.0, "kale": 1400.0, "koy": 380.0}[y["tur"]]
+		var deg := 0.004 if not krallik_savasta(y["krallik"]) else -0.002
+		y["refah"] = clampf(refah(y) * (1.0 + deg), taban * 0.3, taban * 1.6)
 
 func garnizon(y: Dictionary) -> Dictionary:
 	if not y.has("garnizon"):
@@ -1079,10 +1115,12 @@ func kusatma_kazanildi(y: Dictionary) -> String:
 		y["krallik"] = oyuncu_krallik
 		y["sahip"] = "Sen"
 		y["garnizon"] = krallik_birligi(oyuncu_krallik, 8)
+		y["refah"] = refah(y) * 0.8
 		haber("Gün %d: %s'i ele geçirdin! Artık %s krallığının." % [gun(), y["ad"], kr(oyuncu_krallik)["ad"]])
 		return "ZAFER! %s artık senin (%s → %s).\nGanimet: %d altın. Her gün gelir getirecek." % [y["ad"], eski, kr(oyuncu_krallik)["ad"], ganimet]
 	y["garnizon"] = krallik_birligi(y["krallik"], 4)
 	haber("Gün %d: %s'i yağmaladın." % [gun(), y["ad"]])
+	y["refah"] = refah(y) * 0.6
 	var neden := "Paralı asker olduğun için burayı elinde tutamazsın." if statu == "parali" else "Kendi krallığını kurmak için en az %d ün gerekir (şu an %d)." % [KRALLIK_UN, un]
 	return "ZAFER! %s düştü ve yağmalandı: %d altın.\n%s" % [y["ad"], ganimet, neden]
 
@@ -1093,6 +1131,7 @@ func yz_ele_gecir(lord: Dictionary, y: Dictionary) -> void:
 	y["krallik"] = lord["krallik"]
 	y["sahip"] = lord["ad"]
 	y["garnizon"] = krallik_birligi(lord["krallik"], 10)
+	y["refah"] = refah(y) * 0.8
 	if eski_sahip == "Sen":
 		haber("Gün %d: %s senin %s'ini ele geçirdi!" % [gun(), lord["ad"], y["ad"]])
 	else:

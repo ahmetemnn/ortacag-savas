@@ -154,3 +154,11 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Yerleşim menüsü: solda çizim, sağda açıklama ve simgeli seçenek listesi (_oyun_menusu).
 - Büyük pencereler tam ekran (_pencere_ac(..., tam, sekme)); Karakter/Yetenekler/Ordu/Krallıklar arasında sekmeler.
 - Savaş HUD: üstte ordu gücü çubuğu, altın kenarlı düğmeler, yuvarlak SALDIR/BLOK, Zafer/Yenilgi paneli. Turnuvada emir düğmeleri gizli.
+
+## 0.11.0 — Harita ayrıntıları
+- HaritaEtiketleri (kod/kampanya/harita_etiket.gd): 2D ad levhaları; krallık kalkanı, ad, şehir/kalede garnizon ve refah; ordularda sayı. 3D Label3D'ler gizli.
+- Basılı tutma (masaüstünde sağ tık): bilgi kartı (HaritaArayuz.bilgi_karti). Sonraki dokunuş kapatır.
+- Alt çubuktaki değerlere dokununca döküm (ipucu_goster).
+- Kampanya.gunluk (150 olay, kayıtta), Günlük penceresi (Olaylar / Görevler).
+- Yerleşim refahı ve milis (Kampanya.refah / milis), barışta artar, savaşta ve el değiştirince düşer.
+- Alt çubuk: Karakter, Ordu, Günlük, Krallık, Menü (Kaydet/Ayarlar/Ana menü). Ordum düğmesi çubuğun üstünde sağda.

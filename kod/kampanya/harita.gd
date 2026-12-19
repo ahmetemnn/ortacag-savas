@@ -22,6 +22,7 @@ var takip_et := true
 var bekliyor := false  # eski; zaman_hizi kullanılır
 var zaman_hizi := 0  # 0 durdu, 1 normal, 3 hızlı
 var _yeni_emir := false
+var _kart_kapandi := false
 var duraklat := false  # pencere açıkken zaman durur
 var _figurler := {}  # id -> HaritaOrdu
 var _hedef_isareti: MeshInstance3D
@@ -411,6 +412,7 @@ func _yerlesimler() -> void:
 		l.position = p3 + Vector3(0, 11.0 if y["tur"] == "sehir" else 8.0, 0)
 		if y["tur"] == "koy":
 			l.visibility_range_end = 150.0
+		l.visible = false  # adlar HaritaEtiketleri ile 2D çizilir
 		add_child(l)
 		_yerlesim_dugumleri.append(l)
 
@@ -555,7 +557,7 @@ func _cek(ad: String) -> void:
 ## Otomatik test: başlangıç ekranı, genel ve yakın görünüm, yürüyüş, karşılaşma penceresi
 func _test(delta: float) -> void:
 	_test_sure += delta
-	var adimlar := [1.5, 3.5, 5.5, 7.5, 9.5, 16.0, 18.0, 20.0, 22.0, 24.0, 26.0, 28.0, 30.0, 32.0, 34.0, 36.0, 38.0, 40.0, 42.0, 45.0, 47.0, 49.0, 51.0]
+	var adimlar := [1.5, 3.5, 5.5, 7.5, 9.5, 16.0, 18.0, 20.0, 22.0, 24.0, 26.0, 28.0, 30.0, 32.0, 34.0, 36.0, 38.0, 40.0, 42.0, 45.0, 47.0, 49.0, 51.0, 53.0, 55.0, 57.0, 59.0]
 	if _test_adim >= adimlar.size() or _test_sure < adimlar[_test_adim]:
 		return
 	match _test_adim:
@@ -730,6 +732,31 @@ func _test(delta: float) -> void:
 			_arayuz._turnuva_penceresi(sh2)
 		22:
 			_cek("h22_turnuva")
+			_arayuz._pencere_kapat()
+			mesafe = 70.0
+			takip_et = true
+			var dost: Array = K.yerlesimler.filter(func(y): return y["tur"] == "sehir")
+			dost.sort_custom(func(a, b): return (a["konum"] as Vector2).distance_to(K.oyuncu()["konum"]) < (b["konum"] as Vector2).distance_to(K.oyuncu()["konum"]))
+			_arayuz.bilgi_karti(dost[0], true, get_viewport().get_visible_rect().size * 0.5)
+		23:
+			_cek("h23_kart_yer")
+			var en := {}
+			for d in K.ordular:
+				if d["tur"] == "lord":
+					en = d
+					break
+			_arayuz.bilgi_karti(en, false, get_viewport().get_visible_rect().size * Vector2(0.3, 0.5))
+		24:
+			_cek("h24_kart_ordu")
+			_arayuz.kart_kapat()
+			_arayuz.ipucu_goster("altin", _arayuz._durum["altin"][0])
+		25:
+			_cek("h25_ipucu")
+			K.haber("Gün 3: Karvhal, Sereth'e savaş ilan etti.")
+			K.haber("Gün 4: Aldrenor ile Tuvrak barış yaptı.")
+			_arayuz.gunluk_penceresi()
+		26:
+			_cek("h26_gunluk")
 			get_tree().quit()
 	_test_adim += 1
 
@@ -1110,6 +1137,14 @@ func _kamera_guncelle() -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if not K.aktif or _arayuz.pencere_acik():
 		return
+	if _arayuz.kart_acik() and ((e is InputEventScreenTouch and e.pressed) or (e is InputEventMouseButton and e.pressed and e.button_index <= 2)):
+		_arayuz.kart_kapat()
+		_kart_kapandi = true
+		return
+	if _kart_kapandi and ((e is InputEventScreenTouch and not e.pressed) or (e is InputEventMouseButton and not e.pressed)):
+		_kart_kapandi = false
+		_dokunuslar.clear()
+		return
 	if e is InputEventScreenTouch:
 		if e.pressed:
 			_dokunuslar[e.index] = e.position
@@ -1122,8 +1157,11 @@ func _unhandled_input(e: InputEvent) -> void:
 				_onceki_aralik = _aralik()
 		else:
 			_dokunuslar.erase(e.index)
-			if _dokunuslar.is_empty() and not _surukledi and Time.get_ticks_msec() - _bas_zaman < 450:
-				_dokun(e.position)
+			if _dokunuslar.is_empty() and not _surukledi:
+				if Time.get_ticks_msec() - _bas_zaman < 450:
+					_dokun(e.position)
+				else:
+					_uzun_bas(e.position)
 	elif e is InputEventScreenDrag:
 		_dokunuslar[e.index] = e.position
 		if _dokunuslar.size() >= 2:
@@ -1139,6 +1177,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			mesafe = clampf(mesafe * 0.9, 35.0, 260.0)
 		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN and e.pressed:
 			mesafe = clampf(mesafe * 1.1, 35.0, 260.0)
+		elif e.button_index == MOUSE_BUTTON_RIGHT and e.pressed:
+			_uzun_bas(e.position)
 		elif e.button_index == MOUSE_BUTTON_LEFT:
 			if e.pressed:
 				_bas_konum = e.position
@@ -1150,6 +1190,37 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e.position.distance_to(_bas_konum) > 8.0 or _surukledi:
 			_surukledi = true
 			_kaydir(e.relative)
+
+## Basılı tutma: altındaki ordu ya da yerleşimin bilgi kartı
+func _uzun_bas(ekran: Vector2) -> void:
+	var u := get_viewport().get_visible_rect().size.y / 10.0
+	var en := {}
+	var en_d := u * 1.1
+	for d in K.ordular:
+		if d.get("durum", "") == "yenik" or not _figurler.has(d["id"]):
+			continue
+		var p3: Vector3 = _figurler[d["id"]].global_position + Vector3(0, 2.0, 0)
+		if kamera.is_position_behind(p3):
+			continue
+		var sd := _ekran(p3).distance_to(ekran)
+		if sd < en_d:
+			en_d = sd
+			en = d
+	if not en.is_empty():
+		_arayuz.bilgi_karti(en, false, ekran)
+		return
+	var yer := {}
+	en_d = u * 1.5
+	for y in K.yerlesimler:
+		var p3 := _v3(y["konum"]) + Vector3(0, 3.0, 0)
+		if kamera.is_position_behind(p3):
+			continue
+		var sd := _ekran(p3).distance_to(ekran)
+		if sd < en_d:
+			en_d = sd
+			yer = y
+	if not yer.is_empty():
+		_arayuz.bilgi_karti(yer, true, ekran)
 
 func _aralik() -> float:
 	var v := _dokunuslar.values()
