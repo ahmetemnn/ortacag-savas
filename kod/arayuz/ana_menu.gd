@@ -441,6 +441,8 @@ func _ozel_basla() -> void:
 		"dusman": _ozel_birlik(_ozel["d_k"], _ozel["d_sayi"], _ozel["d_duzen"]),
 		"m_renk": mk["renk"], "d_renk": dr, "m_model": mk["model"], "d_model": dk["model"],
 		"m_boluk": mk["piyade"], "d_boluk": dk["piyade"], "m_beceri": float(mk["beceri"]), "d_beceri": float(dk["beceri"]),
-		"biyom": _ozel["biyom"], "dusman_adi": String(dk["ad"])}
+		"biyom": _ozel["biyom"], "dusman_adi": String(dk["ad"]),
+		"m_kultur": _ozel["m_k"], "d_kultur": _ozel["d_k"], "m_kademe": 1.0, "d_kademe": 1.0,
+		"m_renk2": mk["renk2"], "d_renk2": dk["renk2"]}
 	AnaSahne.mod = "ozel"
 	get_tree().change_scene_to_file("res://sahneler/ana.tscn")

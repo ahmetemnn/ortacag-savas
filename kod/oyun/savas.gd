@@ -104,6 +104,13 @@ func baslat() -> void:
 	var d_beceri: float = kurulum.get("d_beceri", dusman_becerisi)
 	var d_ad: String = "Düşman" if kurulum.is_empty() else kurulum.get("dusman_adi", "Düşman")
 	var m_beceri: float = kurulum.get("m_beceri", muttefik_becerisi)
+	if not kurulum.get("turnuva", false):
+		_kiyafet = {
+			0: [int(kurulum.get("m_kultur", 0)), float(kurulum.get("m_kademe", 0.8)), kurulum.get("m_renk2", Color("d6ccb6"))],
+			1: [int(kurulum.get("d_kultur", 6)), float(kurulum.get("d_kademe", 0.8)), kurulum.get("d_renk2", Color("7a2c25"))],
+		}
+	else:
+		_kiyafet = {}
 	_birlik_ekle(muttefik_birlikleri, _piyade(0, m["piyade"], Vector3(0, 0, 14), 0.0, m_model, m_renk, "Müttefik", m_beceri))
 	_birlik_ekle(muttefik_birlikleri, _okcular(0, m["okcu"], Vector3(0, 0, 21), 0.0, m_renk, "Müttefik okçu", m_beceri + 0.05))
 	var kusatma: bool = kurulum.get("kusatma", false)
@@ -217,6 +224,15 @@ func _siniflar(takim: int, sayi: int) -> Array:
 	l.resize(sayi)
 	return l
 
+## Kültür ve rütbe görünüşü: takım -> [kültür, ortalama kademe (0-2), ikinci renk]
+var _kiyafet := {}
+
+func _giydir(g: AskerGorsel, takim: int, renk: Color) -> void:
+	if g == null or not _kiyafet.has(takim):
+		return
+	var k: Array = _kiyafet[takim]
+	g.gorunum_uygula(k[0], Kiyafet.rutbe_sec(k[1]), renk, k[2])
+
 func _piyade(takim: int, sayi: int, merkez: Vector3, yon: float, model: String, renk: Color, ad: String, beceri: float) -> Birlik:
 	if sayi <= 0:
 		return null
@@ -228,6 +244,7 @@ func _piyade(takim: int, sayi: int, merkez: Vector3, yon: float, model: String, 
 	var siniflar := _siniflar(takim, sayi)
 	for i in sayi:
 		var a := Asker.olustur(model, takim, renk, "%s %d" % [ad, i + 1], beceri, siniflar[i])
+		_giydir(a.gorsel, takim, renk)
 		_kok.add_child(a)
 		liste.append(a)
 	b.kur(liste, merkez, yon)
@@ -248,6 +265,7 @@ func _atlilar(takim: int, sayi: int, merkez: Vector3, yon: float, model: String,
 	var liste := []
 	for i in sayi:
 		var a := Atli.olustur(model, takim, renk, "%s %d" % [ad, i + 1], beceri, tur)
+		_giydir(a.gorsel, takim, renk)
 		_kok.add_child(a)
 		liste.append(a)
 	b.kur(liste, merkez, yon)
@@ -269,6 +287,7 @@ func _okcular(takim: int, sayi: int, merkez: Vector3, yon: float, renk: Color, a
 	var liste := []
 	for i in sayi:
 		var o := Okcu.olustur(takim, renk, "%s %d" % [ad, i + 1], beceri)
+		_giydir(o.gorsel, takim, renk)
 		_kok.add_child(o)
 		liste.append(o)
 	b.kur(liste, merkez, yon)

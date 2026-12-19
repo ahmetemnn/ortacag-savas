@@ -41,7 +41,12 @@ func _k(ad: String) -> String:
 		return savasci.kume + ad
 	return ad
 
+var model_adi := ""
+var sinif := "kilic"
+
 func kur(model_adi: String, takim_rengi: Color, boya := 0.3, kafa_gizle := false, sinif := "kilic") -> void:
+	self.model_adi = model_adi
+	self.sinif = sinif
 	model = load(MODELLER[model_adi]).instantiate()
 	add_child(model)
 	model.rotation.y = PI  # Mixamo +Z'ye bakar, Godot'da ileri -Z
@@ -331,7 +336,7 @@ func ekipman_gorunumu(zirh: int, migfer: int) -> void:
 	if model == null:
 		return
 	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
-		var basl := mi.name.contains("Helmet")
+		var basl := mi.name == "Paladin_J_Nordstrom"  # paladin'in kaskı (gövde "..._Helmet" adlı)
 		if basl:
 			mi.visible = migfer > 0
 			if migfer == 0:
@@ -346,3 +351,63 @@ func ekipman_gorunumu(zirh: int, migfer: int) -> void:
 					d.metallic = 0.35
 					d.roughness = 0.45
 				mi.set_surface_override_material(i, d)
+
+## Kültüre ve rütbeye göre görünüş (Kiyafet). rutbe: 0 acemi, 1 asker, 2 elit.
+func gorunum_uygula(kultur: int, rutbe: int, renk: Color, renk2: Color) -> void:
+	if model == null:
+		return
+	var k := Kiyafet.kultur(kultur)
+	rutbe = clampi(rutbe, 0, 2)
+	# Boy-bos farkı
+	var o := randf_range(0.95, 1.05)
+	model.scale = Vector3(o * randf_range(0.97, 1.03), o, o * randf_range(0.97, 1.03))
+	# Miğfer: kendi kaskımız varsa ya da acemi başı açıksa paladin'in kaskı gizlenir.
+	var tip: String = k["migfer"][rutbe]
+	if okcu_mu and tip in ["kapali", "sorguclu"]:
+		tip = "sapka"  # okçular yüzü açık başlık takar
+	for mi: MeshInstance3D in model.find_children("Paladin_J_Nordstrom", "MeshInstance3D", true, false):
+		mi.visible = false
+	var m := Kiyafet.migfer(tip, renk, renk2)
+	if m != null:
+		var kayma: Vector3 = Kiyafet.BAS_KAYMA.get(model_adi, Vector3.ZERO)
+		_hafiflet(m, 45.0)
+		var ek := _tak("mixamorig_Head", m, kayma, Vector3.ZERO)
+		if model_adi == "sovalye":
+			m.scale = Vector3.ONE * 1.08  # kukuletanın üstüne
+		ek.name = "MigferEk"
+	# Tabard (göğüs + etek) asker ve elitlerde
+	if k["tabard"] and rutbe >= 1 and not okcu_mu:
+		_tak("mixamorig_Spine2", _hafiflet(Kiyafet.tabard_gogus(renk, renk2), 30.0), Vector3.ZERO, Vector3.ZERO)
+		_tak("mixamorig_Hips", _hafiflet(Kiyafet.tabard_etek(renk, renk2), 30.0), Vector3.ZERO, Vector3.ZERO)
+	# Pelerin elitlerde
+	if rutbe == 2 and k["pelerin"] != "" and not binici:
+		_tak("mixamorig_Spine2", _hafiflet(Kiyafet.pelerin(k["pelerin"], renk), 35.0), Vector3.ZERO, Vector3.ZERO)
+	# Kalkan şekli kültüre göre
+	if _kalkan_ek != null:
+		for c in _kalkan_ek.get_children():
+			c.queue_free()
+		var kal := Kiyafet.kalkan(k["kalkan"], renk, renk2, sinif == "mizrak")
+		_kalkan_ek.add_child(kal)
+		kal.position = Vector3(0, 0.18, -0.08)
+		# Kol kemiği kalkanı yana yatırır: şekilli kalkanların sivri ucu aşağı baksın.
+		kal.rotation_degrees = Vector3(0, 180, 0 if k["kalkan"] == "yuvarlak" else Kiyafet.KALKAN_Z)
+	# Zırh tonu: acemi soluk ve kumaş gibi, elit parlak çelik
+	var ton: Color = [Color(0.72, 0.64, 0.55), Color(0.92, 0.92, 0.9), Color(1.05, 1.05, 1.05)][rutbe]
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			var mat = mi.get_active_material(i)
+			if mat is StandardMaterial3D:
+				var d: StandardMaterial3D = mat if mi.get_surface_override_material(i) == mat else mat.duplicate()
+				d.albedo_color = Color(d.albedo_color.r * ton.r, d.albedo_color.g * ton.g, d.albedo_color.b * ton.b, d.albedo_color.a)
+				if rutbe == 2:
+					d.metallic = 0.3
+					d.roughness = 0.5
+				mi.set_surface_override_material(i, d)
+
+## Telefon için: küçük giysi parçaları gölge düşürmez ve uzakta çizilmez.
+func _hafiflet(n: Node3D, uzaklik: float) -> Node3D:
+	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false) + ([n] if n is MeshInstance3D else []):
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visibility_range_end = uzaklik
+		mi.visibility_range_end_margin = 4.0
+	return n

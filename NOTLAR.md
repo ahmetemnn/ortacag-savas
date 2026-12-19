@@ -243,3 +243,10 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 ## 0.18.2 — Haritada ileri geri gidip takılma düzeltildi
 - Kampanya.yol_bul yolu başlangıç hücresinin ortasından başlatıyordu; yol her yenilendiğinde (kovalarken, tekrar dokununca) ordu bu noktaya geri yürüyüp takılıyordu. Artık yol ordunun bulunduğu yerden başlar; hedef aynı hücredeyse doğrudan gidilir.
 - Test: `res://sahneler/harita.tscn -- --yol_testi` (her adımda yol yenilenerek 40 rastgele hedef; eski: 0/40, yeni: 40/40).
+
+## 0.18.3 — Kültüre ve rütbeye göre asker görünüşü
+- kod/dovus/kiyafet.gd: krallık başına miğfer (rütbe 0/1/2), kalkan şekli (yuvarlak, üçgen, badem, dikdörtgen), tabard, pelerin. Haydut = -1.
+- AskerGorsel.gorunum_uygula(kultur, rutbe, renk, renk2): miğfer Head'e, tabard Spine2+Hips'e, pelerin (elit) Spine2'ye; zırh tonu rütbeye göre; boy ±%5.
+- Parçalar gölgesiz ve 30-45 m'den sonra çizilmez (_hafiflet): çizim çağrısı eski sürüme yakın.
+- Savas._kiyafet: kurulumdaki m/d_kultur, m/d_kademe, m/d_renk2. Hızlı savaş: müttefik Aldrenor, düşman Drakmor tarzı.
+- Düzeltme: ekipman_gorunumu paladin'in GÖVDESİNİ ("..._Helmet") gizliyordu; kask "Paladin_J_Nordstrom".

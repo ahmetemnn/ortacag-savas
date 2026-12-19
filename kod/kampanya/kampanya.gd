@@ -806,7 +806,26 @@ func savas_kurulumu(d: Dictionary) -> Dictionary:
 	return {"muttefik": o["birlik"].duplicate(), "dusman": d["birlik"].duplicate(),
 		"m_renk": renk(o), "d_renk": renk(d), "m_model": model(o), "d_model": model(d),
 		"m_boluk": _boluk(o), "d_boluk": _boluk(d), "d_beceri": db, "m_beceri": 0.36 + ortalama_kademe(o) * 0.17, "m_moral": moral, "m_can": can_yuzde,
-		"biyom": biyom(p.x, p.y), "dusman_adi": d["ad"], "haydut": d["tur"] == "haydut"}
+		"biyom": biyom(p.x, p.y), "dusman_adi": d["ad"], "haydut": d["tur"] == "haydut",
+		"m_kultur": kultur(o), "d_kultur": kultur(d), "m_kademe": ortalama_kademe(o), "d_kademe": ortalama_kademe(d),
+		"m_renk2": renk2(o), "d_renk2": renk2(d)}
+
+## Görünüş kültürü: krallık numarası; haydutlar -1; krallıksız oyuncu Aldrenor tarzı.
+func kultur(o: Dictionary) -> int:
+	var k: int = o.get("krallik", -1)
+	if k >= 0 and k < KRALLIKLAR.size():
+		return k
+	if o["tur"] == "haydut" or (o["tur"] == "oyuncu" and baslangic == "haydut"):
+		return -1
+	return 0
+
+func renk2(o: Dictionary) -> Color:
+	var k: int = o.get("krallik", -1)
+	if k >= 0:
+		return kr(k)["renk2"]
+	if o["tur"] == "oyuncu" or o["tur"] == "kervan":
+		return oyuncu_renk2
+	return Color("6b5a44")
 
 ## Savaş sahnesinden dönüş: kayıp oranlarını gerçek ordulara uygula.
 func savas_sonucu(kazandi: bool, m_oran: float, d_oran: float) -> void:
