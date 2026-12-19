@@ -412,11 +412,19 @@ func _hafiflet(n: Node3D, uzaklik: float) -> Node3D:
 		mi.visibility_range_end_margin = 4.0
 	return n
 
-## Oyuncunun karakter oluşturmada seçtiği beden: yaş, boy, irilik, ten ve kıl rengi.
+## Oyuncunun karakter oluşturmada seçtiği beden: yaş, boy, kilo, ten, saç, kaş, sakal ve göz.
 const TENLER := [Vector3(1.06, 1.02, 1.0), Vector3(0.9, 0.78, 0.66), Vector3(0.72, 0.56, 0.44), Vector3(0.5, 0.38, 0.3)]
-const KILLAR := [Vector3(0.09, 0.08, 0.07), Vector3(0.3, 0.2, 0.12), Vector3(0.52, 0.24, 0.1), Vector3(0.72, 0.6, 0.36), Vector3(0.62, 0.62, 0.6)]
+const KILLAR := [Color("1e1a17"), Color("4a3020"), Color("7a3416"), Color("b89458"), Color("9c9c98")]
+const GOZLER := [Color("4a2c16"), Color("7a5a2a"), Color("3f6a34"), Color("3d6890"), Color("6c7880"), Color("1a1512")]
 const YUZ_BOLGESI := {"paladin": Vector4(0.0, 0.645, 0.33, 0.795), "sovalye": Vector4(0.0, 0.0, 0.46, 0.56)}
+const SAC_BOLGESI := {"paladin": [Vector4(0.005, 0.66, 0.163, 0.697), Vector4(0.168, 0.672, 0.3, 0.8)]}
+const GOZ_YERI := {"paladin": Vector3(0.5356, 0.3232, 0.0066), "sovalye": Vector3(0.3877, 0.2451, 0.0068)}
 static var _ten_shader: Shader
+var _sac_ek: Node3D
+var _sakal_ek: Node3D
+
+static func _kil(i) -> Color:
+	return KILLAR[clampi(int(i), 0, KILLAR.size() - 1)]
 
 func beden_uygula(g: Dictionary) -> void:
 	if model == null or g.is_empty():
@@ -432,23 +440,69 @@ func beden_uygula(g: Dictionary) -> void:
 	var tenv: Vector3 = TENLER[clampi(int(g.get("ten", 0)), 0, 3)]
 	if yas == 2:
 		tenv *= 0.96
-	var kil: Vector3 = KILLAR[clampi(int(g.get("sac", 1)), 0, 4)]
+	var sac_r := _kil(g.get("sac", 1))
+	var kas_r := _kil(g.get("kas", g.get("sac", 1)))
+	var sakal_r := _kil(g.get("sakal_renk", g.get("sac", 1)))
+	var goz_r: Color = GOZLER[clampi(int(g.get("goz", 0)), 0, GOZLER.size() - 1)]
+	var sac_tip := int(g.get("sac_tipi", 0))
+	var sakal_tip := int(g.get("sakal_tipi", 0))
+	var sb: Array = SAC_BOLGESI.get(model_adi, [Vector4(-1, -1, -1, -1), Vector4(-1, -1, -1, -1)])
 	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		for i in mi.mesh.get_surface_count():
 			var mat = mi.get_active_material(i)
+			if mat is ShaderMaterial and mat.shader == _ten_shader:
+				mat = mat.get_meta("asil")
 			if not mat is StandardMaterial3D or (mat as StandardMaterial3D).albedo_texture == null:
 				continue
 			var sm := ShaderMaterial.new()
 			sm.shader = _ten_shader
+			sm.set_meta("asil", mat)
 			sm.set_shader_parameter("doku", mat.albedo_texture)
 			sm.set_shader_parameter("boya", mat.albedo_color)
 			sm.set_shader_parameter("bolge", YUZ_BOLGESI[model_adi])
+			sm.set_shader_parameter("sac1", sb[0])
+			sm.set_shader_parameter("sac2", sb[1])
 			sm.set_shader_parameter("ten", tenv)
-			sm.set_shader_parameter("kil", kil)
+			# Şövalyenin dokusunda sakal çizili: kıl rengi sakalı da boyar.
+			var kil: Color = sakal_r if model_adi == "sovalye" else kas_r
+			sm.set_shader_parameter("kil", Vector3(kil.r, kil.g, kil.b))
 			sm.set_shader_parameter("kil_guc", 0.9)
+			sm.set_shader_parameter("sac_renk", Vector3(sac_r.r, sac_r.g, sac_r.b))
+			sm.set_shader_parameter("sac_mod", 1.0 if sac_tip == 1 else 0.0)
+			sm.set_shader_parameter("goz", Vector3(goz_r.r, goz_r.g, goz_r.b))
+			sm.set_shader_parameter("goz_merkez", GOZ_YERI[model_adi])
+			if model_adi == "paladin":
+				sm.set_shader_parameter("sakal_tip", sakal_tip)
+				sm.set_shader_parameter("sakal_renk", Vector3(sakal_r.r, sakal_r.g, sakal_r.b))
+				sm.set_shader_parameter("sakal_yer", Vector4(0.083, 0.765, 0.019, 0.0125))
 			sm.set_shader_parameter("metal", mat.metallic)
 			sm.set_shader_parameter("puruz", mat.roughness)
 			if mat.normal_enabled and mat.normal_texture != null:
 				sm.set_shader_parameter("normal_doku", mat.normal_texture)
 				sm.set_shader_parameter("normal_var", true)
 			mi.set_surface_override_material(i, sm)
+	# Saç ve sakal parçaları yalnızca paladin başında (şövalyenin başı kukuleta altında, sakalı modelde)
+	for ek in [_sac_ek, _sakal_ek]:
+		if ek != null and is_instance_valid(ek):
+			ek.queue_free()
+	_sac_ek = null
+	_sakal_ek = null
+	if model_adi == "paladin":
+		var sn := Kiyafet.sac(sac_tip, sac_r)
+		if sn != null:
+			_sac_ek = _tak("mixamorig_Head", sn, Vector3.ZERO, Vector3.ZERO)
+		var kn := Kiyafet.sakal(sakal_tip, sakal_r)
+		if kn != null:
+			_sakal_ek = _tak("mixamorig_Head", kn, Vector3.ZERO, Vector3.ZERO)
+	bas_parcalari_goster(not _kask_gorunur())
+
+func _kask_gorunur() -> bool:
+	for mi: MeshInstance3D in model.find_children("Paladin_J_Nordstrom", "MeshInstance3D", true, false):
+		return mi.visible
+	return false
+
+## Kask takılıyken saç ve sakal kaskın içinden taşmasın.
+func bas_parcalari_goster(acik: bool) -> void:
+	for ek in [_sac_ek, _sakal_ek]:
+		if ek != null and is_instance_valid(ek):
+			ek.visible = acik

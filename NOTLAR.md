@@ -257,3 +257,10 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - assets/shader/ten.gdshader + AskerGorsel.beden_uygula: yalnızca yüz UV bölgesinde (YUZ_BOLGESI) ten ve kıl rengi. Paladin kel: yalnızca kaşlar değişir.
 - Kampanya görevleri (gorevler, gorev_baslat/tamamla, _gorev_gunu, gorev_ipucu): intikam/kardes (gorev etiketli haydut; başkası yenerse kaçar), borc (40 gün, şehirde "Borcunu öde"), mektup (hedef şehirde "Mektubu teslim et"). Günlük > Görevler sekmesi + hayat hikâyesi.
 - Paralı ve tüccar artık köken krallığının şehrinde başlar. Test argümanı: --ko_olay=.
+
+## 0.18.5 — Ayrıntılı görünüm (saç, sakal, göz, boy, kilo)
+- Karakter oluşturmada yeni "Yüz" adımı (adım 7/10): ten, saç biçimi (kısa, kazıtılmış, omuz hizası, uzun, at kuyruğu, örgülü, tepe topuzu), saç rengi, kaş rengi, sakal biçimi (yok, kirli, bıyık, keçi, kısa, gür, uzun), sakal rengi, göz rengi. "Yüze yakınlaş" düğmesi.
+- Beden adımında Boy (cm) ve Kilo (kg) ayarı.
+- Renkler assets/shader/ten.gdshader ile yüz dokusunda değiştirilir (saç derisi, kaş/sakal, iris, boyalı kısa sakallar).
+- Uzun saçlar ve gür/uzun sakal: Kiyafet._sac_perdesi / _sakal_perdesi (baş kemiği uzayında ölçülmüş baş boyutlarına göre üretilen yüzey) + assets/shader/sac.gdshader.
+- Saç ve sakal biçimleri yalnız "Zırhlı savaşçı" (paladin) modelinde; "Pelerinli şövalye" modelinde kukuleta ve sakal modelin parçası, sadece renkler değişir.

@@ -194,3 +194,117 @@ const KALKAN_Z := 90.0
 
 ## Modele göre takma noktaları (kemik uzayında konum düzeltmesi).
 const BAS_KAYMA := {"paladin": Vector3(0, 0.0, 0.01), "sovalye": Vector3(0, 0.0, 0.0), "okcu": Vector3(0, -0.01, 0.0)}
+
+# ---------------------------------------------------------------- oyuncunun saçı ve sakalı (baş kemiği uzayı, paladin başı)
+
+const SAC_TIPLERI := ["Kısa", "Kazıtılmış", "Omuz hizası", "Uzun", "At kuyruğu", "Örgülü", "Tepe topuzu"]
+const SAKAL_TIPLERI := ["Yok", "Kirli sakal", "Bıyık", "Keçi sakalı", "Kısa sakal", "Gür sakal", "Uzun sakal"]
+static var _sac_mat := {}
+
+static func sac_malzeme(renk: Color) -> ShaderMaterial:
+	var a := renk.to_html()
+	if not _sac_mat.has(a):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://assets/shader/sac.gdshader")
+		m.set_shader_parameter("renk", renk)
+		_sac_mat[a] = m
+	return _sac_mat[a]
+
+## Baş ölçüleri (paladin, baş kemiği uzayı, köşe noktalarından ölçüldü):
+## çene y≈-0.03, ağız (0, 0.02, 0.104), burun ucu z≈0.124, tepe y≈0.184; y=0.09'da x ±0.072, z -0.083..0.11.
+const BAS_MERKEZ := Vector3(0, 0.08, 0.012)
+const BAS_YARI := Vector3(0.074, 0.105, 0.097)
+
+## Saç perdesi: başın arkasını tepeden saran, sonra dümdüz aşağı dökülen tek parça yüzey.
+## aci: 0 = ense, ±aci_max = kulak önü. UV.x yay boyunca, UV.y yukarıdan aşağı.
+static func _sac_perdesi(aci_max: float, ust: float, alt: float, kabarma := 1.07) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var SU := 18
+	var SV := 14
+	for j in SV + 1:
+		var v := float(j) / SV
+		var y := lerpf(ust, alt, v)
+		for i in SU + 1:
+			var u := float(i) / SU
+			var rad := deg_to_rad(lerpf(-aci_max, aci_max, u))
+			var k := 1.0
+			if y > BAS_MERKEZ.y:
+				k = sqrt(maxf(0.0, 1.0 - pow((y - BAS_MERKEZ.y) / (BAS_YARI.y * 1.0), 2)))
+			var acil := maxf(0.0, BAS_MERKEZ.y - y) * 0.12
+			var rx := BAS_YARI.x * k * kabarma + acil
+			var rz := BAS_YARI.z * k * kabarma + acil
+			# Ön kenarda (kulak önü) saç yüzden biraz geri çekilir
+			var on := pow(absf(u - 0.5) * 2.0, 6.0)
+			var p := Vector3(sin(rad) * rx, y, BAS_MERKEZ.z - cos(rad) * rz - on * 0.012)
+			st.set_uv(Vector2(u, v))
+			st.set_normal(Vector3(sin(rad), 0.25, -cos(rad)).normalized())
+			st.add_vertex(p)
+	for j in SV:
+		for i in SU:
+			var a0 := j * (SU + 1) + i
+			var b0 := a0 + SU + 1
+			st.add_index(a0); st.add_index(a0 + 1); st.add_index(b0)
+			st.add_index(a0 + 1); st.add_index(b0 + 1); st.add_index(b0)
+	return st.commit()
+
+## Sakal perdesi: çene hattı boyunca (0 = çene ucu) aşağı ve hafif öne dökülen yüzey.
+static func _sakal_perdesi(boy: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var SU := 16
+	var SV := 8
+	for j in SV + 1:
+		var v := float(j) / SV
+		for i in SU + 1:
+			var u := float(i) / SU
+			var aci := lerpf(-88.0, 88.0, u)
+			var rad := deg_to_rad(aci)
+			var yan := absf(sin(rad))
+			var uz := boy * (1.0 - yan * 0.6)
+			var ust := 0.004 + yan * 0.045
+			var y := ust - v * uz
+			var r := 1.0 - v * 0.35 * (1.0 - yan)
+			var p := Vector3(sin(rad) * 0.069 * r, y, 0.028 + cos(rad) * 0.078 + v * uz * 0.25)
+			st.set_uv(Vector2(u, v))
+			st.set_normal(Vector3(sin(rad), -0.2, cos(rad)).normalized())
+			st.add_vertex(p)
+	for j in SV:
+		for i in SU:
+			var a0 := j * (SU + 1) + i
+			var b0 := a0 + SU + 1
+			st.add_index(a0); st.add_index(b0); st.add_index(a0 + 1)
+			st.add_index(a0 + 1); st.add_index(b0); st.add_index(b0 + 1)
+	return st.commit()
+
+## Saç: 0 kısa ve 1 kazıtılmış dokuyla yapılır (null döner); diğerlerine saç perdesi ya da tutam eklenir.
+static func sac(tip: int, renk: Color) -> Node3D:
+	if tip <= 1:
+		return null
+	var n := Node3D.new()
+	n.name = "Sac"
+	var m := sac_malzeme(renk)
+	match tip:
+		2:  # omuz hizası
+			n.add_child(_p(_sac_perdesi(100.0, 0.172, -0.06), m))
+		3:  # uzun: sırta dökülür
+			n.add_child(_p(_sac_perdesi(102.0, 0.172, -0.2), m))
+		4:  # at kuyruğu: toplanmış saç, ensede bağ, sarkan kuyruk
+			n.add_child(_p(_kure(0.017), m, Vector3(0, 0.1, -0.098)))
+			n.add_child(_p(_silindir(0.017, 0.006, 0.2, 10), m, Vector3(0, -0.005, -0.112), Vector3(-8, 0, 0)))
+		5:  # ensede iki örgü
+			for yan in [-1.0, 1.0]:
+				for i in 12:
+					n.add_child(_p(_kure(0.0115 - i * 0.0004), m, Vector3(yan * 0.032, 0.085 - i * 0.015, -0.09 - i * 0.002), Vector3(0, 0, yan * 25.0), Vector3(1, 1.5, 0.9)))
+		6:  # tepe topuzu
+			n.add_child(_p(_kure(0.027), m, Vector3(0, 0.178, -0.04), Vector3.ZERO, Vector3(1, 0.85, 1)))
+	return n
+
+## Sakal: kısa olanlar yüze boyanır (ten.gdshader); gür ve uzun olanlara çene hattı boyunca sakal perdesi eklenir.
+static func sakal(tip: int, renk: Color) -> Node3D:
+	if tip < 5:
+		return null
+	var n := Node3D.new()
+	n.name = "Sakal"
+	n.add_child(_p(_sakal_perdesi(0.04 if tip == 5 else 0.12), sac_malzeme(renk)))
+	return n
