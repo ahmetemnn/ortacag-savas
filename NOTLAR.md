@@ -250,3 +250,10 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Parçalar gölgesiz ve 30-45 m'den sonra çizilmez (_hafiflet): çizim çağrısı eski sürüme yakın.
 - Savas._kiyafet: kurulumdaki m/d_kultur, m/d_kademe, m/d_renk2. Hızlı savaş: müttefik Aldrenor, düşman Drakmor tarzı.
 - Düzeltme: ekipman_gorunumu paladin'in GÖVDESİNİ ("..._Helmet") gizliyordu; kask "Paladin_J_Nordstrom".
+
+## 0.18.4 — Hikâye anlatan karakter oluşturma ve ilk görev
+- karakter_olustur.gd: 9 adım (Köken, Aile, Çocukluk, Gençlik, Yetişkinlik, Yola çıkış, Görünüm, Özellikler, Ad). EVRELER: her seçim +1 özellik, +10 yetenek, bazen altın/ün/ilişki; hikâye cümleleri birleşip K.oyuncu_hikaye olur.
+- Görünüm: yaş (özellik etkisi), boy, irilik, ten (4), saç-sakal (5), arma zemin bölünmesi (Arma.bolum/renk3). "Yüze yakınlaş" paladin kaskını gizler.
+- assets/shader/ten.gdshader + AskerGorsel.beden_uygula: yalnızca yüz UV bölgesinde (YUZ_BOLGESI) ten ve kıl rengi. Paladin kel: yalnızca kaşlar değişir.
+- Kampanya görevleri (gorevler, gorev_baslat/tamamla, _gorev_gunu, gorev_ipucu): intikam/kardes (gorev etiketli haydut; başkası yenerse kaçar), borc (40 gün, şehirde "Borcunu öde"), mektup (hedef şehirde "Mektubu teslim et"). Günlük > Görevler sekmesi + hayat hikâyesi.
+- Paralı ve tüccar artık köken krallığının şehrinde başlar. Test argümanı: --ko_olay=.

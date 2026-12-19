@@ -69,6 +69,7 @@ func gelisim_uygula(g: Dictionary) -> void:
 	savasci.kalkan_can = savasci.kalkan_azami
 	savasci.can = savasci.azami_can
 	gorsel.ekipman_gorunumu(int(g.get("zirh", 1)), int(g.get("migfer", 1)))
+	gorsel.beden_uygula(Kampanya.oyuncu_gorunus)
 
 func bildir(metin: String, renk := Color.WHITE) -> void:
 	bildirim = metin

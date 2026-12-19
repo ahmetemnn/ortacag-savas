@@ -5,6 +5,9 @@ extends Control
 var renk := Color(0.4, 0.4, 0.4)
 var renk2 := Color(0.9, 0.85, 0.7)
 var desen := 0
+## Zemin bölünmesi: 0 düz, 1 dikey yarım, 2 yatay yarım, 3 dörde bölünmüş, 4 çapraz bant
+var bolum := 0
+var renk3 := Color(0.2, 0.2, 0.2)
 
 static func yeni(k: int, boyut: float) -> Arma:
 	var a := Arma.new()
@@ -12,6 +15,8 @@ static func yeni(k: int, boyut: float) -> Arma:
 	a.renk = kd["renk"]
 	a.renk2 = kd["renk2"]
 	a.desen = int(kd.get("desen", k if k >= 0 else 9))
+	a.bolum = int(kd.get("bolum", 0))
+	a.renk3 = kd.get("renk3", a.renk.darkened(0.3))
 	a.custom_minimum_size = Vector2(boyut, boyut * 1.15)
 	a.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return a
@@ -24,6 +29,18 @@ func _draw() -> void:
 	var p := PackedVector2Array([m + Vector2(-r, -r), m + Vector2(r, -r), m + Vector2(r, r * 0.25),
 		m + Vector2(r * 0.55, r * 0.85), m + Vector2(0, r * 1.2), m + Vector2(-r * 0.55, r * 0.85), m + Vector2(-r, r * 0.25)])
 	draw_colored_polygon(p, renk)
+	if bolum > 0:
+		var kes: Array = []
+		var b := r * 1.4
+		match bolum:
+			1: kes = [PackedVector2Array([m + Vector2(0, -b), m + Vector2(b, -b), m + Vector2(b, b), m + Vector2(0, b)])]
+			2: kes = [PackedVector2Array([m + Vector2(-b, -r * 0.2), m + Vector2(b, -r * 0.2), m + Vector2(b, b), m + Vector2(-b, b)])]
+			3: kes = [PackedVector2Array([m + Vector2(0, -b), m + Vector2(b, -b), m + Vector2(b, -r * 0.2), m + Vector2(0, -r * 0.2)]),
+				PackedVector2Array([m + Vector2(-b, -r * 0.2), m + Vector2(0, -r * 0.2), m + Vector2(0, b), m + Vector2(-b, b)])]
+			4: kes = [PackedVector2Array([m + Vector2(-b, -b), m + Vector2(-b + r * 0.6, -b), m + Vector2(b, b - r * 0.6), m + Vector2(b, b)])]
+		for k in kes:
+			for parca in Geometry2D.intersect_polygons(p, k):
+				draw_colored_polygon(parca, renk3)
 	var c := renk2
 	var t := r * 0.28
 	match desen:

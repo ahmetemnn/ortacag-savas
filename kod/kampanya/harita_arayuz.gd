@@ -501,6 +501,20 @@ func yerlesim_ac(y: Dictionary) -> void:
 	var metin: String = "%s · %s krallığı · Sahibi: %s\n%s" % [tur, kr["ad"], y["sahip"], kr["tarif"]]
 	var dusman: bool = K.oyuncuya_dusman(y["krallik"])
 	var dugmeler := []
+	var bg: Dictionary = K.gorev("borc")
+	if not bg.is_empty() and bg["hedef"] == y["ad"]:
+		metin += "\n\nTefeci seni bekliyor: %d altın borcun var (%d. güne kadar)." % [K.BORC_TUTARI, int(bg["bitis"])]
+		dugmeler.append(["Borcunu öde (%d)" % K.BORC_TUTARI, func():
+			if K.altin < K.BORC_TUTARI:
+				kisa_mesaj("Yeterli altının yok.")
+				return
+			kisa_mesaj(K.gorev_tamamla("borc"))
+			yerlesim_ac(y), "altin"])
+	var mg: Dictionary = K.gorev("mektup")
+	if not mg.is_empty() and mg["hedef"] == y["ad"]:
+		dugmeler.append(["Mektubu teslim et", func():
+			kisa_mesaj(K.gorev_tamamla("mektup"))
+			yerlesim_ac(y), "haber"])
 	var koyde_haydut: bool = K.statu == "haydut" and y["tur"] == "koy"
 	if dusman and not koyde_haydut:
 		metin += "\n\nBurası düşman toprağı. Burada asker ya da yiyecek bulamazsın."
@@ -1391,6 +1405,7 @@ func _model_kutusu(ebeveyn: Control, boyut: Vector2) -> void:
 	g.kur(K.oyuncu_model, K.renk(o), 0.15, false, sinif)
 	var gel: Dictionary = K.oyuncu_gelisimi()
 	g.ekipman_gorunumu(int(gel["zirh"]), int(gel["migfer"]))
+	g.beden_uygula(K.oyuncu_gorunus)
 	g.oynatici.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
 	g._seyrek = false
 	doner.rotation.y = 0.5
@@ -1746,11 +1761,39 @@ func gunluk_penceresi(sekme := "olay") -> void:
 	liste.add_theme_constant_override("separation", int(u * 0.06))
 	sc.add_child(liste)
 	if sekme == "gorev":
-		var l := Label.new()
-		l.text = "Henüz görevin yok.\nGörevler (lordlardan ve köylülerden iş almak) yakında eklenecek."
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.add_theme_color_override("font_color", Tema.SOLUK)
-		liste.add_child(l)
+		if K.gorevler.is_empty():
+			var l := Label.new()
+			l.text = "Henüz görevin yok."
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			l.add_theme_color_override("font_color", Tema.SOLUK)
+			liste.add_child(l)
+		for g: Dictionary in K.gorevler:
+			var bas := Label.new()
+			var durum: String = {"aktif": "Sürüyor", "tamam": "Tamamlandı", "basarisiz": "Başarısız"}[g["durum"]]
+			bas.text = "%s — %s" % [g["ad"], durum]
+			bas.add_theme_font_override("font", Tema.baslik_fontu())
+			bas.add_theme_font_size_override("font_size", int(u * 0.3))
+			bas.add_theme_color_override("font_color", Tema.ALTIN_ACIK if g["durum"] == "aktif" else Tema.SOLUK)
+			liste.add_child(bas)
+			var t := Label.new()
+			var ipucu: String = K.gorev_ipucu(g) if g["durum"] == "aktif" else String(g.get("sonuc", ""))
+			t.text = g["metin"] + ("\n" + ipucu if ipucu != "" else "")
+			t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			t.add_theme_font_size_override("font_size", int(u * 0.24))
+			liste.add_child(t)
+		if K.oyuncu_hikaye != "":
+			var hb := Label.new()
+			hb.text = "Hayat hikâyen"
+			hb.add_theme_font_override("font", Tema.baslik_fontu())
+			hb.add_theme_font_size_override("font_size", int(u * 0.3))
+			hb.add_theme_color_override("font_color", Tema.ALTIN_ACIK)
+			liste.add_child(hb)
+			var ht := Label.new()
+			ht.text = K.oyuncu_hikaye
+			ht.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			ht.add_theme_font_size_override("font_size", int(u * 0.22))
+			ht.add_theme_color_override("font_color", Color(0.85, 0.8, 0.7))
+			liste.add_child(ht)
 		return
 	if K.gunluk.is_empty():
 		var l := Label.new()

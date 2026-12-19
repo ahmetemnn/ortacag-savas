@@ -411,3 +411,44 @@ func _hafiflet(n: Node3D, uzaklik: float) -> Node3D:
 		mi.visibility_range_end = uzaklik
 		mi.visibility_range_end_margin = 4.0
 	return n
+
+## Oyuncunun karakter oluşturmada seçtiği beden: yaş, boy, irilik, ten ve kıl rengi.
+const TENLER := [Vector3(1.06, 1.02, 1.0), Vector3(0.9, 0.78, 0.66), Vector3(0.72, 0.56, 0.44), Vector3(0.5, 0.38, 0.3)]
+const KILLAR := [Vector3(0.09, 0.08, 0.07), Vector3(0.3, 0.2, 0.12), Vector3(0.52, 0.24, 0.1), Vector3(0.72, 0.6, 0.36), Vector3(0.62, 0.62, 0.6)]
+const YUZ_BOLGESI := {"paladin": Vector4(0.0, 0.645, 0.33, 0.795), "sovalye": Vector4(0.0, 0.0, 0.46, 0.56)}
+static var _ten_shader: Shader
+
+func beden_uygula(g: Dictionary) -> void:
+	if model == null or g.is_empty():
+		return
+	var boy := float(g.get("boy", 1.0))
+	var iri := float(g.get("irilik", 1.0))
+	model.scale = Vector3(iri, boy, iri)
+	if not YUZ_BOLGESI.has(model_adi):
+		return
+	if _ten_shader == null:
+		_ten_shader = load("res://assets/shader/ten.gdshader")
+	var yas := int(g.get("yas", 1))
+	var tenv: Vector3 = TENLER[clampi(int(g.get("ten", 0)), 0, 3)]
+	if yas == 2:
+		tenv *= 0.96
+	var kil: Vector3 = KILLAR[clampi(int(g.get("sac", 1)), 0, 4)]
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			var mat = mi.get_active_material(i)
+			if not mat is StandardMaterial3D or (mat as StandardMaterial3D).albedo_texture == null:
+				continue
+			var sm := ShaderMaterial.new()
+			sm.shader = _ten_shader
+			sm.set_shader_parameter("doku", mat.albedo_texture)
+			sm.set_shader_parameter("boya", mat.albedo_color)
+			sm.set_shader_parameter("bolge", YUZ_BOLGESI[model_adi])
+			sm.set_shader_parameter("ten", tenv)
+			sm.set_shader_parameter("kil", kil)
+			sm.set_shader_parameter("kil_guc", 0.9)
+			sm.set_shader_parameter("metal", mat.metallic)
+			sm.set_shader_parameter("puruz", mat.roughness)
+			if mat.normal_enabled and mat.normal_texture != null:
+				sm.set_shader_parameter("normal_doku", mat.normal_texture)
+				sm.set_shader_parameter("normal_var", true)
+			mi.set_surface_override_material(i, sm)

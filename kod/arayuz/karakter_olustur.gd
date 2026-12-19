@@ -1,9 +1,56 @@
 extends Control
-## Yeni kampanya: karakter oluşturma. Dört adım: Köken, Görünüm, Özellikler, Ad.
-## Solda dönen 3D önizleme ve arma, sağda adımın seçenekleri.
+## Yeni kampanya: karakter oluşturma, bir hayat hikâyesi gibi ilerler.
+## Köken → aile → çocukluk → gençlik → yetişkinlik → yola çıkış olayı (ilk görev) → görünüm → özellikler → ad.
+## Her seçim özelliklere, yeteneklere, altına ya da üne etki eder; sonunda hikâye tek metin olarak yazılır.
 
-const ADIMLAR := ["Köken", "Görünüm", "Özellikler", "Ad"]
-const EK_PUAN := 3
+const ADIMLAR := ["Köken", "Aile", "Çocukluk", "Gençlik", "Yetişkinlik", "Yola çıkış", "Görünüm", "Özellikler", "Ad"]
+const EK_PUAN := 2
+## Hayat evreleri: [kimlik, başlık, hikâye cümlesi, özellik etkisi, yetenek etkisi, ek (altin, un, iliski)]
+const EVRELER := {
+	"aile": ["Doğduğun aile", "Her hikâye bir ocağın başında başlar. Hangi ocakta doğdun?", [
+		["asker", "Asker ailesi", "{k} topraklarında, babasının kalkanı duvarda asılı duran bir asker ailesinde doğdun; ilk oyuncağın tahta bir kılıçtı.", {"kuvvet": 1}, {"tek_el": 10}, {}],
+		["tuccar", "Tüccar ailesi", "{k} pazarlarının gürültüsünde, terazi ve hesap defteri başında büyüyen bir tüccar ailesinin çocuğu oldun.", {"karizma": 1}, {"ticaret": 10}, {"altin": 150}],
+		["koylu", "Köylü ailesi", "{k} ovalarında toprağı süren bir köylü ailesinde doğdun; sabanın ve hasadın yorgunluğu seni dayanıklı yaptı.", {"dayaniklilik": 1}, {"mizrak": 10}, {}],
+		["avci", "Avcı ailesi", "{k} ormanlarının kıyısında yaşayan bir avcı ailesinde doğdun; yayın gerginliğini yürümeden önce tanıdın.", {"ceviklik": 1}, {"okculuk": 10}, {}],
+		["soylu", "Küçük soylu hane", "{k} krallığında, eski ama yoksullaşmış bir soylu hanenin çocuğu olarak doğdun; adını ağır bir mirasla taşıdın.", {"karizma": 1}, {"liderlik": 10}, {"iliski": 5}],
+	]],
+	"cocukluk": ["Çocukluk", "Çocukken günlerin nasıl geçerdi?", [
+		["at", "Atların arasında", "Çocukluğun ahırlarda geçti; daha boyun yetişmeden eyersiz atlara binip tarlalar boyunca dörtnala koştun.", {"ceviklik": 1}, {"binicilik": 10}, {}],
+		["kitap", "Bir rahibin yanında", "Köyün yaşlı rahibi sana okumayı, yazmayı ve şifalı otları öğretti; mumun ışığında eski kitaplara gömüldün.", {"zeka": 1}, {"hekimlik": 10}, {}],
+		["sokak", "Sokaklarda", "Kalabalık sokaklarda büyüdün; yumruğunu ve dilini kullanmayı, kimin yalan söylediğini anlamayı erken öğrendin.", {"kurnazlik": 1}, {"tek_el": 5, "taktik": 5}, {}],
+		["coban", "Çobanlık", "Sürüleri yaylalarda otlattın; kurtları sapanla kovaladın, soğuk gecelerde ateşsiz uyumayı öğrendin.", {"dayaniklilik": 1}, {"okculuk": 10}, {}],
+	]],
+	"genclik": ["Gençlik", "Gençliğinde hangi yola girdin?", [
+		["silahtar", "Bir lordun silahtarı", "Bir lordun silahtarı oldun; zırhını taşıdın, atını tımar ettin, savaş meydanını ilk kez onun arkasından gördün.", {"kuvvet": 1}, {"binicilik": 5, "iki_el": 5}, {}],
+		["kervan", "Kervanlarla yollarda", "Kervanlara katılıp diyar diyar dolaştın; yolları, hanları ve pazarlığın inceliklerini öğrendin.", {"kurnazlik": 1}, {"ticaret": 10}, {"altin": 100}],
+		["milis", "Köy milisi", "Köyünün milisine yazıldın; mızrak duvarında omuz omuza durmayı ve haydutlara karşı sınırı tutmayı öğrendin.", {"dayaniklilik": 1}, {"mizrak": 10}, {}],
+		["hekim", "Bir hekimin çırağı", "Gezgin bir hekimin çırağı oldun; kırık kemik sarmayı, ok çekmeyi ve ateşli hastayı yaşatmayı öğrendin.", {"zeka": 1}, {"hekimlik": 10}, {}],
+		["kacak", "Kanun kaçağı", "Bir haksızlığa karşı çıktın ve kanun kaçağı oldun; ormanlarda saklanıp pusu kurmayı öğrendin.", {"kurnazlik": 1}, {"taktik": 10}, {}],
+	]],
+	"yetiskinlik": ["Yetişkinlik", "Yetişkin biri olarak ne iş yaptın?", [
+		["sinir", "Sınır savaşları", "Sınır savaşlarında savaştın; birçok arkadaşını toprağa verdin ama savaşın nasıl kazanıldığını öğrendin.", {"kuvvet": 1}, {"taktik": 10}, {"un": 5}],
+		["turnuva", "Turnuva dövüşçüsü", "Şehirden şehre turnuvalarda dövüştün; kalabalıkların alkışıyla adın duyulmaya başladı.", {"ceviklik": 1}, {"iki_el": 10}, {"un": 5}],
+		["parali", "Paralı asker bölüğü", "Bir paralı asker bölüğünde çavuşluğa kadar yükseldin; adamlarını yönetmeyi ve maaş pazarlığını öğrendin.", {"karizma": 1}, {"liderlik": 10}, {"altin": 100}],
+		["han", "Han işletmeciliği", "Yol üstünde bir han işlettin; yolcuların dedikodusundan krallıkların sırlarını öğrendin.", {"karizma": 1}, {"ticaret": 5, "liderlik": 5}, {"altin": 200}],
+	]],
+	"olay": ["Yola çıkış", "Bir gün her şey değişti. Seni yola çıkaran ne oldu? (Bu olay ilk görevin olur.)", [
+		["intikam", "Kül ve intikam", "Bir gece Kara Pençe çetesi köyünü bastı ve yaktı. Küllerin arasından kalkıp onların izini sürmeye yemin ettin.", {}, {}, {}],
+		["kardes", "Kayıp kardeş", "Köle tüccarları kardeşini kaçırdı. {kd} şimdi zincirler içinde; kılıcını kuşanıp onu geri getirmek için yola düştün.", {}, {}, {}],
+		["borc", "Tefecinin defteri", "Bir ordu kurmak için bir tefeciden 1500 altın borç aldın. Kırk gün içinde faiziyle ödemezsen adın her yerde lekelenecek.", {}, {}, {}],
+		["mektup", "Mühürlü mektup", "Baban ölmeden önce sana mühürlü bir mektup bıraktı; onu uzak bir şehirdeki eski dostuna ulaştırmanı istedi.", {}, {}, {}],
+		["san", "Şan ve servet", "Kimse seni zorlamadı; sadece şarkılarda adının söylenmesini ve kesenin dolmasını istedin.", {}, {}, {"un": 5}],
+	]],
+}
+const EVRE_SIRASI := ["aile", "cocukluk", "genclik", "yetiskinlik", "olay"]
+const OLAY_ETKI := {"intikam": "Görev: çeteyi yok et · Ödül: +15 ün, +400 altın", "kardes": "Görev: köle tüccarlarını yen · Ödül: kardeşin yoldaşın olur",
+	"borc": "+1500 altın şimdi · Görev: 40 günde 2000 altın öde", "mektup": "Görev: mektubu uzak bir şehre götür · Ödül: +600 altın, dostluk",
+	"san": "Görev yok · +5 ün"}
+const YASLAR := [["Genç (20)", "+1 Çeviklik"], ["Olgun (30)", "Etki yok"], ["Yaşlı (45)", "+1 Zekâ, +1 Karizma, −1 Kuvvet"]]
+const TEN_ADLARI := ["Açık", "Buğday", "Esmer", "Koyu"]
+const TEN_RENKLERI := ["e8c4a8", "c99a74", "9a6a48", "6a4630"]
+const KIL_ADLARI := ["Siyah", "Kahve", "Kızıl", "Sarı", "Kır"]
+const KIL_RENKLERI := ["1e1a17", "5a3a22", "8a3e1a", "c0a060", "a8a8a4"]
+const BOLUMLER := ["Düz", "Dikey yarım", "Yatay yarım", "Dörde bölünmüş", "Çapraz bant"]
 const ANA_RENKLER := ["41587f", "3f5537", "8e4630", "5a3b5c", "6e5536", "5e6873", "a8853f", "2e2826", "3e6a64", "7a2c25", "4f4a3e", "8a7a5a"]
 const IKINCI_RENKLER := ["d6ccb6", "b3913f", "cdbb92", "7a2c25", "221f1c", "8a9aa8", "b07a40", "e8dcc0"]
 const ZIRHLAR := [["paladin", "Zırhlı savaşçı"], ["sovalye", "Pelerinli şövalye"]]
@@ -23,6 +70,12 @@ var _renk2 := Color("b3913f")
 var _desen := 8
 var _ek := {}
 var _ad := ""
+var _evre := {"aile": "asker", "cocukluk": "at", "genclik": "silahtar", "yetiskinlik": "sinir", "olay": "intikam"}
+var _gorunus := {"yas": 1, "boy": 1.0, "irilik": 1.0, "ten": 0, "sac": 1, "bolum": 0, "renk3": Color("2e2826")}
+var _kardes := ""
+var _yakin := false
+var _kam: Camera3D
+var _hikaye_etiket: Label
 
 var _icerik: VBoxContainer
 var _kaydir: ScrollContainer
@@ -43,6 +96,7 @@ func _ready() -> void:
 	for o in K.OZELLIKLER:
 		_ek[o] = 0
 	_ad = _rastgele_ad()
+	_kardes = ADLAR[randi() % ADLAR.size()]
 	var zemin := TextureRect.new()
 	zemin.texture = Tema.deri_dokusu()
 	zemin.stretch_mode = TextureRect.STRETCH_TILE
@@ -56,6 +110,8 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--ko_adim="):
 			_adim = int(a.get_slice("=", 1))
+		if a.begins_with("--ko_olay="):
+			_evre["olay"] = a.get_slice("=", 1)
 		if a == "--ko_basla":
 			get_tree().create_timer(3.0).timeout.connect(_basla)
 	_goster()
@@ -106,6 +162,15 @@ func _onizleme_kur(b: Vector2) -> void:
 	kam.position = Vector3(0, 1.05, 4.6)
 	kam.rotation_degrees = Vector3(-4, 0, 0)
 	vp.add_child(kam)
+	_kam = kam
+	var yk := _dugme("Yüze yakınlaş", func():
+		_yakin = not _yakin
+		_kamera_ayarla()
+		_kask_goster())
+	yk.position = Vector2(_u * 0.5, _u * 1.55)
+	yk.custom_minimum_size = Vector2(_u * 2.4, _u * 0.55)
+	yk.add_theme_font_size_override("font_size", int(_u * 0.22))
+	add_child(yk)
 	var taban := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
 	cm.top_radius = 0.8
@@ -131,8 +196,35 @@ func _onizleme_kur(b: Vector2) -> void:
 	_ad_etiket.add_theme_font_override("font", Tema.baslik_fontu())
 	_ad_etiket.add_theme_font_size_override("font_size", int(_u * 0.36))
 	_ad_etiket.add_theme_color_override("font_color", Tema.ALTIN_ACIK)
-	_ad_etiket.position = Vector2(_u * 1.65, b.y - _u * 1.05)
+	_ad_etiket.position = Vector2(_u * 1.65, b.y - _u * 1.3)
 	add_child(_ad_etiket)
+	_hikaye_etiket = Label.new()
+	_hikaye_etiket.add_theme_font_size_override("font_size", int(_u * 0.19))
+	_hikaye_etiket.add_theme_color_override("font_color", Color(0.85, 0.79, 0.68))
+	_hikaye_etiket.position = Vector2(_u * 1.65, b.y - _u * 0.78)
+	_hikaye_etiket.size = Vector2(b.x * 0.36 - _u * 1.3, _u * 0.65)
+	_hikaye_etiket.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hikaye_etiket.clip_text = true
+	_hikaye_etiket.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	add_child(_hikaye_etiket)
+
+## Yüze yakınlaşınca paladin'in kapalı kaskı çıkarılır ki ten ve sakal görünsün.
+func _kask_goster() -> void:
+	if _gorsel == null or _gorsel.model == null:
+		return
+	for mi: MeshInstance3D in _gorsel.model.find_children("Paladin_J_Nordstrom", "MeshInstance3D", true, false):
+		mi.visible = not _yakin
+
+func _kamera_ayarla() -> void:
+	var boy := float(_gorunus["boy"])
+	if _yakin:
+		_kam.fov = 22.0
+		_kam.position = Vector3(0, 1.6 * boy, 1.7)
+		_kam.rotation_degrees = Vector3(-2, 0, 0)
+	else:
+		_kam.fov = 30.0
+		_kam.position = Vector3(0, 1.05, 4.6)
+		_kam.rotation_degrees = Vector3(-4, 0, 0)
 
 func _panel_kur(b: Vector2) -> void:
 	var panel := PanelContainer.new()
@@ -235,17 +327,18 @@ func _goster() -> void:
 	for c in _icerik.get_children():
 		c.queue_free()
 	_kaydir.scroll_vertical = 0
-	var parcalar := []
+	var noktalar := ""
 	for i in ADIMLAR.size():
-		parcalar.append(("[ %d %s ]" if i == _adim else "%d %s") % [i + 1, ADIMLAR[i]])
-	_adim_etiket.text = "   ·   ".join(parcalar)
+		noktalar += "● " if i <= _adim else "○ "
+	_adim_etiket.text = "Adım %d / %d · %s      %s" % [_adim + 1, ADIMLAR.size(), ADIMLAR[_adim], noktalar]
 	_ileri.text = "Maceraya başla" if _adim == ADIMLAR.size() - 1 else "İleri"
 	_geri.text = "Ana menü" if _adim == 0 else "Geri"
 	match _adim:
 		0: _koken_adimi()
-		1: _gorunum_adimi()
-		2: _ozellik_adimi()
-		3: _ad_adimi()
+		1, 2, 3, 4, 5: _evre_adimi(EVRE_SIRASI[_adim - 1])
+		6: _gorunum_adimi()
+		7: _ozellik_adimi()
+		8: _ad_adimi()
 	_onizleme()
 
 func _koken_adimi() -> void:
@@ -268,12 +361,78 @@ func _koken_adimi() -> void:
 			_goster(), Vector2(_u * 1.68, _u * 0.62), (kr["renk"] as Color).darkened(0.15))
 	_metin(String(K.KRALLIKLAR[_koken]["tarif"]), 0.22)
 
+func _secim(evre: String) -> Array:
+	for o in EVRELER[evre][2]:
+		if o[0] == _evre[evre]:
+			return o
+	return EVRELER[evre][2][0]
+
+func _cumle(o: Array) -> String:
+	return String(o[2]).replace("{k}", String(K.KRALLIKLAR[_koken]["ad"])).replace("{kd}", _kardes)
+
+func _etki_metni(o: Array) -> String:
+	var p := []
+	for oz in o[3]:
+		p.append("%+d %s" % [int(o[3][oz]), K.OZELLIKLER[oz][0]])
+	for y in o[4]:
+		p.append("%+d %s" % [int(o[4][y]), K.YETENEKLER[y][0]])
+	var ek: Dictionary = o[5]
+	if ek.has("altin"): p.append("+%d altın" % int(ek["altin"]))
+	if ek.has("un"): p.append("+%d ün" % int(ek["un"]))
+	if ek.has("iliski"): p.append("ilişki +%d" % int(ek["iliski"]))
+	return ", ".join(p)
+
+## Seçilen evrelerden hayat hikâyesi (ilk 'son' evre)
+func _hikaye(son := 99) -> String:
+	var parcalar := []
+	for i in EVRE_SIRASI.size():
+		if i < son:
+			parcalar.append(_cumle(_secim(EVRE_SIRASI[i])))
+	return " ".join(parcalar)
+
+func _evre_adimi(evre: String) -> void:
+	var e: Array = EVRELER[evre]
+	_baslik(e[0])
+	_metin(e[1], 0.23, Color(0.85, 0.8, 0.7))
+	for o in e[2]:
+		var secili: bool = _evre[evre] == o[0]
+		var etki: String = OLAY_ETKI[o[0]] if evre == "olay" else _etki_metni(o)
+		var b := _secenek(_icerik, "%s\n%s\n» %s" % [o[1], _cumle(o), etki], secili, func():
+			_evre[evre] = o[0]
+			_goster(), Vector2(_u * 7.0, _u * 1.5))
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.add_theme_font_size_override("font_size", int(_u * 0.235))
+
 func _kokene_gore_renk() -> void:
 	var kr: Dictionary = K.KRALLIKLAR[_koken]
 	_renk = kr["renk"]
 	_renk2 = kr["renk2"]
 
 func _gorunum_adimi() -> void:
+	_baslik("Yaş")
+	var gy := _izgara(3)
+	for i in YASLAR.size():
+		_secenek(gy, "%s\n%s" % YASLAR[i], int(_gorunus["yas"]) == i, func():
+			_gorunus["yas"] = i
+			if i == 2:
+				_gorunus["sac"] = 4
+			_goster(), Vector2(_u * 2.28, _u * 0.85))
+	_ayar_satiri("Boy", "boy", 0.92, 1.08, 0.02)
+	_ayar_satiri("İrilik", "irilik", 0.9, 1.12, 0.02)
+	_baslik("Ten")
+	var gt := _izgara(4)
+	for i in TEN_ADLARI.size():
+		_secenek(gt, TEN_ADLARI[i], int(_gorunus["ten"]) == i, func():
+			_gorunus["ten"] = i
+			_yakin = true
+			_goster(), Vector2(_u * 1.68, _u * 0.55), Color(TEN_RENKLERI[i]).darkened(0.25))
+	_baslik("Saç ve sakal")
+	var gk := _izgara(5)
+	for i in KIL_ADLARI.size():
+		_secenek(gk, KIL_ADLARI[i], int(_gorunus["sac"]) == i, func():
+			_gorunus["sac"] = i
+			_yakin = true
+			_goster(), Vector2(_u * 1.33, _u * 0.55), Color(KIL_RENKLERI[i]).darkened(0.1))
 	_baslik("Zırh")
 	var g := _izgara(2)
 	for z in ZIRHLAR:
@@ -300,23 +459,74 @@ func _gorunum_adimi() -> void:
 		_secenek(g4, "", _renk2.is_equal_approx(c), func():
 			_renk2 = c
 			_goster(), Vector2(_u * 0.8, _u * 0.55), c)
-	_baslik("Arma")
+	_baslik("Arma zemini")
+	var gb := _izgara(5)
+	for i in BOLUMLER.size():
+		var bb := _secenek(gb, "", int(_gorunus["bolum"]) == i, func():
+			_gorunus["bolum"] = i
+			_goster(), Vector2(_u * 1.3, _u * 1.25), Color(0.16, 0.12, 0.08, 0.9))
+		bb.add_child(_arma_kucuk(_desen, i))
+	if int(_gorunus["bolum"]) > 0:
+		_baslik("Zemin bölümünün rengi")
+		var g6 := _izgara(6)
+		for rr in ANA_RENKLER:
+			var c3 := Color(rr)
+			_secenek(g6, "", (_gorunus["renk3"] as Color).is_equal_approx(c3), func():
+				_gorunus["renk3"] = c3
+				_goster(), Vector2(_u * 1.08, _u * 0.55), c3)
+	_baslik("Arma deseni")
 	var g5 := _izgara(5)
 	for d in 10:
 		var b := _secenek(g5, "", _desen == d, func():
 			_desen = d
 			_goster(), Vector2(_u * 1.3, _u * 1.25), Color(0.16, 0.12, 0.08, 0.9))
-		var a := Arma.new()
-		a.renk = _renk
-		a.renk2 = _renk2
-		a.desen = d
-		a.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		a.set_anchors_preset(Control.PRESET_FULL_RECT)
-		a.offset_left = _u * 0.15
-		a.offset_right = -_u * 0.15
-		a.offset_top = _u * 0.08
-		a.offset_bottom = -_u * 0.08
-		b.add_child(a)
+		b.add_child(_arma_kucuk(d, int(_gorunus["bolum"])))
+
+func _arma_kucuk(desen: int, bolum: int) -> Arma:
+	var a := Arma.new()
+	a.renk = _renk
+	a.renk2 = _renk2
+	a.renk3 = _gorunus["renk3"]
+	a.bolum = bolum
+	a.desen = desen
+	a.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	a.set_anchors_preset(Control.PRESET_FULL_RECT)
+	a.offset_left = _u * 0.15
+	a.offset_right = -_u * 0.15
+	a.offset_top = _u * 0.08
+	a.offset_bottom = -_u * 0.08
+	return a
+
+func _ayar_satiri(ad: String, anahtar: String, en_az: float, en_cok: float, adim: float) -> void:
+	var satir := HBoxContainer.new()
+	satir.add_theme_constant_override("separation", int(_u * 0.12))
+	_icerik.add_child(satir)
+	var l := Label.new()
+	l.text = ad
+	l.custom_minimum_size = Vector2(_u * 1.4, 0)
+	l.add_theme_font_override("font", Tema.baslik_fontu())
+	l.add_theme_font_size_override("font_size", int(_u * 0.26))
+	l.add_theme_color_override("font_color", Tema.ALTIN_ACIK)
+	satir.add_child(l)
+	var deger := float(_gorunus[anahtar])
+	var eksi := _dugme("−", func():
+		_gorunus[anahtar] = maxf(en_az, snappedf(float(_gorunus[anahtar]) - adim, 0.01))
+		_goster())
+	eksi.custom_minimum_size = Vector2(_u * 0.6, _u * 0.55)
+	eksi.disabled = deger <= en_az + 0.001
+	satir.add_child(eksi)
+	var v := Label.new()
+	v.text = "%d%%" % roundi(deger * 100.0)
+	v.custom_minimum_size = Vector2(_u * 1.0, 0)
+	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_theme_font_size_override("font_size", int(_u * 0.26))
+	satir.add_child(v)
+	var arti := _dugme("+", func():
+		_gorunus[anahtar] = minf(en_cok, snappedf(float(_gorunus[anahtar]) + adim, 0.01))
+		_goster())
+	arti.custom_minimum_size = Vector2(_u * 0.6, _u * 0.55)
+	arti.disabled = deger >= en_cok - 0.001
+	satir.add_child(arti)
 
 func _kalan_puan() -> int:
 	var t := 0
@@ -330,11 +540,21 @@ func _temel_ozellik() -> Dictionary:
 		"haydut": {"kuvvet": 1, "kurnazlik": 2}}.get(_bas, {"kuvvet": 2, "ceviklik": 1})
 	for o in ek:
 		oz[o] += ek[o]
+	for evre in EVRE_SIRASI:
+		var sec := _secim(evre)
+		for o in sec[3]:
+			oz[o] += int(sec[3][o])
+	match int(_gorunus["yas"]):
+		0: oz["ceviklik"] += 1
+		2:
+			oz["zeka"] += 1
+			oz["karizma"] += 1
+			oz["kuvvet"] = maxi(1, oz["kuvvet"] - 1)
 	return oz
 
 func _ozellik_adimi() -> void:
 	_baslik("Özellikler")
-	_metin("Başlangıcına göre gelen değerlerin üstüne %d puan dağıt. Kalan: %d" % [EK_PUAN, _kalan_puan()], 0.23)
+	_metin("Başlangıcından, hayat hikâyenden ve yaşından gelen değerlerin üstüne %d puan dağıt. Kalan: %d" % [EK_PUAN, _kalan_puan()], 0.23)
 	var temel := _temel_ozellik()
 	for o in K.OZELLIKLER:
 		var bilgi: Array = K.OZELLIKLER[o]
@@ -390,6 +610,8 @@ func _ad_adimi() -> void:
 		_goster())
 	r.custom_minimum_size = Vector2(_u * 2.0, _u * 0.7)
 	satir.add_child(r)
+	_baslik("Hayat hikâyen")
+	_metin(_ad + ". " + _hikaye(), 0.22, Color(0.9, 0.85, 0.74))
 	_baslik("Özet")
 	var bilgi: Dictionary = K.BASLANGICLAR[_bas]
 	var kr: Dictionary = K.KRALLIKLAR[_koken]
@@ -421,6 +643,13 @@ func _onizleme() -> void:
 	_arma.desen = _desen
 	_arma.queue_redraw()
 	_ad_etiket.text = _ad
+	_arma.bolum = int(_gorunus["bolum"])
+	_arma.renk3 = _gorunus["renk3"]
+	_arma.queue_redraw()
+	_gorsel.beden_uygula(_gorunus)
+	_kamera_ayarla()
+	_kask_goster()
+	_hikaye_etiket.text = _hikaye(_adim) if _adim >= 2 else ("%s kökenli · %s" % [K.KRALLIKLAR[_koken]["ad"], K.BASLANGICLAR[_bas]["ad"]])
 
 func _basla() -> void:
 	if _ad == "":
@@ -430,11 +659,25 @@ func _basla() -> void:
 	K.oyuncu_renk = _renk
 	K.oyuncu_renk2 = _renk2
 	K.oyuncu_simge = _desen
+	K.oyuncu_gorunus = _gorunus.duplicate()
+	K.oyuncu_koken = _koken
+	K.oyuncu_hikaye = _ad + ". " + _hikaye()
 	Ayarlar.ata("oyuncu_silah", _silah)
 	K.yeni_oyun(_bas, _koken if _bas == "lord" else -1)
-	for o in _ek:
-		K.ozellik[o] = int(K.ozellik.get(o, 2)) + int(_ek[o])
+	var temel := _temel_ozellik()
+	for o in K.OZELLIKLER:
+		K.ozellik[o] = clampi(int(temel[o]) + int(_ek[o]), 1, K.OZELLIK_SINIRI)
+	for evre in EVRE_SIRASI:
+		var sec := _secim(evre)
+		for y in sec[4]:
+			K.yetenek[y] = int(K.yetenek.get(y, 0)) + int(sec[4][y])
+		var ek: Dictionary = sec[5]
+		K.altin += int(ek.get("altin", 0))
+		K.un += int(ek.get("un", 0))
+		if ek.has("iliski"):
+			K.iliski_degistir(_koken, int(ek["iliski"]))
 	if _bas != "lord":
 		K.iliski_degistir(_koken, 10)
+	K.gorev_baslat(_evre["olay"], {"kardes": _kardes})
 	K.kaydet()
 	get_tree().change_scene_to_file("res://sahneler/harita.tscn")

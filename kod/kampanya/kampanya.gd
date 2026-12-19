@@ -11,6 +11,11 @@ var oyuncu_model := "paladin"
 var oyuncu_renk := Color("41587f")
 var oyuncu_renk2 := Color("b3913f")
 var oyuncu_simge := 0
+## Karakter oluşturmadan gelen görünüş ve hikâye
+var oyuncu_gorunus := {}  # yas (0 genç,1 orta,2 yaşlı), boy, irilik, ten (0-3), sac (0-4), bolum (0-4), renk3
+var oyuncu_hikaye := ""
+var oyuncu_koken := 7
+var gorevler: Array = []  # {tur, ad, metin, durum, hedef, bitis, ...}
 
 static func yuva_yolu(y: int) -> String:
 	return "user://kampanya_%d.sav" % y
@@ -392,6 +397,7 @@ func yeni_oyun(bas: String, krallik := -1) -> void:
 	yikik = []
 	oyuncu_krallik_adi = ""
 	yoldaslar = []
+	gorevler = []
 	altin = BASLANGICLAR[bas]["altin"]
 	saat = 8.0
 	yerlesimler.clear()
@@ -423,10 +429,12 @@ func yeni_oyun(bas: String, krallik := -1) -> void:
 			bas_yeri["sahip"] = "Sen"
 		"haydut":
 			bas_yeri = {"konum": _bos_kara(Vector2(-55, -20), 30.0)}
-		"tuccar":
-			bas_yeri = yerlesimler.filter(func(y): return y["krallik"] == 2 and y["tur"] == "sehir")[0]
 		_:
-			bas_yeri = yerlesimler.filter(func(y): return y["krallik"] == 7 and y["tur"] == "sehir")[0]
+			var ks := clampi(oyuncu_koken, 0, KRALLIKLAR.size() - 1)
+			var sehirler := yerlesimler.filter(func(y): return y["krallik"] == ks and y["tur"] == "sehir")
+			if sehirler.is_empty():
+				sehirler = yerlesimler.filter(func(y): return y["tur"] == "sehir")
+			bas_yeri = sehirler[0]
 	var o := _ordu("oyuncu", "Senin ordun", oyuncu_krallik, bas_yeri["konum"] + Vector2(3, 3), BASLANGICLAR[bas]["birlik"].duplicate())
 	o["id"] = 0
 	o["kademe"] = {}
@@ -681,6 +689,11 @@ func yenildi(o: Dictionary) -> void:
 		for k in o["birlik"]:
 			o["birlik"][k] = 0
 	elif o["tur"] != "oyuncu":
+		if o.has("gorev") and not o.get("oyuncu_yendi", false):
+			o["birlik"] = (o["gorev_birlik"] as Dictionary).duplicate()
+			o["konum"] = _bos_kara(o["konum"], 25.0)
+			o["yol"] = PackedVector2Array()
+			return
 		if o["tur"] == "kervan":
 			haber("Gün %d: %s yağmalandı!" % [gun(), o["ad"]])
 		ordular.erase(o)
@@ -692,6 +705,7 @@ func kaydet() -> void:
 	if f == null:
 		return
 	f.store_var({"oyuncu_adi": oyuncu_adi, "oyuncu_model": oyuncu_model, "oyuncu_renk": oyuncu_renk, "oyuncu_renk2": oyuncu_renk2, "oyuncu_simge": oyuncu_simge,
+		"oyuncu_gorunus": oyuncu_gorunus, "oyuncu_hikaye": oyuncu_hikaye, "oyuncu_koken": oyuncu_koken, "gorevler": gorevler,
 		"ozet": {"ad": oyuncu_adi, "gun": gun(), "altin": altin, "asker": toplam(oyuncu()["birlik"]) if not ordular.is_empty() else 0, "baslangic": baslangic, "seviye": seviye},
 		"savaslar": savaslar, "iliski": iliski, "statu": statu, "kisisel_dusman": kisisel_dusman, "yikik": yikik, "oyuncu_krallik_adi": oyuncu_krallik_adi, "yoldaslar": yoldaslar,
 		"surum": 3, "can_yuzde": can_yuzde, "yetenek": yetenek, "yetenek_xp": yetenek_xp, "ozellik": ozellik, "odak": odak, "ozellik_puan": ozellik_puan, "odak_puan": odak_puan, "perk_secim": perk_secim, "seviye": seviye, "tecrube": tecrube, "bos_puan": bos_puan, "ekipman": ekipman, "envanter": envanter, "kusanilan": kusanilan, "turnuvalar": turnuvalar, "turnuva": turnuva, "yiyecek": yiyecek, "moral": moral, "un": un, "son_gun": _son_gun, "baslangic": baslangic, "oyuncu_krallik": oyuncu_krallik, "altin": altin, "saat": saat,
@@ -742,6 +756,10 @@ func yukle(y := -1) -> bool:
 	oyuncu_renk = d.get("oyuncu_renk", Color("41587f"))
 	oyuncu_renk2 = d.get("oyuncu_renk2", Color("b3913f"))
 	oyuncu_simge = d.get("oyuncu_simge", 0)
+	oyuncu_gorunus = d.get("oyuncu_gorunus", {})
+	oyuncu_hikaye = d.get("oyuncu_hikaye", "")
+	oyuncu_koken = d.get("oyuncu_koken", 7)
+	gorevler = d.get("gorevler", [])
 	yiyecek = d["yiyecek"]
 	moral = d["moral"]
 	un = d["un"]
@@ -1094,6 +1112,7 @@ func _gun_gecti() -> void:
 	if can_yuzde < 100.0:
 		yetenek_kazan("hekimlik", 3.0)
 	_turnuva_gunu()
+	_gorev_gunu()
 	_refah_gunu()
 	_pazar_gunu()
 	_diplomasi_gunu()
@@ -1589,6 +1608,7 @@ func kr(k: int) -> Dictionary:
 			merkez += y["konum"]
 			n += 1
 	return {"ad": oyuncu_krallik_adi if oyuncu_krallik_adi != "" else "Senin krallığın", "renk": oyuncu_renk, "renk2": oyuncu_renk2, "desen": oyuncu_simge,
+		"bolum": int(oyuncu_gorunus.get("bolum", 0)), "renk3": oyuncu_gorunus.get("renk3", oyuncu_renk.darkened(0.3)),
 		"biyom": "ova", "merkez": merkez / maxf(1, n), "model": "paladin", "piyade": VARSAYILAN_BOLUK,
 		"oran": [0.5, 0.25, 0.25, 0.0], "tarif": "Senin kurduğun krallık", "beceri": 0.55}
 
@@ -1857,6 +1877,9 @@ func baris_teklif(k: int, harac_ode: bool) -> String:
 
 ## Oyuncu bir orduyu yendi: ilişkiler ve savaş yorgunluğu değişir.
 func oyuncu_yendi(d: Dictionary) -> void:
+	if d.has("gorev"):
+		d["oyuncu_yendi"] = true
+		gorev_tamamla(d["gorev"])
 	if d["tur"] == "haydut":
 		var p: Vector2 = d["konum"]
 		iliski_degistir(bolge(p.x, p.y), 2)
@@ -2530,3 +2553,116 @@ func turnuva_sonucu(kazandi: bool) -> String:
 		metin += "\nArmağan: %s (envanterine eklendi)" % Esyalar.ad(armagan)
 	haber("Gün %d: %s turnuvasını kazandın!" % [gun(), t["yer"]])
 	return metin
+
+# ---------------------------------------------------------------- görevler (karakter hikâyesinin yola çıkış olayı)
+
+const BORC_TUTARI := 2000
+const BORC_GUN := 40
+
+func gorev(tur: String) -> Dictionary:
+	for g in gorevler:
+		if g["tur"] == tur and g["durum"] == "aktif":
+			return g
+	return {}
+
+func _yakin_yerlesim_adi(p: Vector2) -> String:
+	var en := ""
+	var ed := INF
+	for y in yerlesimler:
+		var dd: float = p.distance_to(y["konum"])
+		if dd < ed:
+			ed = dd
+			en = y["ad"]
+	return en
+
+func _gorev_haydudu(ad: String, tur: String, merkez: Vector2, uzak: float, birlik: Dictionary) -> Dictionary:
+	var p := merkez
+	for i in 30:
+		var a := randf() * TAU
+		p = _bos_kara(merkez + Vector2(cos(a), sin(a)) * uzak, 10.0)
+		if p.distance_to(merkez) > uzak * 0.6:
+			break
+	var o := _ordu("haydut", ad, -1, p, birlik)
+	o["gorev"] = tur
+	o["gorev_birlik"] = birlik.duplicate()
+	ordular.append(o)
+	return o
+
+## Karakter oluşturmanın son adımında seçilen olay. ek: {"kardes": ad}
+func gorev_baslat(tur: String, ek := {}) -> void:
+	var p: Vector2 = oyuncu()["konum"]
+	match tur:
+		"intikam":
+			var o := _gorev_haydudu("Kara Pençe çetesi", "intikam", p, 38.0, {"piyade": 11, "okcu": 4, "suvari": 0, "atli_okcu": 0})
+			gorevler.append({"tur": tur, "ad": "Kül ve intikam", "durum": "aktif", "hedef": o["id"],
+				"metin": "Köyünü yakan Kara Pençe çetesini bul ve yok et. Ödül: ün ve çetenin ganimeti."})
+		"kardes":
+			var kad: String = ek.get("kardes", "Kardeşin")
+			var o2 := _gorev_haydudu("Köle tüccarları", "kardes", p, 70.0, {"piyade": 8, "okcu": 3, "suvari": 2, "atli_okcu": 0})
+			gorevler.append({"tur": tur, "ad": "Kayıp kardeş", "durum": "aktif", "hedef": o2["id"], "kardes": kad,
+				"metin": "%s köle tüccarlarının elinde. Onları yenersen %s yoldaşın olarak sana katılır." % [kad, kad]})
+		"borc":
+			var sehir := _yakin_yerlesim_adi(p)
+			altin += 1500
+			gorevler.append({"tur": tur, "ad": "Tefecinin defteri", "durum": "aktif", "hedef": sehir, "bitis": gun() + BORC_GUN,
+				"metin": "%s şehrindeki tefeciden 1500 altın borç aldın. %d. güne kadar o şehre dönüp %d altın ödemelisin; yoksa adın kara listeye yazılır." % [sehir, gun() + BORC_GUN, BORC_TUTARI]})
+		"mektup":
+			var adaylar := yerlesimler.filter(func(y): return y["tur"] == "sehir" and p.distance_to(y["konum"]) > 80.0)
+			if adaylar.is_empty():
+				adaylar = yerlesimler.filter(func(y): return y["tur"] == "sehir")
+			var hedef: Dictionary = adaylar[randi() % adaylar.size()]
+			gorevler.append({"tur": tur, "ad": "Mühürlü mektup", "durum": "aktif", "hedef": hedef["ad"], "krallik": hedef["krallik"],
+				"metin": "Babanın mühürlü mektubunu %s şehrindeki eski dostuna ulaştır. Ödül: altın ve %s krallığının dostluğu." % [hedef["ad"], kr(hedef["krallik"])["ad"]]})
+	var g: Dictionary = gorevler.back() if not gorevler.is_empty() else {}
+	if not g.is_empty():
+		haber("Gün %d: Yeni görev: %s" % [gun(), g["ad"]])
+
+func gorev_tamamla(tur: String) -> String:
+	var g := gorev(tur)
+	if g.is_empty():
+		return ""
+	g["durum"] = "tamam"
+	var sonuc := ""
+	match tur:
+		"intikam":
+			un += 15
+			altin += 400
+			sonuc = "Kara Pençe çetesi yok edildi. Köyünün intikamını aldın! +15 ün, +400 altın."
+		"kardes":
+			var kad: String = g.get("kardes", "Kardeşin")
+			yoldaslar.append({"ad": kad, "beceri": 0.62})
+			un += 5
+			sonuc = "%s kurtarıldı ve yoldaşın olarak sana katıldı! +5 ün." % kad
+		"borc":
+			altin -= BORC_TUTARI
+			un += 5
+			sonuc = "Borcunu zamanında ödedin. Sözünün eri olarak tanınıyorsun. +5 ün."
+		"mektup":
+			altin += 600
+			un += 5
+			iliski_degistir(int(g.get("krallik", 0)), 10)
+			sonuc = "Mektubu teslim ettin. Babanın dostu seni ödüllendirdi: +600 altın, +5 ün, ilişki +10."
+	haber("Gün %d: Görev tamamlandı: %s" % [gun(), g["ad"]])
+	g["sonuc"] = sonuc
+	return sonuc
+
+func _gorev_gunu() -> void:
+	var g := gorev("borc")
+	if not g.is_empty() and gun() > int(g["bitis"]):
+		g["durum"] = "basarisiz"
+		un = maxi(0, un - 15)
+		var y := yerlesim_bul(g["hedef"])
+		if not y.is_empty():
+			iliski_degistir(y["krallik"], -15)
+		g["sonuc"] = "Borcunu ödemedin. Tefeciler adını her yere yaydı: -15 ün, ilişki -15."
+		haber("Gün %d: Görev başarısız: %s" % [gun(), g["ad"]])
+
+## Görev haydudunun yaklaşık yeri (günlükte ipucu olarak gösterilir).
+func gorev_ipucu(g: Dictionary) -> String:
+	if g["tur"] in ["intikam", "kardes"]:
+		for o in ordular:
+			if o.get("id", -1) == g["hedef"]:
+				return "En son %s yakınlarında görüldüler." % _yakin_yerlesim_adi(o["konum"])
+	if g["tur"] == "borc":
+		return "Kalan süre: %d gün" % maxi(0, int(g["bitis"]) - gun())
+	return ""
