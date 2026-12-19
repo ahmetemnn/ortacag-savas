@@ -49,6 +49,7 @@ var bildirim_suresi := 0.0
 ## Vuruş işareti (nişangâhta kısa çarpı): isabetin hissedilmesi için.
 var isabet_isareti := 0.0
 var isabet_oldurdu := false
+var isabet_sayisi := 0
 
 func bildir(metin: String, renk := Color.WHITE) -> void:
 	bildirim = metin
@@ -106,6 +107,7 @@ static func olustur(takim: int, renk: Color) -> Oyuncu:
 	o.savasci.isabet_etti.connect(func(h: Savasci, _m):
 		o._vurus_donmasi()
 		o.isabet_isareti = 0.3
+		o.isabet_sayisi += 1
 		o.isabet_oldurdu = not h.canli())
 	o.savasci.kusursuz_blok.connect(func(_a):
 		o.bildir("Kusursuz blok! Karşı saldır", Color(1.0, 0.85, 0.35))
@@ -415,6 +417,7 @@ func _yay_dovus(g: Dokunmatik, delta: float) -> void:
 		if evre != Okcu.Evre.HAZIR:
 			_yay_evre(Okcu.Evre.HAZIR)
 		return
+	_ok_nisan_yardimi(delta)
 	match evre:
 		Okcu.Evre.HAZIR:
 			if (g.saldiri_basildi or g.saldiri_tutuluyor) and ok_sayisi > 0:
@@ -433,6 +436,53 @@ func _yay_dovus(g: Dokunmatik, delta: float) -> void:
 			if evre_suresi >= 0.45:
 				_yay_evre(Okcu.Evre.HAZIR)
 
+## Yayla nişan yardımı: nişangâha yakın düşman (hafif mıknatıs, her ok isabet etmez).
+var ok_hedefi: Savasci = null
+
+func _ok_hedefi_sec() -> Savasci:
+	var kolay := Ayarlar.kolay_kontrol
+	var ileri := -kamera.global_transform.basis.z
+	var en_iyi: Savasci = null
+	var en_aci := deg_to_rad(12.0 if kolay else 6.0)
+	for s in Savasci.hepsi:
+		if s.takim == savasci.takim or not s.canli():
+			continue
+		var ara := s.govde.global_position + Vector3.UP * 1.3 - kamera.global_position
+		var m := ara.length()
+		if m < 4.0 or m > 85.0:
+			continue
+		var a := ileri.angle_to(ara)
+		if a < en_aci:
+			en_aci = a
+			en_iyi = s
+	return en_iyi
+
+## Hedefin hareketi ve okun düşüşü hesaba katılmış nişan noktası.
+func _ok_nisan_noktasi(s: Savasci, cikis: Vector3) -> Vector3:
+	var p := s.govde.global_position + Vector3.UP * 1.25
+	var t := cikis.distance_to(p) / YAY_HIZ
+	var v := Vector3.ZERO
+	if s.govde is CharacterBody3D:
+		v = (s.govde as CharacterBody3D).velocity
+		v.y = 0
+	p += v * t
+	return p + Vector3.UP * 0.5 * Ok.YERCEKIMI * t * t
+
+## Gerilirken nişangâh hedefe doğru yavaşça kayar.
+func _ok_nisan_yardimi(delta: float) -> void:
+	ok_hedefi = _ok_hedefi_sec() if evre in [Okcu.Evre.CEK, Okcu.Evre.NISAN] else null
+	if ok_hedefi == null:
+		return
+	var nokta := _ok_nisan_noktasi(ok_hedefi, kamera.global_position)
+	var ara := nokta - kamera.global_position
+	var ileri := -kamera.global_transform.basis.z
+	var yatay := Vector3(ileri.x, 0, ileri.z)
+	var yaw := yatay.signed_angle_to(Vector3(ara.x, 0, ara.z), Vector3.UP)
+	var pitch := atan2(ara.y, Vector2(ara.x, ara.z).length()) - atan2(ileri.y, Vector2(ileri.x, ileri.z).length())
+	var hiz := deg_to_rad(9.0 if Ayarlar.kolay_kontrol else 4.0) * delta
+	rotation.y += clampf(yaw, -hiz, hiz)
+	_egim = clampf(_egim + clampf(pitch, -hiz, hiz), deg_to_rad(-70), deg_to_rad(70))
+
 func _yay_at() -> void:
 	ok_sayisi -= 1
 	var ileri := -kamera.global_transform.basis.z
@@ -440,6 +490,14 @@ func _yay_at() -> void:
 	# Nişangâhın baktığı noktaya doğru at (üçüncü şahısta da doğru yere gitsin)
 	var hedef := kamera.global_position + ileri * 70.0
 	var yon := (hedef - cikis).normalized()
+	# Nişan yardımı: oku kısmen hedefe yönelt, ama dağılım kalsın (her ok vurmaz)
+	var hs := _ok_hedefi_sec()
+	if hs != null:
+		var dogru := (_ok_nisan_noktasi(hs, cikis) - cikis).normalized()
+		yon = yon.slerp(dogru, 0.7 if Ayarlar.kolay_kontrol else 0.4).normalized()
+		var sapma := 1.3 if Ayarlar.kolay_kontrol else 1.0
+		var sag := yon.cross(Vector3.UP).normalized()
+		yon = yon.rotated(Vector3.UP, deg_to_rad(randfn(0.0, sapma))).rotated(sag, deg_to_rad(randfn(0.0, sapma * 0.8))).normalized()
 	# Uzun süre gergin tutulursa el titrer
 	var titreme := clampf((evre_suresi - 3.0) * 0.6, 0.0, 2.0)
 	if titreme > 0.0:

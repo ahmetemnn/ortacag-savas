@@ -136,3 +136,7 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Oyuncunun vuruş yayı 75°→140°, erimi +0.45 m.
 - Hedef kilidi: önündeki en uygun düşman seçilir (kolay kontrolde 5 m, ±65°); saldırırken karakter ona hızla döner ve biraz uzaktaysa ona doğru atılır.
 - HUD: kilitli hedefin başının üstünde üçgen (kırmızı: vuruş menzilinde, sarı: biraz uzak).
+
+## 0.8.4 — Yayla nişan yardımı
+- Gerilirken nişangâha yakın (kolay kontrolde ±12°, 4–85 m) düşmana nişangâh yavaşça kayar; hedefin etrafında sarı halka.
+- Bırakınca ok hedefin hareketi ve okun düşüşü hesaplanmış noktaya %70 (kolay) / %40 yönelir, ±1.3° rastgele sapma kalır: her ok vurmaz. Testte 5 oktan 2'si isabet.

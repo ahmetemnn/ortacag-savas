@@ -147,6 +147,13 @@ func _draw() -> void:
 		for k in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
 			draw_line(c + k * ac, c + k * (ac + u * 0.14), renk, maxf(2.0, u * 0.025))
 	draw_circle(c, u * 0.035, Color(1, 1, 1, 0.7))
+	# Yayla nişan alınan düşman: etrafında halka
+	var oh: Savasci = s.oyuncu.ok_hedefi
+	if oh != null and is_instance_valid(oh) and oh.canli() and s.oyuncu.yay_elde:
+		var kam2 := get_viewport().get_camera_3d()
+		var op := oh.govde.global_position + Vector3.UP * 1.2
+		if kam2 != null and not kam2.is_position_behind(op):
+			draw_arc(kam2.unproject_position(op), u * 0.22, 0.0, TAU, 24, Color(1, 0.85, 0.3, 0.85), maxf(2.0, u * 0.025))
 	# Kilitlenilen hedefin başının üstünde kırmızı işaret
 	var hk: Savasci = s.oyuncu.hedef_kilit
 	if hk != null and is_instance_valid(hk) and hk.canli() and not s.oyuncu.yay_elde:
