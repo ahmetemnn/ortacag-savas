@@ -557,7 +557,7 @@ func _cek(ad: String) -> void:
 ## Otomatik test: başlangıç ekranı, genel ve yakın görünüm, yürüyüş, karşılaşma penceresi
 func _test(delta: float) -> void:
 	_test_sure += delta
-	var adimlar := [1.5, 3.5, 5.5, 7.5, 9.5, 16.0, 18.0, 20.0, 22.0, 24.0, 26.0, 28.0, 30.0, 32.0, 34.0, 36.0, 38.0, 40.0, 42.0, 45.0, 47.0, 49.0, 51.0, 53.0, 55.0, 57.0, 59.0, 61.0, 63.0, 64.5, 66.0, 67.5, 69.0]
+	var adimlar := [1.5, 3.5, 5.5, 7.5, 9.5, 16.0, 18.0, 20.0, 22.0, 24.0, 26.0, 28.0, 30.0, 32.0, 34.0, 36.0, 38.0, 40.0, 42.0, 45.0, 47.0, 49.0, 51.0, 53.0, 55.0, 57.0, 59.0, 61.0, 63.0, 64.5, 66.0, 67.5, 69.0, 70.5, 72.0, 73.5, 75.0, 76.5]
 	if _test_adim >= adimlar.size() or _test_sure < adimlar[_test_adim]:
 		return
 	match _test_adim:
@@ -784,6 +784,24 @@ func _test(delta: float) -> void:
 			Ansiklopedi.git(_arayuz, "asker", "piyade")
 		32:
 			_cek("h32_ans_asker")
+			var sh2: Dictionary = K.yerlesimler.filter(func(y): return y["tur"] == "sehir")[1]
+			K.altin += 3000
+			K.kervan_kur(sh2)
+			Klan.ac(_arayuz, "uyeler")
+		33:
+			_cek("h33_klan_uyeler")
+			Klan.ac(_arayuz, "ordular")
+		34:
+			_cek("h34_klan_ordular")
+			Klan.ac(_arayuz, "topraklar")
+		35:
+			_cek("h35_klan_topraklar")
+			Klan.ac(_arayuz, "gelir")
+		36:
+			_cek("h36_klan_gelir")
+			Klan.ac(_arayuz, "krallik")
+		37:
+			_cek("h37_klan_krallik")
 			get_tree().quit()
 	_test_adim += 1
 

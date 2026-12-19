@@ -177,3 +177,7 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - kod/kampanya/ansiklopedi.gd (static): Krallıklar / Lordlar / Yerleşimler / Askerler sekmeleri; solda liste, sağda sayfa, sayfalar arası bağlantılar, "Haritada göster".
 - kod/arayuz/arma.gd: her krallığa özgü desenli kalkan arması (Arma.yeni(k, boyut)).
 - Alt çubukta "Ansiklopedi" düğmesi. Test adımları h29–h32.
+
+## 0.14.0 — Klan ve krallık ekranı
+- kod/kampanya/klan.gd (static, Klan.ac(arayuz, sekme)): Üyeler (sen, yoldaşlar, lordların, esirler), Ordular (ana ordu, lord orduları, kervanlar), Topraklar (yerleşimler, atölyeler), Gelir-gider (kalem kalem çubuklu döküm), Krallık (savaşlar, yorgunluk, lordlar).
+- Alt çubuktaki "Krallık" düğmesi "Klan" oldu; krallıklar/diplomasi Klan → Krallık sekmesinden ve Karakter sekmelerinden açılır. Test adımları h33–h37.
