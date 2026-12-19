@@ -5,6 +5,8 @@ extends Control
 
 var u := 72.0
 var _ust: Label
+var _durum: Dictionary = {}
+var _durum_panel: PanelContainer
 var _haber: Label
 var _bekle_dugme: Button
 var _pencere: Control
@@ -57,6 +59,7 @@ func _ready() -> void:
 	_mesaj.add_theme_constant_override("outline_size", int(u * 0.09))
 	add_child(_mesaj)
 
+	_durum_paneli()
 	var sag := VBoxContainer.new()
 	sag.anchor_left = 1.0
 	sag.anchor_right = 1.0
@@ -73,6 +76,59 @@ func _ready() -> void:
 	_dugme(sag, "Ana menü", func():
 		Kampanya.kaydet()
 		get_tree().change_scene_to_file("res://sahneler/ana.tscn"))
+
+## Sağ alt: altın, asker, can, moral, yiyecek simgeli durum çubuğu.
+func _durum_paneli() -> void:
+	var p := PanelContainer.new()
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.08, 0.07, 0.05, 0.82)
+	st.border_color = Color(0.75, 0.62, 0.38)
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(int(u * 0.25))
+	st.content_margin_left = u * 0.25
+	st.content_margin_right = u * 0.25
+	st.content_margin_top = u * 0.1
+	st.content_margin_bottom = u * 0.1
+	p.add_theme_stylebox_override("panel", st)
+	p.anchor_left = 1.0
+	p.anchor_right = 1.0
+	p.anchor_top = 1.0
+	p.anchor_bottom = 1.0
+	p.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	p.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	p.offset_right = -u * 0.2
+	p.offset_bottom = -u * 0.2
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(p)
+	_durum_panel = p
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", int(u * 0.32))
+	p.add_child(h)
+	for ad: String in ["altin", "asker", "can", "moral", "yiyecek"]:
+		var k := VBoxContainer.new()
+		k.add_theme_constant_override("separation", 0)
+		h.add_child(k)
+		var ust := HBoxContainer.new()
+		ust.add_theme_constant_override("separation", int(u * 0.08))
+		k.add_child(ust)
+		ust.add_child(Ikon.kutu(ad, u * 0.5))
+		var l := Label.new()
+		l.add_theme_font_size_override("font_size", int(u * 0.36))
+		l.add_theme_color_override("font_outline_color", Color.BLACK)
+		l.add_theme_constant_override("outline_size", int(u * 0.06))
+		ust.add_child(l)
+		var alt := Label.new()
+		alt.add_theme_font_size_override("font_size", int(u * 0.22))
+		alt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		alt.modulate = Color(0.85, 0.8, 0.7)
+		k.add_child(alt)
+		_durum[ad] = [l, alt]
+
+func _durum_yaz(ad: String, deger: String, alt: String, uyari := false) -> void:
+	var l: Label = _durum[ad][0]
+	l.text = deger
+	l.modulate = Color(1, 0.55, 0.5) if uyari else Color.WHITE
+	(_durum[ad][1] as Label).text = alt
 
 func _dugme(ebeveyn: Control, metin: String, f: Callable) -> Button:
 	var b := Button.new()
@@ -91,15 +147,19 @@ func _process(delta: float) -> void:
 		var saat := int(fmod(K.saat, 24.0))
 		var kim := _statu_metni()
 		var net: int = K.gunluk_gelir() - K.gunluk_maas()
-		_ust.text = "Gün %d · %02d:00  ·  %d altın (%s%d/gün)  ·  %s\nOrdun: %d/%d asker  ·  Yiyecek: %d gün  ·  Moral: %d  ·  Yük: %d/%d" % [
-			K.gun(), saat, K.altin, "+" if net >= 0 else "", net, kim, Kampanya.toplam(b), K.ordu_siniri(), K.yiyecek_gunu(), int(K.moral), K.yuk_agirligi(o), K.kapasite(o)]
-		_ust.modulate = Color(1, 0.75, 0.7) if K.yiyecek_gunu() < 2 or K.moral < 30 else Color.WHITE
+		_ust.text = "Gün %d · %02d:00  ·  %s  ·  Yük: %d/%d" % [K.gun(), saat, kim, K.yuk_agirligi(o), K.kapasite(o)]
+		_durum_yaz("altin", str(K.altin), "%s%d/gün" % ["+" if net >= 0 else "", net], K.altin < 50)
+		_durum_yaz("asker", str(Kampanya.toplam(b)), "en çok %d" % K.ordu_siniri())
+		_durum_yaz("can", "%%%d" % int(K.can_yuzde), "can", K.can_yuzde < 40)
+		_durum_yaz("moral", str(int(K.moral)), "moral", K.moral < 30)
+		_durum_yaz("yiyecek", str(K.yiyecek_gunu()), "günlük yemek", K.yiyecek_gunu() < 2)
 		_haber.text = "\n".join(K.olaylar.slice(0, 2))
 		_haber.position.y = get_viewport().get_visible_rect().size.y - u * (0.4 + 0.4 * mini(2, K.olaylar.size()))
 		var h := HaritaSahne.ornek
 		_bekle_dugme.text = "Durdur" if h.bekliyor else "Bekle"
 		h.duraklat = pencere_acik() or AyarMenusu.acik
 	_ust.visible = K.aktif
+	_durum_panel.visible = K.aktif
 	if _mesaj_sure > 0.0:
 		_mesaj_sure -= delta
 		_mesaj.modulate.a = clampf(_mesaj_sure, 0.0, 1.0)
@@ -315,9 +375,21 @@ func _pazar_penceresi(y: Dictionary, kaydirma := 0) -> void:
 		var alinir: bool = K.alinabilir(y, m)
 		if not sehir and not y["uretim"].has(m) and sende == 0:
 			continue
+		var satir := HBoxContainer.new()
+		satir.add_theme_constant_override("separation", int(u * 0.15))
+		g.add_child(satir)
+		var cerceve := PanelContainer.new()
+		var cz := StyleBoxFlat.new()
+		cz.bg_color = Color(0, 0, 0, 0.35)
+		cz.set_corner_radius_all(int(u * 0.12))
+		cz.set_content_margin_all(u * 0.05)
+		cerceve.add_theme_stylebox_override("panel", cz)
+		cerceve.add_child(Ikon.kutu(m, u * 0.62))
+		satir.add_child(cerceve)
 		var ad := Label.new()
 		ad.text = K.MALLAR[m][0] + (" ★" if y["uretim"].has(m) else "")
-		g.add_child(ad)
+		ad.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		satir.add_child(ad)
 		var s := Label.new()
 		s.text = str(sende)
 		g.add_child(s)

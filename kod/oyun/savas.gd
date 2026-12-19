@@ -81,6 +81,8 @@ func baslat() -> void:
 	oyuncu = Oyuncu.olustur(0, m_renk)
 	_kok.add_child(oyuncu)
 	oyuncu.global_position = Vector3(0, 0.1, 11.5)
+	if kurulum.has("m_can"):
+		oyuncu.savasci.can = oyuncu.savasci.azami_can * clampf(float(kurulum["m_can"]) / 100.0, 0.3, 1.0)
 	oyuncu.yedek_at_koy(Vector3(1.8, 0.0, 12.2), 0.0, m_renk)
 	oyuncu.savasci.isabet_etti.connect(func(h: Savasci, _m): if not h.canli(): oldurulen += 1)
 

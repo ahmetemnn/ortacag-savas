@@ -109,6 +109,8 @@ var yoldaslar: Array = []  # {ad, beceri}
 ## Ordunun yiyeceği (gün başına asker sayısı/10 tüketilir), morali (0-100) ve ünü
 var yiyecek := 0.0
 var moral := 70.0
+## Oyuncu karakterinin canı (yüzde). Savaşta yaralanınca düşer, günler içinde iyileşir.
+var can_yuzde := 100.0
 var un := 0
 var _son_gun := 1
 
@@ -569,7 +571,7 @@ func kaydet() -> void:
 	if f == null:
 		return
 	f.store_var({"savaslar": savaslar, "iliski": iliski, "statu": statu, "kisisel_dusman": kisisel_dusman, "yikik": yikik, "oyuncu_krallik_adi": oyuncu_krallik_adi, "yoldaslar": yoldaslar,
-		"surum": 2, "yiyecek": yiyecek, "moral": moral, "un": un, "son_gun": _son_gun, "baslangic": baslangic, "oyuncu_krallik": oyuncu_krallik, "altin": altin, "saat": saat,
+		"surum": 2, "can_yuzde": can_yuzde, "yiyecek": yiyecek, "moral": moral, "un": un, "son_gun": _son_gun, "baslangic": baslangic, "oyuncu_krallik": oyuncu_krallik, "altin": altin, "saat": saat,
 		"yerlesimler": yerlesimler, "ordular": ordular, "sonraki_id": sonraki_id, "olaylar": olaylar, "bekleyen_savas": bekleyen_savas})
 
 func kayit_var() -> bool:
@@ -602,6 +604,7 @@ func yukle() -> bool:
 	yikik = d.get("yikik", [])
 	oyuncu_krallik_adi = d.get("oyuncu_krallik_adi", "")
 	yoldaslar = d.get("yoldaslar", [])
+	can_yuzde = d.get("can_yuzde", 100.0)
 	aktif = true
 	izgara_hazirla()
 	return true
@@ -624,7 +627,7 @@ func savas_kurulumu(d: Dictionary) -> Dictionary:
 	var db := 0.4 if d["tur"] == "haydut" else (float(kr(d["krallik"])["beceri"]) if d["krallik"] >= 0 else 0.5)
 	return {"muttefik": o["birlik"].duplicate(), "dusman": d["birlik"].duplicate(),
 		"m_renk": renk(o), "d_renk": renk(d), "m_model": model(o), "d_model": model(d),
-		"m_boluk": _boluk(o), "d_boluk": _boluk(d), "d_beceri": db, "m_beceri": 0.36 + ortalama_kademe(o) * 0.17, "m_moral": moral,
+		"m_boluk": _boluk(o), "d_boluk": _boluk(d), "d_beceri": db, "m_beceri": 0.36 + ortalama_kademe(o) * 0.17, "m_moral": moral, "m_can": can_yuzde,
 		"biyom": biyom(p.x, p.y), "dusman_adi": d["ad"], "haydut": d["tur"] == "haydut"}
 
 ## Savaş sahnesinden dönüş: kayıp oranlarını gerçek ordulara uygula.
@@ -869,6 +872,7 @@ func saat_ekle(dt: float) -> void:
 
 func _gun_gecti() -> void:
 	var o := oyuncu()
+	can_yuzde = minf(100.0, can_yuzde + (30.0 if _yerlesimde(o) else 15.0))
 	_pazar_gunu()
 	_diplomasi_gunu()
 	_lord_gunu()
@@ -952,7 +956,7 @@ func kusatma_kurulumu(y: Dictionary) -> Dictionary:
 	return {"muttefik": m, "dusman": g,
 		"m_renk": renk(o), "d_renk": kd["renk"], "m_model": model(o), "d_model": kd["model"],
 		"m_boluk": _boluk(o), "d_boluk": kd["piyade"], "d_beceri": float(kd["beceri"]) + 0.05,
-		"m_beceri": 0.36 + ortalama_kademe(o) * 0.17, "m_moral": moral,
+		"m_beceri": 0.36 + ortalama_kademe(o) * 0.17, "m_moral": moral, "m_can": can_yuzde,
 		"biyom": biyom(y["konum"].x, y["konum"].y), "dusman_adi": y["ad"] + " garnizonu", "kusatma": true,
 		"sur_turu": y["tur"]}
 
@@ -1754,3 +1758,9 @@ func _lord_gunu() -> void:
 		for y in yerlesimler:
 			if y["tur"] == "sehir":
 				y["yoldas"] = _yeni_yoldas() if randf() < 0.4 else y.get("yoldas", "")
+
+func _yerlesimde(o: Dictionary) -> bool:
+	for y in yerlesimler:
+		if (y["konum"] as Vector2).distance_to(o["konum"]) < 1.2 and not oyuncuya_dusman(y["krallik"]):
+			return true
+	return false

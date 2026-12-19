@@ -40,6 +40,8 @@ func _input(e: InputEvent) -> void:
 	if _yeniden_alani.has_point(p):
 		if not s.kurulum.is_empty():
 			var o: Array = s.kayip_oranlari()
+			var sv: Savasci = s.oyuncu.savasci
+			Kampanya.can_yuzde = clampf(sv.can / sv.azami_can * 100.0, 15.0, 100.0) if sv.canli() else 15.0
 			Kampanya.savas_sonucu(s.kazandi, o[0], o[1])
 			get_tree().change_scene_to_file("res://sahneler/harita.tscn")
 		else:
