@@ -38,7 +38,12 @@ func _input(e: InputEvent) -> void:
 	elif e is InputEventMouseButton and e.pressed:
 		p = e.position
 	if _yeniden_alani.has_point(p):
-		s.baslat()
+		if not s.kurulum.is_empty():
+			var o: Array = s.kayip_oranlari()
+			Kampanya.savas_sonucu(s.kazandi, o[0], o[1])
+			get_tree().change_scene_to_file("res://sahneler/harita.tscn")
+		else:
+			s.baslat()
 
 func _yazi(metin: String, konum: Vector2, boyut: int, renk := Color.WHITE, hiza := HORIZONTAL_ALIGNMENT_LEFT, genislik := -1.0) -> void:
 	var f := get_theme_default_font()
@@ -193,7 +198,7 @@ func _draw() -> void:
 		_yeniden_alani = Rect2(b.x * 0.5 - u * 1.5, b.y * 0.6, u * 3.0, u * 0.8)
 		draw_rect(_yeniden_alani, Color(0.15, 0.15, 0.18, 0.9))
 		draw_rect(_yeniden_alani, Color(1, 1, 1, 0.8), false, 2.0)
-		_yazi("Yeniden Savaş", _yeniden_alani.position + Vector2(0, _yeniden_alani.size.y * 0.62), int(u * 0.26), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, _yeniden_alani.size.x)
+		_yazi("Haritaya dön" if not s.kurulum.is_empty() else "Yeniden Savaş", _yeniden_alani.position + Vector2(0, _yeniden_alani.size.y * 0.62), int(u * 0.26), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, _yeniden_alani.size.x)
 
 func _kontroller(g: Dokunmatik, u: float, o: Savasci) -> void:
 	if not g.dokunmatik_mi():

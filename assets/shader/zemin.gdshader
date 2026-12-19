@@ -15,6 +15,9 @@ uniform sampler2D patika_n : hint_normal, filter_linear_mipmap_anisotropic, repe
 uniform sampler2D makro : filter_linear_mipmap, repeat_enable;
 uniform float doku_olcek = 3.2;
 uniform vec3 renk_ayar = vec3(1.0);
+// Bölge (kampanyada çöl, kar, kül...): dokuyu bu renge boyar.
+uniform vec3 bolge_renk = vec3(1.0);
+uniform float bolge_karisim = 0.0;
 
 varying vec3 dp;
 varying float egim;
@@ -50,6 +53,8 @@ void fragment() {
 	n = mix(n, texture(patika_n, uv * 0.6).rgb, w_patika);
 	// Büyük ölçekli renk dalgalanması
 	a *= mix(0.85, 1.1, m.g) * renk_ayar * vec3(0.86, 1.0, 0.74);
+	float parlak = dot(a, vec3(0.333)) * 2.6;
+	a = mix(a, bolge_renk * mix(0.75, 1.1, parlak), bolge_karisim);
 	ALBEDO = a;
 	NORMAL_MAP = n;
 	NORMAL_MAP_DEPTH = 1.2;

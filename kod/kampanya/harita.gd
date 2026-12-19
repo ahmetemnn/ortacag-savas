@@ -1,0 +1,916 @@
+class_name HaritaSahne
+extends Node3D
+## Kampanya haritası: 3D kıta ve adalar, yerleşimler, gezen ordular.
+## Dokunduğun yere ordun yol bulup gider; zaman yalnız yürürken (ya da beklerken) akar.
+## Düşmanla karşılaşınca: kendin savaş / otomatik çöz / kaç.
+
+const BIYOM_RENK := {
+	"ova": Color(0.3, 0.37, 0.17), "orman": Color(0.18, 0.26, 0.12), "bozkir": Color(0.52, 0.48, 0.29),
+	"col": Color(0.76, 0.62, 0.41), "kar": Color(0.9, 0.92, 0.95), "volkan": Color(0.2, 0.17, 0.15),
+	"kiyi": Color(0.4, 0.44, 0.33), "dag": Color(0.4, 0.43, 0.34),
+}
+const ADIM := 2.0
+
+static var ornek: HaritaSahne
+static var _renkli: StandardMaterial3D
+
+var K: Node
+var kamera: Camera3D
+var odak := Vector3.ZERO
+var mesafe := 110.0
+var takip_et := true
+var bekliyor := false
+var duraklat := false  # pencere açıkken zaman durur
+var _figurler := {}  # id -> HaritaOrdu
+var _hedef_isareti: MeshInstance3D
+var _arayuz: HaritaArayuz
+var _karar_sayac := 0.0
+var _kayit_sayac := 0.0
+var _hedef_yer := {}  # oyuncunun gittiği yerleşim
+var _hedef_ordu := -1  # oyuncunun kovaladığı ordu
+
+# dokunmatik
+var _dokunuslar := {}
+var _bas_konum := Vector2.ZERO
+var _bas_zaman := 0
+var _surukledi := false
+var _onceki_aralik := 0.0
+
+var _test_dizin := ""
+var _test_sure := 0.0
+var _test_adim := 0
+
+func _ready() -> void:
+	ornek = self
+	K = Kampanya
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--otomatik="):
+			_test_dizin = a.get_slice("=", 1)
+			DirAccess.make_dir_recursive_absolute(_test_dizin)
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(K.KAYIT))
+	_ortam()
+	_arazi()
+	_deniz()
+	_agaclar()
+	kamera = Camera3D.new()
+	kamera.fov = 42.0
+	kamera.far = 900.0
+	add_child(kamera)
+	kamera.current = true
+	_hedef_isareti = MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 1.2
+	tm.outer_radius = 1.7
+	_hedef_isareti.mesh = tm
+	var hm := StandardMaterial3D.new()
+	hm.albedo_color = Color(1.0, 0.85, 0.3)
+	hm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_hedef_isareti.material_override = hm
+	_hedef_isareti.visible = false
+	add_child(_hedef_isareti)
+	var katman := CanvasLayer.new()
+	add_child(katman)
+	_arayuz = HaritaArayuz.new()
+	katman.add_child(_arayuz)
+	if K.aktif:
+		_dunyayi_kur()
+	elif K.kayit_var() and K.yukle():
+		_dunyayi_kur()
+	else:
+		_arayuz.baslangic_sec()
+	_kamera_guncelle()
+
+func _dunyayi_kur() -> void:
+	_yerlesimler()
+	odak = _v3(K.oyuncu()["konum"])
+	_figurleri_esle()
+	if K.has_meta("sonuc"):
+		_arayuz.bilgi_goster(K.get_meta("sonuc"))
+		K.remove_meta("sonuc")
+
+func yeni_oyun(bas: String, krallik: int) -> void:
+	K.yeni_oyun(bas, krallik)
+	_dunyayi_kur()
+	_kamera_guncelle()
+
+func _v3(p: Vector2) -> Vector3:
+	return Vector3(p.x, maxf(0.0, K.yukseklik(p.x, p.y)), p.y)
+
+# ---------------------------------------------------------------- yapım
+
+func _ortam() -> void:
+	var we := WorldEnvironment.new()
+	var e := Environment.new()
+	var gok := Sky.new()
+	var gm := ProceduralSkyMaterial.new()
+	gm.sky_top_color = Color("5d86b5")
+	gm.sky_horizon_color = Color("c2d2dc")
+	gm.ground_horizon_color = Color("c2d2dc")
+	gm.ground_bottom_color = Color("2a3a45")
+	gok.sky_material = gm
+	e.background_mode = Environment.BG_SKY
+	e.sky = gok
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	e.ambient_light_energy = 0.55
+	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	e.tonemap_exposure = 0.9
+	e.fog_enabled = true
+	e.fog_light_color = Color("b9c7d1")
+	e.fog_density = 0.0005
+	e.fog_sky_affect = 0.3
+	e.adjustment_enabled = true
+	e.adjustment_contrast = 1.08
+	e.adjustment_saturation = 1.05
+	we.environment = e
+	add_child(we)
+	var g := DirectionalLight3D.new()
+	add_child(g)
+	g.rotation_degrees = Vector3(-50, -35, 0)
+	g.light_energy = 1.15
+	g.light_color = Color("fff0d8")
+	g.shadow_enabled = true
+	g.directional_shadow_max_distance = 220.0
+
+static func renkli_malzeme() -> StandardMaterial3D:
+	if _renkli == null:
+		_renkli = StandardMaterial3D.new()
+		_renkli.vertex_color_use_as_albedo = true
+		_renkli.vertex_color_is_srgb = true
+		_renkli.roughness = 0.9
+		_renkli.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return _renkli
+
+func _arazi() -> void:
+	if K.arazi_mesh == null:
+		K.arazi_mesh = _arazi_mesh()
+	var mi := MeshInstance3D.new()
+	mi.mesh = K.arazi_mesh
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shader/harita_arazi.gdshader")
+	m.set_shader_parameter("cimen", load("res://assets/doga/dokular/grass_ground_diff.jpg"))
+	m.set_shader_parameter("kaya", load("res://assets/doga/dokular/rocky_trail_diff.jpg"))
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	add_child(mi)
+
+func _arazi_mesh() -> ArrayMesh:
+	var nx := int(K.YARI.x * 2 / ADIM) + 1
+	var nz := int(K.YARI.y * 2 / ADIM) + 1
+	var yuk := PackedFloat32Array()
+	yuk.resize(nx * nz)
+	var renk := PackedColorArray()
+	renk.resize(nx * nz)
+	for j in nz:
+		for i in nx:
+			var x: float = -K.YARI.x + i * ADIM
+			var z: float = -K.YARI.y + j * ADIM
+			var h: float = K.yukseklik(x, z)
+			yuk[j * nx + i] = h
+			var c: Color
+			if h <= 0.15:
+				c = Color(0.55, 0.5, 0.38).lerp(Color(0.25, 0.3, 0.3), clampf(-h / 3.0, 0.0, 1.0))
+			else:
+				var b: String = K.biyom(x, z)
+				c = BIYOM_RENK[b]
+				if b == "kar" and h < 11.0:
+					c = BIYOM_RENK["dag"].lerp(c, smoothstep(6.0, 10.5, h))
+				if h < 0.75 and b != "kar":
+					c = c.lerp(Color(0.78, 0.7, 0.52), smoothstep(0.75, 0.35, h))
+			renk[j * nx + i] = c
+	# Bölge sınırlarında renkleri yumuşat
+	for gecis in 2:
+		var yeni := renk.duplicate()
+		for j in range(1, nz - 1):
+			for i in range(1, nx - 1):
+				var t := Color(0, 0, 0, 0)
+				for dj in [-1, 0, 1]:
+					for di in [-1, 0, 1]:
+						t += renk[(j + dj) * nx + i + di]
+				yeni[j * nx + i] = t / 9.0
+		renk = yeni
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in nz:
+		for i in nx:
+			var x: float = -K.YARI.x + i * ADIM
+			var z: float = -K.YARI.y + j * ADIM
+			var h := yuk[j * nx + i]
+			# Eğim: dik yerler kayalık
+			var hx := yuk[j * nx + mini(i + 1, nx - 1)] - yuk[j * nx + maxi(i - 1, 0)]
+			var hz := yuk[mini(j + 1, nz - 1) * nx + i] - yuk[maxi(j - 1, 0) * nx + i]
+			var egim := Vector2(hx, hz).length() / (ADIM * 2.0)
+			var c := renk[j * nx + i]
+			if h > 0.15:
+				c = c.lerp(Color(0.38, 0.36, 0.33), smoothstep(0.35, 0.9, egim) * 0.8)
+			st.set_color(c.srgb_to_linear())
+			st.set_uv(Vector2(x, z) / 24.0)
+			st.add_vertex(Vector3(x, h, z))
+	for j in nz - 1:
+		for i in nx - 1:
+			var a := j * nx + i
+			var b := a + 1
+			var c := a + nx
+			var d := c + 1
+			st.add_index(a); st.add_index(b); st.add_index(c)
+			st.add_index(b); st.add_index(d); st.add_index(c)
+	st.generate_normals()
+	return st.commit()
+
+func _deniz() -> void:
+	var mi := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(1400, 1200)
+	pm.subdivide_width = 1
+	mi.mesh = pm
+	var sm := ShaderMaterial.new()
+	sm.shader = load("res://assets/shader/deniz.gdshader")
+	mi.material_override = sm
+	mi.position.y = 0.05
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+func _agac_mesh(cam: bool) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	silindir(st, Vector3.ZERO, 0.18, 1.0, Color(0.32, 0.22, 0.14), 5)
+	if cam:
+		koni(st, Vector3(0, 0.7, 0), 1.25, 2.4, Color(0.75, 0.85, 0.7), 7)
+		koni(st, Vector3(0, 1.9, 0), 0.9, 2.0, Color(0.85, 0.95, 0.8), 7)
+	else:
+		kure(st, Vector3(0, 2.0, 0), 1.35, Color(0.85, 0.95, 0.75))
+	return st.commit()
+
+func _agaclar() -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 31
+	var cam_d: Array[Transform3D] = []
+	var cam_r: Array[Color] = []
+	var yap_d: Array[Transform3D] = []
+	var yap_r: Array[Color] = []
+	var oran := {"orman": 0.6, "dag": 0.28, "kiyi": 0.16, "ova": 0.022, "bozkir": 0.004, "kar": 0.05, "volkan": 0.015, "col": 0.0}
+	var z: float = -K.YARI.y
+	while z < K.YARI.y:
+		var x: float = -K.YARI.x
+		while x < K.YARI.x:
+			var px: float = x + r.randf_range(-1.2, 1.2)
+			var pz: float = z + r.randf_range(-1.2, 1.2)
+			x += 2.6
+			var h: float = K.yukseklik(px, pz)
+			if h < 0.5 or h > 11.0:
+				continue
+			var b: String = K.biyom(px, pz)
+			var o: float = oran.get(b, 0.0)
+			# Ormanlar öbek öbek
+			var obek: float = Kampanya._n2.get_noise_2d(px * 1.5, pz * 1.5) * 0.5 + 0.5
+			o *= smoothstep(0.3, 0.6, obek) * 1.8
+			if r.randf() > o:
+				continue
+			var cam := b in ["dag", "kar", "kiyi"] or (b == "orman" and r.randf() < 0.55)
+			var s := r.randf_range(0.8, 1.35)
+			var t := Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3(s, s * r.randf_range(0.9, 1.2), s)), Vector3(px, h - 0.2, pz))
+			var renk := Color(0.22, 0.34, 0.18) * r.randf_range(0.8, 1.15)
+			if b == "volkan":
+				renk = Color(0.15, 0.13, 0.12)
+			elif b == "bozkir" or b == "ova":
+				renk = Color(0.3, 0.4, 0.18) * r.randf_range(0.85, 1.15)
+			if cam:
+				cam_d.append(t); cam_r.append(renk * 0.85)
+			else:
+				yap_d.append(t); yap_r.append(renk)
+		z += 2.6
+	for cesit in 2:
+		var d: Array[Transform3D] = cam_d if cesit == 0 else yap_d
+		var rr: Array[Color] = cam_r if cesit == 0 else yap_r
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = _agac_mesh(cesit == 0)
+		mm.instance_count = d.size()
+		for i in d.size():
+			mm.set_instance_transform(i, d[i])
+			mm.set_instance_color(i, rr[i])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		var m := StandardMaterial3D.new()
+		m.vertex_color_use_as_albedo = true
+		m.vertex_color_is_srgb = true
+		m.roughness = 1.0
+		mmi.material_override = m
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mmi)
+
+# ---------------------------------------------------------------- yerleşimler
+
+func _yerlesimler() -> void:
+	var r := RandomNumberGenerator.new()
+	for y in K.yerlesimler:
+		r.seed = hash(y["ad"])
+		var kr: Dictionary = K.KRALLIKLAR[y["krallik"]]
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var tas := Color(0.62, 0.58, 0.5)
+		if kr["biyom"] == "col":
+			tas = Color(0.82, 0.72, 0.55)
+		elif kr["biyom"] == "volkan":
+			tas = Color(0.3, 0.27, 0.26)
+		var cati := Color(0.55, 0.25, 0.18)
+		if kr["biyom"] in ["kar", "dag", "kiyi", "orman"]:
+			cati = Color(0.35, 0.28, 0.22)
+		elif kr["biyom"] == "col":
+			cati = Color(0.85, 0.78, 0.62)
+		match y["tur"]:
+			"sehir":
+				_sur(st, 9.5, 14, tas, 1.6)
+				for i in 16:
+					var a := r.randf() * TAU
+					var d := r.randf_range(1.5, 7.5)
+					_ev(st, Vector3(cos(a) * d, 0, sin(a) * d), r, cati, tas.lightened(0.15))
+				silindir(st, Vector3.ZERO, 1.6, 6.0, tas, 8)
+				koni(st, Vector3(0, 6.0, 0), 2.0, 2.6, kr["renk"], 8)
+			"kale":
+				var k := 5.0
+				for i in 4:
+					var a := PI / 4 + i * PI / 2
+					var p := Vector3(cos(a), 0, sin(a)) * k * 1.41
+					silindir(st, p, 1.1, 4.2, tas, 8)
+					koni(st, p + Vector3(0, 4.2, 0), 1.3, 1.8, kr["renk"], 8)
+				for i in 4:
+					var a := i * PI / 2
+					kutu(st, Vector3(cos(a) * k, 1.4, sin(a) * k), Vector3(0.7 if i % 2 == 0 else k * 2, 2.8, k * 2 if i % 2 == 0 else 0.7), tas)
+				kutu(st, Vector3(0, 2.6, 0), Vector3(4.0, 5.2, 4.0), tas.darkened(0.08))
+				kutu(st, Vector3(0, 5.5, 0), Vector3(4.4, 0.6, 4.4), tas.darkened(0.15))
+			_:
+				for i in 7:
+					var a := r.randf() * TAU
+					var d := r.randf_range(1.0, 5.0)
+					_ev(st, Vector3(cos(a) * d, 0, sin(a) * d), r, Color(0.5, 0.38, 0.22) if kr["biyom"] != "col" else cati, Color(0.62, 0.52, 0.38))
+				# Tarlalar
+				for i in 4:
+					var a := r.randf() * TAU
+					var p := Vector3(cos(a), 0, sin(a)) * r.randf_range(7.0, 10.0)
+					var tarla := Color(0.62, 0.55, 0.25) if i % 2 == 0 else Color(0.42, 0.48, 0.22)
+					kutu(st, p + Vector3(0, 0.05, 0), Vector3(r.randf_range(3.5, 5.5), 0.3, r.randf_range(2.5, 4.0)), tarla, a)
+		# Sancak
+		var bh := 9.0 if y["tur"] == "sehir" else 8.0
+		kutu(st, Vector3(0, bh * 0.5, 0) + (Vector3(0, 0, 0) if y["tur"] != "koy" else Vector3(0, -2, 0)), Vector3(0.18, bh, 0.18), Color(0.3, 0.22, 0.15))
+		kutu(st, Vector3(1.3, bh - 1.0 - (2.0 if y["tur"] == "koy" else 0.0), 0), Vector3(2.4, 1.5, 0.08), kr["renk"])
+		var mi := MeshInstance3D.new()
+		mi.mesh = st.commit()
+		mi.material_override = renkli_malzeme()
+		var p3 := _v3(y["konum"])
+		mi.position = p3 - Vector3(0, 0.3, 0)
+		add_child(mi)
+		var l := Label3D.new()
+		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		l.fixed_size = true
+		l.pixel_size = 0.0012
+		l.font_size = 28 if y["tur"] != "koy" else 22
+		l.outline_size = 10
+		l.no_depth_test = true
+		l.modulate = Color(1, 0.96, 0.85) if y["tur"] != "koy" else Color(0.92, 0.92, 0.88)
+		l.text = y["ad"]
+		l.position = p3 + Vector3(0, 11.0 if y["tur"] == "sehir" else 8.0, 0)
+		if y["tur"] == "koy":
+			l.visibility_range_end = 150.0
+		add_child(l)
+
+func _sur(st: SurfaceTool, r: float, n: int, renk: Color, h: float) -> void:
+	for i in n:
+		var a0 := i * TAU / n
+		var a1 := (i + 1) * TAU / n
+		var p0 := Vector3(cos(a0), 0, sin(a0)) * r
+		var p1 := Vector3(cos(a1), 0, sin(a1)) * r
+		var m := (p0 + p1) * 0.5
+		kutu(st, m + Vector3(0, h, 0), Vector3(p0.distance_to(p1) + 0.3, h * 2.0, 0.6), renk, -atan2(p1.z - p0.z, p1.x - p0.x))
+		if i % 3 == 0:
+			silindir(st, p0, 0.9, h * 2.0 + 1.2, renk.darkened(0.05), 7)
+
+func _ev(st: SurfaceTool, p: Vector3, r: RandomNumberGenerator, cati: Color, duvar: Color) -> void:
+	var w := r.randf_range(1.2, 2.0)
+	var d := r.randf_range(1.4, 2.4)
+	var h := r.randf_range(1.0, 1.6)
+	var a := r.randf() * PI
+	kutu(st, p + Vector3(0, h * 0.5, 0), Vector3(w, h, d), duvar * r.randf_range(0.9, 1.05), a)
+	prizma(st, p + Vector3(0, h, 0), Vector3(w * 1.15, h * 0.7, d * 1.1), cati * r.randf_range(0.85, 1.1), a)
+
+# ---------------------------------------------------------------- geometri yardımcıları
+
+static func _yuz(st: SurfaceTool, v: Array, renk: Color, merkez: Vector3) -> void:
+	# v: dörtgen ya da üçgen (sıralı). Normal dışa baksın.
+	var n: Vector3 = (v[1] - v[0]).cross(v[2] - v[0]).normalized()
+	var orta := Vector3.ZERO
+	for q in v:
+		orta += q
+	orta /= v.size()
+	if n.dot(orta - merkez) < 0.0:
+		n = -n
+	var uclu := [[0, 1, 2]] if v.size() == 3 else [[0, 1, 2], [0, 2, 3]]
+	for u in uclu:
+		for k in u:
+			st.set_color(renk)
+			st.set_normal(n)
+			st.add_vertex(v[k])
+
+static func kutu(st: SurfaceTool, m: Vector3, b: Vector3, renk: Color, aci := 0.0) -> void:
+	var bs := Basis(Vector3.UP, aci)
+	var h := b * 0.5
+	var k := []
+	for i in 8:
+		k.append(m + bs * Vector3(h.x * (1 if i & 1 else -1), h.y * (1 if i & 2 else -1), h.z * (1 if i & 4 else -1)))
+	for y in [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]]:
+		_yuz(st, [k[y[0]], k[y[1]], k[y[2]], k[y[3]]], renk, m)
+
+static func prizma(st: SurfaceTool, taban: Vector3, b: Vector3, renk: Color, aci := 0.0) -> void:
+	var bs := Basis(Vector3.UP, aci)
+	var hx := b.x * 0.5
+	var hz := b.z * 0.5
+	var a := [taban + bs * Vector3(-hx, 0, -hz), taban + bs * Vector3(hx, 0, -hz), taban + bs * Vector3(hx, 0, hz), taban + bs * Vector3(-hx, 0, hz)]
+	var t0 := taban + bs * Vector3(0, b.y, -hz)
+	var t1 := taban + bs * Vector3(0, b.y, hz)
+	var m := taban + Vector3(0, b.y * 0.3, 0)
+	_yuz(st, [a[0], a[1], t0], renk.darkened(0.1), m)
+	_yuz(st, [a[3], a[2], t1], renk.darkened(0.1), m)
+	_yuz(st, [a[0], t0, t1, a[3]], renk, m)
+	_yuz(st, [a[1], t0, t1, a[2]], renk, m)
+
+static func silindir(st: SurfaceTool, taban: Vector3, r: float, h: float, renk: Color, n := 8) -> void:
+	var m := taban + Vector3(0, h * 0.5, 0)
+	for i in n:
+		var a0 := i * TAU / n
+		var a1 := (i + 1) * TAU / n
+		var p0 := taban + Vector3(cos(a0) * r, 0, sin(a0) * r)
+		var p1 := taban + Vector3(cos(a1) * r, 0, sin(a1) * r)
+		_yuz(st, [p0, p1, p1 + Vector3(0, h, 0), p0 + Vector3(0, h, 0)], renk, m)
+		_yuz(st, [taban + Vector3(0, h, 0), p0 + Vector3(0, h, 0), p1 + Vector3(0, h, 0)], renk.lightened(0.05), m)
+
+static func koni(st: SurfaceTool, taban: Vector3, r: float, h: float, renk: Color, n := 8) -> void:
+	var tepe := taban + Vector3(0, h, 0)
+	var m := taban + Vector3(0, h * 0.3, 0)
+	for i in n:
+		var a0 := i * TAU / n
+		var a1 := (i + 1) * TAU / n
+		var p0 := taban + Vector3(cos(a0) * r, 0, sin(a0) * r)
+		var p1 := taban + Vector3(cos(a1) * r, 0, sin(a1) * r)
+		_yuz(st, [p0, p1, tepe], renk * (0.9 + 0.1 * cos(a0 - 0.8)), m)
+		_yuz(st, [p0, p1, taban], renk.darkened(0.3), m + Vector3(0, 1, 0))
+
+static func kure(st: SurfaceTool, m: Vector3, r: float, renk: Color) -> void:
+	var halka := 4
+	var dilim := 7
+	for j in halka:
+		var t0 := PI * j / halka
+		var t1 := PI * (j + 1) / halka
+		for i in dilim:
+			var a0 := TAU * i / dilim
+			var a1 := TAU * (i + 1) / dilim
+			var v := [
+				m + Vector3(sin(t0) * cos(a0), cos(t0), sin(t0) * sin(a0)) * r,
+				m + Vector3(sin(t0) * cos(a1), cos(t0), sin(t0) * sin(a1)) * r,
+				m + Vector3(sin(t1) * cos(a1), cos(t1), sin(t1) * sin(a1)) * r,
+				m + Vector3(sin(t1) * cos(a0), cos(t1), sin(t1) * sin(a0)) * r,
+			]
+			_yuz(st, v, renk * (0.8 + 0.2 * cos(t0)), m)
+
+# ---------------------------------------------------------------- ordular
+
+func _figurleri_esle() -> void:
+	var var_olan := {}
+	for o in K.ordular:
+		var_olan[o["id"]] = true
+		if o.get("durum", "") == "yenik":
+			if _figurler.has(o["id"]):
+				_figurler[o["id"]].visible = false
+			continue
+		if not _figurler.has(o["id"]):
+			var f := HaritaOrdu.new()
+			f.id = o["id"]
+			add_child(f)
+			f.global_position = _v3(o["konum"])
+			f.kur(K.model(o), K.renk(o), o["ad"])
+			_figurler[o["id"]] = f
+		_figurler[o["id"]].visible = true
+	for id in _figurler.keys():
+		if not var_olan.has(id):
+			_figurler[id].queue_free()
+			_figurler.erase(id)
+
+func _yerlesimde(p: Vector2) -> bool:
+	for y in K.yerlesimler:
+		if (y["konum"] as Vector2).distance_squared_to(p) < 64.0:
+			return true
+	return false
+
+func _ordu_metni(o: Dictionary) -> String:
+	var n: int = Kampanya.toplam(o["birlik"])
+	if o["tur"] == "oyuncu":
+		return "Sen (%d)" % n
+	return "%s (%d)" % [o["ad"], n]
+
+# ---------------------------------------------------------------- zaman ve yapay zekâ
+
+func _cek(ad: String) -> void:
+	get_viewport().get_texture().get_image().save_png(_test_dizin + "/" + ad + ".png")
+	print("cekim ", ad)
+
+## Otomatik test: başlangıç ekranı, genel ve yakın görünüm, yürüyüş, karşılaşma penceresi
+func _test(delta: float) -> void:
+	_test_sure += delta
+	var adimlar := [1.5, 3.5, 5.5, 7.5, 9.5, 16.0, 18.0, 20.0]
+	if _test_adim >= adimlar.size() or _test_sure < adimlar[_test_adim]:
+		return
+	match _test_adim:
+		0:
+			_cek("h0_baslangic")
+			_arayuz._krallik_sec()
+		1:
+			_cek("h1_krallik")
+			_arayuz._pencere_kapat()
+			yeni_oyun("lord", 7)
+			mesafe = 120.0
+		2:
+			_cek("h2_genel")
+			mesafe = 45.0
+		3:
+			_cek("h3_yakin")
+			mesafe = 260.0
+		4:
+			_cek("h4_uzak")
+			mesafe = 80.0
+			# En yakın haydutlara doğru yürü
+			var en := {}
+			for d in K.ordular:
+				if d["tur"] == "haydut" and (en.is_empty() or (d["konum"] as Vector2).distance_to(K.oyuncu()["konum"]) < (en["konum"] as Vector2).distance_to(K.oyuncu()["konum"])):
+					en = d
+			_hedef_ordu = en["id"]
+		5:
+			_cek("h5_yuruyus")
+			var en := {}
+			for d in K.ordular:
+				if d["tur"] == "haydut":
+					en = d
+					break
+			_karsilasma(en)
+		6:
+			_cek("h6_karsilasma")
+			_arayuz._pencere_kapat()
+			_arayuz.yerlesim_ac(K.yerlesimler[3])
+		7:
+			_cek("h7_yerlesim")
+			get_tree().quit()
+	_test_adim += 1
+
+func _process(delta: float) -> void:
+	if _test_dizin != "":
+		_test(delta)
+	if not K.aktif or K.ordular.is_empty():
+		return
+	var o: Dictionary = K.oyuncu()
+	var akiyor: bool = not duraklat and (bekliyor or not o["yol"].is_empty() or _hedef_ordu >= 0)
+	if akiyor:
+		var dt_h: float = delta * K.SAAT_HIZI
+		K.saat += dt_h
+		_oyuncu_yuru(o, dt_h)
+		_karar_sayac += dt_h
+		var karar := _karar_sayac >= 1.0
+		if karar:
+			_karar_sayac = 0.0
+		for d in K.ordular.duplicate():
+			if d["tur"] != "oyuncu":
+				_yz(d, dt_h, karar)
+		_carpismalar()
+		_kayit_sayac += delta
+		if _kayit_sayac > 8.0:
+			_kayit_sayac = 0.0
+			K.kaydet()
+	# Görünüm
+	if takip_et:
+		odak = odak.lerp(_v3(o["konum"]), minf(1.0, delta * 4.0))
+	_kamera_guncelle()
+	_figurleri_esle()
+	var yakin_esik := 180.0
+	for d in K.ordular:
+		if not _figurler.has(d["id"]) or d.get("durum", "") == "yenik":
+			continue
+		var f: HaritaOrdu = _figurler[d["id"]]
+		var p := _v3(d["konum"])
+		f.guncelle(p, _ordu_metni(d), kamera.global_position.distance_to(p) < yakin_esik, delta)
+		# Yerleşimde duran lordlar içeride sayılır: haritayı kalabalıklaştırmasın
+		f.visible = not (d["tur"] == "lord" and d["yol"].is_empty() and _yerlesimde(d["konum"]))
+	_hedef_isareti.visible = not o["yol"].is_empty()
+	if _hedef_isareti.visible:
+		var son: Vector2 = o["yol"][o["yol"].size() - 1]
+		_hedef_isareti.position = _v3(son) + Vector3(0, 0.3, 0)
+		_hedef_isareti.rotate_y(delta)
+
+func _yuru(o: Dictionary, mesafe_: float) -> void:
+	var yol: PackedVector2Array = o["yol"]
+	while mesafe_ > 0.0 and not yol.is_empty():
+		var hedef := yol[0]
+		var fark: Vector2 = hedef - o["konum"]
+		var d := fark.length()
+		if d <= mesafe_:
+			o["konum"] = hedef
+			mesafe_ -= d
+			yol.remove_at(0)
+		else:
+			o["konum"] = o["konum"] + fark / d * mesafe_
+			mesafe_ = 0.0
+	o["yol"] = yol
+
+func _oyuncu_yuru(o: Dictionary, dt_h: float) -> void:
+	if _hedef_ordu >= 0:
+		var h: Dictionary = K.ordu_bul(_hedef_ordu)
+		if h.is_empty() or h.get("durum", "") == "yenik":
+			_hedef_ordu = -1
+		elif o["yol"].is_empty() or (o["yol"][o["yol"].size() - 1] as Vector2).distance_to(h["konum"]) > 3.0:
+			o["yol"] = K.yol_bul(o["konum"], h["konum"])
+	_yuru(o, K.hiz(o) * dt_h)
+	if not _hedef_yer.is_empty() and o["yol"].is_empty():
+		var y := _hedef_yer
+		_hedef_yer = {}
+		_arayuz.yerlesim_ac(y)
+
+func _yz(d: Dictionary, dt_h: float, karar: bool) -> void:
+	if d.get("durum", "") == "yenik":
+		if K.saat >= d["dirilis"]:
+			var baskent: Array = K.yerlesimler.filter(func(y): return y["krallik"] == d["krallik"])
+			d["konum"] = baskent[0]["konum"] + Vector2(3, 2)
+			d["birlik"] = K.krallik_birligi(d["krallik"], 20)
+			d["durum"] = "bekle"
+			d["yol"] = PackedVector2Array()
+		return
+	# Lordlar zamanla asker toplar
+	if d["tur"] == "lord" and randf() < dt_h / 24.0 * 3.0 and Kampanya.toplam(d["birlik"]) < 70:
+		var ek: Dictionary = K.krallik_birligi(d["krallik"], 4)
+		for k in ek:
+			d["birlik"][k] += ek[k]
+	if karar:
+		_yz_karar(d)
+	var v: float = K.hiz(d)
+	if d["durum"] == "kovala":
+		var h: Dictionary = K.ordu_bul(d["takip"])
+		if h.is_empty() or h.get("durum", "") == "yenik" or (h["tur"] == "oyuncu" and h["kacis"] > K.saat):
+			d["durum"] = "bekle"
+			d["yol"] = PackedVector2Array()
+		elif d["yol"].is_empty() or (d["yol"][d["yol"].size() - 1] as Vector2).distance_to(h["konum"]) > 4.0:
+			d["yol"] = K.yol_bul(d["konum"], h["konum"])
+	if d["kacis"] > K.saat:
+		v *= 0.0  # kaçan oyuncudan sonra kısa süre sersem
+	_yuru(d, v * dt_h)
+	if d["durum"] != "kovala" and d["yol"].is_empty():
+		d["bekle"] -= dt_h
+		if d["bekle"] <= 0.0:
+			_yeni_gezinti(d)
+
+func _yeni_gezinti(d: Dictionary) -> void:
+	d["durum"] = "gez"
+	d["bekle"] = randf_range(3.0, 14.0)
+	var hedef: Vector2
+	if d["tur"] == "lord":
+		var evler: Array = K.yerlesimler.filter(func(y): return y["krallik"] == d["krallik"])
+		hedef = evler[randi() % evler.size()]["konum"] + Vector2(randf_range(-6, 6), randf_range(-6, 6))
+	else:
+		hedef = K._bos_kara(d["konum"], 40.0)
+	d["yol"] = K.yol_bul(d["konum"], hedef)
+
+func _yz_karar(d: Dictionary) -> void:
+	var g: float = K.guc(d)
+	var en_iyi := {}
+	var en_d := 30.0
+	var tehdit := {}
+	for e in K.ordular:
+		if e == d or e.get("durum", "") == "yenik" or not K.dusman_mi(d, e):
+			continue
+		var dist: float = (e["konum"] as Vector2).distance_to(d["konum"])
+		if dist > 30.0:
+			continue
+		var ge: float = K.guc(e)
+		if e["tur"] == "oyuncu" and e["kacis"] > K.saat:
+			continue
+		if ge < g * 0.85 and dist < en_d:
+			en_d = dist
+			en_iyi = e
+		elif ge > g * 1.25 and dist < 16.0:
+			tehdit = e
+	if not tehdit.is_empty():
+		var kac: Vector2 = d["konum"] + ((d["konum"] as Vector2) - tehdit["konum"]).normalized() * 25.0
+		d["durum"] = "kac"
+		d["yol"] = K.yol_bul(d["konum"], kac)
+	elif not en_iyi.is_empty():
+		d["durum"] = "kovala"
+		d["takip"] = en_iyi["id"]
+	elif d["durum"] == "kovala" or d["durum"] == "kac":
+		d["durum"] = "bekle"
+		d["bekle"] = 0.0
+
+func _carpismalar() -> void:
+	var liste: Array = K.ordular.filter(func(x): return x.get("durum", "") != "yenik")
+	for i in liste.size():
+		var a: Dictionary = liste[i]
+		for j in range(i + 1, liste.size()):
+			var b: Dictionary = liste[j]
+			if (a["konum"] as Vector2).distance_to(b["konum"]) > 2.8 or not K.dusman_mi(a, b):
+				continue
+			if a["tur"] == "oyuncu" or b["tur"] == "oyuncu":
+				var dusman: Dictionary = b if a["tur"] == "oyuncu" else a
+				if K.oyuncu()["kacis"] > K.saat:
+					continue
+				_karsilasma(dusman)
+				return
+			# İki yapay zekâ ordusu: arka planda çözülür
+			var a_kazandi: bool = K.otomatik_coz(a, b)
+			var kazanan := a if a_kazandi else b
+			var kaybeden := b if a_kazandi else a
+			if kazanan["tur"] == "lord" or kaybeden["tur"] == "lord":
+				K.haber("Gün %d: %s, %s ordusunu yendi." % [K.gun(), kazanan["ad"], kaybeden["ad"]])
+			K.yenildi(kaybeden)
+			if Kampanya.toplam(kazanan["birlik"]) <= 0:
+				K.yenildi(kazanan)
+			return
+	# Haydutlar azaldıysa yenileri çıkar
+	if K.ordular.filter(func(x): return x["tur"] == "haydut").size() < 10 and randf() < 0.02:
+		K._haydut_cikar()
+
+func _karsilasma(d: Dictionary) -> void:
+	K.oyuncu()["yol"] = PackedVector2Array()
+	_hedef_ordu = -1
+	bekliyor = false
+	_arayuz.karsilasma_ac(d)
+
+## Arayüzden: savaş seçimi
+func savas_sec(d: Dictionary, nasil: String) -> void:
+	var o: Dictionary = K.oyuncu()
+	match nasil:
+		"kendin":
+			K.bekleyen_savas = {"dusman_id": d["id"], "kurulum": K.savas_kurulumu(d)}
+			K.kaydet()
+			get_tree().change_scene_to_file("res://sahneler/ana.tscn")
+		"otomatik":
+			var once_m: int = Kampanya.toplam(o["birlik"])
+			var once_d: int = Kampanya.toplam(d["birlik"])
+			var kazandi: bool = K.otomatik_coz(o, d)
+			var metin := ""
+			if kazandi:
+				metin = "ZAFER! %s yenildi.\nKaybın: %d asker · Düşman kaybı: %d asker" % [d["ad"], once_m - Kampanya.toplam(o["birlik"]), once_d]
+				K.altin += _ganimet(d)
+				metin += "\nGanimet: %d altın" % _ganimet(d)
+				K.yenildi(d)
+				K.haber("Gün %d: %s ordusunu yendin." % [K.gun(), d["ad"]])
+			else:
+				metin = K.yenilgi_uygula(d)
+			o["kacis"] = K.saat + 2.0
+			_arayuz.bilgi_goster(metin)
+			K.kaydet()
+		"kac":
+			var yakalandi: bool = K.hiz(d) > K.hiz(o) and randf() < 0.6
+			var metin := "Düşmandan kaçtın."
+			if yakalandi:
+				var n := maxi(1, int(Kampanya.toplam(o["birlik"]) * 0.12))
+				K._kayip(o, n)
+				metin = "Kaçarken artçıların yakalandı: %d asker kaybettin." % n
+			o["kacis"] = K.saat + 2.5
+			d["kacis"] = K.saat + 1.0
+			d["durum"] = "bekle"
+			d["yol"] = PackedVector2Array()
+			_arayuz.bilgi_goster(metin)
+
+func _ganimet(d: Dictionary) -> int:
+	return 20 + Kampanya.toplam(d["birlik"]) * 6 + (150 if d["tur"] == "lord" else 0)
+
+# ---------------------------------------------------------------- kamera ve girdi
+
+func _kamera_guncelle() -> void:
+	var egim := deg_to_rad(lerpf(48.0, 62.0, inverse_lerp(40.0, 260.0, mesafe)))
+	kamera.position = odak + Vector3(0, sin(egim), cos(egim)) * mesafe
+	kamera.look_at(odak)
+
+func _unhandled_input(e: InputEvent) -> void:
+	if not K.aktif or _arayuz.pencere_acik():
+		return
+	if e is InputEventScreenTouch:
+		if e.pressed:
+			_dokunuslar[e.index] = e.position
+			if _dokunuslar.size() == 1:
+				_bas_konum = e.position
+				_bas_zaman = Time.get_ticks_msec()
+				_surukledi = false
+			else:
+				_surukledi = true
+				_onceki_aralik = _aralik()
+		else:
+			_dokunuslar.erase(e.index)
+			if _dokunuslar.is_empty() and not _surukledi and Time.get_ticks_msec() - _bas_zaman < 450:
+				_dokun(e.position)
+	elif e is InputEventScreenDrag:
+		_dokunuslar[e.index] = e.position
+		if _dokunuslar.size() >= 2:
+			var a := _aralik()
+			if _onceki_aralik > 0.0:
+				mesafe = clampf(mesafe * _onceki_aralik / maxf(a, 1.0), 35.0, 260.0)
+			_onceki_aralik = a
+		elif e.position.distance_to(_bas_konum) > 14.0 or _surukledi:
+			_surukledi = true
+			_kaydir(e.relative)
+	elif e is InputEventMouseButton:
+		if e.button_index == MOUSE_BUTTON_WHEEL_UP and e.pressed:
+			mesafe = clampf(mesafe * 0.9, 35.0, 260.0)
+		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN and e.pressed:
+			mesafe = clampf(mesafe * 1.1, 35.0, 260.0)
+		elif e.button_index == MOUSE_BUTTON_LEFT:
+			if e.pressed:
+				_bas_konum = e.position
+				_bas_zaman = Time.get_ticks_msec()
+				_surukledi = false
+			elif not _surukledi:
+				_dokun(e.position)
+	elif e is InputEventMouseMotion and (e.button_mask & MOUSE_BUTTON_MASK_LEFT):
+		if e.position.distance_to(_bas_konum) > 8.0 or _surukledi:
+			_surukledi = true
+			_kaydir(e.relative)
+
+func _aralik() -> float:
+	var v := _dokunuslar.values()
+	return (v[0] as Vector2).distance_to(v[1]) if v.size() >= 2 else 0.0
+
+func _kaydir(r: Vector2) -> void:
+	takip_et = false
+	var olcek := mesafe / get_viewport().get_visible_rect().size.y * 1.1
+	odak += Vector3(-r.x, 0, -r.y) * olcek
+	odak.x = clampf(odak.x, -K.YARI.x, K.YARI.x)
+	odak.z = clampf(odak.z, -K.YARI.y, K.YARI.y)
+
+func ordumu_goster() -> void:
+	takip_et = true
+
+func _ekran(p: Vector3) -> Vector2:
+	return kamera.unproject_position(p)
+
+func _dokun(ekran: Vector2) -> void:
+	var u := get_viewport().get_visible_rect().size.y / 10.0
+	# Önce ordular, sonra yerleşimler
+	var en_iyi := {}
+	var en_d := u * 0.7
+	for d in K.ordular:
+		if d["tur"] == "oyuncu" or d.get("durum", "") == "yenik":
+			continue
+		var p := _v3(d["konum"]) + Vector3(0, 2.0, 0)
+		if kamera.is_position_behind(p):
+			continue
+		var sd := _ekran(p).distance_to(ekran)
+		if sd < en_d:
+			en_d = sd
+			en_iyi = d
+	if not en_iyi.is_empty():
+		_hedef_yer = {}
+		if K.dusman_mi(K.oyuncu(), en_iyi):
+			_hedef_ordu = en_iyi["id"]
+			K.oyuncu()["yol"] = K.yol_bul(K.oyuncu()["konum"], en_iyi["konum"])
+			takip_et = true
+		else:
+			_arayuz.ordu_bilgisi(en_iyi)
+		return
+	var yer := {}
+	en_d = u * 0.8
+	for y in K.yerlesimler:
+		var p := _v3(y["konum"]) + Vector3(0, 3.0, 0)
+		if kamera.is_position_behind(p):
+			continue
+		var sd := _ekran(p).distance_to(ekran)
+		if sd < en_d:
+			en_d = sd
+			yer = y
+	if not yer.is_empty():
+		_hedef_ordu = -1
+		_hedef_yer = yer
+		K.oyuncu()["yol"] = K.yol_bul(K.oyuncu()["konum"], yer["konum"] + Vector2(0, 4))
+		if K.oyuncu()["yol"].is_empty():
+			_hedef_yer = {}
+			_arayuz.yerlesim_ac(yer)
+		takip_et = true
+		return
+	var dunya := _isin(ekran)
+	if dunya == Vector3.INF:
+		return
+	var hedef := Vector2(dunya.x, dunya.z)
+	if not K.gecilir_mi(hedef):
+		_arayuz.kisa_mesaj("Oraya gidilemez")
+		return
+	_hedef_ordu = -1
+	_hedef_yer = {}
+	K.oyuncu()["yol"] = K.yol_bul(K.oyuncu()["konum"], hedef)
+	bekliyor = false
+	takip_et = true
+
+## Ekrandaki noktanın altındaki arazi
+func _isin(ekran: Vector2) -> Vector3:
+	var o := kamera.project_ray_origin(ekran)
+	var y := kamera.project_ray_normal(ekran)
+	var t := 0.0
+	var adim := 1.0
+	for i in 1200:
+		var p := o + y * t
+		var h: float = maxf(0.0, K.yukseklik(p.x, p.z))
+		if p.y <= h:
+			return p
+		t += adim
+	return Vector3.INF

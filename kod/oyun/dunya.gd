@@ -23,6 +23,22 @@ var _uzak_golge: Array[MultiMeshInstance3D] = []
 
 ## Çadır ve otağ gibi içinden geçilmeyen engeller: [merkez (xz), yarıçap, yükseklik]
 static var engeller: Array = []
+## Savaş alanının bölgesi (kampanyadan): ova, orman, bozkir, col, kar, volkan, kiyi, dag
+static var biyom := "ova"
+const BOLGE := {
+	# zemin rengi, karışım, çimen alt, çimen üst (çimen yoksa null), ağaç çarpanı, sis rengi, sis yoğunluğu, yaprak rengi
+	"ova": [Color.WHITE, 0.0, Color(0.2, 0.22, 0.1), Color(0.62, 0.62, 0.36), 1.0, Color("b4bfc9"), 0.0022, Color.WHITE],
+	"orman": [Color(0.32, 0.36, 0.2), 0.25, Color(0.14, 0.18, 0.08), Color(0.42, 0.5, 0.26), 1.7, Color("9fae9f"), 0.004, Color(0.85, 0.95, 0.85)],
+	"bozkir": [Color(0.66, 0.58, 0.36), 0.55, Color(0.38, 0.33, 0.16), Color(0.82, 0.72, 0.42), 0.2, Color("d0c6aa"), 0.0016, Color(0.95, 0.9, 0.7)],
+	"col": [Color(0.86, 0.7, 0.47), 0.88, null, null, 0.0, Color("e0caa0"), 0.0025, Color.WHITE],
+	"kar": [Color(0.93, 0.95, 1.0), 0.86, null, null, 0.9, Color("d8e0ea"), 0.0045, Color(0.8, 0.85, 0.85)],
+	"volkan": [Color(0.22, 0.19, 0.18), 0.85, null, null, 0.12, Color("6e6460"), 0.004, Color(0.4, 0.38, 0.35)],
+	"kiyi": [Color(0.5, 0.52, 0.42), 0.35, Color(0.2, 0.22, 0.14), Color(0.5, 0.55, 0.4), 0.6, Color("b9c3cc"), 0.0035, Color(0.85, 0.9, 0.85)],
+	"dag": [Color(0.5, 0.5, 0.45), 0.4, Color(0.2, 0.22, 0.12), Color(0.5, 0.52, 0.34), 1.0, Color("b8c0c6"), 0.003, Color.WHITE],
+}
+var _zemin_mat: ShaderMaterial
+var _cimen_mat: ShaderMaterial
+var _yaprak_mat: ShaderMaterial
 
 ## Konumu engellerin dışına it (yarıçap: gövde). Değişmediyse aynısını döndürür.
 static func engelden_cik(p: Vector3, r: float) -> Vector3:
@@ -131,7 +147,7 @@ func _ayarlar_uygula() -> void:
 	for p in _cimen_parcalari:
 		var tam: int = p.get_meta("tam")
 		p.multimesh.visible_instance_count = mini(tam, int(tam * yog / 1.4))
-		p.visible = yog > 0.01
+		p.visible = yog > 0.01 and BOLGE[biyom][2] != null
 	ortam.glow_enabled = k > 0 and not Ayarlar.telefon()  # tam ekran efekt: telefonda pahalı
 
 # ---------------------------------------------------------------- gökyüzü ve ışık
@@ -158,9 +174,9 @@ func _ortam() -> void:
 	ortam.glow_bloom = 0.05
 	ortam.glow_hdr_threshold = 1.2
 	ortam.fog_enabled = true
-	ortam.fog_light_color = Color("b4bfc9")
+	ortam.fog_light_color = BOLGE[biyom][5]
 	ortam.fog_sun_scatter = 0.25
-	ortam.fog_density = 0.0022
+	ortam.fog_density = BOLGE[biyom][6]
 	ortam.fog_sky_affect = 0.0
 	ortam.fog_aerial_perspective = 0.15
 	ortam.adjustment_enabled = true
@@ -227,6 +243,9 @@ func _zemin() -> void:
 	sm.set_shader_parameter("patika_a", _doku("rocky_trail_diff.jpg"))
 	sm.set_shader_parameter("patika_n", _doku("rocky_trail_nor_gl.jpg"))
 	sm.set_shader_parameter("makro", _makro_doku)
+	sm.set_shader_parameter("bolge_renk", BOLGE[biyom][0])
+	sm.set_shader_parameter("bolge_karisim", BOLGE[biyom][1])
+	_zemin_mat = sm
 
 	var zemin := StaticBody3D.new()
 	var mi := MeshInstance3D.new()
@@ -305,6 +324,9 @@ func _cimen() -> void:
 	sm.shader = load("res://assets/shader/cimen.gdshader")
 	sm.set_shader_parameter("doku", _cimen_dokusu())
 	sm.set_shader_parameter("makro", _makro_doku)
+	if BOLGE[biyom][2] != null:
+		sm.set_shader_parameter("renk_alt", BOLGE[biyom][2])
+		sm.set_shader_parameter("renk_ust", BOLGE[biyom][3])
 	var mesh := _cimen_mesh()
 	var parca := 10.0
 	var yaricap := Vector2(ALAN.x + 6, ALAN.y + 6)
@@ -434,6 +456,7 @@ func _orman() -> void:
 	var yaprak := ShaderMaterial.new()
 	yaprak.shader = load("res://assets/shader/yaprak.gdshader")
 	yaprak.set_shader_parameter("doku", _igne_dokusu())
+	yaprak.set_shader_parameter("renk", BOLGE[biyom][7])
 	var cesitler: Array[ArrayMesh] = []
 	for i in 3:
 		cesitler.append(_cam_mesh(31 + i * 17, kabuk, yaprak))
@@ -443,7 +466,7 @@ func _orman() -> void:
 	orman.frequency = 0.02
 	var deneme := 0
 	var sayi := 0
-	var hedef_sayi := 230 if Ayarlar.telefon() else 420
+	var hedef_sayi := int((230 if Ayarlar.telefon() else 420) * float(BOLGE[biyom][4]))
 	while sayi < hedef_sayi and deneme < 8000:
 		deneme += 1
 		var x := rng.randf_range(-200, 200)

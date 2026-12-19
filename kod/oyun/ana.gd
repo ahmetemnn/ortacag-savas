@@ -3,7 +3,7 @@ extends Node3D
 ## Otomatik test: `godot -- --otomatik=klasor` ile çalıştırılırsa oyuncu kendi kendine
 ## dövüşür ve belirli anlarda ekran görüntüsü kaydedilir.
 
-const SURUM := "0.6.2"
+const SURUM := "0.7.0"
 var _otomatik := ""
 var _t_islem := 0.0
 var _t_fizik := 0.0
@@ -42,6 +42,19 @@ func _ready() -> void:
 			var kv := arg.substr(7).split(":")
 			Ayarlar.set(kv[0], str_to_var(kv[1]))
 
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--kampanya_savasi="):
+			# Test: kampanyadan gelmiş gibi bir haydut savaşı
+			Kampanya.yeni_oyun("lord", 3)
+			var d: Dictionary = Kampanya.ordular.filter(func(x): return x["tur"] == "lord" and x["krallik"] == 7)[0]
+			var kur: Dictionary = Kampanya.savas_kurulumu(d)
+			kur["biyom"] = arg.get_slice("=", 1)
+			Kampanya.bekleyen_savas = {"dusman_id": d["id"], "kurulum": kur}
+	var kampanya_savasi: bool = not Kampanya.bekleyen_savas.is_empty()
+	Dunya.biyom = Kampanya.bekleyen_savas["kurulum"]["biyom"] if kampanya_savasi else "ova"
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--biyom="):
+			Dunya.biyom = arg.substr(8)
 	var dunya := Dunya.new()
 	add_child(dunya)
 	dunya.kur(7)
@@ -52,11 +65,13 @@ func _ready() -> void:
 		girdi.set("_dokunma_var", true)
 	add_child(girdi)
 	_savas = Savas.new()
+	if kampanya_savasi:
+		_savas.kurulum = Kampanya.bekleyen_savas["kurulum"]
 	add_child(_savas)
 	var katman := CanvasLayer.new()
 	add_child(katman)
 	katman.add_child(Hud.new())
-	if (OS.has_feature("web") or OS.get_cmdline_user_args().has("--giris")) and _otomatik == "":
+	if (OS.has_feature("web") or OS.get_cmdline_user_args().has("--giris")) and _otomatik == "" and not kampanya_savasi:
 		# Tarayıcılar dokunuş olmadan ses açmaz: ilk dokunuşla başla.
 		_giris_ekrani(katman)
 	else:
@@ -85,7 +100,7 @@ func _giris_ekrani(katman: CanvasLayer) -> void:
 	perde.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_giris.add_child(perde)
 	var yuk := get_viewport().get_visible_rect().size.y
-	for satir in [["ORTAÇAĞ SAVAŞ", 0.12, -0.08], ["Başlamak için ekrana dokun", 0.05, 0.08], ["Sürüm " + SURUM, 0.03, 0.42]]:
+	for satir in [["ORTAÇAĞ SAVAŞ", 0.12, -0.2], ["Sürüm " + SURUM, 0.03, 0.42]]:
 		var l := Label.new()
 		l.text = satir[0]
 		l.add_theme_font_size_override("font_size", int(yuk * satir[1]))
@@ -96,18 +111,47 @@ func _giris_ekrani(katman: CanvasLayer) -> void:
 		l.set_anchors_preset(Control.PRESET_FULL_RECT)
 		l.position.y = yuk * satir[2]
 		_giris.add_child(l)
+	var kutu := VBoxContainer.new()
+	kutu.add_theme_constant_override("separation", int(yuk * 0.03))
+	kutu.set_anchors_preset(Control.PRESET_CENTER)
+	kutu.custom_minimum_size = Vector2(yuk * 0.75, 0)
+	kutu.position = Vector2(-yuk * 0.375, yuk * 0.02)
+	_giris.add_child(kutu)
+	var dugmeler := [["Kampanya", _kampanyaya_gec]]
+	if Kampanya.kayit_var():
+		dugmeler = [["Kampanyaya devam et", _kampanyaya_gec], ["Yeni kampanya", func():
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(Kampanya.KAYIT))
+			Kampanya.aktif = false
+			_kampanyaya_gec()]]
+	dugmeler.append(["Hızlı savaş", _hizli_savas])
+	for d in dugmeler:
+		var b := Button.new()
+		b.text = d[0]
+		b.add_theme_font_size_override("font_size", int(yuk * 0.05))
+		b.custom_minimum_size = Vector2(0, yuk * 0.1)
+		b.focus_mode = Control.FOCUS_NONE
+		var st := StyleBoxFlat.new()
+		st.bg_color = Color(0.3, 0.22, 0.14, 0.92)
+		st.border_color = Color(0.85, 0.7, 0.42)
+		st.set_border_width_all(2)
+		st.set_corner_radius_all(6)
+		b.add_theme_stylebox_override("normal", st)
+		b.add_theme_stylebox_override("hover", st)
+		b.add_theme_stylebox_override("pressed", st)
+		b.pressed.connect(d[1])
+		kutu.add_child(b)
 
-func _input(e: InputEvent) -> void:
-	if _giris == null:
-		return
-	if (e is InputEventScreenTouch and e.pressed) or (e is InputEventMouseButton and e.pressed):
+func _kampanyaya_gec() -> void:
+	get_tree().change_scene_to_file("res://sahneler/harita.tscn")
+
+func _hizli_savas() -> void:
+	if _giris != null:
 		_giris.queue_free()
 		_giris = null
 		if _isitma != null:
 			_isitma.queue_free()
 		_giris_kamera.queue_free()
 		_savas.baslat()
-		get_viewport().set_input_as_handled()
 
 func _process(delta: float) -> void:
 	if _olcum:

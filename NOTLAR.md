@@ -75,3 +75,19 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Test bayrakları: --seyirci (denge), --at_kos, --yan_kamera, --duzen, --devral, --nara, --plan=N.
 - Web yayını: araclar/web_yayinla.sh "<mesaj>" (önbellek kırma dahil).
 - iPhone 14, 0.6.0, varsayılan ordu (%70): ~40 FPS, takılma azaldı (kullanıcı ölçümü).
+
+## 0.7 — Kampanya haritası (ilk sürüm: gezinme ve savaş)
+- `kod/kampanya/kampanya.gd` (otomatik yüklenen `Kampanya`): coğrafya (kıta + Ostgard adaları + sığlık,
+  kuzey dağları, volkan), 8 krallık (`KRALLIKLAR`), 54 yerleşim, lordlar ve haydutlar, AStarGrid2D yol bulma,
+  ilişkiler (`SAVASLAR`), otomatik çözüm, savaş sahnesine kurulum (`savas_kurulumu`) ve dönüş (`savas_sonucu`),
+  `user://kampanya.sav` kaydı.
+- `kod/kampanya/harita.gd` (`sahneler/harita.tscn`): 3D arazi (köşe rengi + foto doku deseni), deniz, ağaçlar,
+  yerleşim modelleri (tek mesh), ordular (`harita_ordu.gd`: yakında Mixamo figürü, uzakta sancak), kamera
+  (sürükle, iki parmakla yakınlaştır), dokun-git, zaman yalnız yürürken/beklerken akar, yapay zekâ
+  (gezinti, kovalama, kaçma, kendi aralarında savaş), karşılaşma.
+- `kod/kampanya/harita_arayuz.gd`: üst bilgi, düğmeler, başlangıç seçimi (4 başlangıç + krallık seçimi),
+  karşılaşma (kendin savaş / otomatik çöz / kaç), yerleşim ve sonuç pencereleri.
+- Savaş: `Savas.kurulum` doluysa gerçek ordular telefon sınırına (45 × ordu büyüklüğü) oranla sahaya çıkar,
+  renkler/modeller/bölük karışımı krallığa göre; `Dunya.biyom` savaş alanını boyar (çöl, kar, kül, bozkır...).
+- Test: `godot --path . res://sahneler/harita.tscn -- --otomatik=<dizin>` harita çekimleri;
+  `-- --otomatik=<dizin> --kisa --kampanya_savasi=col` kampanya savaşı (çöl).

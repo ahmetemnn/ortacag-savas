@@ -22,6 +22,11 @@ var dusman_atli_okcu := 3
 var dusman_becerisi := 0.5
 var muttefik_becerisi := 0.45
 
+## Kampanyadan gelen savaş: ordular, renkler, modeller (boşsa hızlı savaş).
+var kurulum := {}
+## Sahaya çıkan asker sayıları [müttefik, düşman] (oyuncu hariç)
+var uretilen := [0, 0]
+
 var evre := Evre.GERI_SAYIM
 var evre_suresi := 0.0
 var kazandi := false
@@ -71,27 +76,43 @@ func baslat() -> void:
 	muttefik_birlikleri.clear()
 	dusman_birlikleri.clear()
 
-	oyuncu = Oyuncu.olustur(0, MAVI)
+	var m_renk: Color = kurulum.get("m_renk", MAVI)
+	var d_renk: Color = kurulum.get("d_renk", KIRMIZI)
+	oyuncu = Oyuncu.olustur(0, m_renk)
 	_kok.add_child(oyuncu)
 	oyuncu.global_position = Vector3(0, 0.1, 11.5)
-	oyuncu.yedek_at_koy(Vector3(1.8, 0.0, 12.2), 0.0, MAVI)
+	oyuncu.yedek_at_koy(Vector3(1.8, 0.0, 12.2), 0.0, m_renk)
 	oyuncu.savasci.isabet_etti.connect(func(h: Savasci, _m): if not h.canli(): oldurulen += 1)
 
-	var k: float = Ayarlar.asker_sayisi
-	muttefik_birlikleri.append(_piyade(0, roundi(muttefik_sayisi * k), Vector3(0, 0, 14), 0.0, "paladin", MAVI, "Müttefik", muttefik_becerisi))
-	muttefik_birlikleri.append(_okcular(0, roundi(muttefik_okcu * k), Vector3(0, 0, 21), 0.0, MAVI, "Müttefik okçu", 0.5))
-	var dp := _piyade(1, roundi(dusman_sayisi * k), Vector3(0, 0, -14), PI, "sovalye", KIRMIZI, "Düşman", dusman_becerisi)
-	dp.emir = Birlik.Emir.ILERLE
-	dusman_birlikleri.append(dp)
-	dusman_birlikleri.append(_okcular(1, roundi(dusman_okcu * k), Vector3(0, 0, -21), PI, KIRMIZI, "Düşman okçu", 0.55))
+	var say := _sayilar()
+	var m: Dictionary = say[0]
+	var d: Dictionary = say[1]
+	uretilen = [0, 0]
+	_olu = [0, 0]
+	for t in m: uretilen[0] += m[t]
+	for t in d: uretilen[1] += d[t]
+	var m_model: String = kurulum.get("m_model", "paladin")
+	var d_model: String = kurulum.get("d_model", "sovalye")
+	var d_beceri: float = kurulum.get("d_beceri", dusman_becerisi)
+	var d_ad: String = "Düşman" if kurulum.is_empty() else kurulum.get("dusman_adi", "Düşman")
+	_birlik_ekle(muttefik_birlikleri, _piyade(0, m["piyade"], Vector3(0, 0, 14), 0.0, m_model, m_renk, "Müttefik", muttefik_becerisi))
+	_birlik_ekle(muttefik_birlikleri, _okcular(0, m["okcu"], Vector3(0, 0, 21), 0.0, m_renk, "Müttefik okçu", 0.5))
+	var dp := _piyade(1, d["piyade"], Vector3(0, 0, -14), PI, d_model, d_renk, d_ad, d_beceri)
+	if dp != null:
+		dp.emir = Birlik.Emir.ILERLE
+	_birlik_ekle(dusman_birlikleri, dp)
+	_birlik_ekle(dusman_birlikleri, _okcular(1, d["okcu"], Vector3(0, 0, -21), PI, d_renk, d_ad + " okçu", d_beceri + 0.05))
 	# Süvari kanatları
-	muttefik_birlikleri.append(_atlilar(0, roundi(muttefik_atli * k), Vector3(16, 0, 17), 0.0, "paladin", MAVI, "Müttefik süvari", 0.5, Atli.Tur.HUCUM))
-	var da := _atlilar(1, roundi(dusman_atli * k), Vector3(-17, 0, -18), PI, "sovalye", KIRMIZI, "Düşman süvari", 0.5, Atli.Tur.HUCUM)
-	da.emir = Birlik.Emir.SALDIR
-	dusman_birlikleri.append(da)
-	var dao := _atlilar(1, roundi(dusman_atli_okcu * k), Vector3(18, 0, -22), PI, "sovalye", KIRMIZI, "Düşman atlı okçu", 0.5, Atli.Tur.OKCU)
-	dao.emir = Birlik.Emir.SALDIR
-	dusman_birlikleri.append(dao)
+	_birlik_ekle(muttefik_birlikleri, _atlilar(0, m["suvari"], Vector3(16, 0, 17), 0.0, m_model, m_renk, "Müttefik süvari", 0.5, Atli.Tur.HUCUM))
+	_birlik_ekle(muttefik_birlikleri, _atlilar(0, m["atli_okcu"], Vector3(-16, 0, 18), 0.0, m_model, m_renk, "Müttefik atlı okçu", 0.5, Atli.Tur.OKCU))
+	var da := _atlilar(1, d["suvari"], Vector3(-17, 0, -18), PI, d_model, d_renk, d_ad + " süvari", d_beceri, Atli.Tur.HUCUM)
+	if da != null:
+		da.emir = Birlik.Emir.SALDIR
+	_birlik_ekle(dusman_birlikleri, da)
+	var dao := _atlilar(1, d["atli_okcu"], Vector3(18, 0, -22), PI, d_model, d_renk, d_ad + " atlı okçu", d_beceri, Atli.Tur.OKCU)
+	if dao != null:
+		dao.emir = Birlik.Emir.SALDIR
+	_birlik_ekle(dusman_birlikleri, dao)
 	_plan_sec()
 	_kok.call_deferred("reset_physics_interpolation")
 	emir = Birlik.Emir.TUT
@@ -107,6 +128,33 @@ func baslat() -> void:
 	Ses.cal_2d("boru")
 	Ses.savas_ugultusu(false)
 
+func _birlik_ekle(liste: Array[Birlik], b: Birlik) -> void:
+	if b != null:
+		liste.append(b)
+
+## Sahaya çıkacak sayılar [müttefik, düşman]: hızlı savaşta sabit, kampanyada gerçek
+## ordular telefonun kaldırabileceği toplam sayıya oranla küçültülür.
+func _sayilar() -> Array:
+	var k: float = Ayarlar.asker_sayisi
+	if kurulum.is_empty():
+		return [{"piyade": roundi(muttefik_sayisi * k), "okcu": roundi(muttefik_okcu * k), "suvari": roundi(muttefik_atli * k), "atli_okcu": 0},
+			{"piyade": roundi(dusman_sayisi * k), "okcu": roundi(dusman_okcu * k), "suvari": roundi(dusman_atli * k), "atli_okcu": roundi(dusman_atli_okcu * k)}]
+	var m: Dictionary = kurulum["muttefik"]
+	var d: Dictionary = kurulum["dusman"]
+	var toplam := 0
+	for t in m: toplam += int(m[t])
+	for t in d: toplam += int(d[t])
+	var sinir := maxf(16.0, round(45.0 * k))
+	var f := minf(1.0, sinir / maxf(1.0, toplam))
+	var sonuc := []
+	for ordu in [m, d]:
+		var x := {}
+		for t in ["piyade", "okcu", "suvari", "atli_okcu"]:
+			var n := int(ordu.get(t, 0))
+			x[t] = 0 if n <= 0 else maxi(1, roundi(n * f))
+		sonuc.append(x)
+	return sonuc
+
 ## Bölük kompozisyonu: hangi sınıftan kaç asker (ön safta mızrak / kalkan, arkada ağırlar).
 const BOLUK := {
 	0: [["mizrak", 0.3], ["kilic", 0.45], ["balta", 0.25]],
@@ -115,7 +163,10 @@ const BOLUK := {
 
 func _siniflar(takim: int, sayi: int) -> Array:
 	var l := []
-	for kayit in BOLUK[takim]:
+	var boluk: Array = BOLUK[takim]
+	if not kurulum.is_empty():
+		boluk = kurulum["m_boluk"] if takim == 0 else kurulum["d_boluk"]
+	for kayit in boluk:
 		for i in roundi(sayi * kayit[1]):
 			l.append(kayit[0])
 	while l.size() < sayi:
@@ -124,6 +175,8 @@ func _siniflar(takim: int, sayi: int) -> Array:
 	return l
 
 func _piyade(takim: int, sayi: int, merkez: Vector3, yon: float, model: String, renk: Color, ad: String, beceri: float) -> Birlik:
+	if sayi <= 0:
+		return null
 	var b := Birlik.new()
 	b.takim = takim
 	b.sutun = 6
@@ -141,6 +194,8 @@ func _piyade(takim: int, sayi: int, merkez: Vector3, yon: float, model: String, 
 	return b
 
 func _atlilar(takim: int, sayi: int, merkez: Vector3, yon: float, model: String, renk: Color, ad: String, beceri: float, tur: int) -> Birlik:
+	if sayi <= 0:
+		return null
 	var b := Birlik.new()
 	b.takim = takim
 	b.tur = "suvari"
@@ -159,6 +214,8 @@ func _atlilar(takim: int, sayi: int, merkez: Vector3, yon: float, model: String,
 	return b
 
 func _okcular(takim: int, sayi: int, merkez: Vector3, yon: float, renk: Color, ad: String, beceri: float) -> Birlik:
+	if sayi <= 0:
+		return null
 	var b := Birlik.new()
 	b.takim = takim
 	b.okcu_birligi = true
@@ -333,7 +390,11 @@ func _duyur(metin: String, sure := 2.5) -> void:
 	duyuru_suresi = sure
 
 ## Ölüm moral etkisi: yakındaki dostlar sarsılır, düşmanlar cesaretlenir.
+var _olu := [0, 0]
+
 func _birisi_oldu(olen: Savasci) -> void:
+	if not olen.oyuncu_mu:
+		_olu[olen.takim] += 1
 	var p := olen.govde.global_position
 	for s in Savasci.hepsi:
 		if not s.savasiyor():
@@ -467,6 +528,11 @@ func _bitir(k: bool) -> void:
 	evre_suresi = 0.0
 	Ses.savas_ugultusu(false)
 	Ses.cal_2d("zafer" if k else "yenilgi")
+
+## Kampanya için kayıp oranları [müttefik, düşman]: ölenler / sahaya çıkanlar.
+func kayip_oranlari() -> Array:
+	var olu: Array = _olu
+	return [float(olu[0]) / maxf(1.0, uretilen[0]), float(olu[1]) / maxf(1.0, uretilen[1])]
 
 func olum_kaydi(olduren: Savasci, olen: Savasci) -> void:
 	var o_ad := olduren.tur_adi if olduren != null else "?"
