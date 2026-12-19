@@ -19,10 +19,19 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ ! "$FIRE_URL" =~ ^https://api\.anthropic\.com/v1/claude_code/routines/trig_[A-Za-z0-9_-]+/fire$ || -z "$FIRE_TOKEN" || "$FIRE_TOKEN" =~ [[:space:]] ]]; then
-            echo "::error::Claude görev URL'sini ve tetikleme anahtarını kontrol et."
-            exit 1
+          FIRE_URL="$(printf '%s' "$FIRE_URL" | sed -z 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+          FIRE_TOKEN="$(printf '%s' "$FIRE_TOKEN" | sed -z 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+          FIRE_URL="${FIRE_URL%/}"
+          invalid=0
+          if [[ ! "$FIRE_URL" =~ ^https://api\.anthropic\.com/v1/claude_code/routines/trig_[A-Za-z0-9_-]+/fire$ ]]; then
+            echo "::error::CLAUDE_FIRE_URL geçersiz. API panelinden tam Fire URL adresini kopyala."
+            invalid=1
           fi
+          if [[ -z "$FIRE_TOKEN" || "$FIRE_TOKEN" =~ [[:space:]] || "$FIRE_TOKEN" == http* ]]; then
+            echo "::error::CLAUDE_FIRE_TOKEN geçersiz. Sadece token değerini gir."
+            invalid=1
+          fi
+          if ((invalid)); then exit 1; fi
           gh api "repos/$GITHUB_REPOSITORY/contents/.claude-bridge/task.json?ref=$GITHUB_SHA" \
             -H 'Accept: application/vnd.github.raw+json' > task.json
           jq -ces 'select(length == 1) | .[0] |
