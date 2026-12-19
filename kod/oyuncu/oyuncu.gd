@@ -44,6 +44,9 @@ var _temel_menzil := 1.9
 var bildirim := ""
 var bildirim_rengi := Color.WHITE
 var bildirim_suresi := 0.0
+## Vuruş işareti (nişangâhta kısa çarpı): isabetin hissedilmesi için.
+var isabet_isareti := 0.0
+var isabet_oldurdu := false
 
 func bildir(metin: String, renk := Color.WHITE) -> void:
 	bildirim = metin
@@ -94,7 +97,10 @@ static func olustur(takim: int, renk: Color) -> Oyuncu:
 	o.savasci.hasar_aldi.connect(func(_a, _m): o._sars(0.7); Ayarlar.titret(60))
 	o.savasci.blokladi.connect(func(_a): o._sars(0.3); Ayarlar.titret(25))
 	o.savasci.saldirisi_bloklandi.connect(func(_a): o._sars(0.4))
-	o.savasci.isabet_etti.connect(func(_h, _m): o._vurus_donmasi())
+	o.savasci.isabet_etti.connect(func(h: Savasci, _m):
+		o._vurus_donmasi()
+		o.isabet_isareti = 0.3
+		o.isabet_oldurdu = not h.canli())
 	o.savasci.kusursuz_blok.connect(func(_a):
 		o.bildir("Kusursuz blok! Karşı saldır", Color(1.0, 0.85, 0.35))
 		o._vurus_donmasi())
@@ -166,6 +172,7 @@ func kamera_modu(ucuncu: bool) -> void:
 
 func _physics_process(delta: float) -> void:
 	bildirim_suresi = maxf(0.0, bildirim_suresi - delta)
+	isabet_isareti = maxf(0.0, isabet_isareti - delta)
 	var g := Dokunmatik.ornek
 	if g == null:
 		return

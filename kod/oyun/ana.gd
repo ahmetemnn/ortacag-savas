@@ -177,6 +177,15 @@ func _otomatik_oyna(delta: float) -> void:
 	if not _emir_verildi and _sure > 9.0:
 		_emir_verildi = true
 		g.emir_secimi = Birlik.Emir.SALDIR
+	if OS.get_cmdline_user_args().has("--at_kos"):
+		Savas.ornek.oyuncu.savasci.can = Savas.ornek.oyuncu.savasci.azami_can
+		# At testi: ata bin, savaştan uzakta dörtnala koş ve dönüş yap
+		var oy: Oyuncu = Savas.ornek.oyuncu
+		if not oy.atta and oy.ata_yakin():
+			oy.rotation.y = -PI * 0.5
+			g.binek_degisti = true
+		g.hareket = Vector2(0.6 * sin(_sure * 0.8) if _sure > 7.0 else 0.0, -1.0)
+		return
 	if OS.get_cmdline_user_args().has("--seyirci"):
 		# Denge testi: oyuncu savaşa karışmaz, ordular kendi başına çarpışır
 		Savas.ornek.oyuncu.global_position = Vector3(0, 0.1, 60)

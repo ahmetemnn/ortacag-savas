@@ -123,7 +123,7 @@ func _draw() -> void:
 		_yazi("Attan in" if atta else "Ata bin", bl.position + Vector2(0, bl.size.y * 0.62), int(u * 0.16),
 			Color(1, 1, 1, 0.45 if hizli else 1.0), HORIZONTAL_ALIGNMENT_CENTER, bl.size.x)
 		if atta:
-			_yazi("%d km/sa" % roundi(absf(s.oyuncu.at_hiz) * 3.6), Vector2(u * 0.3, u * 2.55), int(u * 0.18))
+			_yazi("%d km/sa" % roundi(absf(s.oyuncu.at_hiz) * 3.6), Vector2(u * 0.3, u * 3.2), int(u * 0.18))
 
 	# Nişangâh
 	var c := b * 0.5
@@ -134,6 +134,12 @@ func _draw() -> void:
 		for k in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
 			draw_line(c + k * ac, c + k * (ac + u * 0.14), renk, maxf(2.0, u * 0.025))
 	draw_circle(c, u * 0.035, Color(1, 1, 1, 0.7))
+	if s.oyuncu.isabet_isareti > 0.0:
+		var ia := s.oyuncu.isabet_isareti / 0.3
+		var ir := Color(1, 0.3, 0.2, ia) if s.oyuncu.isabet_oldurdu else Color(1, 1, 1, ia)
+		var ic := u * (0.12 + 0.06 * (1.0 - ia))
+		for k in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+			draw_line(c + k * ic * 0.45, c + k * ic, ir, maxf(2.0, u * 0.035))
 
 	# Gelen saldırı göstergesi: hangi yöne blok yapılacağını gösterir
 	if o.canli() and s.savasiyor() and not s.oyuncu.yay_elde:
@@ -175,7 +181,7 @@ func _draw() -> void:
 	if s.geri_sayimda():
 		var n := ceili(3.0 - s.evre_suresi)
 		_yazi(str(n) if n > 0 else "SAVAŞ!", Vector2(0, b.y * 0.4), int(u * 0.7), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, b.x)
-		_yazi("SALDIR düğmesinde parmağını kaydırarak yön seç · Kırmızı işaretin yönüne blok yap",
+		_yazi("BLOK'a darbe gelmeden hemen önce bas: kusursuz blok ve güçlü karşı saldırı · Sarı çubuk dayanıklılığın",
 			Vector2(0, b.y * 0.4 + u * 0.6), int(u * 0.17), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, b.x)
 
 	if s.bitti():

@@ -22,6 +22,7 @@ var yakin_ses := false
 var _toz: CPUParticles3D
 ## Dönüşe yatma (rad) ve son yön, yatmayı hesaplamak için.
 var _yatma := 0.0
+var _yokus := 0.0
 var _son_yon := INF
 static var _dongu_kuruldu := false
 
@@ -135,6 +136,14 @@ func _yat(h: float, delta: float) -> void:
 	var hedef := clampf(acisal * h * 0.03, -0.28, 0.28)
 	_yatma = lerpf(_yatma, hedef, clampf(delta * 5.0, 0.0, 1.0))
 	var egim := -0.05 if h > 6.0 else 0.0
+	# Yokuşta gövde zemine uyar (burun yokuş yukarı kalkar)
+	var g := get_parent() as CharacterBody3D
+	if g != null and g.is_on_floor():
+		var n := g.get_floor_normal()
+		var ileri := -global_transform.basis.z
+		ileri.y = 0
+		_yokus = lerpf(_yokus, -asin(clampf(n.dot(ileri.normalized()), -0.6, 0.6)), clampf(delta * 6.0, 0.0, 1.0))
+	egim += _yokus
 	model.basis = Basis(Vector3(0, 0, 1), _yatma) * Basis(Vector3(1, 0, 0), egim) \
 		* Basis(Vector3.UP, PI).scaled(Vector3.ONE * OLCEK)
 
