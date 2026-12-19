@@ -801,6 +801,8 @@ func yukle(y := -1) -> bool:
 		_esya_gecis()
 	turnuvalar = d.get("turnuvalar", {})
 	turnuva = d.get("turnuva", {})
+	if not turnuva.is_empty() and (turnuva.get("katilimci", []) as Array).size() < 16:
+		turnuva = {}  # eski biçim (8 kişilik bire bir) turnuva: yarıda kalan turnuva iptal
 	aktif = true
 	izgara_hazirla()
 	return true
@@ -2492,59 +2494,102 @@ func _turnuva_gunu() -> void:
 	if etkin < 4 and randf() < 0.35:
 		_turnuva_ac()
 
+## Turnuva biçimi: 16 kişi, 4 tur. Her turda son iki takım ayakta kalınca tur biter,
+## bu iki takımın bütün üyeleri (yere düşenler dahil) üst tura geçer.
+const TURNUVA_TURLARI := [
+	{"ad": "1. tur", "takim": 4, "kisi": 4},
+	{"ad": "2. tur", "takim": 4, "kisi": 2},
+	{"ad": "Yarı final", "takim": 4, "kisi": 1},
+	{"ad": "Final", "takim": 2, "kisi": 1},
+]
+const TURNUVA_SETLERI := [["kilic", "Kılıç ve kalkan"], ["balta", "Balta ve kalkan"], ["mizrak", "Mızrak ve kalkan"], ["iki_elli", "İki elli kılıç"]]
+const TURNUVA_RENKLERI := [Color("41587f"), Color("8a3a2c"), Color("a3843e"), Color("4d6a3c")]
+const TURNUVA_RENK_ADLARI := ["Mavi", "Kızıl", "Sarı", "Yeşil"]
+
 func turnuva_basla(y: Dictionary, bahis: int) -> String:
 	if altin < TURNUVA_UCRETI + bahis:
 		return "Yeterli altının yok."
 	altin -= TURNUVA_UCRETI + bahis
 	var adlar := TURNUVA_ADLARI.duplicate()
 	adlar.shuffle()
-	var katilimci := [{"ad": "Sen", "beceri": 0.0, "sinif": ""}]
-	for i in 7:
-		katilimci.append({"ad": adlar[i], "beceri": randf_range(0.42, 0.72) + i * 0.0, "sinif": Ayarlar.SILAH_SINIFLARI[randi() % 4],
-			"model": ["paladin", "sovalye"][randi() % 2], "renk": Color.from_hsv(randf(), randf_range(0.25, 0.5), randf_range(0.35, 0.65))})
-	var kalan := [0, 1, 2, 3, 4, 5, 6, 7]
+	var katilimci := [{"ad": "Sen", "beceri": 0.0, "model": "paladin"}]
+	for i in 15:
+		var ad: String = adlar[i] if i < adlar.size() else "Savaşçı %d" % (i + 1)
+		katilimci.append({"ad": ad, "beceri": randf_range(0.4, 0.74), "model": ["paladin", "sovalye"][randi() % 2]})
+	var kalan := []
+	for i in 16:
+		kalan.append(i)
 	turnuva = {"yer": y["ad"], "tur": 0, "katilimci": katilimci, "kalan": kalan, "bahis": bahis}
 	turnuvalar.erase(y["ad"])
+	_turnuva_eslestir()
 	return ""
 
-func turnuva_rakibi() -> Dictionary:
-	return turnuva["katilimci"][turnuva["kalan"][1]]
+## Bu turun takımlarını kur: oyuncu 0. takımda; kalanlar karışık dağıtılır.
+func _turnuva_eslestir() -> void:
+	var bicim: Dictionary = TURNUVA_TURLARI[int(turnuva["tur"])]
+	var digerleri: Array = (turnuva["kalan"] as Array).filter(func(i): return i != 0)
+	digerleri.shuffle()
+	var takimlar := []
+	var sira := [0] + digerleri
+	for t in int(bicim["takim"]):
+		var uyeler := []
+		for j in int(bicim["kisi"]):
+			var idx: int = t * int(bicim["kisi"]) + j
+			if idx < sira.size():
+				uyeler.append(sira[idx])
+		takimlar.append(uyeler)
+	turnuva["takimlar"] = takimlar
+	turnuva["set"] = randi() % TURNUVA_SETLERI.size()
 
 func turnuva_kurulumu() -> Dictionary:
+	if not turnuva.has("takimlar"):
+		_turnuva_eslestir()
 	var o := oyuncu()
-	var r := turnuva_rakibi()
 	var y := yerlesim_bul(turnuva["yer"])
 	var p: Vector2 = y["konum"] if not y.is_empty() else o["konum"]
+	var tur := int(turnuva["tur"])
+	var bicim: Dictionary = TURNUVA_TURLARI[tur]
+	var takimlar := []
+	for t in (turnuva["takimlar"] as Array).size():
+		var uyeler := []
+		for i in turnuva["takimlar"][t]:
+			if i == 0:
+				continue
+			var kt: Dictionary = turnuva["katilimci"][i]
+			uyeler.append({"ad": kt["ad"], "beceri": float(kt["beceri"]) + tur * 0.04, "model": kt["model"]})
+		takimlar.append({"renk": TURNUVA_RENKLERI[t], "ad": TURNUVA_RENK_ADLARI[t], "uyeler": uyeler})
+	var set_: Array = TURNUVA_SETLERI[int(turnuva["set"])]
+	var aciklama := "%d takım × %d kişi" % [bicim["takim"], bicim["kisi"]] if int(bicim["kisi"]) > 1 else ("herkes kendi için, %d kişi" % bicim["takim"] if int(bicim["takim"]) > 2 else "bire bir")
 	return {"turnuva": true, "muttefik": {"piyade": 0, "okcu": 0, "suvari": 0, "atli_okcu": 0},
 		"dusman": {"piyade": 1, "okcu": 0, "suvari": 0, "atli_okcu": 0},
-		"m_renk": renk(o), "d_renk": r["renk"], "m_model": "paladin", "d_model": r["model"],
-		"m_boluk": [["kilic", 1.0]], "d_boluk": [[r["sinif"], 1.0]], "d_beceri": float(r["beceri"]) + turnuva["tur"] * 0.05,
-		"m_beceri": 0.5, "m_moral": 100.0, "m_can": 100.0, "biyom": biyom(p.x, p.y), "dusman_adi": r["ad"],
-		"tur_adi": ["Çeyrek final", "Yarı final", "Final"][int(turnuva["tur"])], "oyuncu": oyuncu_gelisimi()}
+		"m_renk": TURNUVA_RENKLERI[0], "d_renk": TURNUVA_RENKLERI[1], "m_model": "paladin", "d_model": "sovalye",
+		"m_boluk": [["kilic", 1.0]], "d_boluk": [["kilic", 1.0]], "d_beceri": 0.5,
+		"m_beceri": 0.5, "m_moral": 100.0, "m_can": 100.0, "biyom": biyom(p.x, p.y), "dusman_adi": "Rakipler",
+		"tur_adi": bicim["ad"], "oyuncu": oyuncu_gelisimi(),
+		"t_takimlar": takimlar, "t_set": set_[0], "t_set_adi": set_[1], "t_aciklama": aciklama,
+		"t_gecen": 1 if tur == TURNUVA_TURLARI.size() - 1 else 2}
 
-## Bir tur bitti. Turnuva sürüyorsa "" döner, bittiyse sonuç metni.
-func turnuva_sonucu(kazandi: bool) -> String:
+## Bir tur bitti. gecen: üst tura geçen takımların sırası. Turnuva sürüyorsa "" döner, bittiyse sonuç metni.
+func turnuva_sonucu(kazandi: bool, gecen: Array = []) -> String:
 	var t := turnuva
 	var tur: int = t["tur"]
+	var bicim: Dictionary = TURNUVA_TURLARI[tur]
 	if not kazandi:
 		turnuva = {}
 		un += tur * 2
-		return "TURNUVA: %s turunda %s seni yendi ve elendin.\n%s" % [["Çeyrek final", "Yarı final", "Final"][tur], t["katilimci"][t["kalan"][1]]["ad"],
+		return "TURNUVA: %s aşamasında takımın yenildi ve elendin.\n%s" % [bicim["ad"],
 			("Bahsini (%d altın) kaybettin." % t["bahis"]) if t["bahis"] > 0 else "Bir dahaki sefere!"]
-	# Diğer eşleşmeler
-	var kalan: Array = t["kalan"]
-	var yeni := [0]
-	var i := 2
-	while i < kalan.size():
-		var a: Dictionary = t["katilimci"][kalan[i]]
-		var b: Dictionary = t["katilimci"][kalan[i + 1]]
-		var sans := 0.5 + (float(a["beceri"]) - float(b["beceri"])) * 1.5
-		yeni.append(kalan[i] if randf() < sans else kalan[i + 1])
-		i += 2
+	var yeni := []
+	for ti in gecen:
+		if ti >= 0 and ti < (t["takimlar"] as Array).size():
+			yeni.append_array(t["takimlar"][ti])
+	if not yeni.has(0):
+		yeni.push_front(0)
 	t["kalan"] = yeni
 	t["tur"] = tur + 1
 	un += 2
-	if yeni.size() > 1:
+	if int(t["tur"]) < TURNUVA_TURLARI.size():
+		_turnuva_eslestir()
 		return ""
 	# Şampiyon
 	turnuva = {}

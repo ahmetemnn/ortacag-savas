@@ -91,7 +91,7 @@ func _input(e: InputEvent) -> void:
 	if _yeniden_alani.has_point(p):
 		if s.kurulum.get("turnuva", false):
 			Kampanya.savas_kazanimi(s.oyuncu.kazanim)
-			var tm: String = Kampanya.turnuva_sonucu(s.kazandi)
+			var tm: String = Kampanya.turnuva_sonucu(s.kazandi, s.turnuva_gecen)
 			if tm == "":
 				Kampanya.bekleyen_savas = {"turnuva": true, "kurulum": Kampanya.turnuva_kurulumu()}
 				Kampanya.kaydet()
@@ -240,8 +240,13 @@ func _draw() -> void:
 		var a := clampf(k[4], 0.0, 1.0)
 		var renkler := [Color(0.66, 0.74, 0.88, a), Color(0.9, 0.62, 0.56, a), Color(0.82, 0.8, 0.76, a)]
 		var x := g.ayar_alani().position.x - u * 0.2
-		var parcalar := [[k[2], renkler[k[3]] if k[3] >= 0 else renkler[2]], [" ⚔ ", Color(1, 1, 1, a)],
-			[k[0], renkler[k[1]] if k[1] >= 0 else renkler[2]]]
+		var trk := func(t: int) -> Color:
+			if t < 0:
+				return renkler[2]
+			if s.kurulum.has("t_takimlar") and t < Kampanya.TURNUVA_RENKLERI.size():
+				return Color(Kampanya.TURNUVA_RENKLERI[t].lightened(0.4), a)  # turnuvada takım rengi
+			return renkler[mini(t, 1)]
+		var parcalar := [[k[2], trk.call(k[3])], [" ⚔ ", Color(1, 1, 1, a)], [k[0], trk.call(k[1])]]
 		for p in parcalar:
 			var w := font.get_string_size(p[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 			x -= w

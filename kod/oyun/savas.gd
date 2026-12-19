@@ -78,16 +78,21 @@ func baslat() -> void:
 
 	var m_renk: Color = kurulum.get("m_renk", MAVI)
 	var d_renk: Color = kurulum.get("d_renk", KIRMIZI)
+	var turnuva: bool = kurulum.get("turnuva", false)
+	var eski_silah := Ayarlar.oyuncu_silah
+	if turnuva and kurulum.has("t_set"):
+		Ayarlar.oyuncu_silah = maxi(0, Ayarlar.SILAH_SINIFLARI.find(kurulum["t_set"]))  # turun silah seti
 	oyuncu = Oyuncu.olustur(0, m_renk)
+	Ayarlar.oyuncu_silah = eski_silah
 	_kok.add_child(oyuncu)
 	oyuncu.global_position = Vector3(0, 0.1, 11.5)
-	var turnuva: bool = kurulum.get("turnuva", false)
 	if kurulum.has("oyuncu"):
 		oyuncu.gelisim_uygula(kurulum["oyuncu"])
 	if kurulum.has("m_can"):
 		oyuncu.savasci.can = oyuncu.savasci.azami_can * clampf(float(kurulum["m_can"]) / 100.0, 0.3, 1.0)
 	if turnuva:
-		oyuncu.global_position = Vector3(0, 0.1, 9.0)
+		oyuncu.global_position = Dunya.ARENA_MERKEZ + Vector3(0, 0.1, 7.0)
+		oyuncu.rotation.y = 0.0
 	else:
 		oyuncu.yedek_at_koy(Vector3(1.8, 0.0, 12.2), 0.0, m_renk)
 	oyuncu.savasci.isabet_etti.connect(func(h: Savasci, _m): if not h.canli(): oldurulen += 1)
@@ -111,6 +116,10 @@ func baslat() -> void:
 		}
 	else:
 		_kiyafet = {}
+	if turnuva and kurulum.has("t_takimlar"):
+		_turnuva_takimlari()
+		m = {"piyade": 0, "okcu": 0, "suvari": 0, "atli_okcu": 0}
+		d = {"piyade": 0, "okcu": 0, "suvari": 0, "atli_okcu": 0}
 	_birlik_ekle(muttefik_birlikleri, _piyade(0, m["piyade"], Vector3(0, 0, 14), 0.0, m_model, m_renk, "Müttefik", m_beceri))
 	_birlik_ekle(muttefik_birlikleri, _okcular(0, m["okcu"], Vector3(0, 0, 21), 0.0, m_renk, "Müttefik okçu", m_beceri + 0.05))
 	var kusatma: bool = kurulum.get("kusatma", false)
@@ -172,11 +181,94 @@ func baslat() -> void:
 		s.oldu.connect(_birisi_oldu)
 	_say()
 	_baslangic = [maxi(1, muttefik_canli), maxi(1, dusman_canli)]
+	if turnuva:
+		uretilen = [muttefik_canli, dusman_canli]
 	evre = Evre.GERI_SAYIM
 	evre_suresi = 0.0
 	nara_bekleme = 0.0
 	Ses.cal_2d("boru")
 	Ses.savas_ugultusu(false)
+
+## Turnuva turu: her takım arenanın bir yanında, ortaya bakar; herkes saldırır.
+## Takım 0 oyuncunun takımı (oyuncu + takım arkadaşları), diğerleri 1, 2, 3.
+var turnuva_gecen: Array = []
+var _izle_kam: Camera3D
+func _turnuva_takimlari() -> void:
+	var takimlar: Array = kurulum["t_takimlar"]
+	var sinif: String = kurulum.get("t_set", "kilic")
+	var C := Dunya.ARENA_MERKEZ
+	var n := takimlar.size()
+	for t in n:
+		var tk: Dictionary = takimlar[t]
+		var a := PI * 0.5 + TAU * t / n  # takım 0 güneyde (+z), oyuncunun durduğu yer
+		var yon_vec := Vector3(cos(a), 0, sin(a))
+		var merkez := C + yon_vec * 7.0
+		var yan := Vector3(-yon_vec.z, 0, yon_vec.x)
+		var bakis := atan2(yon_vec.x, yon_vec.z)  # merkeze bakış
+		var uyeler: Array = tk["uyeler"]
+		var liste := []
+		var adet := uyeler.size() + (1 if t == 0 else 0)
+		for j in uyeler.size():
+			var u: Dictionary = uyeler[j]
+			var asker := Asker.olustur(u["model"], t, tk["renk"], u["ad"], float(u["beceri"]), sinif)
+			if asker.gorsel != null:
+				# Takım rengi tabard ve kalkan: kim kimin takımında, uzaktan belli olsun
+				asker.gorsel.gorunum_uygula(0, 1, tk["renk"], (tk["renk"] as Color).lightened(0.45))
+			_kok.add_child(asker)
+			var sira := j + (1 if t == 0 else 0)
+			asker.global_position = merkez + yan * ((sira - (adet - 1) * 0.5) * 1.6) + Vector3(0, 0.1, 0)
+			asker.rotation.y = bakis
+			liste.append(asker)
+		if t == 0:
+			oyuncu.global_position = merkez + yan * ((0 - (adet - 1) * 0.5) * 1.6) + Vector3(0, 0.1, 0)
+			oyuncu.rotation.y = bakis
+		if liste.is_empty():
+			continue
+		var b := Birlik.new()
+		b.takim = t
+		b.sutun = maxi(1, liste.size())
+		b.aralik = 1.6
+		_kok.add_child(b)
+		b.kur(liste, merkez, bakis)
+		for x in liste:
+			x.global_position = b.yuva_konumu(x.yuva) + Vector3(0, 0.1, 0) if t != 0 else x.global_position
+		b.emir = Birlik.Emir.SALDIR
+		if t == 0:
+			muttefik_birlikleri.append(b)
+		else:
+			dusman_birlikleri.append(b)
+
+## Turnuvada ayakta kalan takımlar (sırasıyla)
+func _turnuva_ayakta() -> Array:
+	var l := []
+	for s in Savasci.hepsi:
+		if s.canli() and not l.has(s.takim):
+			l.append(s.takim)
+	l.sort()
+	return l
+
+## Oyuncu yere düştüyse takım arkadaşını (yoksa herhangi bir savaşçıyı) arkadan izleyen kamera
+func _turnuva_izle(delta: float) -> void:
+	var hedef: Savasci = null
+	for s in Savasci.hepsi:
+		if s.canli() and not s.oyuncu_mu and (hedef == null or (s.takim == 0 and hedef.takim != 0)):
+			hedef = s
+	if hedef == null:
+		return
+	if _izle_kam == null:
+		_izle_kam = Camera3D.new()
+		_izle_kam.fov = 65
+		_kok.add_child(_izle_kam)
+		_izle_kam.global_position = oyuncu.global_position + Vector3(0, 3.0, 0)
+		_izle_kam.current = true
+		_duyur("Yere düştün. Takımın ayakta kalırsa üst tura geçersin.", 3.5)
+	var gp: Vector3 = hedef.govde.global_position
+	var arka := (gp - Dunya.ARENA_MERKEZ)
+	arka.y = 0.0
+	arka = arka.normalized() if arka.length() > 0.5 else Vector3(0, 0, 1)
+	var hedef_konum := gp + arka * 4.5 + Vector3(0, 2.6, 0)
+	_izle_kam.global_position = _izle_kam.global_position.lerp(hedef_konum, minf(1.0, delta * 2.5))
+	_izle_kam.look_at(gp + Vector3(0, 1.2, 0))
 
 func _birlik_ekle(liste: Array[Birlik], b: Birlik) -> void:
 	if b != null:
@@ -311,6 +403,10 @@ func _plan_sec() -> void:
 		dusman_plani = 3
 	if kurulum.get("turnuva", false):
 		dusman_plani = 0
+	if kurulum.has("t_takimlar"):
+		for b in muttefik_birlikleri + dusman_birlikleri:
+			b.emir = Birlik.Emir.SALDIR
+		return
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--plan="):
 			dusman_plani = int(arg.substr(7))
@@ -330,12 +426,19 @@ func _plan_sec() -> void:
 		b.emir = Birlik.Emir.TUT if dusman_plani != 0 else Birlik.Emir.SALDIR
 
 func plan_adi() -> String:
+	if kurulum.has("t_takimlar"):
+		var gecen := "son iki takım üst tura geçer" if int(kurulum.get("t_gecen", 2)) == 2 else "ayakta kalan şampiyon olur"
+		if kurulum["t_aciklama"] == "herkes kendi için, 4 kişi":
+			gecen = "son iki kişi finale çıkar"
+		return "%s: %s · %s" % [kurulum.get("tur_adi", "Turnuva"), kurulum["t_aciklama"], kurulum["t_set_adi"]]
 	if kurulum.get("turnuva", false):
 		return "%s: %s karşında!" % [kurulum.get("tur_adi", "Turnuva"), kurulum.get("dusman_adi", "Rakip")]
 	return ["Düşman hücuma geçiyor!", "Düşman kalkan duvarı kurup bekliyor", "Düşman süvarisi geride bekliyor: kanatlara dikkat", "Koçbaşı kapıya ilerliyor! Saldır emriyle askerlerin merdivenlerden tırmanır"][dusman_plani]
 
 ## Yarım saniyede bir: düşman birliklerine durum gereği emir ver.
 func _dusman_komutani() -> void:
+	if kurulum.has("t_takimlar"):
+		return  # turnuvada herkes kendi başına saldırır
 	var piyadeler := _dusman_grubu("piyade")
 	# Bizim yayalara en yakın düşman yaya mesafesi
 	var yakin := INF
@@ -470,7 +573,7 @@ var _olu := [0, 0]
 
 func _birisi_oldu(olen: Savasci) -> void:
 	if not olen.oyuncu_mu:
-		_olu[olen.takim] += 1
+		_olu[mini(olen.takim, 1)] += 1
 	var p := olen.govde.global_position
 	for s in Savasci.hepsi:
 		if not s.savasiyor():
@@ -586,7 +689,19 @@ func _process(delta: float) -> void:
 			if _moral_sayac <= 0.0:
 				_moral_sayac = 1.0
 				_moral_tik()
-			if dusman_canli == 0:
+			if kurulum.has("t_takimlar"):
+				# Turnuva: son iki (finalde son bir) takım kalınca tur biter
+				var ayakta := _turnuva_ayakta()
+				if ayakta.size() <= int(kurulum.get("t_gecen", 2)):
+					turnuva_gecen = ayakta
+					_bitir(ayakta.has(0))
+				elif not oyuncu.savasci.canli():
+					if not ayakta.has(0):
+						turnuva_gecen = ayakta
+						_bitir(false)
+					else:
+						_turnuva_izle(delta)
+			elif dusman_canli == 0:
 				_bitir(true)
 			elif muttefik_canli == 0:
 				_bitir(false)

@@ -290,3 +290,10 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Çitli tarla yerine taş arena: 2 m taş bariyer (çarpışmalı), 7 kademeli taş tribün, mazgallı dış sur ve payandalar, iki kapı kulesi (karanlık giriş + demir parmaklık), kırmızı örtülü onur locası, surlarda sancaklar.
 - Seyirciler: tek örgüde ~1000 oturan kişi (telefonda ~%55 doluluk), köşe rengi kişinin rengi, UV ile salınım evresi; shader ile kıpırdanma ve ara sıra coşma.
 - Arenanın ardında şehir evleri ve iki kule (_arena_sehri). Çimen arena çevresinde 70 m çıkmaz.
+
+## 0.19.1 — Çok takımlı turnuva turları
+- 16 kişi, 4 tur (Kampanya.TURNUVA_TURLARI): 4×4, 4×2, herkes tek (4), final bire bir. Her turda son iki takım ayakta kalınca tur biter; bu iki takımın bütün üyeleri geçer. Finalde son kalan kazanır.
+- Takım renkleri (mavi oyuncunun takımı, kızıl, sarı, yeşil) tabard ve kalkanda. Her turun silahı rastgele: kılıç-kalkan, balta-kalkan, mızrak-kalkan, iki elli (oyuncu dahil).
+- Oyuncu düşerse takımı ayaktayken izleme kamerası; takım elenirse yenilgi.
+- Savaş: _turnuva_takimlari, _turnuva_ayakta, _turnuva_izle; turnuva_gecen HUD üzerinden Kampanya.turnuva_sonucu(kazandi, gecen)'e gider. Eski 8 kişilik yarım kalmış turnuva kayıtta iptal edilir.
+- Test bayrakları: --turnuva_savasi=N (tur seçimi), --oyuncu_dussun.

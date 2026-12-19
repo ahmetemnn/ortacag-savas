@@ -4,7 +4,7 @@ extends Node3D
 ## Otomatik test: `godot -- --otomatik=klasor` ile çalıştırılırsa oyuncu kendi kendine
 ## dövüşür ve belirli anlarda ekran görüntüsü kaydedilir.
 
-const SURUM := "0.19.0"
+const SURUM := "0.19.1"
 ## Ana menüden nasıl gelindi: "" (doğrudan), "hizli", "ozel"
 static var mod := ""
 static var ozel_kurulum := {}
@@ -58,6 +58,11 @@ func _ready() -> void:
 			var ty: Dictionary = Kampanya.yerlesimler.filter(func(x): return x["tur"] == "sehir")[0]
 			Kampanya.altin = 5000
 			Kampanya.turnuva_basla(ty, 0)
+			if "=" in arg:
+				var tt := int(arg.get_slice("=", 1))
+				Kampanya.turnuva["tur"] = tt
+				Kampanya.turnuva["kalan"] = range(16).slice(0, [16, 8, 4, 2][tt])
+				Kampanya._turnuva_eslestir()
 			Kampanya.bekleyen_savas = {"turnuva": true, "kurulum": Kampanya.turnuva_kurulumu()}
 		if arg.begins_with("--kusatma_savasi="):
 			Kampanya.yeni_oyun("lord", 3)
@@ -134,12 +139,16 @@ func _process(delta: float) -> void:
 		_cekim += 1
 		if _cekim == 2 and not OS.get_cmdline_user_args().has("--yay"):
 			Dokunmatik.ornek.kamera_degisti = true  # 3. şahsa geç
+		if _cekim == 2 and OS.get_cmdline_user_args().has("--oyuncu_dussun"):
+			# Test: oyuncu yere düşer (turnuvada takım arkadaşlarını izleme kamerası)
+			var sv: Savasci = _savas.oyuncu.savasci
+			sv.darbe_al(null, sv.can + 50.0)
 		if _cekim == 1 and OS.get_cmdline_user_args().has("--genel_kamera"):
 			# Ordunun arkasından, yukarıdan genel bakış (saflar ve emirler için)
 			var gk := Camera3D.new()
 			add_child(gk)
-			gk.position = Vector3(10, 15, 36)
-			gk.look_at(Vector3(0, 0, -2))
+			gk.position = Vector3(10, 15, 36) if not Dunya.arena else Vector3(0, 16, 20)
+			gk.look_at(Vector3(0, 0, -2) if not Dunya.arena else Dunya.ARENA_MERKEZ)
 			gk.fov = 62
 			gk.current = true
 		for arg in OS.get_cmdline_user_args():
@@ -161,7 +170,7 @@ func _process(delta: float) -> void:
 			k.current = true
 		if OS.get_cmdline_user_args().has("--yakin"):
 			# Bir düşman piyadenin önüne yakın kamera (kalkan, kılıç ve yürüyüş pozu için)
-			var adaylar := Savasci.hepsi.filter(func(x): return x.takim == 1 and x.canli() and x.govde is Asker)
+			var adaylar := Savasci.hepsi.filter(func(x): return x.takim != 0 and x.canli() and x.govde is Asker)
 			if not adaylar.is_empty():
 				var hs: Savasci = adaylar[_cekim % adaylar.size()]
 				var yk2 := Camera3D.new()
