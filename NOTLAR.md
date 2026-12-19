@@ -201,3 +201,8 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Oyuncunun atı ölünce yere düşer (8 hasar, sersem), "Atın öldü!" bildirimi. HUD'da atta iken "At" halkası.
 - Kampanya: at canı = 120 + 30 × at kademesi + binicilik × 0.4; eyer zırhı hasarı %1.5/puan azaltır (en çok %40). At kampanyada kaybolmaz (kullanıcı seçimi).
 - Test bayrağı: --at_olum (4. sn bütün atlıların atı, 7. sn oyuncunun atı ölür; ölen ata yakın kamera).
+
+## 0.17.1 — Komutlar tek düğmede
+- Savaşta grup, emir, düzen ve nara düğmeleri sol üstteki "Komutlar" düğmesinin arkasında bir panelde (Dokunmatik.komut_acik, komut_alani, komut_paneli). Düğmenin altında seçili grup ve emri, nara hazırsa turuncu nokta.
+- Emir ya da nara verilince panel kapanır; grup seçimi ve düzen değişikliği paneli açık tutar. Panel açıkken mini harita gizlenir; kapalıyken mini harita düğmenin hemen altında. Klavye: C.
+- Test bayrağı: --komut (gerçek dokunuş olaylarıyla: aç, Okçu seç, İlerle).

@@ -175,8 +175,8 @@ func _draw() -> void:
 	if not s.bitti():
 		_sancaklar(s, u)
 		_can_cubuklari(s, u)
-	if not s.kurulum.get("turnuva", false):
-		_mini_harita(s, u, Rect2(u * 0.3, u * 2.95, u * 1.95, u * 1.95))
+	if not s.kurulum.get("turnuva", false) and not g.komut_acik:
+		_mini_harita(s, u, Rect2(u * 0.3, u * 1.78, u * 1.95, u * 1.95))
 
 	# Ordu gücü çubuğu (üst orta): mavi müttefik, kırmızı düşman
 	if not s.kurulum.get("turnuva", false):
@@ -392,6 +392,20 @@ func _kenar_kizilligi(b: Vector2, o: Savasci) -> void:
 func _emirler(g: Dokunmatik, u: float, s: Savas) -> void:
 	var adlar := ["Tut", "İlerle", "Saldır", "Takip"]
 	var kisa := ["Tut", "İlerle", "Saldır", "Takip"]
+	# Tek düğme: Komutlar (altında seçili grup ve emri)
+	var kr := g.komut_alani()
+	_kutu(kr, "secili" if g.komut_acik else "normal", u)
+	_yazi("Kapat" if g.komut_acik else "Komutlar", kr.position + Vector2(0, kr.size.y * 0.5), int(u * 0.19), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, kr.size.x)
+	var ge := s.grup_emri(s.secili_grup)
+	var alt: String = Savas.GRUP_ADLARI[s.secili_grup] + (": " + adlar[ge] if ge >= 0 else "")
+	_yazi(alt, kr.position + Vector2(0, kr.size.y * 0.86), int(u * 0.12), Color(1, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER, kr.size.x)
+	if s.nara_bekleme <= 0.0 and not g.komut_acik:
+		draw_circle(kr.position + Vector2(kr.size.x - u * 0.1, u * 0.1), u * 0.07, Color(1.0, 0.55, 0.2))
+	if not g.komut_acik:
+		return
+	var pr := g.komut_paneli()
+	_kutu(pr, "normal", u)
+	draw_rect(pr.grow(-u * 0.04), Color(0, 0, 0, 0.35))
 	for i in 4:
 		var r := g.grup_alani(i)
 		var secili := s.secili_grup == i

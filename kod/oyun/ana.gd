@@ -3,7 +3,7 @@ extends Node3D
 ## Otomatik test: `godot -- --otomatik=klasor` ile çalıştırılırsa oyuncu kendi kendine
 ## dövüşür ve belirli anlarda ekran görüntüsü kaydedilir.
 
-const SURUM := "0.17.0"
+const SURUM := "0.17.1"
 var _otomatik := ""
 var _t_islem := 0.0
 var _t_fizik := 0.0
@@ -275,6 +275,23 @@ func _otomatik_oyna(delta: float) -> void:
 	if not _emir_verildi and _sure > 9.0:
 		_emir_verildi = true
 		g.emir_secimi = Birlik.Emir.SALDIR
+	if OS.get_cmdline_user_args().has("--komut"):
+		# Gerçek dokunuşla dene: 3. sn Komutlar'a bas (panel açılır), 6. sn Okçu grubunu seç,
+		# 8. sn "İlerle"ye bas (emir verilir, panel kapanır).
+		for adim in [[3.0, "k1", g.komut_alani()], [6.0, "k2", g.grup_alani(2)], [8.0, "k3", g.emir_alani(1)]]:
+			if _sure > adim[0] and not has_meta(adim[1]):
+				set_meta(adim[1], true)
+				for basili in [true, false]:
+					var ev := InputEventScreenTouch.new()
+					ev.index = 5
+					ev.position = get_viewport().get_final_transform() * (adim[2] as Rect2).get_center()
+					ev.pressed = basili
+					Input.parse_input_event(ev)
+				print("komut ", adim[1], " acik=", g.komut_acik, " grup=", Savas.ornek.secili_grup, " okcu_emri=", Savas.ornek.grup_emri(2))
+		for t in [4.0, 7.0, 8.6]:
+			if _sure > t and not has_meta("p%d" % int(t * 10)):
+				set_meta("p%d" % int(t * 10), true)
+				print("durum t=", t, " acik=", g.komut_acik, " grup=", Savas.ornek.secili_grup, " emirler=", [Savas.ornek.grup_emri(0), Savas.ornek.grup_emri(1), Savas.ornek.grup_emri(2), Savas.ornek.grup_emri(3)])
 	if OS.get_cmdline_user_args().has("--at_olum"):
 		# At ölüm testi: 4. sn'de bütün atlıların atı, 7. sn'de oyuncunun atı ölür.
 		if _sure > 4.0 and not has_meta("at_ol"):

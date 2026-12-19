@@ -29,10 +29,22 @@ var duzen_istendi := false
 var devral_istendi := false
 var nara_istendi := false
 
-## Emirlerin altında "Nara" düğmesi: yakındaki askerleri toparlar.
+## Bütün komutlar tek bir "Komutlar" düğmesinin arkasında: basınca panel açılır.
+var komut_acik := false
+
+func komut_alani() -> Rect2:
+	var u := birim()
+	return Rect2(u * 0.3, u * 1.05, u * 1.75, u * 0.58)
+
+## Açık komut panelinin arka planı (grup, emir, düzen ve nara satırları).
+func komut_paneli() -> Rect2:
+	var u := birim()
+	return Rect2(u * 0.18, u * 1.7, u * 4.55, u * 1.95)
+
+## Panelin son satırında "Nara" düğmesi: yakındaki askerleri toparlar.
 func nara_alani() -> Rect2:
 	var u := birim()
-	return Rect2(u * 0.3, u * 2.27, u * 1.5, u * 0.5)
+	return Rect2(u * 0.3 + u * 1.75, u * 3.0, u * 1.5, u * 0.5)
 
 ## Oyuncu ölünce ekranın ortasında "askerine geç" düğmesi.
 func devral_alani() -> Rect2:
@@ -98,20 +110,20 @@ func kamera_alani() -> Rect2:
 	var u := birim()
 	return Rect2(b.x - u * 1.1, u * 1.0, u * 0.8, u * 0.55)
 
-## Sol üstte emir düğmeleri: Tut, İlerle, Saldır, Takip (Birlik.Emir sırasıyla)
+## Panelde emir düğmeleri: Tut, İlerle, Saldır, Takip (Birlik.Emir sırasıyla)
 func emir_alani(i: int) -> Rect2:
 	var u := birim()
-	return Rect2(u * 0.3 + i * u * 1.05, u * 1.65, u * 0.98, u * 0.5)
+	return Rect2(u * 0.3 + i * u * 1.1, u * 2.4, u * 1.02, u * 0.52)
 
-## Emirlerin üstünde grup seçimi: Hepsi, Piyade, Okçu, Süvari.
+## Panelin ilk satırında grup seçimi: Hepsi, Piyade, Okçu, Süvari.
 func grup_alani(i: int) -> Rect2:
 	var u := birim()
-	return Rect2(u * 0.3 + i * u * 1.05, u * 1.05, u * 0.98, u * 0.52)
+	return Rect2(u * 0.3 + i * u * 1.1, u * 1.8, u * 1.02, u * 0.52)
 
-## Emir satırının sonunda saf düzeni düğmesi.
+## Panelin son satırında saf düzeni düğmesi.
 func duzen_alani() -> Rect2:
 	var u := birim()
-	return Rect2(u * 0.3 + 4 * u * 1.05, u * 1.65, u * 1.2, u * 0.5)
+	return Rect2(u * 0.3, u * 3.0, u * 1.65, u * 0.5)
 
 ## Sağ üstte ayarlar (dişli) düğmesi, kamera düğmesinin solunda.
 func ayar_alani() -> Rect2:
@@ -169,23 +181,30 @@ func _dokunus(e: InputEventScreenTouch) -> void:
 	if e.pressed:
 		var emir_dugmesi := -1
 		var emirsiz: bool = Savas.ornek != null and Savas.ornek.kurulum.get("turnuva", false)
+		var panel := komut_acik and not emirsiz
 		for i in 4:
-			if not emirsiz and emir_alani(i).grow(birim() * 0.05).has_point(p):
+			if panel and emir_alani(i).grow(birim() * 0.04).has_point(p):
 				emir_dugmesi = i
 		var grup_dugmesi := -1
 		for i in 4:
-			if not emirsiz and grup_alani(i).grow(birim() * 0.03).has_point(p):
+			if panel and grup_alani(i).grow(birim() * 0.03).has_point(p):
 				grup_dugmesi = i
 		if Savas.ornek != null and Savas.ornek.devir_adayi != null and devral_alani().has_point(p):
 			devral_istendi = true
+		elif not emirsiz and komut_alani().grow(birim() * 0.05).has_point(p):
+			komut_acik = not komut_acik
 		elif emir_dugmesi >= 0:
 			emir_secimi = emir_dugmesi
+			komut_acik = false  # emir verildi: panel kapanır
 		elif grup_dugmesi >= 0:
 			grup_secimi = grup_dugmesi
-		elif not emirsiz and duzen_alani().grow(birim() * 0.05).has_point(p):
+		elif panel and duzen_alani().grow(birim() * 0.04).has_point(p):
 			duzen_istendi = true
-		elif not emirsiz and nara_alani().grow(birim() * 0.05).has_point(p):
+		elif panel and nara_alani().grow(birim() * 0.04).has_point(p):
 			nara_istendi = true
+			komut_acik = false
+		elif panel and komut_paneli().has_point(p):
+			pass  # panelin boş yerine dokunuş joystick'e / bakışa gitmesin
 		elif kamera_alani().has_point(p):
 			kamera_degisti = true
 		elif ayar_alani().grow(birim() * 0.05).has_point(p):
@@ -273,6 +292,8 @@ func _fare_klavye(e: InputEvent) -> void:
 			grup_secimi = e.keycode - KEY_5
 		elif e.keycode == KEY_9:
 			duzen_istendi = true
+		elif e.keycode == KEY_C:
+			komut_acik = not komut_acik
 		elif e.keycode == KEY_R:
 			nara_istendi = true
 		elif e.keycode == KEY_SPACE or e.keycode == KEY_ENTER:
