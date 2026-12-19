@@ -168,12 +168,13 @@ func _dokunus(e: InputEventScreenTouch) -> void:
 	var b := get_viewport().get_visible_rect().size
 	if e.pressed:
 		var emir_dugmesi := -1
+		var emirsiz: bool = Savas.ornek != null and Savas.ornek.kurulum.get("turnuva", false)
 		for i in 4:
-			if emir_alani(i).grow(birim() * 0.05).has_point(p):
+			if not emirsiz and emir_alani(i).grow(birim() * 0.05).has_point(p):
 				emir_dugmesi = i
 		var grup_dugmesi := -1
 		for i in 4:
-			if grup_alani(i).grow(birim() * 0.03).has_point(p):
+			if not emirsiz and grup_alani(i).grow(birim() * 0.03).has_point(p):
 				grup_dugmesi = i
 		if Savas.ornek != null and Savas.ornek.devir_adayi != null and devral_alani().has_point(p):
 			devral_istendi = true
@@ -181,9 +182,9 @@ func _dokunus(e: InputEventScreenTouch) -> void:
 			emir_secimi = emir_dugmesi
 		elif grup_dugmesi >= 0:
 			grup_secimi = grup_dugmesi
-		elif duzen_alani().grow(birim() * 0.05).has_point(p):
+		elif not emirsiz and duzen_alani().grow(birim() * 0.05).has_point(p):
 			duzen_istendi = true
-		elif nara_alani().grow(birim() * 0.05).has_point(p):
+		elif not emirsiz and nara_alani().grow(birim() * 0.05).has_point(p):
 			nara_istendi = true
 		elif kamera_alani().has_point(p):
 			kamera_degisti = true

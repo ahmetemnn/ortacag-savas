@@ -145,3 +145,12 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - 9 yetenek (tek elli, iki elli, mızrak, okçuluk, binicilik, liderlik, ticaret, taktik, hekimlik): kullandıkça artar (savaşta isabet/öldürme, at sürme, asker toplama, satış, otomatik savaş, yaralı iyileşme). Toplam tecrübe seviyeyi doldurur; seviye başına 2 puan (+5). Kampanya.yetenek_kazan / oyuncu_gelisimi.
 - Ekipman: silah/zırh/miğfer/at, 4 kademe (Kampanya.EKIPMAN). Şehirde "Silahçı". Savaşta hasar, ek can, at hızı; miğfer yoksa başlık gizli, zırh kademesi rengi değiştirir (AskerGorsel.ekipman_gorunumu).
 - Turnuva: şehirlerde 7-12 gün süren turnuvalar (en çok 4). 8 kişilik eleme, 3 tur bire bir arena düellosu (Dunya.arena, savaş kurulumunda "turnuva"). Giriş 100, bahis 0/100/300 (×4), ödül 600 altın + 15 ün + ekipman. Test: --turnuva_savasi.
+
+## 0.10.0 — Arayüz baştan (koyu deri + altın)
+- kod/arayuz: Tema (ortak tema, Tema.olustur(u)), SusluKutu (deri dokulu, altın kenarlı, köşe süslü StyleBox), AyracCizgi, YerlesimResmi (yerleşim menüsündeki çizim).
+- Yazı tipleri: Cinzel ve Alegreya Sans (SIL Open Font License, assets/yazi/LISANS-*). Simgeler: game-icons.net (CC BY 3.0).
+- Harita: alt çubuk (asker/yemek/moral/can · tarih + Dur/Oynat/Hızlı · altın/ün · Karakter/Ordu/Krallık/Ordum/Ayarlar/Menü).
+- Zaman: HaritaSahne.zaman_hizi (0/1/3). Kampanya duraklamış başlar; yeni hareket emri zamanı başlatır; karşılaşmada durur.
+- Yerleşim menüsü: solda çizim, sağda açıklama ve simgeli seçenek listesi (_oyun_menusu).
+- Büyük pencereler tam ekran (_pencere_ac(..., tam, sekme)); Karakter/Yetenekler/Ordu/Krallıklar arasında sekmeler.
+- Savaş HUD: üstte ordu gücü çubuğu, altın kenarlı düğmeler, yuvarlak SALDIR/BLOK, Zafer/Yenilgi paneli. Turnuvada emir düğmeleri gizli.

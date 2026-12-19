@@ -33,25 +33,15 @@ func _ready() -> void:
 	perde.size = b
 	add_child(perde)
 
-	var tema := Theme.new()
+	var tu := b.y / 10.0
+	var tema: Theme = Tema.olustur(tu).duplicate()
 	tema.default_font_size = yazi
-	var kutu_stil := StyleBoxFlat.new()
-	kutu_stil.bg_color = Color(0.1, 0.09, 0.08, 0.94)
-	kutu_stil.border_color = Color(0.75, 0.6, 0.35)
-	kutu_stil.set_border_width_all(2)
-	kutu_stil.set_corner_radius_all(int(_u * 0.08))
-	kutu_stil.set_content_margin_all(_u * 0.22)
-	tema.set_stylebox("panel", "PanelContainer", kutu_stil)
-	var dug := StyleBoxFlat.new()
-	dug.bg_color = Color(0.25, 0.2, 0.14)
-	dug.set_corner_radius_all(int(_u * 0.06))
-	dug.set_content_margin_all(_u * 0.08)
-	var dug_bas := dug.duplicate() as StyleBoxFlat
-	dug_bas.bg_color = Color(0.75, 0.58, 0.3)
-	for s in ["normal", "hover", "focus"]:
-		tema.set_stylebox(s, "Button", dug)
-	tema.set_stylebox("pressed", "Button", dug_bas)
-	tema.set_stylebox("hover_pressed", "Button", dug_bas)
+	tema.set_font_size("font_size", "Button", int(yazi * 0.85))
+	var bas := Tema.dugme(tu, "pressed")
+	bas.zemin = Color(0.62, 0.45, 0.2, 0.98)
+	tema.set_stylebox("pressed", "Button", bas)
+	tema.set_stylebox("hover_pressed", "Button", bas)
+	tema.set_color("font_pressed_color", "Button", Color(1, 1, 0.92))
 	var cizgi := StyleBoxFlat.new()
 	cizgi.bg_color = Color(1, 1, 1, 0.2)
 	cizgi.content_margin_top = _u * 0.05
@@ -76,10 +66,7 @@ func _ready() -> void:
 
 	var ust := HBoxContainer.new()
 	dikey.add_child(ust)
-	var baslik := Label.new()
-	baslik.text = "AYARLAR"
-	baslik.add_theme_font_size_override("font_size", int(_u * 0.3))
-	baslik.add_theme_color_override("font_color", Color(0.95, 0.8, 0.5))
+	var baslik := Tema.baslik("Ayarlar", b.y / 10.0, 0.5)
 	baslik.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ust.add_child(baslik)
 	var kapat := Button.new()

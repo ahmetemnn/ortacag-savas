@@ -3,7 +3,7 @@ extends Node3D
 ## Otomatik test: `godot -- --otomatik=klasor` ile çalıştırılırsa oyuncu kendi kendine
 ## dövüşür ve belirli anlarda ekran görüntüsü kaydedilir.
 
-const SURUM := "0.9.0"
+const SURUM := "0.10.0"
 var _otomatik := ""
 var _t_islem := 0.0
 var _t_fizik := 0.0
@@ -107,6 +107,7 @@ func _giris_ekrani(katman: CanvasLayer) -> void:
 	_giris = Control.new()
 	_giris.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_giris.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_giris.theme = Tema.olustur(get_viewport().get_visible_rect().size.y / 10.0)
 	katman.add_child(_giris)
 	var perde := ColorRect.new()
 	perde.color = Color(0, 0, 0, 0.45)
@@ -118,6 +119,8 @@ func _giris_ekrani(katman: CanvasLayer) -> void:
 		var l := Label.new()
 		l.text = satir[0]
 		l.add_theme_font_size_override("font_size", int(yuk * satir[1]))
+		l.add_theme_font_override("font", Tema.baslik_fontu())
+		l.add_theme_color_override("font_color", Tema.ALTIN_ACIK)
 		l.add_theme_color_override("font_outline_color", Color.BLACK)
 		l.add_theme_constant_override("outline_size", int(yuk * 0.012))
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -144,14 +147,6 @@ func _giris_ekrani(katman: CanvasLayer) -> void:
 		b.add_theme_font_size_override("font_size", int(yuk * 0.05))
 		b.custom_minimum_size = Vector2(0, yuk * 0.1)
 		b.focus_mode = Control.FOCUS_NONE
-		var st := StyleBoxFlat.new()
-		st.bg_color = Color(0.3, 0.22, 0.14, 0.92)
-		st.border_color = Color(0.85, 0.7, 0.42)
-		st.set_border_width_all(2)
-		st.set_corner_radius_all(6)
-		b.add_theme_stylebox_override("normal", st)
-		b.add_theme_stylebox_override("hover", st)
-		b.add_theme_stylebox_override("pressed", st)
 		b.pressed.connect(d[1])
 		kutu.add_child(b)
 

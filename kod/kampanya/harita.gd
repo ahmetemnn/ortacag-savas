@@ -1,7 +1,7 @@
 class_name HaritaSahne
 extends Node3D
 ## Kampanya haritası: 3D kıta ve adalar, yerleşimler, gezen ordular.
-## Dokunduğun yere ordun yol bulup gider; zaman yalnız yürürken (ya da beklerken) akar.
+## Dokunduğun yere ordun yol bulup gider; zaman Dur / Oynat / Hızlı ile yönetilir.
 ## Düşmanla karşılaşınca: kendin savaş / otomatik çöz / kaç.
 
 const BIYOM_RENK := {
@@ -19,7 +19,9 @@ var kamera: Camera3D
 var odak := Vector3.ZERO
 var mesafe := 110.0
 var takip_et := true
-var bekliyor := false
+var bekliyor := false  # eski; zaman_hizi kullanılır
+var zaman_hizi := 0  # 0 durdu, 1 normal, 3 hızlı
+var _yeni_emir := false
 var duraklat := false  # pencere açıkken zaman durur
 var _figurler := {}  # id -> HaritaOrdu
 var _hedef_isareti: MeshInstance3D
@@ -580,6 +582,7 @@ func _test(delta: float) -> void:
 				if d["tur"] == "haydut" and (en.is_empty() or (d["konum"] as Vector2).distance_to(K.oyuncu()["konum"]) < (en["konum"] as Vector2).distance_to(K.oyuncu()["konum"])):
 					en = d
 			_hedef_ordu = en["id"]
+			_yeni_emir = true
 		5:
 			_cek("h5_yuruyus")
 			var en := {}
@@ -736,9 +739,13 @@ func _process(delta: float) -> void:
 	if not K.aktif or K.ordular.is_empty():
 		return
 	var o: Dictionary = K.oyuncu()
-	var akiyor: bool = not duraklat and (bekliyor or not o["yol"].is_empty() or _hedef_ordu >= 0)
+	if _yeni_emir and not duraklat:
+		_yeni_emir = false
+		if zaman_hizi == 0 and (not o["yol"].is_empty() or _hedef_ordu >= 0):
+			zaman_hizi = 1
+	var akiyor: bool = not duraklat and zaman_hizi > 0
 	if akiyor:
-		var dt_h: float = delta * K.SAAT_HIZI
+		var dt_h: float = delta * K.SAAT_HIZI * zaman_hizi
 		K.saat_ekle(dt_h)
 		_oyuncu_yuru(o, dt_h)
 		_karar_sayac += dt_h
@@ -1005,6 +1012,7 @@ func _karsilasma(d: Dictionary) -> void:
 	K.oyuncu()["yol"] = PackedVector2Array()
 	_hedef_ordu = -1
 	bekliyor = false
+	zaman_hizi = 0
 	_arayuz.karsilasma_ac(d)
 
 ## Arayüzden: turnuvaya katıl
@@ -1161,6 +1169,7 @@ func _ekran(p: Vector3) -> Vector2:
 	return kamera.unproject_position(p)
 
 func _dokun(ekran: Vector2) -> void:
+	_yeni_emir = true
 	var u := get_viewport().get_visible_rect().size.y / 10.0
 	# Önce ordular, sonra yerleşimler
 	var en_iyi := {}
