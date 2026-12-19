@@ -70,6 +70,7 @@ func _ready() -> void:
 	add_child(sag)
 	_bekle_dugme = _dugme(sag, "Bekle", _bekle)
 	_dugme(sag, "Ordum", func(): HaritaSahne.ornek.ordumu_goster())
+	_dugme(sag, "Karakter", karakter_penceresi)
 	_dugme(sag, "Ordu bilgisi", _ordu_penceresi)
 	_dugme(sag, "Krallıklar", _krallik_penceresi)
 	_dugme(sag, "Ayarlar", func(): AyarMenusu.ac(get_parent()))
@@ -897,3 +898,136 @@ func _krallik_sec() -> void:
 			HaritaSahne.ornek.yeni_oyun("lord", k))
 		izgara.add_child(b)
 	_dugme(v, "Geri", baslangic_sec)
+
+# ---------------------------------------------------------------- karakter ekranı
+
+const SILAH_ADI := {"kilic": "Kılıç ve kalkan", "balta": "Balta ve kalkan", "mizrak": "Mızrak ve kalkan", "iki_elli": "İki elli kılıç"}
+
+## Kendi karakterin: dönen 3D model, durum değerleri ve silah seçimi.
+func karakter_penceresi() -> void:
+	var K = Kampanya
+	var o: Dictionary = K.oyuncu()
+	var v := _pencere_ac("Karakterin", "", [], 15.0)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", int(u * 0.4))
+	v.add_child(h)
+	# Sol: 3D model
+	var kap := SubViewportContainer.new()
+	kap.custom_minimum_size = Vector2(u * 4.2, u * 5.6)
+	kap.stretch = true
+	h.add_child(kap)
+	var vp := SubViewport.new()
+	vp.own_world_3d = true
+	vp.transparent_bg = true
+	vp.msaa_3d = Viewport.MSAA_2X
+	kap.add_child(vp)
+	var ortam := WorldEnvironment.new()
+	var e := Environment.new()
+	e.background_mode = Environment.BG_COLOR
+	e.background_color = Color(0, 0, 0, 0)
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color(0.75, 0.72, 0.68)
+	e.ambient_light_energy = 0.7
+	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	ortam.environment = e
+	vp.add_child(ortam)
+	var isik := DirectionalLight3D.new()
+	isik.rotation_degrees = Vector3(-35, 35, 0)
+	isik.light_energy = 1.3
+	isik.light_color = Color("fff0d8")
+	vp.add_child(isik)
+	var arka := DirectionalLight3D.new()
+	arka.rotation_degrees = Vector3(-20, 200, 0)
+	arka.light_energy = 0.6
+	arka.light_color = Color("b8c8ff")
+	vp.add_child(arka)
+	var kam := Camera3D.new()
+	kam.fov = 30.0
+	kam.position = Vector3(0, 1.05, 4.4)
+	kam.rotation_degrees = Vector3(-4, 0, 0)
+	vp.add_child(kam)
+	var zemin := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.75
+	cm.bottom_radius = 0.8
+	cm.height = 0.08
+	zemin.mesh = cm
+	var zm := StandardMaterial3D.new()
+	zm.albedo_color = Color(0.3, 0.25, 0.2)
+	zemin.material_override = zm
+	zemin.position.y = -0.04
+	vp.add_child(zemin)
+	var doner := Node3D.new()
+	vp.add_child(doner)
+	var sinif: String = Ayarlar.SILAH_SINIFLARI[clampi(Ayarlar.oyuncu_silah, 0, 3)]
+	var g := AskerGorsel.new()
+	doner.add_child(g)
+	g.kur("paladin", K.renk(o), 0.15, false, sinif)
+	g.oynatici.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+	g._seyrek = false
+	doner.rotation.y = 0.5
+	var tw := doner.create_tween().set_loops()
+	tw.tween_property(doner, "rotation:y", 0.5 + TAU, 14.0).from(0.5)
+	# Sağ: değerler
+	var sag := VBoxContainer.new()
+	sag.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sag.add_theme_constant_override("separation", int(u * 0.1))
+	h.add_child(sag)
+	var ad := Label.new()
+	ad.text = _statu_metni()
+	ad.add_theme_font_size_override("font_size", int(u * 0.42))
+	ad.modulate = Color(1, 0.85, 0.55)
+	sag.add_child(ad)
+	var topraklar := 0
+	for y in K.yerlesimler:
+		if y.get("sahip", "") == "Sen":
+			topraklar += 1
+	var net: int = K.gunluk_gelir() - K.gunluk_maas()
+	var izgara := GridContainer.new()
+	izgara.columns = 4
+	izgara.add_theme_constant_override("h_separation", int(u * 0.2))
+	izgara.add_theme_constant_override("v_separation", int(u * 0.08))
+	sag.add_child(izgara)
+	var satirlar := [
+		["can", "Can", "%%%d" % int(K.can_yuzde)], ["un", "Ün", str(K.un)],
+		["moral", "Ordu morali", str(int(K.moral))], ["altin", "Altın", "%d (%s%d/gün)" % [K.altin, "+" if net >= 0 else "", net]],
+		["asker", "Ordu", "%d / %d" % [K.toplam(o["birlik"]), K.ordu_siniri()]], ["yiyecek", "Yemek", "%d gün" % K.yiyecek_gunu()],
+		["kale", "Toprakların", str(topraklar)], ["atli", "Yoldaşlar", str(K.yoldaslar.size())],
+	]
+	for s_ in satirlar:
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", int(u * 0.12))
+		hb.add_child(Ikon.kutu(s_[0], u * 0.48))
+		var l := Label.new()
+		l.text = s_[1]
+		l.modulate = Color(0.85, 0.8, 0.7)
+		hb.add_child(l)
+		izgara.add_child(hb)
+		var d := Label.new()
+		d.text = s_[2]
+		izgara.add_child(d)
+	var sl := Label.new()
+	sl.text = "Silahın: %s" % SILAH_ADI[sinif]
+	sl.modulate = Color(1, 0.85, 0.55)
+	sag.add_child(sl)
+	var sb := HFlowContainer.new()
+	sb.add_theme_constant_override("h_separation", int(u * 0.15))
+	sb.add_theme_constant_override("v_separation", int(u * 0.1))
+	sag.add_child(sb)
+	for i in Ayarlar.SILAH_SINIFLARI.size():
+		var no := i
+		var b := _dugme(sb, SILAH_ADI[Ayarlar.SILAH_SINIFLARI[i]], func():
+			Ayarlar.oyuncu_silah = no
+			Ayarlar.kaydet()
+			karakter_penceresi())
+		b.disabled = i == Ayarlar.oyuncu_silah
+	var not_ := Label.new()
+	not_.text = "Can savaşta yaralandıkça düşer; günde %15 (yerleşimde %30) iyileşir. Ün savaş kazandıkça artar."
+	not_.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	not_.add_theme_font_size_override("font_size", int(u * 0.26))
+	not_.modulate = Color(0.85, 0.8, 0.7)
+	sag.add_child(not_)
+	var alt := HBoxContainer.new()
+	alt.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(alt)
+	_dugme(alt, "Kapat", _pencere_kapat)

@@ -124,3 +124,10 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Başka krallığın lordunu ikna: 1500 altın, şans = 0.55 − 0.18×toprak + 0.04×krallık yorgunluğu (+ilişki). Toprakları da gelir. Krallar ikna edilemez.
 - Lord emirleri (`d.emir`): takip, koru:<yer>, kusat:<yer>, serbest. Haritada lorduna dokun ya da Krallıklar → Lordlar ve yoldaşlar.
 - Kuşatma savaşı: kapı kapalı (600 can), koçbaşını yakınındaki müttefikler iter (ilk 4 piyade koç ekibi), kapıyı ~20 sn'de kırar. Dört merdiven tırmanılabilir rampa (`Dunya.MERDIVENLER`, mazgal çarpışması önlerinde açık). Askerler farklı seviyedeki hedefe `Dunya.kusatma_yolu` ile merdivene/kapıya yönelir (`Dunya.taraf`: 0 ön, 1 sur, 2 iç). Garnizon yarısı surda, yarısı kapı ardında; içeridekiler kapı kırılınca çıkar. Kuşatmada atlılar yaya savaşır; saldıranın morali kalabalık garnizondan daha az etkilenir.
+
+## 0.8.2 — Harita ve arayüz
+- Harita: 6 dağ sırası (geçitli, karlı zirveler), 5 nehir (sığ geçitlerden yavaş geçilir), düz ovalar, yumuşak bölge geçişleri, nehir kıyısı yeşillik. 77 yerleşim (krallık başına 10, Ostgard 7). Kayıt sürümü 3 (eski kayıtlar yüklenmez, yeni kampanya başlar).
+- Arayüz: pazarda mal simgeleri, haritada sağ altta simgeli durum paneli (altın, asker, can, moral, yemek), "Karakter" penceresi (dönen 3D model, değerler, silah seçimi).
+- Kampanyada oyuncu canı (can_yuzde) savaşlar arasında taşınır, günde %15 (yerleşimde %30) iyileşir.
+- Savaşta can/dayanıklılık sağ altta yuvarlak gösterge. Kampanyadan sonra at koşu animasyonu donma hatası düzeltildi.
+- Simgeler: game-icons.net (CC BY 3.0), assets/ikon.

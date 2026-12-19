@@ -12,7 +12,7 @@ const RENK := {
 	"altin": Color(1.0, 0.82, 0.3), "asker": Color(0.88, 0.9, 0.95), "can": Color(0.95, 0.3, 0.3),
 	"moral": Color(0.5, 0.75, 1.0), "yiyecek": Color(0.95, 0.65, 0.45), "katir": Color(0.75, 0.6, 0.45),
 	"yuk": Color(0.85, 0.72, 0.5), "gun": Color(1.0, 0.9, 0.5), "un": Color(1.0, 0.82, 0.3),
-	"atli": Color(0.88, 0.9, 0.95), "kalkan": Color(0.88, 0.9, 0.95), "kilic": Color(0.88, 0.9, 0.95), "yay": Color(0.88, 0.9, 0.95),
+	"atli": Color(0.88, 0.9, 0.95), "kale": Color(0.85, 0.8, 0.7), "kalkan": Color(0.88, 0.9, 0.95), "kilic": Color(0.88, 0.9, 0.95), "yay": Color(0.88, 0.9, 0.95),
 }
 static var _onbellek := {}
 
