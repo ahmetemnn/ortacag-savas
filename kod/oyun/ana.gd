@@ -134,6 +134,16 @@ func _process(delta: float) -> void:
 			k.look_at(Vector3(-2, 2.5, 0))
 			k.fov = 60
 			k.current = true
+		if OS.get_cmdline_user_args().has("--yan_kamera"):
+			# Oyuncunun yanından, yer hizasından bakan kamera (at adımı, zemine basma)
+			var o: Oyuncu = Savas.ornek.oyuncu
+			var yk := Camera3D.new()
+			add_child(yk)
+			var yan := o.global_transform.basis.x if not o.atta else Vector3(cos(o.at_yon), 0, -sin(o.at_yon))
+			yk.global_position = o.global_position + yan * 6.0 + Vector3(0, 1.2, 0)
+			yk.look_at(o.global_position + Vector3(0, 1.0, 0))
+			yk.fov = 50
+			yk.current = true
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/%02d.png" % [_otomatik, _cekim])
 		print("  ort islem_ms=", snappedf(_t_islem / maxf(1, _t_kare) * 1000.0, 0.1), " fizik_ms=", snappedf(_t_fizik / maxf(1, _t_kare) * 1000.0, 0.1), " en_kotu=", snappedf(_t_en * 1000.0, 0.1))

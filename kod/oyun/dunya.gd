@@ -234,9 +234,22 @@ func _zemin() -> void:
 	mi.material_override = sm
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	zemin.add_child(mi)
-	# Dövüş düz alanda geçer; çarpışma için düz zemin yeterli.
+	# Çarpışma, görünen zeminle aynı ızgarayı kullanır: tepelere çıkan asker
+	# ve atlar yerin içine gömülmez.
+	var hm := HeightMapShape3D.new()
+	hm.map_width = bolum + 1
+	hm.map_depth = bolum + 1
+	var veri := PackedFloat32Array()
+	veri.resize((bolum + 1) * (bolum + 1))
+	for j in bolum + 1:
+		for i in bolum + 1:
+			var x := -boyut / 2 + i * adim
+			var z := -boyut / 2 + j * adim
+			veri[j * (bolum + 1) + i] = yukseklik(x, z) / adim
+	hm.map_data = veri
 	var cs := CollisionShape3D.new()
-	cs.shape = WorldBoundaryShape3D.new()
+	cs.shape = hm
+	cs.scale = Vector3.ONE * adim
 	zemin.add_child(cs)
 	add_child(zemin)
 

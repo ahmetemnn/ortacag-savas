@@ -15,6 +15,7 @@ const IVME := 5.0
 const FREN := 9.0
 const CIGNEME_HIZI := 5.0
 
+var _acisal := 0.0
 var savasci: Savasci
 var gorsel: AskerGorsel
 var at: AtModeli
@@ -147,8 +148,12 @@ func _physics_process(delta: float) -> void:
 func _sur(yon: Vector3, istenen_hiz: float, delta: float) -> void:
 	yon.y = 0
 	if yon.length_squared() > 0.001:
-		var donus := lerpf(3.2, 1.6, clampf(hiz / AZAMI_HIZ, 0.0, 1.0))
-		rotation.y = rotate_toward(rotation.y, atan2(-yon.x, -yon.z), donus * delta)
+		# Dönüş hızı birden değil, ivmeyle değişir: at yumuşak bir yay çizer.
+		var donus := lerpf(2.6, 1.3, clampf(hiz / AZAMI_HIZ, 0.0, 1.0))
+		var fark := wrapf(atan2(-yon.x, -yon.z) - rotation.y, -PI, PI)
+		var istenen_acisal := clampf(fark * 2.5, -donus, donus)
+		_acisal = move_toward(_acisal, istenen_acisal, 5.0 * delta)
+		rotation.y += _acisal * delta
 		# Keskin dönüşte yavaşla
 		var aci := (-global_transform.basis.z).angle_to(yon.normalized())
 		if aci > 1.2:

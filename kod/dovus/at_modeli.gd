@@ -20,6 +20,10 @@ var _adim_sira := 0
 ## Oyuncunun atı: toynak sesleri daha yüksek ve her zaman çalar.
 var yakin_ses := false
 var _toz: CPUParticles3D
+## Dönüşe yatma (rad) ve son yön, yatmayı hesaplamak için.
+var _yatma := 0.0
+var _son_yon := INF
+static var _dongu_kuruldu := false
 
 static func olustur(renk: Color) -> AtModeli:
 	var a := AtModeli.new()
@@ -30,6 +34,13 @@ static func olustur(renk: Color) -> AtModeli:
 	a.model.rotation.y = PI  # model +Z'ye bakar
 	a.oynatici = a.model.find_children("*", "AnimationPlayer", true, false)[0]
 	a.oynatici.playback_default_blend_time = 0.25
+	# GLB'deki adım animasyonları döngüsüz gelir: bir kez oynayıp donuyordu
+	# (dörtnalda at kayıyormuş gibi duruyordu).
+	if not _dongu_kuruldu:
+		_dongu_kuruldu = true
+		for ad in ["Idle", "Idle_2", "Idle_Headlow", "Walk", "Trot", "Gallop", "Eating"]:
+			if a.oynatici.has_animation(ad):
+				a.oynatici.get_animation(ad).loop_mode = Animation.LOOP_LINEAR
 	# Uzaktaki atların iskeleti birkaç karede bir güncellenir (askerlerdeki gibi)
 	a.oynatici.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	a.iskelet = a.model.find_children("*", "Skeleton3D", true, false)[0]
@@ -108,8 +119,24 @@ func anim(hiz: float, delta := 0.0) -> void:
 		_anim = a
 		oynatici.play(a)
 	oynatici.speed_scale = -olcek if hiz < -0.3 else olcek
+	_yat(h, delta)
 	_toynak(absf(hiz), delta)
 	_toz.emitting = h > 5.5 and Ayarlar.kalite > 0
+
+## Dönüşte at içe doğru yatar, dörtnalda gövde hafifçe öne eğilir.
+func _yat(h: float, delta: float) -> void:
+	if delta <= 0.0:
+		return
+	var yon := global_rotation.y
+	var acisal := 0.0
+	if _son_yon != INF:
+		acisal = wrapf(yon - _son_yon, -PI, PI) / delta
+	_son_yon = yon
+	var hedef := clampf(acisal * h * 0.03, -0.28, 0.28)
+	_yatma = lerpf(_yatma, hedef, clampf(delta * 5.0, 0.0, 1.0))
+	var egim := -0.05 if h > 6.0 else 0.0
+	model.basis = Basis(Vector3(0, 0, 1), _yatma) * Basis(Vector3(1, 0, 0), egim) \
+		* Basis(Vector3.UP, PI).scaled(Vector3.ONE * OLCEK)
 
 ## Toynak sesleri: dörtnalda üçlü vuruş, tırısta ikili, yürüyüşte tek tek.
 func _toynak(h: float, delta: float) -> void:
