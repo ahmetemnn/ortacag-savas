@@ -40,6 +40,8 @@ var _sekil: CollisionShape3D
 var _cignenen := {}
 var _temel_hasar := 40.0
 var _temel_menzil := 1.9
+var sinif := "kilic"
+var _kargi_ipucu := false
 ## Ekranın ortasında kısa süre beliren dövüş bildirimi ("Kusursuz blok!" gibi).
 var bildirim := ""
 var bildirim_rengi := Color.WHITE
@@ -74,6 +76,7 @@ static func olustur(takim: int, renk: Color) -> Oyuncu:
 	o.savasci.hasar = 40.0 if sinif == "kilic" else o.savasci.hasar * 1.15
 	o.savasci.azami_can = 145.0 if sinif == "iki_elli" else 130.0
 	o._temel_menzil = o.savasci.menzil
+	o.sinif = sinif
 	o.savasci.tur_adi = "Sen"
 	o.add_child(o.savasci)
 
@@ -526,6 +529,39 @@ func _at_sur(g: Dokunmatik, delta: float, savasiyor: bool) -> void:
 	# Hızlı giderken vuruş daha ağır, çarptığın yaya devrilir
 	savasci.hasar = _temel_hasar + maxf(0.0, at_hiz - 3.0) * 3.0
 	_cigne(delta, ileri)
+	_kargi(ileri)
+
+## Kargı hücumu: mızraklı oyuncu dörtnala giderken SALDIR'ı basılı tutarsa
+## önüne gelen düşmana atın hızıyla saplanır.
+func _kargi(ileri: Vector3) -> void:
+	if sinif != "mizrak" or yay_elde or at_hiz < 6.5:
+		return
+	if not _kargi_ipucu:
+		_kargi_ipucu = true
+		bildir("Dörtnalda SALDIR'ı basılı tut: kargı hücumu", Color(0.9, 0.9, 1.0))
+	if savasci.durum != Savasci.Durum.KALDIR:
+		return
+	for s in Savasci.hepsi:
+		if s.takim == savasci.takim or not s.canli() or _cignenen.has(s):
+			continue
+		var ara := s.govde.global_position - global_position
+		ara.y = 0
+		var m := ara.length()
+		if m > 3.6 + s.govde_yaricap or m < 0.3 or ara.normalized().dot(ileri) < cos(deg_to_rad(22.0)):
+			continue
+		_cignenen[s] = 1.5
+		var miktar := 40.0 + at_hiz * 5.0
+		Ses.cal("darbe", s._ses_noktasi(1.2), 3.0, 0.8)
+		Efekt.kan(s._ses_noktasi(1.25), ileri)
+		s.darbe_al(savasci, miktar, 1.2)
+		savasci.isabet_etti.emit(s, miktar)
+		if s.govde is CharacterBody3D:
+			(s.govde as CharacterBody3D).velocity += ileri * 6.0
+		savasci.saldiri_birak()
+		at_hiz *= 0.85
+		bildir("Kargı darbesi!", Color(1.0, 0.85, 0.35))
+		_sars(0.6)
+		return
 
 func _cigne(delta: float, ileri: Vector3) -> void:
 	for k in _cignenen.keys():
