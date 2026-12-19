@@ -13,14 +13,14 @@ const KIRMIZI := Color("a8322a")
 const KACIS_SINIRI := 62.0
 
 var muttefik_sayisi := 10  # oyuncu hariç
-var dusman_sayisi := 13
+var dusman_sayisi := 12
 var muttefik_okcu := 5
 var dusman_okcu := 5
 var muttefik_atli := 4
 var dusman_atli := 3
 var dusman_atli_okcu := 3
 var dusman_becerisi := 0.5
-var muttefik_becerisi := 0.4
+var muttefik_becerisi := 0.45
 
 var evre := Evre.GERI_SAYIM
 var evre_suresi := 0.0
@@ -92,6 +92,7 @@ func baslat() -> void:
 	var dao := _atlilar(1, roundi(dusman_atli_okcu * k), Vector3(18, 0, -22), PI, "sovalye", KIRMIZI, "Düşman atlı okçu", 0.5, Atli.Tur.OKCU)
 	dao.emir = Birlik.Emir.SALDIR
 	dusman_birlikleri.append(dao)
+	_plan_sec()
 	emir = Birlik.Emir.TUT
 
 	for s in Savasci.hepsi:
@@ -101,6 +102,7 @@ func baslat() -> void:
 	_baslangic = [maxi(1, muttefik_canli), maxi(1, dusman_canli)]
 	evre = Evre.GERI_SAYIM
 	evre_suresi = 0.0
+	nara_bekleme = 0.0
 	Ses.cal_2d("boru")
 	Ses.savas_ugultusu(false)
 
@@ -173,6 +175,91 @@ func _okcular(takim: int, sayi: int, merkez: Vector3, yon: float, renk: Color, a
 		o.global_position = b.yuva_konumu(o.yuva) + Vector3(randf_range(-0.3, 0.3), 0.1, randf_range(-0.3, 0.3))
 		o.rotation.y = yon
 	return b
+
+# ---------------------------------------------------------------- düşman komutanı
+
+## Düşmanın savaş planı: 0 hücum, 1 savunma (kalkan duvarında bekler), 2 kanat (süvari bekler, sonra dolanır).
+var dusman_plani := 0
+var _komuta_sayac := 0.0
+
+func _dusman_grubu(t: String) -> Array:
+	return dusman_birlikleri.filter(func(b): return b.tur == t)
+
+func _plan_sec() -> void:
+	dusman_plani = randi() % 3
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--plan="):
+			dusman_plani = int(arg.substr(7))
+	for b in _dusman_grubu("piyade"):
+		match dusman_plani:
+			0:
+				b.emir = Birlik.Emir.ILERLE
+			1:
+				b.emir = Birlik.Emir.TUT
+				b.duzen_ver(Birlik.Duzen.KALKAN_DUVARI)
+			2:
+				b.emir = Birlik.Emir.ILERLE
+	for b in _dusman_grubu("suvari"):
+		b.emir = Birlik.Emir.TUT if dusman_plani != 0 else Birlik.Emir.SALDIR
+
+func plan_adi() -> String:
+	return ["Düşman hücuma geçiyor!", "Düşman kalkan duvarı kurup bekliyor", "Düşman süvarisi geride bekliyor: kanatlara dikkat"][dusman_plani]
+
+## Yarım saniyede bir: düşman birliklerine durum gereği emir ver.
+func _dusman_komutani() -> void:
+	var piyadeler := _dusman_grubu("piyade")
+	# Bizim yayalara en yakın düşman yaya mesafesi
+	var yakin := INF
+	for s in Savasci.hepsi:
+		if s.takim != 0 or not s.savasiyor() or s.govde is Atli:
+			continue
+		for b in piyadeler:
+			yakin = minf(yakin, s.govde.global_position.distance_to(b.merkez))
+	for b in piyadeler:
+		if dusman_plani == 1 and b.emir == Birlik.Emir.TUT and (yakin < 9.0 or evre_suresi > 30.0):
+			b.emir = Birlik.Emir.ILERLE  # beklemekten vazgeç / üstüne gelene karşı çık
+		# İlerlerken okçularımızın menzilindeyse kalkanları kaldır; çarpışmaya yakın saf aç
+		if b.emir == Birlik.Emir.ILERLE:
+			var okcu_var := muttefik_birlikleri.any(func(m): return m.tur == "okcu" and m._canli_sayisi() > 0)
+			var istenen := Birlik.Duzen.KALKAN_DUVARI if okcu_var and yakin > 16.0 else Birlik.Duzen.SAF
+			if b.duzen != istenen:
+				b.duzen_ver(istenen)
+		elif b.emir == Birlik.Emir.SALDIR and b.duzen != Birlik.Duzen.SAF:
+			b.duzen_ver(Birlik.Duzen.SAF)
+	# Süvari: piyadeler çarpışınca (ya da bir süre sonra) kanattan saldırır
+	for b in _dusman_grubu("suvari"):
+		if b.emir == Birlik.Emir.TUT and (yakin < 6.0 or evre_suresi > (14.0 if dusman_plani == 2 else 22.0)):
+			b.emir = Birlik.Emir.SALDIR
+			if dusman_plani == 2:
+				_duyur("Düşman süvarisi kanattan saldırıyor!", 2.0)
+
+## Nara (savaş çığlığı): yakındaki dostların morali yükselir, kaçanlar geri döner,
+## yakındaki düşmanlar sarsılır. Bekleme süresi var.
+const NARA_BEKLEME := 25.0
+var nara_bekleme := 0.0
+
+func nara_at() -> void:
+	if nara_bekleme > 0.0 or oyuncu == null or not oyuncu.savasci.canli():
+		return
+	nara_bekleme = NARA_BEKLEME
+	var p := oyuncu.global_position
+	var donen := 0
+	for s in Savasci.hepsi:
+		if not s.canli() or s.oyuncu_mu:
+			continue
+		var d := s.govde.global_position.distance_to(p)
+		if s.takim == oyuncu.savasci.takim and d < 20.0:
+			s.moral = clampf(s.moral + 25.0, 0.0, 100.0)
+			if s.kaciyor and s.moral >= 35.0:
+				s.kaciyor = false
+				donen += 1
+		elif s.takim != oyuncu.savasci.takim and d < 9.0:
+			s.moral_degis(-6.0)
+	for b in muttefik_birlikleri:
+		b.yuvalari_sik()
+	Ses.cal_2d("boru", 2.0)
+	Ayarlar.titret(80)
+	_duyur("Nara! %d asker geri döndü" % donen if donen > 0 else "Nara! Askerler coştu", 2.0)
 
 ## Emir verilecek grup: 0 hepsi, 1 piyade, 2 okçular, 3 süvari.
 var secili_grup := 0
@@ -316,6 +403,11 @@ func _process(delta: float) -> void:
 	if g != null and g.grup_secimi >= 0:
 		grup_sec(g.grup_secimi)
 		g.grup_secimi = -1
+	nara_bekleme = maxf(0.0, nara_bekleme - delta)
+	if g != null and g.nara_istendi:
+		g.nara_istendi = false
+		if evre == Evre.SAVAS:
+			nara_at()
 	if g != null and g.duzen_istendi:
 		g.duzen_istendi = false
 		if evre != Evre.BITTI:
@@ -325,9 +417,14 @@ func _process(delta: float) -> void:
 			if evre_suresi >= 3.0:
 				evre = Evre.SAVAS
 				evre_suresi = 0.0
+				_duyur(plan_adi(), 2.5)
 				Ses.savas_ugultusu(true)
 		Evre.SAVAS:
 			_say()
+			_komuta_sayac -= delta
+			if _komuta_sayac <= 0.0:
+				_komuta_sayac = 0.5
+				_dusman_komutani()
 			_moral_sayac -= delta
 			if _moral_sayac <= 0.0:
 				_moral_sayac = 1.0

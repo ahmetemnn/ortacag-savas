@@ -260,6 +260,14 @@ func _emirler(g: Dokunmatik, u: float, s: Savas) -> void:
 	draw_rect(dz, Color(0, 0, 0, 0.35))
 	draw_rect(dz, Color(1, 1, 1, 0.5), false, 1.5)
 	_yazi(Birlik.duzen_adi(gd) if gd >= 0 else "Düzen —", dz.position + Vector2(0, dz.size.y * 0.66), int(u * 0.15), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, dz.size.x)
+	var nr := g.nara_alani()
+	var hazir := s.nara_bekleme <= 0.0
+	draw_rect(nr, Color(0.8, 0.3, 0.15, 0.6) if hazir else Color(0, 0, 0, 0.3))
+	if not hazir:
+		draw_rect(Rect2(nr.position, Vector2(nr.size.x * (1.0 - s.nara_bekleme / Savas.NARA_BEKLEME), nr.size.y)), Color(0.8, 0.3, 0.15, 0.25))
+	draw_rect(nr, Color(1, 1, 1, 0.5), false, 1.5)
+	var ne := "Nara!" if g.dokunmatik_mi() else "R Nara!"
+	_yazi(ne if hazir else "%d sn" % ceili(s.nara_bekleme), nr.position + Vector2(0, nr.size.y * 0.66), int(u * 0.17), Color(1, 1, 1, 1.0 if hazir else 0.6), HORIZONTAL_ALIGNMENT_CENTER, nr.size.x)
 	for i in 4:
 		var r := g.emir_alani(i)
 		var secili := s.grup_emri(s.secili_grup) == i

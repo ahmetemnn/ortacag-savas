@@ -216,7 +216,7 @@ func _savunma(delta: float) -> void:
 		_tehdit_karar = true
 		var beceri := blok_becerisi
 		if birlik != null and birlik.duzen == Birlik.Duzen.KALKAN_DUVARI and savasci.kalkan:
-			beceri = minf(0.95, beceri + 0.25)
+			beceri = minf(0.9, beceri + 0.15)
 		var bloklasin := randf() < beceri
 		if savasci.durum == Savasci.Durum.KALDIR and randf() < 0.5:
 			bloklasin = false  # kendi saldırısına devam etmeyi seçti

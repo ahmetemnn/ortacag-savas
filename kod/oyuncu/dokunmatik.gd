@@ -27,6 +27,12 @@ var emir_secimi := -1
 var grup_secimi := -1
 var duzen_istendi := false
 var devral_istendi := false
+var nara_istendi := false
+
+## Emirlerin altında "Nara" düğmesi: yakındaki askerleri toparlar.
+func nara_alani() -> Rect2:
+	var u := birim()
+	return Rect2(u * 0.3, u * 2.27, u * 1.5, u * 0.5)
 
 ## Oyuncu ölünce ekranın ortasında "askerine geç" düğmesi.
 func devral_alani() -> Rect2:
@@ -177,6 +183,8 @@ func _dokunus(e: InputEventScreenTouch) -> void:
 			grup_secimi = grup_dugmesi
 		elif duzen_alani().grow(birim() * 0.05).has_point(p):
 			duzen_istendi = true
+		elif nara_alani().grow(birim() * 0.05).has_point(p):
+			nara_istendi = true
 		elif kamera_alani().has_point(p):
 			kamera_degisti = true
 		elif ayar_alani().grow(birim() * 0.05).has_point(p):
@@ -264,6 +272,8 @@ func _fare_klavye(e: InputEvent) -> void:
 			grup_secimi = e.keycode - KEY_5
 		elif e.keycode == KEY_9:
 			duzen_istendi = true
+		elif e.keycode == KEY_R:
+			nara_istendi = true
 		elif e.keycode == KEY_SPACE or e.keycode == KEY_ENTER:
 			devral_istendi = true
 

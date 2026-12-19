@@ -348,6 +348,13 @@ func _hedef_sec(yaricap: float, merkez: Vector3) -> Savasci:
 		# Süvari okçuları ve dağınık yayaları sever; atlı okçu herkesi
 		if tur == Tur.HUCUM and s.govde is Okcu:
 			puan -= 8.0
+		# Başkasıyla boğuşan yayanın arkası açıktır: süvari onu seçer
+		if tur == Tur.HUCUM and (s.durum == Savasci.Durum.KALDIR or s.durum == Savasci.Durum.VURUS or s.durum == Savasci.Durum.BLOK):
+			var ileri := -s.govde.global_transform.basis.z
+			var bana := global_position - s.govde.global_position
+			bana.y = 0
+			if ileri.dot(bana.normalized()) < 0.0:
+				puan -= 6.0
 		if puan < en_iyi_puan:
 			en_iyi_puan = puan
 			en_iyi = s

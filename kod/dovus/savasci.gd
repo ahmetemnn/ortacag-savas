@@ -193,7 +193,7 @@ func _process(delta: float) -> void:
 	karsi_firsat = maxf(0.0, karsi_firsat - delta)
 	_dinlenme -= delta
 	if _dinlenme <= 0.0 and dayaniklilik < AZAMI_DAYANIKLILIK:
-		var dolum := 7.0 if durum == Durum.BLOK else (18.0 if durum == Durum.BOSTA else 4.0)
+		var dolum := 10.0 if durum == Durum.BLOK else (18.0 if durum == Durum.BOSTA else 4.0)
 		dayaniklilik = minf(AZAMI_DAYANIKLILIK, dayaniklilik + dolum * delta)
 	match durum:
 		Durum.KALDIR:
@@ -245,14 +245,16 @@ func _isabet_coz() -> void:
 		if hedef.govde is CharacterBody3D:
 			(hedef.govde as CharacterBody3D).velocity += ara.normalized() * 3.5
 		return
-	if hedef.durum == Durum.BLOK and hedef.yon == dogru_blok(yon):
+	# Yandan / arkadan gelen darbe bloklanamaz ve daha ağır yaralar.
+	var arkadan := _arkadan_mi(hedef)
+	if hedef.durum == Durum.BLOK and hedef.yon == dogru_blok(yon) and not arkadan:
 		Ses.cal("celik", hedef._ses_noktasi())
 		Efekt.kivilcim(hedef._ses_noktasi(1.35) - hedef.govde.global_transform.basis.z * 0.45)
 		hedef.blokladi.emit(self)
 		saldirisi_bloklandi.emit(hedef)
-		var bedel := 10.0 * guc
-		if blok_kirici or kume == "ik_": bedel *= 1.8
-		if not hedef.kalkan: bedel *= 1.3
+		var bedel := 7.0 * guc
+		if blok_kirici or kume == "ik_": bedel *= 1.4
+		if not hedef.kalkan: bedel *= 1.2
 		if hedef.durum_suresi <= KUSURSUZ_PENCERE:
 			# Tam zamanında blok: saldıran dengesini kaybeder, savunan karşılık verir.
 			hedef.karsi_firsat = 1.1
@@ -263,7 +265,7 @@ func _isabet_coz() -> void:
 			# Yorgun savunma çöker: kalkan/silah düşer gibi açılır, savunan sendeler.
 			hedef.dayaniklilik = 0.0
 			hedef.savunma_coktu.emit(self)
-			hedef.sersemle(0.9)
+			hedef.sersemle(0.6)
 			return
 		hedef.harca(bedel)
 		if blok_kirici:
@@ -277,12 +279,25 @@ func _isabet_coz() -> void:
 	if yon == Yon.TEPE: miktar *= 1.15
 	elif yon == Yon.DURT: miktar *= 0.9
 	if _karsi_atak: miktar *= 1.25
+	if arkadan:
+		miktar *= 1.15
+		hedef.moral_degis(-3.0)
 	# Sendeleyen ya da saldırı kaldırırken yakalanan rakip daha ağır yara alır.
 	if hedef.durum == Durum.SERSEM or hedef.durum == Durum.KALDIR: miktar *= 1.15
 	Ses.cal("darbe", hedef._ses_noktasi(1.2))
 	Efekt.kan(hedef._ses_noktasi(1.25), -govde.global_transform.basis.z)
 	hedef.darbe_al(self, miktar)
 	isabet_etti.emit(hedef, miktar)
+
+## Saldıran, hedefin önündeki ~140°'lik yayın dışında mı?
+func _arkadan_mi(hedef: Savasci) -> bool:
+	var ara := govde.global_position - hedef.govde.global_position
+	ara.y = 0
+	if ara.length_squared() < 0.0001:
+		return false
+	var ileri := -hedef.govde.global_transform.basis.z
+	ileri.y = 0
+	return ileri.normalized().dot(ara.normalized()) < cos(deg_to_rad(85.0))
 
 func _hedef_bul() -> Savasci:
 	var en_iyi: Savasci = null

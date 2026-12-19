@@ -160,6 +160,8 @@ var _duzen_verildi := false
 
 func _otomatik_oyna(delta: float) -> void:
 	var g := Dokunmatik.ornek
+	if OS.get_cmdline_user_args().has("--nara") and _sure > 10.0 and _sure < 10.3:
+		g.nara_istendi = true
 	if OS.get_cmdline_user_args().has("--devral"):
 		var oy: Oyuncu = Savas.ornek.oyuncu
 		if _sure > 8.0 and _sure < 8.5 and oy.savasci.canli():
@@ -175,6 +177,11 @@ func _otomatik_oyna(delta: float) -> void:
 	if not _emir_verildi and _sure > 9.0:
 		_emir_verildi = true
 		g.emir_secimi = Birlik.Emir.SALDIR
+	if OS.get_cmdline_user_args().has("--seyirci"):
+		# Denge testi: oyuncu savaşa karışmaz, ordular kendi başına çarpışır
+		Savas.ornek.oyuncu.global_position = Vector3(0, 0.1, 60)
+		g.hareket = Vector2.ZERO
+		return
 	var o := Savas.ornek.oyuncu
 	if o == null or not o.savasci.canli():
 		return
