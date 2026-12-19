@@ -210,13 +210,14 @@ func _ortam() -> void:
 	ortam.fog_sky_affect = 0.0
 	ortam.fog_aerial_perspective = 0.15
 	ortam.adjustment_enabled = true
-	ortam.adjustment_saturation = 1.0
+	# Orta çağ tonu: doygunluk düşük, hafif sıcak (bkz. güneş rengi)
+	ortam.adjustment_saturation = 0.86
 	ortam.adjustment_contrast = 1.06
 	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
 		# Web'deki basit render (Compatibility) farklı ton eşler: dengele.
 		ortam.ambient_light_energy = 0.6
 		ortam.tonemap_exposure = 0.82
-		ortam.adjustment_saturation = 0.9
+		ortam.adjustment_saturation = 0.78
 		ortam.adjustment_contrast = 1.1
 	we.environment = ortam
 	add_child(we)
@@ -1025,7 +1026,7 @@ func _arena() -> void:
 		cs.rotation.y = -b + PI * 0.5
 		govde.add_child(cs)
 	# Tribünler ve sancaklar
-	var renkler := [Color("9a2a2a"), Color("2a4a9a"), Color("c9a23e"), Color("2f6a34")]
+	var renkler := [Color("7e3a2c"), Color("3f5274"), Color("a3843e"), Color("4a5a34")]
 	for k in 4:
 		var a := TAU * k / 4.0 + PI * 0.25
 		var p := ARENA_MERKEZ + Vector3(cos(a), 0, sin(a)) * (ARENA_R + 4.0)

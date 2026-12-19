@@ -14,28 +14,28 @@ const GUC := {"piyade": 1.0, "okcu": 0.95, "suvari": 1.6, "atli_okcu": 1.5}
 const TUR_ADI := {"piyade": "Piyade", "okcu": "Okçu", "suvari": "Süvari", "atli_okcu": "Atlı okçu"}
 
 const KRALLIKLAR := [
-	{"ad": "Aldrenor", "renk": Color("3d5fb0"), "renk2": Color("e8e4da"), "biyom": "ova", "merkez": Vector2(-128, 22), "model": "paladin",
+	{"ad": "Aldrenor", "renk": Color("41587f"), "renk2": Color("d6ccb6"), "biyom": "ova", "merkez": Vector2(-128, 22), "model": "paladin",
 		"piyade": [["kilic", 0.5], ["mizrak", 0.35], ["balta", 0.15]], "oran": [0.5, 0.2, 0.3, 0.0],
 		"tarif": "Batı ovalarının ağır zırhlı şövalyeleri", "beceri": 0.55},
-	{"ad": "Karvhal", "renk": Color("2f5a34"), "renk2": Color("1a1a1a"), "biyom": "dag", "merkez": Vector2(-25, -108), "model": "sovalye",
+	{"ad": "Karvhal", "renk": Color("3f5537"), "renk2": Color("221f1c"), "biyom": "dag", "merkez": Vector2(-25, -108), "model": "sovalye",
 		"piyade": [["balta", 0.6], ["kilic", 0.25], ["iki_elli", 0.15]], "oran": [0.7, 0.2, 0.1, 0.0],
 		"tarif": "Kuzey dağlarının baltalı klanları", "beceri": 0.55},
-	{"ad": "Sereth", "renk": Color("c9a23e"), "renk2": Color("e6d3a3"), "biyom": "col", "merkez": Vector2(15, 118), "model": "paladin",
+	{"ad": "Sereth", "renk": Color("a8853f"), "renk2": Color("cdbb92"), "biyom": "col", "merkez": Vector2(15, 118), "model": "paladin",
 		"piyade": [["mizrak", 0.55], ["kilic", 0.45]], "oran": [0.45, 0.2, 0.2, 0.15],
 		"tarif": "Güney çölünün şehirleri, hafif süvari ve mızraklılar", "beceri": 0.5},
-	{"ad": "Tuvrak", "renk": Color("b8462a"), "renk2": Color("e88a2e"), "biyom": "bozkir", "merkez": Vector2(150, 0), "model": "sovalye",
+	{"ad": "Tuvrak", "renk": Color("8e4630"), "renk2": Color("b07a40"), "biyom": "bozkir", "merkez": Vector2(150, 0), "model": "sovalye",
 		"piyade": [["kilic", 0.5], ["mizrak", 0.3], ["balta", 0.2]], "oran": [0.35, 0.15, 0.2, 0.3],
 		"tarif": "Doğu bozkırının atlı okçu boyları", "beceri": 0.5},
-	{"ad": "Velmira", "renk": Color("557a2c"), "renk2": Color("7a5a35"), "biyom": "orman", "merkez": Vector2(-100, -55), "model": "paladin",
+	{"ad": "Velmira", "renk": Color("5b6a36"), "renk2": Color("6e5536"), "biyom": "orman", "merkez": Vector2(-100, -55), "model": "paladin",
 		"piyade": [["kilic", 0.5], ["mizrak", 0.5]], "oran": [0.45, 0.4, 0.15, 0.0],
 		"tarif": "Ormanlı göller ülkesinin okçuları", "beceri": 0.5},
-	{"ad": "Ostgard", "renk": Color("6d7a8a"), "renk2": Color("2a3550"), "biyom": "kiyi", "merkez": Vector2(-188, -118), "model": "paladin",
+	{"ad": "Ostgard", "renk": Color("5e6873"), "renk2": Color("2e3546"), "biyom": "kiyi", "merkez": Vector2(-188, -118), "model": "paladin",
 		"piyade": [["kilic", 0.6], ["balta", 0.4]], "oran": [0.75, 0.15, 0.1, 0.0],
 		"tarif": "Soğuk adaların kalkan duvarlı denizcileri", "beceri": 0.55},
-	{"ad": "Drakmor", "renk": Color("2a2222"), "renk2": Color("9a1f1f"), "biyom": "volkan", "merkez": Vector2(118, 96), "model": "sovalye",
+	{"ad": "Drakmor", "renk": Color("2e2826"), "renk2": Color("7a2c25"), "biyom": "volkan", "merkez": Vector2(118, 96), "model": "sovalye",
 		"piyade": [["iki_elli", 0.55], ["balta", 0.25], ["kilic", 0.2]], "oran": [0.6, 0.15, 0.25, 0.0],
 		"tarif": "Volkanik kara toprakların iki elli kılıçlıları", "beceri": 0.6},
-	{"ad": "Halvenia", "renk": Color("6a3d8a"), "renk2": Color("d4af37"), "biyom": "ova", "merkez": Vector2(18, 4), "model": "paladin",
+	{"ad": "Halvenia", "renk": Color("5a3b5c"), "renk2": Color("b3913f"), "biyom": "ova", "merkez": Vector2(18, 4), "model": "paladin",
 		"piyade": [["mizrak", 0.4], ["kilic", 0.45], ["balta", 0.15]], "oran": [0.55, 0.25, 0.2, 0.0],
 		"tarif": "Merkezin zengin imparatorluğu, disiplinli piyade", "beceri": 0.55},
 ]
@@ -1511,7 +1511,7 @@ func kr(k: int) -> Dictionary:
 		if y["krallik"] == k:
 			merkez += y["konum"]
 			n += 1
-	return {"ad": oyuncu_krallik_adi if oyuncu_krallik_adi != "" else "Senin krallığın", "renk": Color("2a8f8a"), "renk2": Color("d4af37"),
+	return {"ad": oyuncu_krallik_adi if oyuncu_krallik_adi != "" else "Senin krallığın", "renk": Color("3e6a64"), "renk2": Color("b3913f"),
 		"biyom": "ova", "merkez": merkez / maxf(1, n), "model": "paladin", "piyade": VARSAYILAN_BOLUK,
 		"oran": [0.5, 0.25, 0.25, 0.0], "tarif": "Senin kurduğun krallık", "beceri": 0.55}
 
@@ -2396,7 +2396,7 @@ func turnuva_basla(y: Dictionary, bahis: int) -> String:
 	var katilimci := [{"ad": "Sen", "beceri": 0.0, "sinif": ""}]
 	for i in 7:
 		katilimci.append({"ad": adlar[i], "beceri": randf_range(0.42, 0.72) + i * 0.0, "sinif": Ayarlar.SILAH_SINIFLARI[randi() % 4],
-			"model": ["paladin", "sovalye"][randi() % 2], "renk": Color.from_hsv(randf(), randf_range(0.4, 0.8), randf_range(0.45, 0.85))})
+			"model": ["paladin", "sovalye"][randi() % 2], "renk": Color.from_hsv(randf(), randf_range(0.25, 0.5), randf_range(0.35, 0.65))})
 	var kalan := [0, 1, 2, 3, 4, 5, 6, 7]
 	turnuva = {"yer": y["ad"], "tur": 0, "katilimci": katilimci, "kalan": kalan, "bahis": bahis}
 	turnuvalar.erase(y["ad"])

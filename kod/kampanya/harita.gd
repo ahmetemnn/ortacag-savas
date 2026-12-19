@@ -123,7 +123,7 @@ func _ortam() -> void:
 	e.fog_sky_affect = 0.3
 	e.adjustment_enabled = true
 	e.adjustment_contrast = 1.08
-	e.adjustment_saturation = 1.05
+	e.adjustment_saturation = 0.88
 	we.environment = e
 	add_child(we)
 	var g := DirectionalLight3D.new()

@@ -12,8 +12,8 @@ var _kutular := {}
 var _kutu_u := 0.0
 var _skor_acik := false
 var _skor_alani := Rect2()
-const MUTTEFIK_RENK := Color(0.3, 0.5, 0.9)
-const DUSMAN_RENK := Color(0.8, 0.22, 0.17)
+const MUTTEFIK_RENK := Color("5a77a3")
+const DUSMAN_RENK := Color("a3473a")
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -149,10 +149,10 @@ func _draw() -> void:
 	var sa := g.saldiri_alani()
 	var r := u * 0.36
 	var oran := o.can / o.azami_can
-	var can_renk := Color("c42a2a").lerp(Color("3fbf4a"), oran)
+	var can_renk := Color("9e3a2e").lerp(Color("6a9a4a"), oran)
 	_halka(Vector2(sa.get_center().x - u * 0.46, sa.position.y - r - u * 0.22), r, oran, can_renk, "%d" % ceili(o.can * 100.0 / o.azami_can), "Can", u)
 	var dor := o.dayaniklilik / Savasci.AZAMI_DAYANIKLILIK
-	var dr_renk := Color(0.95, 0.8, 0.3) if not o.yorgun() else Color(1.0, 0.4, 0.2, 0.6 + 0.4 * sin(Time.get_ticks_msec() / 1000.0 * 10.0))
+	var dr_renk := Color(0.85, 0.72, 0.38) if not o.yorgun() else Color(1.0, 0.4, 0.2, 0.6 + 0.4 * sin(Time.get_ticks_msec() / 1000.0 * 10.0))
 	_halka(Vector2(sa.get_center().x + u * 0.46, sa.position.y - r - u * 0.22), r, dor, dr_renk, "%d" % roundi(dor * 100.0), "Güç", u)
 	if s.oyuncu.atta and is_instance_valid(s.oyuncu.at):
 		var at: AtModeli = s.oyuncu.at
@@ -161,7 +161,7 @@ func _draw() -> void:
 			Color(0.85, 0.65, 0.35) if ao > 0.3 else Color(1.0, 0.4, 0.3), "%d" % ceili(ao * 100.0), "At", u)
 	if o.kalkan_azami > 0.0 and (o.kalkan or o.kalkan_can <= 0.0) and not s.oyuncu.yay_elde:
 		var ko := o.kalkan_can / o.kalkan_azami
-		_halka(Vector2(sa.get_center().x, sa.position.y - r * 3.0 - u * 0.55), r, ko, Color(0.55, 0.7, 0.95) if ko > 0.25 else Color(1.0, 0.45, 0.3),
+		_halka(Vector2(sa.get_center().x, sa.position.y - r * 3.0 - u * 0.55), r, ko, Color(0.58, 0.66, 0.78) if ko > 0.25 else Color(1.0, 0.45, 0.3),
 			"%d" % roundi(ko * 100.0) if ko > 0.0 else "X", "Kalkan", u)
 	elif s.oyuncu.yay_elde:
 		var om := Vector2(sa.get_center().x, sa.position.y - r * 3.0 - u * 0.55)
@@ -187,8 +187,8 @@ func _draw() -> void:
 	var toplam := maxf(1.0, float(s.muttefik_canli + s.dusman_canli))
 	var mo := s.muttefik_canli / toplam
 	var cic := cr.grow(-u * 0.06)
-	draw_rect(Rect2(cic.position, Vector2(cic.size.x * mo, cic.size.y)), Color(0.25, 0.42, 0.78, 0.95))
-	draw_rect(Rect2(cic.position + Vector2(cic.size.x * mo, 0), Vector2(cic.size.x * (1.0 - mo), cic.size.y)), Color(0.72, 0.2, 0.16, 0.95))
+	draw_rect(Rect2(cic.position, Vector2(cic.size.x * mo, cic.size.y)), Color(MUTTEFIK_RENK, 0.95))
+	draw_rect(Rect2(cic.position + Vector2(cic.size.x * mo, 0), Vector2(cic.size.x * (1.0 - mo), cic.size.y)), Color(DUSMAN_RENK, 0.95))
 	draw_line(cic.position + Vector2(cic.size.x * mo, -u * 0.04), cic.position + Vector2(cic.size.x * mo, cic.size.y + u * 0.04), Tema.ALTIN_ACIK, maxf(2.0, u * 0.04))
 	_yazi("%d" % s.muttefik_canli, cic.position + Vector2(u * 0.12, cic.size.y * 0.78), int(u * 0.26), Color.WHITE)
 	_yazi("%d" % s.dusman_canli, cic.position + Vector2(cic.size.x - u * 1.12, cic.size.y * 0.78), int(u * 0.26), Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, u * 1.0)
@@ -203,7 +203,7 @@ func _draw() -> void:
 	var font := ThemeDB.fallback_font
 	for k in s.olumler:
 		var a := clampf(k[4], 0.0, 1.0)
-		var renkler := [Color(0.62, 0.75, 1.0, a), Color(1.0, 0.6, 0.6, a), Color(0.85, 0.85, 0.85, a)]
+		var renkler := [Color(0.66, 0.74, 0.88, a), Color(0.9, 0.62, 0.56, a), Color(0.82, 0.8, 0.76, a)]
 		var x := g.ayar_alani().position.x - u * 0.2
 		var parcalar := [[k[2], renkler[k[3]] if k[3] >= 0 else renkler[2]], [" ⚔ ", Color(1, 1, 1, a)],
 			[k[0], renkler[k[1]] if k[1] >= 0 else renkler[2]]]
@@ -285,7 +285,7 @@ func _draw() -> void:
 			draw_circle(c + yon_kaymasi(o.yon) * u * 0.8, u * (0.08 + 0.1 * o.kaldirma_orani()), Color(1, 0.9, 0.4, 0.9))
 		elif o.durum == Savasci.Durum.BLOK:
 			var k2 := yon_kaymasi(o.yon) * u * 0.8
-			draw_rect(Rect2(c + k2 - Vector2(u, u) * 0.12, Vector2(u, u) * 0.24), Color(0.5, 0.8, 1.0, 0.85))
+			draw_rect(Rect2(c + k2 - Vector2(u, u) * 0.12, Vector2(u, u) * 0.24), Color(0.6, 0.72, 0.85, 0.85))
 
 	_kontroller(g, u, o)
 
@@ -355,7 +355,7 @@ func _kontroller(g: Dokunmatik, u: float, o: Savasci) -> void:
 
 	var ba := g.blok_alani()
 	var bl := o.durum == Savasci.Durum.BLOK
-	_yuvarlak(ba.get_center(), ba.size.x * 0.5, bl, Color(0.5, 0.8, 1))
+	_yuvarlak(ba.get_center(), ba.size.x * 0.5, bl, Color(0.55, 0.66, 0.8))
 	_yazi("BLOK", ba.get_center() + Vector2(-u, u * 0.08), int(u * 0.22), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, u * 2.0)
 	_isaretler(ba.get_center(), ba.size.x * 0.42, u)
 
@@ -627,5 +627,5 @@ func _can_cubuklari(s: Savas, u: float) -> void:
 			var cr := Rect2(e.x - w * 0.5, e.y, w, u * 0.06)
 			draw_rect(cr.grow(1.0), Color(0, 0, 0, 0.7))
 			var oran := sv.can / sv.azami_can
-			draw_rect(Rect2(cr.position, Vector2(cr.size.x * oran, cr.size.y)), Color("c42a2a").lerp(Color("3fbf4a"), oran))
+			draw_rect(Rect2(cr.position, Vector2(cr.size.x * oran, cr.size.y)), Color("9e3a2e").lerp(Color("6a9a4a"), oran))
 			sayac += 1

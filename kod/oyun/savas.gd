@@ -7,8 +7,8 @@ enum Evre { GERI_SAYIM, SAVAS, BITTI }
 
 static var ornek: Savas
 
-const MAVI := Color("3d5fb0")
-const KIRMIZI := Color("a8322a")
+const MAVI := Color("41587f")
+const KIRMIZI := Color("8a3a2c")
 ## Bu kadar uzağa kaçan asker savaş alanını terk etmiş sayılır.
 const KACIS_SINIRI := 62.0
 

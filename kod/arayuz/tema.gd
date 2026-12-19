@@ -8,8 +8,8 @@ const ALTIN_KOYU := Color(0.45, 0.33, 0.16)
 const DERI := Color(0.16, 0.12, 0.09)
 const YAZI := Color(0.93, 0.88, 0.76)
 const SOLUK := Color(0.72, 0.66, 0.55)
-const KIRMIZI := Color(0.85, 0.3, 0.25)
-const YESIL := Color(0.55, 0.85, 0.45)
+const KIRMIZI := Color(0.8, 0.36, 0.28)
+const YESIL := Color(0.58, 0.76, 0.44)
 
 static var _deri_doku: ImageTexture
 static var _baslik_font: FontVariation
