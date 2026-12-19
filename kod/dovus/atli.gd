@@ -41,6 +41,8 @@ var _kacis_yonu := Vector3.ZERO
 var _donme_yonu := 1.0
 var _bekleme := 0.0
 var _nisan := 0.6
+var _model_adi := "paladin"
+var _renk := Color.WHITE
 
 static func olustur(model_adi: String, takim: int, renk: Color, ad: String, beceri: float, t: int) -> Atli:
 	var a := Atli.new()
@@ -71,6 +73,12 @@ static func olustur(model_adi: String, takim: int, renk: Color, ad: String, bece
 	a.at = AtModeli.olustur(renk)
 	a.add_child(a.at)
 	a.eyer = a.at.eyer
+	a.at.can_ayarla(130.0 if t == Tur.OKCU else 170.0)
+	a.at.zirh = 0.0 if t == Tur.OKCU else 0.15
+	a.savasci.binek = a.at
+	a.at.oldu.connect(a._at_oldu)
+	a._model_adi = model_adi
+	a._renk = renk
 
 	a.gorsel = AskerGorsel.new()
 	a.eyer.add_child(a.gorsel)
@@ -100,6 +108,41 @@ func _oldu(_s: Savasci) -> void:
 	gorsel.global_rotation = Vector3(0, yon, 0)
 	gorsel.scale = Vector3.ONE
 	_kacis_yonu = -global_transform.basis.z.rotated(Vector3.UP, randf_range(-1.2, 1.2))
+
+## At öldü: binici yere düşer, sersemler ve yaya asker olarak savaşa devam eder.
+## Eski atlı bileşeni (gövde + at cesedi) yerinde kalır, yerine yeni bir yaya gelir.
+func _at_oldu() -> void:
+	if not savasci.canli():
+		return
+	var yeni
+	if tur == Tur.OKCU:
+		yeni = Okcu.olustur(savasci.takim, _renk, savasci.ad, isabet)
+	else:
+		yeni = Asker.olustur(_model_adi, savasci.takim, _renk, savasci.ad, isabet, "kilic")
+	get_parent().add_child(yeni)
+	var yan := global_transform.basis.x * (-at._olum_yan)
+	yeni.global_position = Dunya.engelden_cik(global_position + yan * 1.3 + Vector3.UP * 0.1, 0.35)
+	yeni.rotation.y = rotation.y
+	yeni.reset_physics_interpolation()
+	var ys: Savasci = yeni.savasci
+	ys.tur_adi = savasci.tur_adi
+	var oran := clampf(savasci.can / savasci.azami_can, 0.1, 1.0)
+	ys.can = maxf(8.0, ys.azami_can * oran - 12.0)
+	ys.moral = savasci.moral - 12.0
+	ys.sersemle(1.5)
+	if birlik != null:
+		var i := birlik.uyeler.find(self)
+		if i >= 0:
+			birlik.uyeler[i] = yeni
+		yeni.birlik = birlik
+		yeni.yuva = yuva
+	Ses.cal("dusme", global_position + Vector3.UP * 0.5, 2.0)
+	savasci.sessiz_cik()
+	gorsel.queue_free()
+	collision_layer = 0
+	collision_mask = 1
+	velocity = Vector3.ZERO
+	set_physics_process(false)
 
 # ---------------------------------------------------------------- döngü
 
@@ -376,6 +419,11 @@ static func mizrak_karsilar(s: Savasci, ileri: Vector3, binici: Savasci, h: floa
 		return false
 	var miktar := 25.0 + h * 2.5
 	Ses.cal("celik", s._ses_noktasi(), 2.0)
+	if binici.binek_canli():
+		# Mızrak önce atın göğsüne saplanır: at ağır yaralanır, binici sarsılır.
+		var bn := binici.binek
+		bn.darbe_al(45.0 + h * 5.0, bn.global_position + Vector3.UP * 1.2 + ileri * 1.0)
+		miktar *= 0.45
 	Ses.cal("darbe", binici._ses_noktasi(1.6))
 	Efekt.kan(binici._ses_noktasi(1.8), -ileri, 0.8)
 	binici.darbe_al(s, miktar, 0.9)

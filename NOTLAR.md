@@ -191,3 +191,13 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 ## 0.16.0 — Savaş arayüzü
 - hud.gd: sol kenarda mini harita (oyuncu ortada, bakış yönü yukarıda, 55 m), birliklerin üstünde sancak (tür harfi, ayakta kalan sayı), yaralı müttefiklerde can çubuğu (22 m), grup düğmelerinde sayı ve doluluk çubuğu, skor tablosu (güç çubuğuna dokun / Tab; savaş sonunda zafer panelinde).
 - Kalkan dayanıklılığı (yalnız oyuncu): blok ve oklar yıpratır, kırılınca kalkan gider; "Kalkan" halkası. Yay seçiliyken ok sayısı halkası. Test bayrağı: --skor.
+
+## 0.17.0 — Atın canı ve ölümü
+- AtModeli: can/azami_can/zirh, darbe_al, ölünce yana devrilir (modelde ölüm animasyonu yok, gövde döndürülür), kan gölü.
+- Yakın dövüşte darbenin bir kısmı ata gelir (Savasci._ata_gelme_sansi: yaya 0.25, dürtme +0.1, mızrak +0.15; atlıdan atlıya 0.15). Binicinin bloğu atı korumaz.
+- Oklar at gövdesini (yatay kapsül) ayrı vurur; binici kapsülü eyerden yukarı.
+- Mızrak karşılama atın göğsüne ağır hasar verir, biniciye daha az.
+- Yapay zekâ atlısının atı ölünce binici yaya askere (süvari → kılıçlı Asker, atlı okçu → Okcu) dönüşür, birlikte aynı yuvayı alır; ölüm sayılmaz.
+- Oyuncunun atı ölünce yere düşer (8 hasar, sersem), "Atın öldü!" bildirimi. HUD'da atta iken "At" halkası.
+- Kampanya: at canı = 120 + 30 × at kademesi + binicilik × 0.4; eyer zırhı hasarı %1.5/puan azaltır (en çok %40). At kampanyada kaybolmaz (kullanıcı seçimi).
+- Test bayrağı: --at_olum (4. sn bütün atlıların atı, 7. sn oyuncunun atı ölür; ölen ata yakın kamera).

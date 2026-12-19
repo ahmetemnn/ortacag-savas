@@ -2181,6 +2181,8 @@ func oyuncu_gelisimi() -> Dictionary:
 	var yay := 1.0
 	var ok := 20
 	var at := 0.95
+	var at_k := 0
+	var eyer := 0.0
 	for yv in kusanilan:
 		var id: String = kusanilan[yv]
 		if not Esyalar.var_mi(id):
@@ -2192,7 +2194,10 @@ func oyuncu_gelisimi() -> Dictionary:
 			"kalkan": kalkan = maxf(kalkan, dg)
 			"yay": yay = maxf(yay, dg)
 			"ok": ok = maxi(ok, int(dg))
-			"at": at = dg
+			"at":
+				at = dg
+				at_k = Esyalar.kademe(id)
+			"eyer": eyer = dg
 			_:
 				if t == istenen:
 					hasar = maxf(hasar, dg)
@@ -2204,6 +2209,8 @@ func oyuncu_gelisimi() -> Dictionary:
 		"at": at * (1.0 + yetenek_al("binicilik") * 0.0015) * (1.0 + perk("at_hiz")),
 		"ok": yay * (1.0 + yetenek_al("okculuk") * 0.005) * (1.0 + perk("ok_hasar")),
 		"ok_sayisi": ok + int(perk("ok_sayisi")),
+		"at_can": Esyalar.at_cani(at_k) + yetenek_al("binicilik") * 0.4,
+		"at_zirh": clampf(eyer * 0.015, 0.0, 0.4),
 		"kalkan": kalkan * (1.0 + ozellik_al("dayaniklilik") * 0.03) if kalkan > 0.0 else 50.0,
 		"sapma": clampf((1.0 - yetenek_al("okculuk") * 0.004) * (1.0 - perk("isabet") - ozellik_al("ceviklik") * 0.02), 0.3, 1.0),
 		"zirh": clampi(Esyalar.kademe(govde) - 1, 0, 3) if Esyalar.var_mi(govde) else 0,

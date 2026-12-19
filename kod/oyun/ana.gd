@@ -3,7 +3,7 @@ extends Node3D
 ## Otomatik test: `godot -- --otomatik=klasor` ile çalıştırılırsa oyuncu kendi kendine
 ## dövüşür ve belirli anlarda ekran görüntüsü kaydedilir.
 
-const SURUM := "0.16.0"
+const SURUM := "0.17.0"
 var _otomatik := ""
 var _t_islem := 0.0
 var _t_fizik := 0.0
@@ -275,6 +275,29 @@ func _otomatik_oyna(delta: float) -> void:
 	if not _emir_verildi and _sure > 9.0:
 		_emir_verildi = true
 		g.emir_secimi = Birlik.Emir.SALDIR
+	if OS.get_cmdline_user_args().has("--at_olum"):
+		# At ölüm testi: 4. sn'de bütün atlıların atı, 7. sn'de oyuncunun atı ölür.
+		if _sure > 4.0 and not has_meta("at_ol"):
+			set_meta("at_ol", true)
+			for s in Savasci.hepsi.duplicate():
+				if s.govde is Atli and s.binek_canli():
+					s.binek.darbe_al(9999.0)
+			print("at_olum: atlilar yaya oldu, savasci=", Savasci.hepsi.size())
+		if _sure > 6.0 and not has_meta("at_kam"):
+			set_meta("at_kam", true)
+			# Ölen bir atın yanına yakın çekim kamerası
+			for n in Savas.ornek.get_parent().find_children("*", "CharacterBody3D", true, false):
+				if n is Atli and n.at.olu:
+					var kk := Camera3D.new()
+					add_child(kk)
+					kk.global_position = n.global_position + Vector3(3.2, 1.8, 3.2)
+					kk.look_at(n.global_position + Vector3.UP * 0.6)
+					kk.current = true
+					break
+		var oy2: Oyuncu = Savas.ornek.oyuncu
+		if _sure > 7.0 and oy2.atta and oy2.at.canli():
+			oy2.at.darbe_al(9999.0)
+			print("at_olum: oyuncunun ati oldu, atta=", oy2.atta, " can=", oy2.savasci.can)
 	if OS.get_cmdline_user_args().has("--at_kos"):
 		Savas.ornek.oyuncu.savasci.can = Savas.ornek.oyuncu.savasci.azami_can
 		# At testi: ata bin, savaştan uzakta dörtnala koş ve dönüş yap

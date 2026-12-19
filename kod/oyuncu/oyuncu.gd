@@ -545,9 +545,32 @@ func yedek_at_koy(konum: Vector3, yon: float, renk: Color) -> void:
 	get_parent().add_child(at)
 	at.global_position = konum
 	at.global_rotation = Vector3(0, yon, 0)
+	at.can_ayarla(float(gelisim.get("at_can", 240.0)))
+	at.zirh = float(gelisim.get("at_zirh", 0.0))
+	at.oldu.connect(_at_oldu)
+	at.hasar_aldi.connect(func(_m):
+		if atta:
+			_sars(0.35)
+			Ayarlar.titret(40))
+
+## Altındaki at öldü: yere düşersin, sersemlersin ve yaya devam edersin.
+func _at_oldu() -> void:
+	if not atta:
+		return
+	if not savasci.canli():
+		return
+	var yan: float = at._olum_yan
+	attan_in()
+	# Atın devrildiği yönün tersine düş
+	global_position += at.global_transform.basis.x * 1.1 + at.global_transform.basis.x * -yan * 1.2
+	global_position = Dunya.engelden_cik(global_position, 0.35)
+	savasci.darbe_al(null, 8.0, 1.3)
+	_sars(1.0)
+	Ayarlar.titret(150)
+	bildir("Atın öldü! Yere düştün.", Color(1.0, 0.5, 0.4))
 
 func ata_yakin() -> bool:
-	return at != null and not atta and is_instance_valid(at) \
+	return at != null and not atta and is_instance_valid(at) and not at.olu \
 		and global_position.distance_to(at.global_position) < 3.2
 
 func ata_bin() -> void:
@@ -572,6 +595,7 @@ func ata_bin() -> void:
 	savasci.govde_yaricap = 0.6
 	savasci.menzil = maxf(2.4, _temel_menzil + 0.4)
 	savasci.sersem_suresi *= 0.5  # eyerde sarsılsan da düşmezsin
+	savasci.binek = at
 	if savasci.durum == Savasci.Durum.BLOK:
 		savasci.blok_birak()
 	Ses.cal("toynak", global_position, 0.0, 0.8)
@@ -596,6 +620,7 @@ func attan_in() -> void:
 	savasci.govde_yaricap = 0.32
 	savasci.menzil = _temel_menzil
 	savasci.sersem_suresi *= 2.0
+	savasci.binek = null
 	# Atın soluna in
 	var sol := -at.global_transform.basis.x
 	global_position += sol * 1.1
@@ -604,6 +629,7 @@ func attan_in() -> void:
 ## Öldün: gövde attan düşer, at başıboş kalır.
 func _attan_dus() -> void:
 	call_deferred("_interp_sifirla")
+	savasci.binek = null
 	var konum := global_position + at.global_transform.basis.x * 0.9
 	atta = false
 	var at_kuresel := at.global_transform

@@ -154,6 +154,11 @@ func _draw() -> void:
 	var dor := o.dayaniklilik / Savasci.AZAMI_DAYANIKLILIK
 	var dr_renk := Color(0.95, 0.8, 0.3) if not o.yorgun() else Color(1.0, 0.4, 0.2, 0.6 + 0.4 * sin(Time.get_ticks_msec() / 1000.0 * 10.0))
 	_halka(Vector2(sa.get_center().x + u * 0.46, sa.position.y - r - u * 0.22), r, dor, dr_renk, "%d" % roundi(dor * 100.0), "Güç", u)
+	if s.oyuncu.atta and is_instance_valid(s.oyuncu.at):
+		var at: AtModeli = s.oyuncu.at
+		var ao := at.can / maxf(1.0, at.azami_can)
+		_halka(Vector2(sa.get_center().x - u * 1.38, sa.position.y - r - u * 0.22), r, ao,
+			Color(0.85, 0.65, 0.35) if ao > 0.3 else Color(1.0, 0.4, 0.3), "%d" % ceili(ao * 100.0), "At", u)
 	if o.kalkan_azami > 0.0 and (o.kalkan or o.kalkan_can <= 0.0) and not s.oyuncu.yay_elde:
 		var ko := o.kalkan_can / o.kalkan_azami
 		_halka(Vector2(sa.get_center().x, sa.position.y - r * 3.0 - u * 0.55), r, ko, Color(0.55, 0.7, 0.95) if ko > 0.25 else Color(1.0, 0.45, 0.3),

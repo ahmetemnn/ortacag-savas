@@ -108,9 +108,13 @@ static func aciklama(id: String) -> String:
 		"kalkan": return "Dayanıklılık %d" % int(d)
 		"yay": return "Ok hasarı ×%.2f" % d
 		"ok": return "%d ok" % int(d)
-		"at": return "Hız ×%.2f" % d
-		"eyer": return "At zırhı %d" % int(d)
+		"at": return "Hız ×%.2f, can %d" % [d, int(at_cani(kademe(id)))]
+		"eyer": return "At zırhı %d (−%%%d hasar)" % [int(d), int(clampf(d * 0.015, 0.0, 0.4) * 100.0)]
 	return ""
+
+## Atın savaştaki canı (kademe 0 = atsız / yedek at)
+static func at_cani(k: int) -> float:
+	return 120.0 + 30.0 * k
 
 ## Rastgele bir eşya (kademe aralığında, isteğe bağlı tür süzgeci)
 static func rastgele(en_az: int, en_cok: int, turler: Array = []) -> String:

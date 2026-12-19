@@ -25,6 +25,65 @@ var _yatma := 0.0
 var _yokus := 0.0
 var _son_yon := INF
 
+## Atın canı. Biter ise at yana devrilir; binicisi yere düşer.
+signal oldu
+signal hasar_aldi(miktar: float)
+var azami_can := 160.0
+var can := 160.0
+## At zırhı (koşum): gelen hasarı bu oranda azaltır (0..0.45).
+var zirh := 0.0
+var olu := false
+var _olum := -1.0
+var _olum_yan := 1.0
+
+func canli() -> bool:
+	return not olu
+
+func can_ayarla(c: float) -> void:
+	azami_can = c
+	can = c
+
+## Ata isabet: kan, ses; can biterse devrilir.
+func darbe_al(miktar: float, nokta := Vector3.INF) -> void:
+	if olu:
+		return
+	miktar *= 1.0 - zirh
+	can -= miktar
+	if nokta == Vector3.INF:
+		nokta = global_position + Vector3.UP * 1.2
+	Efekt.kan(nokta, (nokta - global_position - Vector3.UP * 1.2).normalized(), 0.7)
+	Ses.cal("darbe", nokta, -2.0, 0.75)
+	hasar_aldi.emit(miktar)
+	if can <= 0.0:
+		can = 0.0
+		_ol()
+
+func _ol() -> void:
+	olu = true
+	_olum = 0.0
+	_olum_yan = -1.0 if randf() < 0.5 else 1.0
+	oynatici.speed_scale = 0.5
+	_toz.emitting = false
+	Ses.cal("darbe", global_position + Vector3.UP, 2.0, 0.6)
+	get_tree().create_timer(0.55).timeout.connect(func():
+		if is_instance_valid(self): Ses.cal("dusme", global_position + Vector3.UP * 0.3, 3.0, 0.7))
+	get_tree().create_timer(1.4).timeout.connect(func():
+		if is_instance_valid(self): Efekt.kan_golu(global_position + global_transform.basis.x * _olum_yan * 0.6))
+	oldu.emit()
+
+## Ölüm: at yana devrilir (modelde ölüm animasyonu yok, gövde döndürülür).
+func _devril(delta: float) -> void:
+	_olum += delta
+	var t := clampf(_olum / 0.85, 0.0, 1.0)
+	var e := t * t * (3.0 - 2.0 * t)
+	if t > 0.5 and oynatici.is_playing():
+		oynatici.pause()
+	model.basis = Basis(Vector3(0, 0, 1), _olum_yan * 1.42 * e) * Basis(Vector3(1, 0, 0), -0.08 * e) \
+		* Basis(Vector3.UP, PI).scaled(Vector3.ONE * OLCEK)
+	model.position = Vector3(0, 0.34 * e, 0)
+	if t >= 1.0:
+		set_process(false)
+
 static func olustur(renk: Color) -> AtModeli:
 	var a := AtModeli.new()
 	a.name = "At"
@@ -108,6 +167,8 @@ func _eyer_ortusu(renk: Color) -> void:
 
 ## Hıza göre adım animasyonu (m/s); geri giderken yürüyüş tersten oynar.
 func anim(hiz: float, delta := 0.0) -> void:
+	if olu:
+		return
 	var a := "Idle"
 	var olcek := 1.0
 	var h := absf(hiz)
@@ -174,6 +235,10 @@ func _toynak(h: float, delta: float) -> void:
 	Ses.cal("toynak", global_position, ses, randf_range(0.9, 1.1))
 
 func _process(delta: float) -> void:
+	if _olum >= 0.0:
+		oynatici.advance(delta)
+		_devril(delta)
+		return
 	_biriken += delta
 	_kare += 1
 	var aralik := 1

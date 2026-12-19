@@ -57,6 +57,8 @@ var govde_ust := 1.78
 var govde_yaricap := 0.32
 
 var govde: Node3D  # konum ve yön için (CharacterBody3D)
+## Bindiği at (yaya ise null). Darbelerin bir kısmı ata gelir.
+var binek: AtModeli = null
 ## Tekme: hasarı az ama bloğu deler, kalkanın arkasına saklanan rakibi sendeletir.
 var tekmeliyor := false
 var _birakildi := false
@@ -110,6 +112,23 @@ func canli() -> bool:
 	return durum != Durum.OLU
 
 ## Savaşan (ölmemiş ve kaçmayan) mı?
+func binek_canli() -> bool:
+	return binek != null and is_instance_valid(binek) and not binek.olu
+
+## Savaştan ölmeden çıkar (atı ölen atlı yaya askere dönüşürken eski bileşen).
+func sessiz_cik() -> void:
+	durum = Durum.OLU
+	hepsi.erase(self)
+
+## Bu saldırının hedefin atına gelme olasılığı.
+func _ata_gelme_sansi() -> float:
+	if binek_canli():
+		return 0.15  # atlıdan atlıya: çoğunlukla biniciye
+	var sans := 0.25
+	if yon == Yon.DURT: sans += 0.1
+	if menzil >= 2.5: sans += 0.15  # mızrak atı hedefler
+	return sans
+
 func savasiyor() -> bool:
 	return durum != Durum.OLU and not kaciyor
 
@@ -248,6 +267,16 @@ func _isabet_coz() -> void:
 		isabet_etti.emit(hedef, 6.0)
 		if hedef.govde is CharacterBody3D:
 			(hedef.govde as CharacterBody3D).velocity += ara.normalized() * 3.5
+		return
+	# Atlıya yapılan darbe bazen ata gelir (binicinin bloğu atı korumaz).
+	if hedef.binek_canli() and randf() < _ata_gelme_sansi():
+		var am := hasar * guc
+		if yon == Yon.DURT: am *= 1.1
+		if menzil >= 2.5: am *= 1.35
+		var ara_at := govde.global_position - hedef.binek.global_position
+		ara_at.y = 0
+		hedef.binek.darbe_al(am, hedef.binek.global_position + Vector3.UP * 1.15 + ara_at.normalized() * 0.45)
+		isabet_etti.emit(hedef, am * 0.5)
 		return
 	# Yandan / arkadan gelen darbe bloklanamaz ve daha ağır yaralar.
 	var arkadan := _arkadan_mi(hedef)

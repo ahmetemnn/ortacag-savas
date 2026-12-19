@@ -66,8 +66,22 @@ func _carpisma(p0: Vector3, p1: Vector3) -> bool:
 			continue
 		if absf(p0.z - g.z) > 3.0 and absf(p1.z - g.z) > 3.0 and signf(p0.z - g.z) == signf(p1.z - g.z):
 			continue
+		if s.binek_canli():
+			# Atlı: binici (eyerden yukarısı) ve at gövdesi ayrı ayrı denenir.
+			a = g + Vector3.UP * 1.6
+			var at_isabet := _at_carpisma(s, p0, p1)
+			if at_isabet != Vector3.INF:
+				var bn := Geometry3D.get_closest_points_between_segments(p0, p1, a, b)
+				if bn[0].distance_to(bn[1]) > 0.4 or p0.distance_to(at_isabet) < p0.distance_to(bn[0]):
+					global_position = at_isabet - hiz.normalized() * 0.3
+					Ses.cal("ok_beden", at_isabet)
+					s.binek.darbe_al(hasar * randf_range(0.85, 1.15), at_isabet)
+					if is_instance_valid(atan):
+						atan.isabet_etti.emit(s, hasar * 0.4)
+					_saplan(s.binek, "")
+					return true
 		var nokta := Geometry3D.get_closest_points_between_segments(p0, p1, a, b)
-		if nokta[0].distance_to(nokta[1]) > s.govde_yaricap:
+		if nokta[0].distance_to(nokta[1]) > (0.4 if s.binek_canli() else s.govde_yaricap):
 			continue
 		var carpma: Vector3 = nokta[0]
 		global_position = carpma - hiz.normalized() * 0.3
@@ -91,6 +105,18 @@ func _carpisma(p0: Vector3, p1: Vector3) -> bool:
 		_saplan(s.govde, "")
 		return true
 	return false
+
+## Okun yolu atın gövdesine (boyun–sağrı arası yatay kapsül) değiyor mu? Değiyorsa nokta.
+func _at_carpisma(s: Savasci, p0: Vector3, p1: Vector3) -> Vector3:
+	var at := s.binek
+	var ileri := -at.global_transform.basis.z
+	ileri.y = 0
+	ileri = ileri.normalized()
+	var m := at.global_position + Vector3.UP * 1.15
+	var n := Geometry3D.get_closest_points_between_segments(p0, p1, m - ileri * 0.95, m + ileri * 1.05)
+	if n[0].distance_to(n[1]) > 0.5:
+		return Vector3.INF
+	return n[0]
 
 ## Bloklayan asker oka yüzünü dönmüşse kalkan oku tutar (yön fark etmez).
 func _kalkanla_bloklandi(s: Savasci) -> bool:
