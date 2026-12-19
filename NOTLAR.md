@@ -187,3 +187,7 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Seviye başına 1 odak, 3 seviyede bir 1 özellik puanı (eski bos_puan odak puanına çevrilir).
 - PERKLER: 9 yetenek × 4 basamak (25/50/75/100) × 2 seçenek; `perk(etki)` toplamı hasar, can, at hızı, ok, isabet, ordu sınırı, maaş, moral, fiyat, asker fiyatı, taktik gücü, iyileşme, kayıp, harita hızı, yemek, ganimet, kervan/atölye kârı, tecrübe, ün, yükseltme bedeline bağlı.
 - kod/kampanya/gelisim.gd: Gelişim ekranı (3×2 özellik kartı, sağda seçili yeteneğin ağacı). kod/arayuz/odak_isareti.gd.
+
+## 0.16.0 — Savaş arayüzü
+- hud.gd: sol kenarda mini harita (oyuncu ortada, bakış yönü yukarıda, 55 m), birliklerin üstünde sancak (tür harfi, ayakta kalan sayı), yaralı müttefiklerde can çubuğu (22 m), grup düğmelerinde sayı ve doluluk çubuğu, skor tablosu (güç çubuğuna dokun / Tab; savaş sonunda zafer panelinde).
+- Kalkan dayanıklılığı (yalnız oyuncu): blok ve oklar yıpratır, kırılınca kalkan gider; "Kalkan" halkası. Yay seçiliyken ok sayısı halkası. Test bayrağı: --skor.

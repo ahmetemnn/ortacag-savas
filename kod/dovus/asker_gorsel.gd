@@ -106,7 +106,7 @@ func yay_kus(acik: bool) -> void:
 		_yay_ek = _tak("mixamorig_LeftHand", Silahlar.yay(), Vector3(0, 0.05, 0.03), Vector3(0, 0, 90))
 	_yay_ek.visible = acik
 	if _kilic_ek: _kilic_ek.visible = not acik
-	if _kalkan_ek: _kalkan_ek.visible = not acik
+	if _kalkan_ek: _kalkan_ek.visible = not acik and (savasci == null or savasci.kalkan or savasci.kalkan_can < 0.0)
 	okcu_mu = acik
 	_anim = ""
 	_onceki_durum = -1

@@ -10,9 +10,14 @@ var _onceki_can := -1.0
 
 var _kutular := {}
 var _kutu_u := 0.0
+var _skor_acik := false
+var _skor_alani := Rect2()
+const MUTTEFIK_RENK := Color(0.3, 0.5, 0.9)
+const DUSMAN_RENK := Color(0.8, 0.22, 0.17)
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	_skor_acik = OS.get_cmdline_user_args().has("--skor")
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = Tema.olustur(get_viewport_rect().size.y / 10.0)
 
@@ -67,13 +72,22 @@ func _process(delta: float) -> void:
 
 func _input(e: InputEvent) -> void:
 	var s := Savas.ornek
-	if s == null or not s.bitti():
+	if s == null:
 		return
 	var p := Vector2(-1, -1)
 	if e is InputEventScreenTouch and e.pressed:
 		p = e.position
 	elif e is InputEventMouseButton and e.pressed:
 		p = e.position
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_TAB:
+		_skor_acik = not _skor_acik
+		get_viewport().set_input_as_handled()
+		return
+	if not s.bitti():
+		if _skor_alani.has_point(p):
+			_skor_acik = not _skor_acik
+			get_viewport().set_input_as_handled()
+		return
 	if _yeniden_alani.has_point(p):
 		if s.kurulum.get("turnuva", false):
 			Kampanya.savas_kazanimi(s.oyuncu.kazanim)
@@ -140,6 +154,24 @@ func _draw() -> void:
 	var dor := o.dayaniklilik / Savasci.AZAMI_DAYANIKLILIK
 	var dr_renk := Color(0.95, 0.8, 0.3) if not o.yorgun() else Color(1.0, 0.4, 0.2, 0.6 + 0.4 * sin(Time.get_ticks_msec() / 1000.0 * 10.0))
 	_halka(Vector2(sa.get_center().x + u * 0.46, sa.position.y - r - u * 0.22), r, dor, dr_renk, "%d" % roundi(dor * 100.0), "Güç", u)
+	if o.kalkan_azami > 0.0 and (o.kalkan or o.kalkan_can <= 0.0) and not s.oyuncu.yay_elde:
+		var ko := o.kalkan_can / o.kalkan_azami
+		_halka(Vector2(sa.get_center().x, sa.position.y - r * 3.0 - u * 0.55), r, ko, Color(0.55, 0.7, 0.95) if ko > 0.25 else Color(1.0, 0.45, 0.3),
+			"%d" % roundi(ko * 100.0) if ko > 0.0 else "X", "Kalkan", u)
+	elif s.oyuncu.yay_elde:
+		var om := Vector2(sa.get_center().x, sa.position.y - r * 3.0 - u * 0.55)
+		draw_circle(om, r, Color(0, 0, 0, 0.55))
+		draw_arc(om, r, 0.0, TAU, 32, Tema.ALTIN_KOYU, maxf(2.0, u * 0.03))
+		_ok_simgesi(om + Vector2(0, -r * 0.25), r * 0.55, Tema.ALTIN_ACIK)
+		_yazi("%d" % s.oyuncu.ok_sayisi, om + Vector2(-r, r * 0.55), int(u * 0.22), Color.WHITE if s.oyuncu.ok_sayisi > 5 else Color(1, 0.45, 0.35), HORIZONTAL_ALIGNMENT_CENTER, r * 2.0)
+		_yazi("Ok", om + Vector2(-r, r + u * 0.2), int(u * 0.15), Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_CENTER, r * 2.0)
+
+	# Dünyadaki işaretler: birlik sancakları ve yaralı müttefiklerin can çubukları
+	if not s.bitti():
+		_sancaklar(s, u)
+		_can_cubuklari(s, u)
+	if not s.kurulum.get("turnuva", false):
+		_mini_harita(s, u, Rect2(u * 0.3, u * 2.95, u * 1.95, u * 1.95))
 
 	# Ordu gücü çubuğu (üst orta): mavi müttefik, kırmızı düşman
 	if not s.kurulum.get("turnuva", false):
@@ -155,6 +187,9 @@ func _draw() -> void:
 	draw_line(cic.position + Vector2(cic.size.x * mo, -u * 0.04), cic.position + Vector2(cic.size.x * mo, cic.size.y + u * 0.04), Tema.ALTIN_ACIK, maxf(2.0, u * 0.04))
 	_yazi("%d" % s.muttefik_canli, cic.position + Vector2(u * 0.12, cic.size.y * 0.78), int(u * 0.26), Color.WHITE)
 	_yazi("%d" % s.dusman_canli, cic.position + Vector2(cic.size.x - u * 1.12, cic.size.y * 0.78), int(u * 0.26), Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, u * 1.0)
+	_skor_alani = cr.grow(u * 0.15)
+	if not s.bitti():
+		_yazi("Skor için dokun" if g.dokunmatik_mi() else "Skor: Tab", Vector2(cr.position.x, cr.end.y + u * 0.27), int(u * 0.14), Color(1, 1, 1, 0.55), HORIZONTAL_ALIGNMENT_CENTER, cr.size.x)
 	_yazi(("Leş %d   %d fps" % [s.oldurulen, roundi(_fps)]) if Ayarlar.fps_goster else ("Leş %d" % s.oldurulen), Vector2(b.x - u * 2.6, u * 0.55), int(u * 0.17))
 
 	# Öldürme listesi (sağ üst, ayarlar düğmesinin solunda): öldüren ⚔ ölen
@@ -268,6 +303,11 @@ func _draw() -> void:
 		var etiket := "Bir askerinin yerine geç" if g.dokunmatik_mi() else "Bir askerinin yerine geç (Boşluk)"
 		_yazi(etiket, da.position + Vector2(0, da.size.y * 0.62), int(u * 0.22), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, da.size.x)
 
+	if _skor_acik and not s.bitti():
+		var sr := Rect2(b.x * 0.5 - u * 4.2, u * 1.0, u * 8.4, u * 3.6)
+		_kutu(sr, "panel", u)
+		_skor_tablosu(s, sr.grow(-u * 0.3), u)
+
 	if s.geri_sayimda():
 		var n := ceili(3.0 - s.evre_suresi)
 		_baslik_yazi(str(n) if n > 0 else "Savaş!", Vector2(0, b.y * 0.4), int(u * 0.75), Tema.ALTIN_ACIK, b.x)
@@ -275,13 +315,16 @@ func _draw() -> void:
 			Vector2(0, b.y * 0.4 + u * 0.6), int(u * 0.17), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, b.x)
 
 	if s.bitti():
-		draw_rect(Rect2(Vector2.ZERO, b), Color(0, 0, 0, 0.5))
-		_kutu(Rect2(b.x * 0.5 - u * 3.6, b.y * 0.35 - u * 1.25, u * 7.2, u * 3.5 + (b.y * 0.6 - b.y * 0.35)), "panel", u)
-		_baslik_yazi("Zafer" if s.kazandi else "Yenilgi", Vector2(0, b.y * 0.35), int(u * 0.75), Tema.ALTIN_ACIK if s.kazandi else Color(0.95, 0.45, 0.38), b.x)
+		draw_rect(Rect2(Vector2.ZERO, b), Color(0, 0, 0, 0.55))
+		var pr := Rect2(b.x * 0.5 - u * 4.6, u * 0.3, u * 9.2, b.y - u * 0.6)
+		_kutu(pr, "panel", u)
+		_baslik_yazi("Zafer" if s.kazandi else "Yenilgi", Vector2(0, pr.position.y + u * 0.95), int(u * 0.7), Tema.ALTIN_ACIK if s.kazandi else Color(0.95, 0.45, 0.38), b.x)
+		var alt_m := "Öldürdüğün düşman: %d" % s.oldurulen
 		if s.kazandi and s.dusman_kacan > 0:
-			_yazi("Düşman bozguna uğradı · %d asker kaçtı" % s.dusman_kacan, Vector2(0, b.y * 0.35 + u * 1.0), int(u * 0.2), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, b.x)
-		_yazi("Öldürdüğün düşman: %d" % s.oldurulen, Vector2(0, b.y * 0.35 + u * 0.6), int(u * 0.24), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, b.x)
-		_yeniden_alani = Rect2(b.x * 0.5 - u * 1.5, b.y * 0.6, u * 3.0, u * 0.8)
+			alt_m += "  ·  Düşman bozguna uğradı, %d asker kaçtı" % s.dusman_kacan
+		_yazi(alt_m, Vector2(0, pr.position.y + u * 1.4), int(u * 0.22), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, b.x)
+		var son := _skor_tablosu(s, Rect2(pr.position.x + u * 0.45, pr.position.y + u * 1.75, pr.size.x - u * 0.9, pr.size.y - u * 3.1), u)
+		_yeniden_alani = Rect2(b.x * 0.5 - u * 1.5, minf(son + u * 0.15, pr.end.y - u * 0.9), u * 3.0, u * 0.7)
 		_kutu(_yeniden_alani, "normal", u)
 		var dugme_yazi := "Haritaya dön" if not s.kurulum.is_empty() else "Yeniden Savaş"
 		if s.kurulum.get("turnuva", false):
@@ -350,6 +393,12 @@ func _emirler(g: Dokunmatik, u: float, s: Savas) -> void:
 		var var_mi := s.grup_emri(i) >= 0
 		_kutu(r, "secili" if secili else ("normal" if var_mi else "soluk"), u)
 		var etiket: String = Savas.GRUP_ADLARI[i] if g.dokunmatik_mi() else "%d %s" % [i + 5, Savas.GRUP_ADLARI[i]]
+		var sy := _grup_sayisi(s, i)
+		if sy[1] > 0:
+			etiket += " %d" % sy[0]
+			var cb := Rect2(r.position.x + r.size.x * 0.1, r.end.y - u * 0.08, r.size.x * 0.8, u * 0.045)
+			draw_rect(cb, Color(0, 0, 0, 0.6))
+			draw_rect(Rect2(cb.position, Vector2(cb.size.x * float(sy[0]) / sy[1], cb.size.y)), MUTTEFIK_RENK.lightened(0.2))
 		_yazi(etiket, r.position + Vector2(0, r.size.y * 0.45), int(u * 0.16), Color(1, 1, 1, 1.0 if var_mi else 0.4), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 		if i > 0 and var_mi:
 			_yazi(kisa[s.grup_emri(i)], r.position + Vector2(0, r.size.y * 0.88), int(u * 0.12), Color(1, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
@@ -380,3 +429,184 @@ func _disli(c: Vector2, r: float) -> void:
 		draw_line(c + d * r * 0.6, c + d * r * 1.15, renk, r * 0.38)
 	draw_circle(c, r * 0.8, renk)
 	draw_circle(c, r * 0.35, Color(0.2, 0.2, 0.2, 0.9))
+
+# ---------------------------------------------------------------- savaş bilgileri
+
+## [ayakta, başta] — grup 0 = hepsi
+func _grup_sayisi(s: Savas, gi: int) -> Array:
+	var a := 0
+	var t := 0
+	for bl in s.muttefik_birlikleri:
+		if gi != 0 and bl.tur != Savas.GRUPLAR[gi]:
+			continue
+		for m in bl.uyeler:
+			t += 1
+			if is_instance_valid(m) and m.savasci.canli() and not m.savasci.kaciyor:
+				a += 1
+	return [a, t]
+
+## Bir taraf için tür tür: [ad, başta, ayakta, ölü, kaçan]
+func _tablo(liste: Array) -> Array:
+	var turler := {"piyade": ["Piyade", 0, 0, 0, 0], "okcu": ["Okçu", 0, 0, 0, 0], "suvari": ["Atlı", 0, 0, 0, 0]}
+	for bl in liste:
+		var sat: Array = turler.get(bl.tur, turler["piyade"])
+		for m in bl.uyeler:
+			sat[1] += 1
+			if not is_instance_valid(m) or not m.savasci.canli():
+				sat[3] += 1
+			elif m.savasci.kaciyor:
+				sat[4] += 1
+			else:
+				sat[2] += 1
+	return turler.values().filter(func(x): return x[1] > 0)
+
+func _skor_tablosu(s: Savas, r: Rect2, u: float) -> float:
+	var fs := int(u * 0.18)
+	var sutun := [0.0, 0.34, 0.5, 0.66, 0.82]
+	var basliklar := ["", "Başta", "Ayakta", "Ölü", "Kaçan"]
+	var y := r.position.y + u * 0.25
+	var yarim := r.size.x
+	for taraf in 2:
+		var liste: Array = s.muttefik_birlikleri if taraf == 0 else s.dusman_birlikleri
+		var renk: Color = MUTTEFIK_RENK if taraf == 0 else DUSMAN_RENK
+		draw_rect(Rect2(r.position.x, y - u * 0.22, yarim, u * 0.3), Color(renk, 0.35))
+		_baslik_yazi("Ordun" if taraf == 0 else "Düşman", Vector2(r.position.x + u * 0.1, y), int(u * 0.22), renk.lightened(0.45), u * 2.5)
+		for k in range(1, 5):
+			_yazi(basliklar[k], Vector2(r.position.x + yarim * sutun[k], y), fs, Tema.SOLUK, HORIZONTAL_ALIGNMENT_CENTER, yarim * 0.16)
+		y += u * 0.27
+		var tp := [0, 0, 0, 0]
+		for sat in _tablo(liste):
+			_yazi(sat[0], Vector2(r.position.x + u * 0.2, y), fs, Color.WHITE)
+			for k in range(1, 5):
+				var rk := Color.WHITE
+				if k == 3 and int(sat[k]) > 0: rk = Color(1, 0.55, 0.45)
+				if k == 4 and int(sat[k]) > 0: rk = Color(1, 0.85, 0.45)
+				_yazi(str(sat[k]), Vector2(r.position.x + yarim * sutun[k], y), fs, rk, HORIZONTAL_ALIGNMENT_CENTER, yarim * 0.16)
+				tp[k - 1] += int(sat[k])
+			y += u * 0.235
+		if taraf == 0:
+			var sv := s.oyuncu.savasci
+			_yazi("Sen", Vector2(r.position.x + u * 0.2, y), fs, Tema.ALTIN_ACIK)
+			_yazi("1", Vector2(r.position.x + yarim * sutun[1], y), fs, Tema.ALTIN_ACIK, HORIZONTAL_ALIGNMENT_CENTER, yarim * 0.16)
+			_yazi("1" if sv.canli() else "0", Vector2(r.position.x + yarim * sutun[2], y), fs, Tema.ALTIN_ACIK, HORIZONTAL_ALIGNMENT_CENTER, yarim * 0.16)
+			_yazi("0" if sv.canli() else "1", Vector2(r.position.x + yarim * sutun[3], y), fs, Tema.ALTIN_ACIK, HORIZONTAL_ALIGNMENT_CENTER, yarim * 0.16)
+			y += u * 0.235
+		y += u * 0.08
+	draw_line(Vector2(r.position.x, y - u * 0.12), Vector2(r.end.x, y - u * 0.12), Color(Tema.ALTIN_KOYU, 0.8), 1.0)
+	_yazi("Senin öldürmen: %d   ·   İsabet: %d   ·   Kalan ok: %d" % [s.oldurulen, s.oyuncu.isabet_sayisi, s.oyuncu.ok_sayisi],
+		Vector2(r.position.x, y + u * 0.15), fs, Tema.ALTIN_ACIK, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	return y + u * 0.3
+
+## Ok simgesi (yay seçiliyken ok sayısı göstergesinde)
+func _ok_simgesi(m: Vector2, r: float, renk: Color) -> void:
+	var a := m + Vector2(-r, r * 0.6)
+	var b := m + Vector2(r, -r * 0.6)
+	draw_line(a, b, renk, maxf(2.0, r * 0.12))
+	var d := (b - a).normalized()
+	var n := Vector2(-d.y, d.x)
+	draw_colored_polygon(PackedVector2Array([b + d * r * 0.25, b - d * r * 0.3 + n * r * 0.22, b - d * r * 0.3 - n * r * 0.22]), renk)
+	for k in [0.0, 0.18]:
+		var t: Vector2 = a + d * r * k
+		draw_line(t, t - d * r * 0.25 + n * r * 0.22, renk, maxf(1.5, r * 0.08))
+		draw_line(t, t - d * r * 0.25 - n * r * 0.22, renk, maxf(1.5, r * 0.08))
+
+## Sol kenarda, emirlerin altında mini harita: oyuncu ortada, baktığın yön yukarıda.
+func _mini_harita(s: Savas, u: float, r: Rect2) -> void:
+	var kam := get_viewport().get_camera_3d()
+	if kam == null:
+		return
+	_kutu(r, "normal", u)
+	var ic := r.grow(-u * 0.1)
+	draw_rect(ic, Color(0.05, 0.07, 0.04, 0.6))
+	var m := ic.get_center()
+	var yaricap := ic.size.x * 0.5
+	var menzil := 55.0
+	var olcek := yaricap / menzil
+	var ileri := -kam.global_transform.basis.z
+	ileri.y = 0
+	if ileri.length() < 0.01:
+		ileri = Vector3.FORWARD
+	ileri = ileri.normalized()
+	var sag := Vector3(-ileri.z, 0, ileri.x)
+	var oyp := s.oyuncu.global_position
+	var donustur := func(p: Vector3) -> Vector2:
+		var d := p - oyp
+		var v := Vector2(d.dot(sag), -d.dot(ileri)) * olcek
+		if absf(v.x) > yaricap - 2.0 or absf(v.y) > yaricap - 2.0:
+			v = v * ((yaricap - 2.0) / maxf(absf(v.x), absf(v.y)))
+		return m + v
+	# Görüş konisi
+	var kon := u * 0.6
+	draw_colored_polygon(PackedVector2Array([m, m + Vector2(-kon * 0.6, -kon), m + Vector2(kon * 0.6, -kon)]), Color(1, 1, 1, 0.08))
+	for taraf in 2:
+		var liste: Array = s.muttefik_birlikleri if taraf == 0 else s.dusman_birlikleri
+		var renk: Color = MUTTEFIK_RENK.lightened(0.25) if taraf == 0 else DUSMAN_RENK.lightened(0.15)
+		for bl in liste:
+			for uy in bl.uyeler:
+				if not is_instance_valid(uy) or not uy.savasci.canli():
+					continue
+				var nk: Vector2 = donustur.call(uy.savasci.govde.global_position)
+				var rr := u * (0.055 if bl.tur == "suvari" else 0.04)
+				draw_circle(nk, rr, Color(renk, 0.5) if uy.savasci.kaciyor else renk)
+	# Oyuncu: sarı ok ucu, yukarı bakar
+	var ou := u * 0.13
+	draw_colored_polygon(PackedVector2Array([m + Vector2(0, -ou), m + Vector2(ou * 0.7, ou * 0.7), m + Vector2(0, ou * 0.3), m + Vector2(-ou * 0.7, ou * 0.7)]), Tema.ALTIN_ACIK)
+
+## Birliklerin üstünde sancak: tür harfi ve ayaktaki asker sayısı.
+func _sancaklar(s: Savas, u: float) -> void:
+	var kam := get_viewport().get_camera_3d()
+	if kam == null:
+		return
+	for taraf in 2:
+		var liste: Array = s.muttefik_birlikleri if taraf == 0 else s.dusman_birlikleri
+		var renk: Color = MUTTEFIK_RENK if taraf == 0 else DUSMAN_RENK
+		for bl in liste:
+			var top := Vector3.ZERO
+			var n := 0
+			for uy in bl.uyeler:
+				if is_instance_valid(uy) and uy.savasci.canli() and not uy.savasci.kaciyor:
+					top += uy.savasci.govde.global_position
+					n += 1
+			if n == 0:
+				continue
+			var p := top / n + Vector3.UP * 3.4
+			if kam.is_position_behind(p):
+				continue
+			var uz := p.distance_to(kam.global_position)
+			if uz > 110.0:
+				continue
+			var e := kam.unproject_position(p)
+			var k := clampf(1.4 - uz / 90.0, 0.55, 1.0)
+			var w := u * 0.5 * k
+			var h := u * 0.36 * k
+			draw_line(e + Vector2(-w * 0.5, 0), e + Vector2(-w * 0.5, h * 1.9), Color(0.15, 0.1, 0.05, 0.9), maxf(1.5, u * 0.03))
+			draw_colored_polygon(PackedVector2Array([e + Vector2(-w * 0.5, 0), e + Vector2(w * 0.5, 0), e + Vector2(w * 0.5, h), e + Vector2(0, h * 1.25), e + Vector2(-w * 0.5, h)]), Color(renk, 0.92))
+			var harf: String = {"piyade": "P", "okcu": "O", "suvari": "A"}.get(bl.tur, "P")
+			_yazi(harf, e + Vector2(-w * 0.5, h * 0.78), int(u * 0.22 * k), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, w)
+			_yazi(str(n), e + Vector2(-w, -u * 0.06), int(u * 0.17 * k), Color(1, 1, 1, 0.9), HORIZONTAL_ALIGNMENT_CENTER, w * 2.0)
+
+## Yakındaki yaralı müttefiklerin başında can çubuğu.
+func _can_cubuklari(s: Savas, u: float) -> void:
+	var kam := get_viewport().get_camera_3d()
+	if kam == null:
+		return
+	var sayac := 0
+	for bl in s.muttefik_birlikleri:
+		for uy in bl.uyeler:
+			if sayac > 24:
+				return
+			if not is_instance_valid(uy):
+				continue
+			var sv: Savasci = uy.savasci
+			if not sv.canli() or sv.can >= sv.azami_can:
+				continue
+			var p: Vector3 = sv.govde.global_position + Vector3.UP * (sv.govde_ust + 0.35)
+			if kam.is_position_behind(p) or p.distance_to(kam.global_position) > 22.0:
+				continue
+			var e := kam.unproject_position(p)
+			var w := u * 0.5
+			var cr := Rect2(e.x - w * 0.5, e.y, w, u * 0.06)
+			draw_rect(cr.grow(1.0), Color(0, 0, 0, 0.7))
+			var oran := sv.can / sv.azami_can
+			draw_rect(Rect2(cr.position, Vector2(cr.size.x * oran, cr.size.y)), Color("c42a2a").lerp(Color("3fbf4a"), oran))
+			sayac += 1

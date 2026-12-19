@@ -63,6 +63,8 @@ func gelisim_uygula(g: Dictionary) -> void:
 	savasci.hasar *= float(g.get("hasar", 1.0))
 	savasci.azami_can += float(g.get("can", 0.0))
 	ok_sayisi = int(g.get("ok_sayisi", ok_sayisi))
+	savasci.kalkan_azami = maxf(40.0, float(g.get("kalkan", 70.0)))
+	savasci.kalkan_can = savasci.kalkan_azami
 	savasci.can = savasci.azami_can
 	gorsel.ekipman_gorunumu(int(g.get("zirh", 1)), int(g.get("migfer", 1)))
 
@@ -118,6 +120,13 @@ static func olustur(takim: int, renk: Color) -> Oyuncu:
 
 	o.savasci.hasar_aldi.connect(func(_a, _m): o._sars(0.7); Ayarlar.titret(60))
 	o.savasci.blokladi.connect(func(_a): o._sars(0.3); Ayarlar.titret(25))
+	o.savasci.kalkan_can = 70.0
+	o.savasci.kalkan_azami = 70.0
+	o.savasci.kalkan_kirildi.connect(func():
+		if o.gorsel._kalkan_ek: o.gorsel._kalkan_ek.visible = false
+		Ses.cal("celik", o.global_position + Vector3.UP * 1.3, 2.0, 0.6)
+		o._sars(0.8)
+		o.bildir("Kalkanın kırıldı!", Color(1, 0.45, 0.35)))
 	o.savasci.saldirisi_bloklandi.connect(func(_a): o._sars(0.4))
 	o.savasci.isabet_etti.connect(func(h: Savasci, mk):
 		o._vurus_donmasi()

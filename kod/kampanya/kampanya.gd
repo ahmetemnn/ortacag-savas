@@ -2204,6 +2204,7 @@ func oyuncu_gelisimi() -> Dictionary:
 		"at": at * (1.0 + yetenek_al("binicilik") * 0.0015) * (1.0 + perk("at_hiz")),
 		"ok": yay * (1.0 + yetenek_al("okculuk") * 0.005) * (1.0 + perk("ok_hasar")),
 		"ok_sayisi": ok + int(perk("ok_sayisi")),
+		"kalkan": kalkan * (1.0 + ozellik_al("dayaniklilik") * 0.03) if kalkan > 0.0 else 50.0,
 		"sapma": clampf((1.0 - yetenek_al("okculuk") * 0.004) * (1.0 - perk("isabet") - ozellik_al("ceviklik") * 0.02), 0.3, 1.0),
 		"zirh": clampi(Esyalar.kademe(govde) - 1, 0, 3) if Esyalar.var_mi(govde) else 0,
 		"migfer": clampi(Esyalar.kademe(bas) - (1 if Esyalar.kademe(bas) > 1 else 0), 0, 3) if Esyalar.var_mi(bas) else 0,

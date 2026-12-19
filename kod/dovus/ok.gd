@@ -75,6 +75,7 @@ func _carpisma(p0: Vector3, p1: Vector3) -> bool:
 			Ses.cal("ok_kalkan", carpma)
 			Efekt.kivilcim(carpma, 0.5)
 			s.blokladi.emit(atan)
+			s.kalkan_yipran(hasar * 0.35)
 			_saplan(s.govde, "")
 			return true
 		var miktar := hasar * randf_range(0.85, 1.15)

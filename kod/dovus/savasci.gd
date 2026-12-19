@@ -12,6 +12,7 @@ static var hepsi: Array[Savasci] = []
 
 signal hasar_aldi(saldiran: Savasci, miktar: float)
 signal blokladi(saldiran: Savasci)
+signal kalkan_kirildi
 signal saldirisi_bloklandi(savunan: Savasci)
 signal isabet_etti(hedef: Savasci, miktar: float)
 signal oldu(kendisi: Savasci)
@@ -45,6 +46,9 @@ var kaciyor := false
 ## blok kırıcı mı (balta: bloklansa bile savunanı sarsar), seçilen saldırı animasyonu.
 var kume := ""
 var kalkan := true
+## Kalkan dayanıklılığı (yalnızca oyuncuda; -1 = kırılmaz)
+var kalkan_can := -1.0
+var kalkan_azami := 0.0
 var blok_kirici := false
 var atak_anahtar := "atak_tepe"
 ## Vuruş kapsülü (ok isabeti ve yakın dövüş menzili için); atlılarda daha büyük.
@@ -255,6 +259,7 @@ func _isabet_coz() -> void:
 		var bedel := 7.0 * guc
 		if blok_kirici or kume == "ik_": bedel *= 1.4
 		if not hedef.kalkan: bedel *= 1.2
+		elif hedef.kalkan_can >= 0.0: hedef.kalkan_yipran(bedel * 1.3)
 		if hedef.durum_suresi <= KUSURSUZ_PENCERE:
 			# Tam zamanında blok: saldıran dengesini kaybeder, savunan karşılık verir.
 			hedef.karsi_firsat = 1.1
@@ -324,6 +329,14 @@ func _hedef_bul() -> Savasci:
 	return en_iyi
 
 ## sersem < 0 ise varsayılan sersemleme süresi kullanılır (oklar daha kısa sersemletir).
+func kalkan_yipran(m: float) -> void:
+	if kalkan_can < 0.0 or not kalkan:
+		return
+	kalkan_can = maxf(0.0, kalkan_can - m)
+	if kalkan_can <= 0.0:
+		kalkan = false
+		kalkan_kirildi.emit()
+
 func darbe_al(saldiran: Savasci, miktar: float, sersem := -1.0) -> void:
 	if not canli():
 		return
