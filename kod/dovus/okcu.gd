@@ -71,6 +71,7 @@ func _physics_process(delta: float) -> void:
 		if not savasci.canli() or (Savas.ornek != null and Savas.ornek.bitti()):
 			_evre(Evre.HAZIR)
 		move_and_slide()
+		global_position = Dunya.engelden_cik(global_position, 0.35)
 		return
 
 	evre_suresi += delta
@@ -129,6 +130,7 @@ func _physics_process(delta: float) -> void:
 	velocity.x = yon.x * h
 	velocity.z = yon.z * h
 	move_and_slide()
+	global_position = Dunya.engelden_cik(global_position, 0.35)
 
 func _atis_dongusu(delta: float) -> void:
 	match evre:

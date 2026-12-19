@@ -85,6 +85,7 @@ func _physics_process(delta: float) -> void:
 		velocity.x = 0
 		velocity.z = 0
 		move_and_slide()
+		global_position = Dunya.engelden_cik(global_position, 0.35)
 		return
 
 	var yon := Vector3.ZERO
@@ -124,6 +125,7 @@ func _physics_process(delta: float) -> void:
 	velocity.x = yon.x * h
 	velocity.z = yon.z * h
 	move_and_slide()
+	global_position = Dunya.engelden_cik(global_position, 0.35)
 
 func _yuz(yon: Vector3, delta: float) -> void:
 	if yon.length_squared() > 0.01:

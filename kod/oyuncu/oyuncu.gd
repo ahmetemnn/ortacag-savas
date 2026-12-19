@@ -176,7 +176,13 @@ func _physics_process(delta: float) -> void:
 		goz = ATTA_GOZ + (at.eyer.global_position.y - global_position.y - _eyer_dinlenme) * 0.6
 	if ucuncu_sahis:
 		pivot.position = Vector3(0.45, goz + 0.13 + (0.5 if atta else 0.0), 0)
-		kamera.position = Vector3(0, 0.15, 4.2 if atta else 2.8)
+		var uzak := 4.2 if atta else 2.8
+		kamera.position = Vector3(0, 0.15, uzak)
+		# Çadırın içine girmesin: engele değene kadar yaklaştır
+		var adim := uzak
+		while adim > 0.6 and Dunya.engelde(pivot.global_transform * Vector3(0, 0.15, adim)):
+			adim -= 0.3
+		kamera.position.z = adim
 	else:
 		pivot.position = Vector3(0, goz, 0)
 		kamera.position = Vector3(0, 0, -0.1)
@@ -198,6 +204,7 @@ func _yuru(g: Dokunmatik, savasiyor: bool) -> void:
 	velocity.x = v.x
 	velocity.z = v.z
 	move_and_slide()
+	global_position = Dunya.engelden_cik(global_position, 1.0 if atta else 0.35)
 
 func _dovus(g: Dokunmatik, delta: float) -> void:
 	if g.tekme_basildi and not atta and savasci.hareket_edebilir():
@@ -423,6 +430,7 @@ func _at_sur(g: Dokunmatik, delta: float, savasiyor: bool) -> void:
 	velocity.x = ileri.x * at_hiz
 	velocity.z = ileri.z * at_hiz
 	move_and_slide()
+	global_position = Dunya.engelden_cik(global_position, 1.0 if atta else 0.35)
 	if at_hiz > 2.0 and Atli.carpisti(self):
 		at_hiz *= 0.96
 	at.rotation.y = at_yon - rotation.y

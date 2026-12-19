@@ -21,7 +21,31 @@ var _cimen_parcalari: Array[MultiMeshInstance3D] = []
 ## Savaş alanından uzaktaki orman ve kayalar: gölgeleri yalnız yüksek kalitede.
 var _uzak_golge: Array[MultiMeshInstance3D] = []
 
+## Çadır ve otağ gibi içinden geçilmeyen engeller: [merkez (xz), yarıçap, yükseklik]
+static var engeller: Array = []
+
+## Konumu engellerin dışına it (yarıçap: gövde). Değişmediyse aynısını döndürür.
+static func engelden_cik(p: Vector3, r: float) -> Vector3:
+	for e in engeller:
+		var c: Vector2 = e[0]
+		var d := Vector2(p.x, p.z) - c
+		var en_az: float = e[1] + r
+		var m := d.length()
+		if m < en_az:
+			var n := d / m if m > 0.001 else Vector2(1, 0)
+			var q := c + n * en_az
+			p.x = q.x; p.z = q.y
+	return p
+
+## Nokta bir engelin içinde mi (üçüncü şahıs kamerası için)?
+static func engelde(p: Vector3) -> bool:
+	for e in engeller:
+		if p.y < e[2] and Vector2(p.x, p.z).distance_to(e[0]) < e[1] + 0.25:
+			return true
+	return false
+
 func kur(tohum: int) -> void:
+	engeller.clear()
 	rng.seed = tohum
 	_yuk.seed = tohum
 	_yuk.frequency = 0.012
@@ -572,9 +596,11 @@ func _kamp(merkez: Vector3, renk: Color) -> void:
 		cadir.position = merkez + Vector3(i * 6.5 + rng.randf_range(-1, 1), 1.25, absf(i) * 1.6 * yon)
 		cadir.rotation.y = rng.randf_range(-0.2, 0.2)
 		add_child(cadir)
+		engeller.append([Vector2(cadir.position.x, cadir.position.z), 1.9, 2.5])
 	# Komutan otağı: yuvarlak, çizgili
 	var otag := merkez + Vector3(0, 0, 9 * yon)
 	_silindir(3.6, 3.6, 2.4, otag + Vector3(0, 1.2, 0), takim, 16)
+	engeller.append([Vector2(otag.x, otag.z), 3.7, 5.0])
 	_silindir(0.2, 3.9, 2.6, otag + Vector3(0, 3.7, 0), bez, 16)
 	_sancak(otag + Vector3(0, 4.6, 0), renk, 3.5)
 	for i in [-1, 1]:

@@ -158,6 +158,7 @@ func _sur(yon: Vector3, istenen_hiz: float, delta: float) -> void:
 	velocity.x = ileri.x * hiz
 	velocity.z = ileri.z * hiz
 	move_and_slide()
+	global_position = Dunya.engelden_cik(global_position, 1.0)
 	if hiz > 2.0 and Atli.carpisti(self):
 		hiz *= 0.97
 
