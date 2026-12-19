@@ -222,3 +222,8 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 
 ## 0.17.5 — At da birleşik yuvarlakta
 - Atta iken _cift_halka'ya en içte dördüncü halka (at canı) eklenir, yuvarlak biraz büyür (0.62u); alt yazıya " · At". Ayrı At halkası kaldırıldı.
+
+## 0.17.6 — Gerçekçi saldırı animasyonları
+- Kaldırılan (zıplama, dönme, sürünerek/çömelerek saldırı, gösteriş): SS slash (4), attack (3), slash (5), attack, slash (3), power up; GS high spin attack, power up.
+- Kılıç-kalkan: tepe/dürtme = attack (4), sol/sağ = slash. İki elli: tepe/sağ = slash, sol = slash (3), dürtme = attack.
+- Zafer: idle (2) (sakin duruş). VARYANT boş.

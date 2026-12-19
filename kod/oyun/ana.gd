@@ -3,7 +3,7 @@ extends Node3D
 ## Otomatik test: `godot -- --otomatik=klasor` ile çalıştırılırsa oyuncu kendi kendine
 ## dövüşür ve belirli anlarda ekran görüntüsü kaydedilir.
 
-const SURUM := "0.17.5"
+const SURUM := "0.17.6"
 var _otomatik := ""
 var _t_islem := 0.0
 var _t_fizik := 0.0

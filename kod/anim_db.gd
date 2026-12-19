@@ -16,9 +16,9 @@ const LISTE := {
 	"yan_sol": [SS % "strafe (2)", true, true],
 	"yan_sag": [SS % "strafe", true, true],
 	"geri": [SS % "walk (2)", true, true],
-	"atak_tepe": [SS % "slash (4)", false, true],
-	"atak_sol": [SS % "attack (3)", false, true],
-	"atak_sag": [SS % "slash (5)", false, true],
+	"atak_tepe": [SS % "attack (4)", false, true],
+	"atak_sol": [SS % "slash", false, true],
+	"atak_sag": [SS % "slash", false, true],
 	"atak_durt": [SS % "attack (4)", false, true],
 	"blok": [SS % "block idle", true, true],
 	"blok_darbe": [SS % "block", false, true],
@@ -29,10 +29,7 @@ const LISTE := {
 	"bekle2": [SS % "idle (4)", true, true],
 	"darbe3": [SS % "impact (3)", false, true],
 	"tekme": [SS % "kick", false, true],
-	"atak_tepe2": [SS % "attack", false, true],
-	"atak_tepe3": [SS % "slash", false, true],
-	"atak_sag2": [SS % "slash (3)", false, true],
-	"zafer": [SS % "power up", false, true],
+	"zafer": [SS % "idle (2)", false, true],
 	# iki elli kılıç
 	"ik_bekle": [GS % "idle", true, true],
 	"ik_yuru": [GS % "walk", true, true],
@@ -45,11 +42,11 @@ const LISTE := {
 	"ik_darbe2": [GS % "impact (2)", false, true],
 	"ik_olum": [IE % "death", false, false],
 	"ik_olum2": [IE % "death (2)", false, false],
-	"ik_atak_tepe": [GS % "high spin attack", false, true],
+	"ik_atak_tepe": [GS % "slash", false, true],
 	"ik_atak_sol": [GS % "slash (3)", false, true],
 	"ik_atak_sag": [GS % "slash", false, true],
 	"ik_atak_durt": [GS % "attack", false, true],
-	"ik_zafer": [GS % "power up", false, true],
+	"ik_zafer": [GS % "idle (2)", false, true],
 	# okçu
 	"ok_bekle": [LB % "idle 01", true, true],
 	"ok_kos": [LB % "run forward", true, true],
@@ -70,15 +67,12 @@ const LISTE := {
 ## vurus: darbenin hedefe ulaştığı an
 ## son: toparlanmanın bittiği an
 const ATAK := {
-	"atak_tepe": {"bas": 0.55, "tepe": 1.15, "vurus": 1.42, "son": 1.9},
-	"atak_sol": {"bas": 0.15, "tepe": 0.68, "vurus": 0.86, "son": 1.3},
-	"atak_sag": {"bas": 0.1, "tepe": 0.52, "vurus": 0.68, "son": 1.1},
+	"atak_tepe": {"bas": 0.0, "tepe": 0.3, "vurus": 0.42, "son": 0.85},
+	"atak_sol": {"bas": 0.05, "tepe": 0.4, "vurus": 0.68, "son": 1.05},
+	"atak_sag": {"bas": 0.05, "tepe": 0.4, "vurus": 0.68, "son": 1.05},
 	"atak_durt": {"bas": 0.0, "tepe": 0.3, "vurus": 0.42, "son": 0.85},
 	"tekme": {"bas": 0.0, "tepe": 0.25, "vurus": 0.75, "son": 1.15},
-	"atak_tepe2": {"bas": 0.45, "tepe": 0.85, "vurus": 1.2, "son": 1.6},
-	"atak_tepe3": {"bas": 0.05, "tepe": 0.4, "vurus": 0.68, "son": 1.05},
-	"atak_sag2": {"bas": 0.2, "tepe": 0.6, "vurus": 0.88, "son": 1.25},
-	"ik_atak_tepe": {"bas": 0.45, "tepe": 0.85, "vurus": 1.15, "son": 1.6},
+	"ik_atak_tepe": {"bas": 0.1, "tepe": 0.42, "vurus": 0.66, "son": 1.05},
 	"ik_atak_sol": {"bas": 0.05, "tepe": 0.45, "vurus": 0.9, "son": 1.4},
 	"ik_atak_sag": {"bas": 0.1, "tepe": 0.42, "vurus": 0.66, "son": 1.05},
 	"ik_atak_durt": {"bas": 0.0, "tepe": 0.3, "vurus": 0.47, "son": 0.9},
@@ -86,8 +80,6 @@ const ATAK := {
 
 ## Aynı yöne ait farklı saldırı animasyonları: askerler hep aynı hareketi yapmasın.
 const VARYANT := {
-	"atak_tepe": ["atak_tepe", "atak_tepe2", "atak_tepe3"],
-	"atak_sag": ["atak_sag", "atak_sag2"],
 }
 
 ## kume: "" (kılıç-kalkan) ya da "ik_" (iki elli). Yöne uygun bir saldırı anahtarı seçer.
