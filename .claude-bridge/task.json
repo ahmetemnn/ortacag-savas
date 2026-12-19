@@ -1,4 +1,4 @@
 {
-  "id": "OC-0009",
-  "task": "Godot 4.8 Ortacag 0.21.1 için codex/0.21-ortak tabanından yeni claude/ dalı aç. Yalnız kod/oyun/savas.gd ve yeni araclar/komutan_test* dosyalarında çalış. Açık arazi düşman komutanını geliştir: oyuncu taktiğine göre okçulara yakın tehdide koruma, süvaride tehdit durumuna göre yandan hücum, kararlarda bekleme süresi. Kuşatma ve turnuva etkilenmesin. Test yaz ve codex/0.21-ortak hedefli taslak PR aç. Birleştirme veya yayın yapma. İlk çalışır sürümü erken gönder."
+  "id": "OC-0010",
+  "task": "Godot 4.8 Ortaçağ Savaş 0.22.1 kalabalık savaş performans ölçümü. Aktarımda sabit eski base bilgisi var. Bu görev için güncel kaynak codex/0.22-komutan (683fd574968cebc3a81ecd4a1c2f4a5db8d55f1f). Bu sürümü kullanarak yeni claude/oc-0010-performans dalında yalnız araclar/performans_test.gd ve .tscn ile gerekiyorsa .gd.uid ekle. Gerçek savaş sahnesinde sabit tohum, ısınma ve ölçüm evreleriyle iki farklı asker sayısında gerçek katılımcı sayısını, örnek sayısını, kare süresi medyanı ve p95 değerlerini monoton saatle ölç. Kayıtlara dokunma. Headless sonuçlarını cihaz FPS'i olarak sunma. Çalıştırma komutunu ve ölçüm sınırlarını dosyada açıkla. Oyun kodunu değiştirme. İlk çalışır sürümü dalına kaydet, codex/0.22-komutan için taslak PR aç. Birleştirme veya yayın yapma."
 }
