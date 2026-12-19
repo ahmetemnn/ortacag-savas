@@ -249,6 +249,9 @@ func _cigne(delta: float) -> void:
 		if ara.length() > 1.9 or ara.dot(ileri) < 0.2:
 			continue
 		_cignenen[s] = 1.5
+		if Atli.mizrak_karsilar(s, ileri, savasci, hiz):
+			hiz = 1.0
+			return
 		var miktar := 14.0 + hiz * 2.2
 		Ses.cal("darbe", s.govde.global_position + Vector3.UP)
 		Efekt.kan(s.govde.global_position + Vector3.UP * 1.1, ileri, 0.8)
@@ -359,6 +362,26 @@ func _hedef_sec(yaricap: float, merkez: Vector3) -> Savasci:
 			en_iyi_puan = puan
 			en_iyi = s
 	return en_iyi
+
+## Yüzü ata dönük, yerinde duran mızraklı süvariyi karşılar: at durur, binici yaralanır.
+static func mizrak_karsilar(s: Savasci, ileri: Vector3, binici: Savasci, h: float) -> bool:
+	if s.menzil < 2.5 or s.kume != "" or s.kaciyor or s.oyuncu_mu:
+		return false
+	if s.durum != Savasci.Durum.BOSTA and s.durum != Savasci.Durum.BLOK and s.durum != Savasci.Durum.KALDIR:
+		return false
+	var yuz := -s.govde.global_transform.basis.z
+	yuz.y = 0
+	if yuz.normalized().dot(-ileri) < 0.5:
+		return false
+	var miktar := 25.0 + h * 2.5
+	Ses.cal("celik", s._ses_noktasi(), 2.0)
+	Ses.cal("darbe", binici._ses_noktasi(1.6))
+	Efekt.kan(binici._ses_noktasi(1.8), -ileri, 0.8)
+	binici.darbe_al(s, miktar, 0.9)
+	s.isabet_etti.emit(binici, miktar)
+	if s.govde is CharacterBody3D:
+		(s.govde as CharacterBody3D).velocity += ileri * 2.0
+	return true
 
 ## Yer dışında bir şeye (asker, at, engel) çarptı mı?
 static func carpisti(g: CharacterBody3D) -> bool:

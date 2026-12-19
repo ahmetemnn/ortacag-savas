@@ -62,3 +62,15 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Toynak sesleri ve dörtnalda toz; öldürme listesi (sağ üst); zafer kutlaması animasyonu.
 - Performans: silah parçaları tek ağda birleştirilir (Silahlar._birlestir, önbellekli); uzak orman/kaya gölge vermez (kalite yüksek hariç); telefonda (gl_compatibility) orta kalitede tek gölge haritası 32 m.
 - Test bayrakları: --at (oyuncu ata biner), --yay, --menu, --kamera=x,y,z,tx,ty,tz, --dokunmatik (dokunmatik arayüz), --ayar=alan:deger. Her çekimde çizim çağrısı / üçgen sayısı yazılır.
+
+## 0.6 (gece çalışması)
+- Zemin çarpışması HeightMapShape3D (görünen zeminle aynı ızgara): tepelerde gömülme yok.
+- At: adım animasyonları döngülü (önceden bir kez oynayıp donuyordu), dönüş ivmeli, dönüşe yatma, yokuşa eğilme.
+- Dövüş: dayanıklılık (sarı çubuk), kusursuz blok (blok darbeden <0.28 sn önce) → saldıran sendeler + karşı saldırı penceresi,
+  yorgunken savunma çöker, yandan/arkadan darbe bloklanamaz (+%15), oyuncu silah seçimi (Ayarlar → Silahın).
+- Emirler: grup seçimi (Hepsi/Piyade/Okçu/Süvari, tuş 5-8), saf düzeni (Sık saf / Kalkan duvarı / Dağınık, tuş 9), Nara (R, 25 sn).
+- Ölünce en yakın müttefik piyadenin yerine geçme (Boşluk).
+- Düşman komutanı: hücum / kalkan duvarı / kanat planı (test: --plan=N). Mızraklılar önden gelen süvariyi durdurur.
+  Mızraklı oyuncu dörtnalda SALDIR'ı tutarsa kargı hücumu.
+- Test bayrakları: --seyirci (denge), --at_kos, --yan_kamera, --duzen, --devral, --nara, --plan=N.
+- Web yayını: araclar/web_yayinla.sh "<mesaj>" (önbellek kırma dahil).

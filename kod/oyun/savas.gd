@@ -228,7 +228,13 @@ func _dusman_komutani() -> void:
 			b.duzen_ver(Birlik.Duzen.SAF)
 	# Süvari: piyadeler çarpışınca (ya da bir süre sonra) kanattan saldırır
 	for b in _dusman_grubu("suvari"):
-		if b.emir == Birlik.Emir.TUT and (yakin < 6.0 or evre_suresi > (14.0 if dusman_plani == 2 else 22.0)):
+		# Kanat planı: süvari önce geniş bir yay çizip yan tarafa geçer
+		if dusman_plani == 2 and b.emir == Birlik.Emir.TUT and evre_suresi > 6.0 and b.get_meta("kanat", false) == false:
+			b.set_meta("kanat", true)
+			var taraf := -1.0 if b.merkez.x < 0.0 else 1.0
+			b.merkez = Vector3(30.0 * taraf, 0, 6.0)
+			b.yon = PI * 0.5 * taraf
+		if b.emir == Birlik.Emir.TUT and (yakin < 6.0 or evre_suresi > (17.0 if dusman_plani == 2 else 22.0)):
 			b.emir = Birlik.Emir.SALDIR
 			if dusman_plani == 2:
 				_duyur("Düşman süvarisi kanattan saldırıyor!", 2.0)

@@ -578,6 +578,11 @@ func _cigne(delta: float, ileri: Vector3) -> void:
 		if ara.length() > 1.9 or ara.dot(ileri) < 0.2:
 			continue
 		_cignenen[s] = 1.5
+		if Atli.mizrak_karsilar(s, ileri, savasci, at_hiz):
+			at_hiz = 1.0
+			bildir("Mızrak duvarına çarptın!", Color(1.0, 0.5, 0.4))
+			_sars(0.9)
+			return
 		var miktar := 14.0 + at_hiz * 2.2
 		Ses.cal("darbe", s.govde.global_position + Vector3.UP)
 		Efekt.kan(s.govde.global_position + Vector3.UP * 1.1, ileri, 0.8)
