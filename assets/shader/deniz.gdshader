@@ -21,7 +21,10 @@ void fragment() {
 	vec3 n = normalize(vec3(h(p + vec2(e, 0.0)) - h(p - vec2(e, 0.0)), 6.0, h(p + vec2(0.0, e)) - h(p - vec2(0.0, e))));
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	float uzak = smoothstep(150.0, 320.0, length(p));
-	ALBEDO = mix(sig, derin, 0.6 + uzak * 0.4);
-	ROUGHNESS = 0.18;
-	SPECULAR = 0.6;
+	float fres = pow(1.0 - clamp(dot(normalize(VIEW), NORMAL), 0.0, 1.0), 4.0);
+	vec3 su = mix(sig, derin, 0.6 + uzak * 0.4);
+	ALBEDO = mix(su, vec3(0.55, 0.66, 0.74), fres * 0.6);
+	ROUGHNESS = 0.08;
+	SPECULAR = 0.75;
+	METALLIC = 0.05;
 }

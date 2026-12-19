@@ -30,6 +30,8 @@ func _ready() -> void:
 	Dunya.biyom = "ova"
 	Dunya.kusatma = ""
 	Dunya.arena = false
+	Ayarlar.vitrin(true)
+	Dunya.vitrin = true
 	var d := Dunya.new()
 	add_child(d)
 	d.kur(7)

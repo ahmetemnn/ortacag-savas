@@ -55,6 +55,7 @@ func _ready() -> void:
 			_test_dizin = a.get_slice("=", 1)
 			DirAccess.make_dir_recursive_absolute(_test_dizin)
 			K.kayit_sil(K.yuva)
+	Ayarlar.vitrin(true)
 	_ortam()
 	_arazi()
 	_deniz()
@@ -109,11 +110,8 @@ func _ortam() -> void:
 	var we := WorldEnvironment.new()
 	var e := Environment.new()
 	var gok := Sky.new()
-	var gm := ProceduralSkyMaterial.new()
-	gm.sky_top_color = Color("5d86b5")
-	gm.sky_horizon_color = Color("c2d2dc")
-	gm.ground_horizon_color = Color("c2d2dc")
-	gm.ground_bottom_color = Color("2a3a45")
+	var gm := PanoramaSkyMaterial.new()  # fotoğraf gökyüzü (savaş alanıyla aynı)
+	gm.panorama = load("res://assets/doga/gok/gok.png")
 	gok.sky_material = gm
 	e.background_mode = Environment.BG_SKY
 	e.sky = gok
@@ -128,6 +126,11 @@ func _ortam() -> void:
 	e.adjustment_enabled = true
 	e.adjustment_contrast = 1.08
 	e.adjustment_saturation = 0.88
+	# Parıltı: güneşte parlayan su ve kar
+	e.glow_enabled = true
+	e.glow_intensity = 0.5
+	e.glow_bloom = 0.05
+	e.glow_hdr_threshold = 1.05
 	we.environment = e
 	add_child(we)
 	var g := DirectionalLight3D.new()
@@ -137,6 +140,12 @@ func _ortam() -> void:
 	g.light_color = Color("fff0d8")
 	g.shadow_enabled = true
 	g.directional_shadow_max_distance = 220.0
+	g.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	g.directional_shadow_blend_splits = true
+	g.shadow_blur = 1.3
+	g.shadow_bias = 0.05
+	g.shadow_normal_bias = 1.5
+	_gunes = g
 
 static func renkli_malzeme() -> StandardMaterial3D:
 	if _renkli == null:
@@ -147,6 +156,8 @@ static func renkli_malzeme() -> StandardMaterial3D:
 		_renkli.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return _renkli
 
+var _gunes: DirectionalLight3D
+
 func _arazi() -> void:
 	if K.arazi_mesh == null:
 		K.arazi_mesh = _arazi_mesh()
@@ -156,6 +167,8 @@ func _arazi() -> void:
 	m.shader = load("res://assets/shader/harita_arazi.gdshader")
 	m.set_shader_parameter("cimen", load("res://assets/doga/dokular/grass_ground_diff.jpg"))
 	m.set_shader_parameter("kaya", load("res://assets/doga/dokular/rocky_trail_diff.jpg"))
+	m.set_shader_parameter("cimen_n", load("res://assets/doga/dokular/grass_ground_nor_gl.jpg"))
+	m.set_shader_parameter("kaya_n", load("res://assets/doga/dokular/rocky_trail_nor_gl.jpg"))
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
@@ -264,15 +277,21 @@ func _deniz() -> void:
 func _agac_mesh(cam: bool) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	silindir(st, Vector3.ZERO, 0.18, 1.0, Color(0.32, 0.22, 0.14), 5)
+	silindir(st, Vector3.ZERO, 0.18, 1.0, Color(0.32, 0.22, 0.14), 8)
 	if cam:
-		koni(st, Vector3(0, 0.7, 0), 1.25, 2.4, Color(0.75, 0.85, 0.7), 7)
-		koni(st, Vector3(0, 1.9, 0), 0.9, 2.0, Color(0.85, 0.95, 0.8), 7)
+		# Kademeli çam: dört kat, alttan üste daralan, tonu açılan
+		koni(st, Vector3(0, 0.55, 0), 1.35, 1.7, Color(0.62, 0.74, 0.6), 12)
+		koni(st, Vector3(0, 1.3, 0), 1.1, 1.6, Color(0.72, 0.84, 0.68), 12)
+		koni(st, Vector3(0, 2.0, 0), 0.82, 1.45, Color(0.82, 0.92, 0.76), 12)
+		koni(st, Vector3(0, 2.65, 0), 0.5, 1.15, Color(0.92, 1.0, 0.84), 10)
 	else:
-		# Yaprak kümesi: üç top, farklı tonlarda
-		kure(st, Vector3(0, 1.9, 0), 1.15, Color(0.8, 0.9, 0.7))
-		kure(st, Vector3(0.55, 2.45, 0.2), 0.85, Color(0.95, 1.0, 0.8))
-		kure(st, Vector3(-0.45, 2.3, -0.35), 0.8, Color(0.7, 0.82, 0.62))
+		# Yaprak kümesi: beş top, farklı tonlarda; dal görünsün diye gövde üstte de devam eder
+		silindir(st, Vector3(0, 0.9, 0), 0.12, 0.9, Color(0.3, 0.21, 0.13), 6)
+		kure(st, Vector3(0, 1.9, 0), 1.1, Color(0.78, 0.88, 0.68))
+		kure(st, Vector3(0.6, 2.35, 0.25), 0.8, Color(0.95, 1.0, 0.8))
+		kure(st, Vector3(-0.5, 2.25, -0.35), 0.78, Color(0.68, 0.8, 0.6))
+		kure(st, Vector3(0.15, 2.75, -0.2), 0.7, Color(0.9, 0.98, 0.76))
+		kure(st, Vector3(-0.35, 1.75, 0.55), 0.62, Color(0.6, 0.72, 0.52))
 	return st.commit()
 
 func _agaclar() -> void:
@@ -326,12 +345,11 @@ func _agaclar() -> void:
 			mm.set_instance_color(i, rr[i])
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
-		var m := StandardMaterial3D.new()
-		m.vertex_color_use_as_albedo = true
-		m.vertex_color_is_srgb = true
-		m.roughness = 1.0
+		var m := ShaderMaterial.new()
+		m.shader = load("res://assets/shader/harita_agac.gdshader")
+		m.set_shader_parameter("yaprak", load("res://assets/doga/dokular/forest_leaves_02_diff.jpg"))
 		mmi.material_override = m
-		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		add_child(mmi)
 
 # ---------------------------------------------------------------- yerleşimler
@@ -1185,6 +1203,9 @@ func _ganimet(d: Dictionary) -> int:
 # ---------------------------------------------------------------- kamera ve girdi
 
 func _kamera_guncelle() -> void:
+	# Gölge mesafesi yakınlaştırmaya göre: yakındayken keskin, uzaktayken geniş
+	if _gunes != null:
+		_gunes.directional_shadow_max_distance = clampf(mesafe * 2.4, 70.0, 420.0)
 	var egim := deg_to_rad(lerpf(48.0, 62.0, inverse_lerp(40.0, 260.0, mesafe)))
 	kamera.position = odak + Vector3(0, sin(egim), cos(egim)) * mesafe
 	kamera.look_at(odak)

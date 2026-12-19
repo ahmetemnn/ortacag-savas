@@ -174,6 +174,8 @@ func _onizleme_kur(b: Vector2) -> void:
 	_vp = SubViewport.new()
 	_vp.own_world_3d = true
 	_vp.size = Vector2i(b)
+	Ayarlar.vitrin(true)
+	Ayarlar.vitrin_alani(_vp)
 	kap.add_child(_vp)
 	var dolgu := DirectionalLight3D.new()
 	dolgu.rotation_degrees = Vector3(-10, 30, 0)
@@ -258,6 +260,7 @@ func _sahne_kur() -> void:
 	Dunya.kusatma = ""
 	Dunya.arena = false
 	Dunya.kamp_rengi = kd["renk"]
+	Dunya.vitrin = true
 	_dunya = Dunya.new()
 	_vp.add_child(_dunya)
 	_dunya.kur(11)

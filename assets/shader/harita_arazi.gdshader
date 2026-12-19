@@ -5,6 +5,8 @@ render_mode diffuse_burley, specular_schlick_ggx;
 
 uniform sampler2D cimen : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D kaya : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D cimen_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D kaya_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float olcek = 7.0;
 
 varying vec3 dp;
@@ -25,6 +27,11 @@ void fragment() {
 	float d = mix(c1, c2, 0.45);
 	d = mix(d, k, smoothstep(0.12, 0.35, egim));
 	ALBEDO = COLOR.rgb * 1.5 * clamp(mix(1.0, d, 0.6), 0.5, 1.4);
-	ROUGHNESS = 0.95;
+	// Kabartma: çimen ve kaya normal dokuları, yamaçta kaya
+	vec3 nc = texture(cimen_n, uv).rgb;
+	vec3 nk = texture(kaya_n, uv * 0.7).rgb;
+	NORMAL_MAP = mix(nc, nk, smoothstep(0.12, 0.35, egim));
+	NORMAL_MAP_DEPTH = 1.1;
+	ROUGHNESS = mix(0.95, 0.85, smoothstep(0.12, 0.35, egim));
 	SPECULAR = 0.2;
 }

@@ -4,7 +4,7 @@ extends Node3D
 ## Otomatik test: `godot -- --otomatik=klasor` ile çalıştırılırsa oyuncu kendi kendine
 ## dövüşür ve belirli anlarda ekran görüntüsü kaydedilir.
 
-const SURUM := "0.18.7"
+const SURUM := "0.18.8"
 ## Ana menüden nasıl gelindi: "" (doğrudan), "hizli", "ozel"
 static var mod := ""
 static var ozel_kurulum := {}
@@ -27,6 +27,7 @@ var _olcum_n := 0
 var _olcum_bas := 0
 
 func _ready() -> void:
+	Ayarlar.vitrin(false)  # savaş: oyuncunun seçtiği kalite
 	_olcum = OS.get_cmdline_user_args().has("--olcum")
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--vitrin="):

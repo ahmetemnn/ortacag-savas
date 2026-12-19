@@ -31,6 +31,9 @@ static var kusatma := ""
 static var arena := false
 ## Doluysa yakın ordugâh bu renkte kurulur (karakter oluşturma sahnesi).
 static var kamp_rengi := Color(0, 0, 0, 0)
+## Doğruysa bu dünya en yüksek kalitede kurulur (ana menü, karakter oluşturma); kurulunca sıfırlanır.
+static var vitrin := false
+var _vitrin := false
 const ARENA_MERKEZ := Vector3(0, 0, 4)
 const ARENA_R := 12.5
 ## Sur hattı (z), yüksekliği ve kapı yarı genişliği
@@ -81,6 +84,8 @@ static func engelde(p: Vector3) -> bool:
 	return false
 
 func kur(tohum: int) -> void:
+	_vitrin = vitrin
+	vitrin = false
 	engeller.clear()
 	rng.seed = tohum
 	_yuk.seed = tohum
@@ -108,6 +113,24 @@ func kur(tohum: int) -> void:
 		_surlar()
 	Ayarlar.degisti.connect(_ayarlar_uygula)
 	_ayarlar_uygula()
+
+## En yüksek kalite: yumuşak dört bölmeli gölgeler, uzak ağaçlar da gölge düşürür, tam çimen, parıltı.
+func _vitrin_uygula() -> void:
+	gunes.shadow_enabled = true
+	gunes.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	gunes.directional_shadow_max_distance = 70.0
+	gunes.directional_shadow_blend_splits = true
+	gunes.shadow_blur = 1.2
+	for m in _uzak_golge:
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for p in _cimen_parcalari:
+		var tam: int = p.get_meta("tam")
+		p.multimesh.visible_instance_count = tam
+		p.visible = BOLGE[biyom][2] != null
+	ortam.glow_enabled = true
+	ortam.glow_intensity = 0.55
+	ortam.glow_bloom = 0.06
+	ortam.glow_hdr_threshold = 1.1
 
 # ---------------------------------------------------------------- yardımcılar
 
@@ -165,6 +188,9 @@ func _coklu(mesh: Mesh, donusumler: Array[Transform3D], m: Material = null, golg
 	return mmi
 
 func _ayarlar_uygula() -> void:
+	if _vitrin:
+		_vitrin_uygula()
+		return
 	var k: int = Ayarlar.kalite
 	gunes.shadow_enabled = Ayarlar.golgeler
 	gunes.directional_shadow_max_distance = [28.0, 40.0, 60.0][k]

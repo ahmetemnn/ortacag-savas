@@ -277,3 +277,8 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Son adım "Ad ve sancak": klan adı (oyuncu_gorunus["klan"], K.klan_adi(); beylik adı ve Klan penceresi başlığı), sancak: 10 çizilen işaret + 31 simge (assets/ikon/arma, game-icons.net CC BY 3.0), simge boyu/yeri, altın/gümüş/demir çerçeve, zemin bölünmesi. Ayarlar oyuncu_gorunus içinde (olcek, kayma, cerceve).
 - Yüz: baş ve boyun ölçeği, yara izi (yanak, kaş, çene), dövme (alın, yanak, çene); yaşlıda kırlaşma ve kırışıklık (ten.gdshader). Beden: omuz genişliği (Spine2 ölçeği).
 - Seçim düğmeleri listeyi en üste atmadan yeniden çizer (_goster_kaydirmadan).
+
+## 0.18.8 — Ana menü, karakter oluşturma ve haritada en yüksek grafik
+- Ayarlar.vitrin(true): çözünürlük %100, 4x MSAA, 4096 gölge atlası, yumuşak gölge. Savaşa girince (ana.gd) vitrin(false) ile oyuncunun ayarına dönülür.
+- Dunya.vitrin: menü ve karakter oluşturma sahnesinde 4 bölmeli gölge, tam çimen, parıltı.
+- Harita: fotoğraf gökyüzü, parıltı, 4 bölmeli yumuşak gölge (mesafe yakınlaştırmaya bağlı), gölge düşüren dokulu ve salınan ağaçlar (harita_agac.gdshader), arazide normal doku, denizde fresnel ve parlama.

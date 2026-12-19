@@ -60,9 +60,31 @@ func ata(alan: String, deger) -> void:
 	kaydet()
 	degisti.emit()
 
+## Ana menü, karakter oluşturma ve kampanya haritası: savaş kadar yük yok, en yüksek görüntü kalitesi.
+var vitrin_acik := false
+
+func vitrin(acik: bool) -> void:
+	vitrin_acik = acik
+	uygula()
+
+## Bir alt görüntü alanını (SubViewport) da vitrin kalitesine getirir.
+func vitrin_alani(vp: Viewport) -> void:
+	vp.msaa_3d = Viewport.MSAA_4X
+	vp.scaling_3d_scale = 1.0
+	vp.positional_shadow_atlas_size = 2048
+
 func uygula() -> void:
 	var vp := get_viewport()
-	vp.scaling_3d_scale = cozunurluk
+	if vitrin_acik:
+		vp.scaling_3d_scale = 1.0
+		vp.msaa_3d = Viewport.MSAA_4X
+		RenderingServer.directional_shadow_atlas_set_size(4096, true)
+		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
+	else:
+		vp.scaling_3d_scale = cozunurluk
+		vp.msaa_3d = Viewport.MSAA_DISABLED
+		RenderingServer.directional_shadow_atlas_set_size(2048, true)
+		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_HARD if OS.has_feature("web") else RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW)
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	var bus := AudioServer.get_bus_index("Master")
 	AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(ses, 0.001)))
