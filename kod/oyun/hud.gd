@@ -458,13 +458,12 @@ func _kenar_kizilligi(b: Vector2, o: Savasci) -> void:
 
 func _emirler(g: Dokunmatik, u: float, s: Savas) -> void:
 	var adlar := ["Tut", "İlerle", "Saldır", "Takip"]
-	var kisa := ["Tut", "İlerle", "Saldır", "Takip"]
 	# Tek düğme: Komutlar (altında seçili grup ve emri)
 	var kr := g.komut_alani()
 	_kutu(kr, "secili" if g.komut_acik else "normal", u)
 	_yazi("Kapat" if g.komut_acik else "Komutlar", kr.position + Vector2(0, kr.size.y * 0.5), int(u * 0.19), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, kr.size.x)
-	var ge := s.grup_emri(s.secili_grup)
-	var alt: String = Savas.GRUP_ADLARI[s.secili_grup] + (": " + adlar[ge] if ge >= 0 else "")
+	var gorev := s.grup_gorevi(s.secili_grup)
+	var alt: String = Savas.GRUP_ADLARI[s.secili_grup] + (": " + gorev if not gorev.is_empty() else "")
 	_yazi(alt, kr.position + Vector2(0, kr.size.y * 0.86), int(u * 0.12), Color(1, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER, kr.size.x)
 	if s.nara_bekleme <= 0.0 and not g.komut_acik:
 		draw_circle(kr.position + Vector2(kr.size.x - u * 0.1, u * 0.1), u * 0.07, Color(1.0, 0.55, 0.2))
@@ -487,7 +486,7 @@ func _emirler(g: Dokunmatik, u: float, s: Savas) -> void:
 			draw_rect(Rect2(cb.position, Vector2(cb.size.x * float(sy[0]) / sy[1], cb.size.y)), MUTTEFIK_RENK.lightened(0.2))
 		_yazi(etiket, r.position + Vector2(0, r.size.y * 0.45), int(u * 0.16), Color(1, 1, 1, 1.0 if var_mi else 0.4), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 		if i > 0 and var_mi:
-			_yazi(kisa[s.grup_emri(i)], r.position + Vector2(0, r.size.y * 0.88), int(u * 0.12), Color(1, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+			_yazi(s.grup_gorevi(i), r.position + Vector2(0, r.size.y * 0.88), int(u * 0.12), Color(1, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 	for i in 3:
 		var alan := g.taktik_alani(i)
 		var ad: String = ["Sol kanat", "Sağ kanat", "Okçu koru"][i]
@@ -512,7 +511,7 @@ func _emirler(g: Dokunmatik, u: float, s: Savas) -> void:
 	_yazi(ne if hazir else "%d sn" % ceili(s.nara_bekleme), nr.position + Vector2(0, nr.size.y * 0.66), int(u * 0.17), Color(1, 1, 1, 1.0 if hazir else 0.6), HORIZONTAL_ALIGNMENT_CENTER, nr.size.x)
 	for i in 4:
 		var r := g.emir_alani(i)
-		var secili := s.grup_emri(s.secili_grup) == i
+		var secili := s.grup_manevrasi(s.secili_grup) < 0 and s.grup_emri(s.secili_grup) == i
 		_kutu(r, "secili" if secili else "normal", u)
 		var etiket: String = adlar[i] if g.dokunmatik_mi() else "%d %s" % [i + 1, adlar[i]]
 		_yazi(etiket, r.position + Vector2(0, r.size.y * 0.66), int(u * 0.19), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)

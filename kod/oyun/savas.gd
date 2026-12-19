@@ -699,6 +699,25 @@ func grup_emri(g: int) -> int:
 			return b.emir
 	return -1
 
+## Manevra sırasında iç emir TUT olsa da panelde gerçek görevi göster.
+func grup_manevrasi(g: int) -> int:
+	if g > 0:
+		for b in muttefik_birlikleri:
+			if b.tur != GRUPLAR[g]:
+				continue
+			if b.korunan != null:
+				return 2
+			if b.kanat:
+				return b.get_meta("yon_emri", -1)
+	return -1
+
+func grup_gorevi(g: int) -> String:
+	var m := grup_manevrasi(g)
+	if m >= 0:
+		return ["Sol kanat", "Sağ kanat", "Koruma"][m]
+	var e := grup_emri(g)
+	return ["Tut", "İlerle", "Saldır", "Takip"][e] if e >= 0 else ""
+
 func grup_duzeni(g: int) -> int:
 	for b in muttefik_birlikleri:
 		if (g == 0 and b.tur == "piyade") or b.tur == GRUPLAR[g]:
@@ -839,13 +858,14 @@ func _process(delta: float) -> void:
 		g.duzen_istendi = false
 		g.nara_istendi = false
 		g.komut_acik = false
+	# Hızlı dokunuşlar aynı kareye gelirse önce hedef grubu seç.
+	if g != null and g.grup_secimi >= 0:
+		grup_sec(g.grup_secimi)
+		g.grup_secimi = -1
 	if g != null and g.emir_secimi >= 0:
 		if evre != Evre.BITTI:
 			emir_ver(g.emir_secimi)
 		g.emir_secimi = -1
-	if g != null and g.grup_secimi >= 0:
-		grup_sec(g.grup_secimi)
-		g.grup_secimi = -1
 	nara_bekleme = maxf(0.0, nara_bekleme - delta)
 	if g != null and g.nara_istendi:
 		g.nara_istendi = false

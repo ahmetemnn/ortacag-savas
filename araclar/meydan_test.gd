@@ -126,6 +126,7 @@ func _saha() -> void:
 		denetle(a.global_position.is_equal_approx(piyade.yuva_konumu(a.yuva) + Vector3.UP * 0.1), "Asker konumu")
 	s._process(3.1)
 	denetle(s.savasiyor() and not g.saldiri_basildi, "Savaşa temiz geçiş")
+	_panel(s, g, piyade, ok, at)
 	for i in [2, 0, 1]:
 		g.komut_acik = true
 		var e := InputEventScreenTouch.new()
@@ -261,3 +262,61 @@ func _darbe(s: Savas, at: Atli) -> void:
 	at.at.darbe_al(1000)
 	var yaya = birlik.uyeler[i]
 	denetle(yaya is Asker and not yaya.savasci.kalkan and not yaya.gorsel._kalkan_ek.visible, "Attan düşen süvari kırık kalkanı yenilemez")
+
+# Olaylar doğrudan düğme işleyicisine değil, sahnenin giriş hattına gider.
+func _dokun(alan: Rect2) -> void:
+	var p := alan.get_center()
+	var d := InputEventScreenDrag.new()
+	d.index = 2
+	d.position = p + Vector2(4, 3)
+	d.relative = d.position - p
+	for basili in [true, false]:
+		var e := InputEventScreenTouch.new()
+		e.index = 2
+		e.position = p if basili else d.position
+		e.pressed = basili
+		get_viewport().push_input(e, true)
+		if basili:
+			get_viewport().push_input(d, true)
+
+func _panel(s: Savas, g: Dokunmatik, pi: Birlik, ok: Birlik, at: Birlik) -> void:
+	var eski := ok.emir
+	_dokun(g.komut_alani())
+	_dokun(g.grup_alani(3))
+	_dokun(g.emir_alani(Birlik.Emir.TAKIP))
+	s._process(0.01)
+	denetle(s.secili_grup == 3 and at.emir == Birlik.Emir.TAKIP and ok.emir == eski and pi.emir == Birlik.Emir.TUT, "Aynı karede grup ve emir yalnız süvariyi etkiler")
+	for i in [0, 1]:
+		_dokun(g.komut_alani())
+		_dokun(g.taktik_alani(i))
+		s._process(0.01)
+		denetle(at.kanat and (at.merkez.x < 0) == (i == 0) and not g.komut_acik, "Panelden kanat değişimi")
+		denetle(s.grup_gorevi(3) == ["Sol kanat", "Sağ kanat"][i], "Panelde kanat yönü")
+	var konumlar := []
+	for a in at.uyeler:
+		konumlar.append(a.global_position)
+		a.global_position = at.merkez
+	at._manevra(0.4)
+	denetle(not at.kanat and at.emir == Birlik.Emir.SALDIR, "Hedefe ulaşınca süreyi beklemeden hücum")
+	for i in at.uyeler.size():
+		at.uyeler[i].global_position = konumlar[i]
+	_dokun(g.komut_alani())
+	_dokun(g.taktik_alani(2))
+	s._process(0.01)
+	pi._manevra(0.4)
+	var once := pi.merkez
+	for a in ok.uyeler:
+		a.global_position.x += 12
+	pi._manevra(0.4)
+	denetle(s.grup_gorevi(1) == "Koruma", "Panelde koruma görevi")
+	denetle(pi.korunan == ok and pi.duzen == Birlik.Duzen.KALKAN_DUVARI and once.distance_to(pi.merkez) > 4 and pi.merkez.distance_to(ok.canli_merkez()) <= 4.01, "Koruma hattı okçuları izler")
+	for a in ok.uyeler:
+		a.global_position.x -= 12
+	_dokun(g.komut_alani())
+	_dokun(g.grup_alani(1))
+	_dokun(g.emir_alani(Birlik.Emir.ILERLE))
+	s._process(0.01)
+	denetle(pi.korunan == null and pi.emir == Birlik.Emir.ILERLE and at.emir == Birlik.Emir.SALDIR, "Piyade emri korumayı bitirir, süvariyi etkilemez")
+	denetle(not g.saldiri_basildi and not g.saldiri_birakildi and not g.kamera_degisti and g.bakis == Vector2.ZERO and not g.joy_aktif, "Panel dokunuşu saldırı, kamera veya hareket başlatmaz")
+	s.grup_sec(0)
+	s.emir_ver(Birlik.Emir.TUT)
