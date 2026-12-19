@@ -46,7 +46,7 @@ jobs:
           jq -ces 'select(length == 1) | .[0] |
             select(.id | strings | test("^OC-[0-9]{4,8}$")) |
             select(.task | strings | length >= 10 and length <= 3000) |
-            {text: ({id, task, base:"oyun/0.20-meydan"} | tojson)}' task.json > payload.json
+            {text: ({id, task, base:"codex/0.21-ortak"} | tojson)}' task.json > payload.json
           echo "Görev doğrulandı."
           status=$(curl --silent --show-error --fail --max-time 45 \
             -H "Authorization: Bearer $FIRE_TOKEN" \
