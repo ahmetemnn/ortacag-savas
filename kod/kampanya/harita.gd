@@ -718,7 +718,10 @@ func _test(delta: float) -> void:
 			_arayuz.karakter_penceresi()
 		19:
 			_cek("h19_karakter")
-			K.bos_puan = 2
+			K.odak_puan = 2
+			K.ozellik_puan = 1
+			K.yetenek["tek_el"] = 82
+			K.perk_sec("tek_el", 0, 1)
 			K.yetenek_kazan("tek_el", 120.0)
 			_arayuz._yetenek_penceresi()
 		20:

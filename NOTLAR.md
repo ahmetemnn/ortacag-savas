@@ -181,3 +181,9 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 ## 0.14.0 — Klan ve krallık ekranı
 - kod/kampanya/klan.gd (static, Klan.ac(arayuz, sekme)): Üyeler (sen, yoldaşlar, lordların, esirler), Ordular (ana ordu, lord orduları, kervanlar), Topraklar (yerleşimler, atölyeler), Gelir-gider (kalem kalem çubuklu döküm), Krallık (savaşlar, yorgunluk, lordlar).
 - Alt çubuktaki "Krallık" düğmesi "Klan" oldu; krallıklar/diplomasi Klan → Krallık sekmesinden ve Karakter sekmelerinden açılır. Test adımları h33–h37.
+
+## 0.15.0 — Gelişim: özellik, odak, yetenek ağacı
+- kampanya.gd: 6 özellik (kuvvet, çeviklik, dayanıklılık, kurnazlık, karizma, zekâ; 1..10), odak (yetenek başına 0..5), öğrenme sınırı = 20 + özellik×10 + odak×25, öğrenme hızı; sınır üstünde ×0.1.
+- Seviye başına 1 odak, 3 seviyede bir 1 özellik puanı (eski bos_puan odak puanına çevrilir).
+- PERKLER: 9 yetenek × 4 basamak (25/50/75/100) × 2 seçenek; `perk(etki)` toplamı hasar, can, at hızı, ok, isabet, ordu sınırı, maaş, moral, fiyat, asker fiyatı, taktik gücü, iyileşme, kayıp, harita hızı, yemek, ganimet, kervan/atölye kârı, tecrübe, ün, yükseltme bedeline bağlı.
+- kod/kampanya/gelisim.gd: Gelişim ekranı (3×2 özellik kartı, sağda seçili yeteneğin ağacı). kod/arayuz/odak_isareti.gd.

@@ -258,7 +258,8 @@ func _process(delta: float) -> void:
 	_ust.visible = K.aktif
 	_haber.visible = K.aktif
 	_durum_panel.visible = K.aktif
-	_rozet.text = "+%d" % K.bos_puan if K.bos_puan > 0 else ""
+	var bek: int = K.ozellik_puan + K.odak_puan + K.bekleyen_perk()
+	_rozet.text = "+%d" % bek if bek > 0 else ""
 	_ordum.get_parent().visible = K.aktif
 	if _ipucu != null:
 		_ipucu_sure -= delta
@@ -330,7 +331,7 @@ func _pencere_ac(baslik: String, metin: String, dugmeler: Array, genislik := 10.
 		sh.alignment = BoxContainer.ALIGNMENT_CENTER
 		sh.add_theme_constant_override("separation", int(u * 0.1))
 		v.add_child(sh)
-		for t in [["karakter", "Karakter", karakter_penceresi], ["envanter", "Envanter", func(): envanter_penceresi()], ["yetenek", "Yetenekler", _yetenek_penceresi],
+		for t in [["karakter", "Karakter", karakter_penceresi], ["envanter", "Envanter", func(): envanter_penceresi()], ["yetenek", "Gelişim", _yetenek_penceresi],
 				["ordu", "Ordu", _ordu_penceresi], ["krallik", "Krallıklar", _krallik_penceresi]]:
 			var tb := Button.new()
 			tb.text = t[1]
@@ -1293,8 +1294,8 @@ func karakter_penceresi() -> void:
 		d.text = s_[2]
 		izgara.add_child(d)
 	var sv := Label.new()
-	sv.text = "Seviye %d  ·  Tecrübe %d / %d%s" % [K.seviye, int(K.tecrube), int(K.seviye_esigi()), ("  ·  %d puan dağıtılabilir!" % K.bos_puan) if K.bos_puan > 0 else ""]
-	sv.modulate = Color(0.7, 1.0, 0.7) if K.bos_puan > 0 else Color(0.85, 0.8, 0.7)
+	sv.text = "Seviye %d  ·  Tecrübe %d / %d%s" % [K.seviye, int(K.tecrube), int(K.seviye_esigi()), ("  ·  Gelişimde seçim bekliyor!") if K.ozellik_puan + K.odak_puan + K.bekleyen_perk() > 0 else ""]
+	sv.modulate = Color(0.7, 1.0, 0.7) if K.ozellik_puan + K.odak_puan + K.bekleyen_perk() > 0 else Color(0.85, 0.8, 0.7)
 	sag.add_child(sv)
 	var ek := Label.new()
 	var kus := []
@@ -1330,7 +1331,7 @@ func karakter_penceresi() -> void:
 	alt.alignment = BoxContainer.ALIGNMENT_CENTER
 	alt.add_theme_constant_override("separation", int(u * 0.3))
 	v.add_child(alt)
-	_dugme(alt, "Yetenekler" + (" (+%d)" % K.bos_puan if K.bos_puan > 0 else ""), _yetenek_penceresi)
+	_dugme(alt, "Gelişim", _yetenek_penceresi)
 	_dugme(alt, "Kapat", _pencere_kapat)
 
 ## Dönen 3D karakter modeli (karakter ve envanter ekranları)
@@ -1400,6 +1401,9 @@ const YETENEK_SIMGE := {"tek_el": "kilic", "iki_el": "ikiel", "mizrak": "mizrak"
 	"liderlik": "moral", "ticaret": "altin", "taktik": "taktik", "hekimlik": "hekim"}
 
 func _yetenek_penceresi() -> void:
+	Gelisim.ac(self)
+
+func _eski_yetenek_penceresi() -> void:
 	var K = Kampanya
 	var bilgi := "Seviye %d · Tecrübe %d / %d · Kullandıkça gelişir; seviye başına 2 puan (+5)" % [K.seviye, int(K.tecrube), int(K.seviye_esigi())]
 	if K.bos_puan > 0:
