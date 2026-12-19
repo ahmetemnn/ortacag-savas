@@ -319,3 +319,8 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Oyuncu ve süvariler için ortak çarpışma hesabı hız ve yanal uzaklığı kullanır. Kalkana karşı at daha çok yavaşlar. Mızrağı hazır savunmacı hücumu durdurabilir.
 - Saha denemesi için godot --headless --fixed-fps 60 araclar/hucum_test.tscn -- --plan=2 çalıştırılır. 0, 1 ve 2 planları sırasıyla hücum, savunma ve kanat manevrasıdır.
 - Oyuncu yaya ve mızraklıyken ata dönüp blok tutarak hücumu karşılar. Koşarken ve arkadan gelen saldırılarda bu savunma çalışmaz.
+
+## 0.22.0 — Açık arazide düşman komutanı
+- OC-0009 ile 0.21.1 birleşti. Düşman piyadesi okçularını korur. Bekleyen süvari karşı hücum yapar veya zayıf kanada yönelir. Aynı tür kararlar arasında dört saniye vardır.
+- Komutan oyuncunun ata binmesini ve inmesini hesaba katar. Yaya için 9 m, atlı için 20 m içinde koruma başlar. Tehdit 26 m dışına çıkınca piyade yeniden ilerleyebilir.
+- Godot 4.8 ile komutan_test, meydan_test ve ekonomi_test sahnelerini, ardından hucum_test sahnesini üç planla çalıştır. Sonraki adım mobil cihazda kanat ve koruma davranışlarını gözlemlemek.

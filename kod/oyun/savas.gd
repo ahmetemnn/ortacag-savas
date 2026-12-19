@@ -439,10 +439,134 @@ func _okcular(takim: int, sayi: int, merkez: Vector3, yon: float, renk: Color, a
 var dusman_plani := 0
 var _komuta_sayac := 0.0
 
+## Açık arazi komutanı: aynı türden iki karar arasında beklenen süre (sn).
+## Komutan bu sürede fikir değiştirmez; askerler emirler arasında gidip gelmez.
+const KARAR_BEKLEMESI := 4.0
+## Okçulara bu mesafeye giren atlı (veya kanada dolanan süvari hedefi) tehdittir.
+const KORUMA_ATLI := 20.0
+## Okçulara bu mesafeye giren yaya tehdittir.
+const KORUMA_YAYA := 9.0
+## Tehdit bu mesafenin dışına çekilince koruyan piyade yeniden ilerler.
+const KORUMA_BITIS := 26.0
+## Karar türü -> son kararın evre_suresi değeri.
+var _son_karar := {}
+
+func _acik_arazi() -> bool:
+	return not kurulum.get("kusatma", false) and not kurulum.get("turnuva", false) and not kurulum.has("t_takimlar")
+
+## Bu türden karar verilebilir mi? (bekleme süresi doldu mu)
+func karar_hazir(tur: String) -> bool:
+	return evre_suresi - float(_son_karar.get(tur, -INF)) >= KARAR_BEKLEMESI
+
+func _karar_ver(tur: String) -> void:
+	_son_karar[tur] = evre_suresi
+
+## Oyuncu tarafının bir noktaya en yakın atlı ve yaya mesafesi, ayrıca
+## kanada dolanan süvarisinin hedefi o noktaya yakın mı. Tek geçiş: mobil için ucuz.
+func komutan_tehdidi(nokta: Vector3) -> Dictionary:
+	var atli := INF
+	var yaya := INF
+	for s in Savasci.hepsi:
+		if s.takim != 0 or not s.savasiyor():
+			continue
+		var d := Vector2(s.govde.global_position.x - nokta.x, s.govde.global_position.z - nokta.z).length()
+		if s.binek_canli():
+			atli = minf(atli, d)
+		else:
+			yaya = minf(yaya, d)
+	var kanat := false
+	for b in muttefik_birlikleri:
+		if b.kanat and b._canli_sayisi() > 0 and Vector2(b.merkez.x - nokta.x, b.merkez.z - nokta.z).length() < KORUMA_ATLI:
+			kanat = true
+	return {"atli": atli, "yaya": yaya, "kanat": kanat}
+
+func _canli_birlik(liste: Array, t: String) -> Birlik:
+	var en: Birlik = null
+	for b in liste:
+		if b.tur == t and b._canli_sayisi() > 0 and (en == null or b._canli_sayisi() > en._canli_sayisi()):
+			en = b
+	return en
+
+## Okçular tehdit altındaysa en kalabalık piyade önlerinde kalkan duvarı kurar;
+## tehdit uzaklaşınca yeniden ilerler. Kararlar arasında bekleme süresi vardır.
+func _okculari_koru() -> void:
+	var okcular := _canli_birlik(dusman_birlikleri, "okcu")
+	var piyade := _canli_birlik(dusman_birlikleri, "piyade")
+	if okcular == null or piyade == null:
+		return
+	var t := komutan_tehdidi(okcular.canli_merkez())
+	var tehdit: bool = t.kanat or t.atli < KORUMA_ATLI or t.yaya < KORUMA_YAYA
+	if piyade.korunan == null:
+		if tehdit and karar_hazir("koru"):
+			_karar_ver("koru")
+			piyade.okcu_koru(okcular)
+			_duyur("Düşman piyadesi okçularını korumaya çekiliyor!", 2.0)
+	elif piyade.korunan == okcular and minf(t.atli, t.yaya) > KORUMA_BITIS and not t.kanat and karar_hazir("koru"):
+		_karar_ver("koru")
+		piyade.emir_ver(Birlik.Emir.ILERLE)
+
+## Bekleyen süvari tehdide göre davranır: okçulara atlı gelirse karşı hücum,
+## piyade çarpışınca (ya da süre dolunca) oyuncu süvarisinden uzak kanattan dolanır.
+func _suvari_karari(yakin: float) -> void:
+	var okcular := _canli_birlik(dusman_birlikleri, "okcu")
+	var ok_tehdit := {}
+	if okcular != null:
+		ok_tehdit = komutan_tehdidi(okcular.canli_merkez())
+	for b in _dusman_grubu("suvari"):
+		if b.emir != Birlik.Emir.TUT or b.kanat or b._canli_sayisi() == 0:
+			continue
+		if not ok_tehdit.is_empty() and ok_tehdit.atli < KORUMA_ATLI and karar_hazir("suvari"):
+			_karar_ver("suvari")
+			b.emir_ver(Birlik.Emir.SALDIR)
+			_duyur("Düşman süvarisi okçularını korumak için atılıyor!", 2.0)
+			continue
+		var bekle := 6.0 if dusman_plani == 2 else 12.0
+		if (yakin < 9.0 or evre_suresi > bekle) and karar_hazir("suvari"):
+			_karar_ver("suvari")
+			b.kanada_git(kanat_hedefi(b.canli_merkez()))
+			_duyur("Düşman süvarisi kanattan dolaşıyor!", 2.0)
+
+## Düşman süvarisinin dolanacağı nokta: oyuncu ordusunun, oyuncu süvarisinin
+## olmadığı yanı. Korumasız yaya okçular varsa onların yanı hedef alınır.
+func kanat_hedefi(suvari: Vector3) -> Vector3:
+	var merkez := Vector3.ZERO
+	var n := 0
+	var atli := Vector3.ZERO
+	var na := 0
+	for s in Savasci.hepsi:
+		if s.takim != 0 or not s.savasiyor():
+			continue
+		var p: Vector3 = s.govde.global_position
+		if s.binek_canli():
+			atli += p
+			na += 1
+		else:
+			merkez += p
+			n += 1
+	if n == 0:
+		return suvari
+	merkez /= n
+	merkez.y = 0
+	var hedef := merkez
+	var ok := _canli_birlik(muttefik_birlikleri, "okcu")
+	if ok != null and not muttefik_birlikleri.any(func(m): return m.korunan == ok):
+		hedef = ok.canli_merkez()
+	var ileri := merkez - suvari
+	ileri.y = 0
+	ileri = ileri.normalized() if ileri.length_squared() > 0.1 else Vector3.BACK
+	var yan := ileri.cross(Vector3.UP)
+	var taraf := signf((suvari - merkez).dot(yan))
+	if na > 0:
+		taraf = -signf((atli / na - merkez).dot(yan))  # oyuncu süvarisinin öbür yanı
+	if taraf == 0.0:
+		taraf = 1.0
+	return hedef + yan * taraf * 16.0 - ileri * 2.0
+
 func _dusman_grubu(t: String) -> Array:
 	return dusman_birlikleri.filter(func(b): return b.tur == t)
 
 func _plan_sec() -> void:
+	_son_karar.clear()
 	dusman_plani = randi() % 3
 	if kurulum.get("kusatma", false):
 		dusman_plani = 3
@@ -485,11 +609,16 @@ func _dusman_komutani() -> void:
 	# Bizim yayalara en yakın düşman yaya mesafesi
 	var yakin := INF
 	for s in Savasci.hepsi:
-		if s.takim != 0 or not s.savasiyor() or s.govde is Atli:
+		if s.takim != 0 or not s.savasiyor() or s.binek_canli():
 			continue
 		for b in piyadeler:
 			yakin = minf(yakin, s.govde.global_position.distance_to(b.merkez))
+	var acik := _acik_arazi()
+	if acik:
+		_okculari_koru()
 	for b in piyadeler:
+		if b.korunan != null:
+			continue  # okçu koruması kendi manevrasını yürütür
 		if dusman_plani == 1 and b.emir == Birlik.Emir.TUT and (yakin < 9.0 or evre_suresi > 30.0):
 			b.emir = Birlik.Emir.ILERLE  # beklemekten vazgeç / üstüne gelene karşı çık
 		if dusman_plani == 3:
@@ -506,6 +635,9 @@ func _dusman_komutani() -> void:
 		elif b.emir == Birlik.Emir.SALDIR and b.duzen != Birlik.Duzen.SAF:
 			b.duzen_ver(Birlik.Duzen.SAF)
 	# Süvari: piyadeler çarpışınca (ya da bir süre sonra) kanattan saldırır
+	if acik:
+		_suvari_karari(yakin)
+		return
 	for b in _dusman_grubu("suvari"):
 		# Kanat planı: süvari önce geniş bir yay çizip yan tarafa geçer
 		if dusman_plani == 2 and b.emir == Birlik.Emir.TUT and evre_suresi > 6.0 and b.get_meta("kanat", false) == false:

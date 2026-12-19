@@ -1,0 +1,168 @@
+extends Node
+## godot --headless res://araclar/komutan_test.tscn
+## Açık arazi düşman komutanı: okçu koruması, tehdide göre süvari kanadı,
+## karar bekleme süresi; kuşatma ve turnuvanın etkilenmediği denetlenir.
+## Kayıt dosyalarına dokunmaz.
+var K := Kampanya
+var sayac := 0
+var hata := 0
+
+func denetle(kosul: bool, notu: String) -> void:
+	sayac += 1
+	if not kosul:
+		hata += 1
+		printerr("BAŞARISIZ · ", notu)
+
+func _ready() -> void:
+	K.aktif = false
+	K.bekleyen_savas = {}
+	seed(9009)
+	var sahne := preload("res://sahneler/ana.tscn").instantiate()
+	add_child(sahne)
+	var s := Savas.ornek
+	_koruma(s)
+	_binici(s)
+	_kanat(s)
+	_olcum(s)
+	_kusatma_turnuva(s)
+	sahne.free()
+	print("KOMUTAN · %d denetim · %d hata" % [sayac, hata])
+	get_tree().quit(1 if hata else 0)
+
+## Açık arazide savaşı başlatır; düşman beklemede (plan 1) olur.
+func _savas(s: Savas, kurulum := {}) -> void:
+	s.kurulum = kurulum
+	s.baslat()
+	if s.mevzi != null:
+		s.mevzi_onayla()
+	s._process(3.1)
+	denetle(s.savasiyor(), "Savaş başladı")
+	s.dusman_plani = 1
+	for b in s.dusman_birlikleri:
+		b.emir_ver(Birlik.Emir.TUT)
+
+func _bul(liste: Array, t: String) -> Birlik:
+	for b in liste:
+		if b.tur == t:
+			return b
+	return null
+
+func _tasi(b: Birlik, p: Vector3) -> void:
+	for u in b.uyeler:
+		if is_instance_valid(u):
+			u.global_position = p + Vector3(randf_range(-1, 1), 0.1, randf_range(-1, 1))
+
+func _komut(s: Savas, sure: float) -> void:
+	s.evre_suresi = sure
+	s._dusman_komutani()
+
+func _koruma(s: Savas) -> void:
+	_savas(s)
+	var d_ok := _bul(s.dusman_birlikleri, "okcu")
+	var d_pi := _bul(s.dusman_birlikleri, "piyade")
+	var m_at := _bul(s.muttefik_birlikleri, "suvari")
+	denetle(d_ok != null and d_pi != null and m_at != null, "Birlikler hazır")
+	if d_ok == null or d_pi == null or m_at == null:
+		return
+	_tasi(m_at, Vector3(0, 0, 30))
+	_komut(s, 1.0)
+	denetle(d_pi.korunan == null, "Tehdit yokken koruma yok")
+	var suvariler := s._dusman_grubu("suvari")
+	denetle(suvariler.all(func(b): return b.emir == Birlik.Emir.TUT and not b.kanat), "Süvari erken davranmaz")
+	# Oyuncu süvarisi düşman okçularına dalıyor
+	_tasi(m_at, d_ok.canli_merkez() + Vector3(4, 0, 6))
+	_komut(s, 2.0)
+	denetle(d_pi.korunan == d_ok and d_pi.duzen == Birlik.Duzen.KALKAN_DUVARI, "Okçulara yakın atlıya koruma")
+	var atilan := suvariler.filter(func(b): return b.emir == Birlik.Emir.SALDIR)
+	denetle(atilan.size() == 1, "Bir süvari karşı hücuma geçer, öbürü beklemede (bekleme süresi)")
+	d_pi._manevra(0.4)
+	denetle(d_pi.merkez.distance_to(d_ok.canli_merkez()) < 4.1, "Piyade okçuların önüne geçer")
+	# Tehdit hemen çekilse de bekleme süresi dolmadan karar değişmez
+	_tasi(m_at, Vector3(0, 0, 35))
+	_komut(s, 3.0)
+	denetle(d_pi.korunan == d_ok, "Bekleme süresinde fikir değişmez")
+	_komut(s, 2.0 + Savas.KARAR_BEKLEMESI + 0.1)
+	denetle(d_pi.korunan == null and d_pi.emir == Birlik.Emir.ILERLE, "Tehdit geçince ilerler")
+	_tasi(m_at, d_ok.canli_merkez() + Vector3(2, 0, 3))
+	_komut(s, 6.5)
+	denetle(d_pi.korunan == null, "Yeni koruma için de bekleme süresi")
+	_komut(s, 6.1 + Savas.KARAR_BEKLEMESI + 0.1)
+	denetle(d_pi.korunan == d_ok, "Süre dolunca yeniden korur")
+	# Oyuncunun kanat manevrası: süvari hedefi okçulara yakınsa önceden korur
+	_savas(s)
+	d_ok = _bul(s.dusman_birlikleri, "okcu")
+	d_pi = _bul(s.dusman_birlikleri, "piyade")
+	m_at = _bul(s.muttefik_birlikleri, "suvari")
+	_tasi(m_at, Vector3(30, 0, 30))
+	m_at.kanada_git(d_ok.canli_merkez() + Vector3(10, 0, 0))
+	_komut(s, 1.0)
+	denetle(d_pi.korunan == d_ok, "Oyuncu kanat taktiğine önceden koruma")
+	denetle(s._dusman_grubu("suvari").all(func(b): return b.emir == Birlik.Emir.TUT), "Uzak atlıya karşı hücum yok")
+
+func _kanat(s: Savas) -> void:
+	for taraf in [1.0, -1.0]:
+		_savas(s)
+		var m_at := _bul(s.muttefik_birlikleri, "suvari")
+		var m_pi := _bul(s.muttefik_birlikleri, "piyade")
+		_tasi(m_pi, Vector3(0, 0, 14))
+		_tasi(m_at, Vector3(16 * taraf, 0, 17))
+		for b in s.muttefik_birlikleri:
+			if b.tur == "okcu":
+				_tasi(b, Vector3(0, 0, 20))
+		_komut(s, 5.0)
+		var suv: Array = s._dusman_grubu("suvari")
+		denetle(suv.all(func(b): return not b.kanat), "Kanat için bekler")
+		_komut(s, 13.0)
+		var kanatta: Array = suv.filter(func(b): return b.kanat)
+		denetle(kanatta.size() == 1, "Kanat kararı tek tek verilir")
+		if kanatta.is_empty():
+			continue
+		# Oyuncu süvarisinin öbür yanından dolanır
+		denetle(signf(kanatta[0].merkez.x) == -taraf, "Oyuncu süvarisinden uzak kanat (%s)" % taraf)
+		_komut(s, 13.0 + Savas.KARAR_BEKLEMESI + 0.1)
+		denetle(suv.all(func(b): return b.kanat or b.emir != Birlik.Emir.TUT), "Bekleme sonrası öbür süvari de dolanır")
+		kanatta[0]._manevra(13.0)
+		denetle(kanatta[0].emir == Birlik.Emir.SALDIR, "Dolanan süvari hücuma geçer")
+
+func _olcum(s: Savas) -> void:
+	_savas(s)
+	var t0 := Time.get_ticks_usec()
+	for i in 200:
+		_komut(s, 1.0 + i * 0.5)
+	var ort := (Time.get_ticks_usec() - t0) / 200.0
+	print("KOMUTAN · karar başına %.1f µs" % ort)
+	denetle(ort < 2000.0, "Komutan kararı ucuz")
+
+func _kusatma_turnuva(s: Savas) -> void:
+	for tur in ["kusatma", "turnuva"]:
+		var k := {"muttefik": {"piyade": 6, "okcu": 3, "suvari": 3, "atli_okcu": 0}, "dusman": {"piyade": 6, "okcu": 3, "suvari": 3, "atli_okcu": 2}, "m_boluk": Savas.BOLUK[0], "d_boluk": Savas.BOLUK[1], tur: true}
+		s.kurulum = k
+		s.baslat()
+		s._process(3.1)
+		denetle(s.savasiyor() and s.mevzi == null, "Plan yok: %s" % tur)
+		var d_ok := _bul(s.dusman_birlikleri, "okcu")
+		var m_at := _bul(s.muttefik_birlikleri, "suvari")
+		if d_ok != null and m_at != null:
+			_tasi(m_at, d_ok.canli_merkez() + Vector3(2, 0, 2))
+		_komut(s, 8.0)
+		denetle(s._son_karar.is_empty(), "Açık arazi komutanı çalışmaz: %s" % tur)
+		denetle(s.dusman_birlikleri.all(func(b): return b.korunan == null and not b.kanat), "Koruma/kanat yok: %s" % tur)
+
+func _binici(s: Savas) -> void:
+	_savas(s)
+	var ok := _bul(s.dusman_birlikleri, "okcu")
+	var pi := _bul(s.dusman_birlikleri, "piyade")
+	var p := s.oyuncu
+	var konum := ok.canli_merkez() + Vector3(15, 0.1, 0)
+	p.global_position = konum
+	_komut(s, 1.0)
+	denetle(pi.korunan == null, "15 metrede yaya için koruma başlamaz")
+	p.at.global_position = konum
+	p.ata_bin()
+	_komut(s, 2.0)
+	denetle(pi.korunan == ok, "Aynı konumdaki biniciye karşı okçular korunur")
+	denetle(s._dusman_grubu("suvari").any(func(b): return b.emir == Birlik.Emir.SALDIR), "Biniciye karşı hücum")
+	p.attan_in()
+	p.global_position = konum
+	var t := s.komutan_tehdidi(ok.canli_merkez())
+	denetle(t.atli > 20 and is_equal_approx(t.yaya, 15.0), "İnince oyuncu yaya sayılır, boş at tehdit oluşturmaz")
