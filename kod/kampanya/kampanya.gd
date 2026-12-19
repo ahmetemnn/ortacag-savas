@@ -400,6 +400,7 @@ func yeni_oyun(bas: String, krallik := -1, hemen_kaydet := true) -> void:
 	gorevler = []
 	altin = BASLANGICLAR[bas]["altin"]
 	saat = 8.0
+	_akis_yollari.clear()
 	yerlesimler.clear()
 	ordular.clear()
 	olaylar.clear()
@@ -1414,7 +1415,7 @@ func _denge(y: Dictionary) -> float:
 
 ## Yerleşimin pazarını (ilk kez açılınca) kurar.
 func pazar_hazirla(y: Dictionary) -> void:
-	if y.has("stok"):
+	if y.has("stok") and y["stok"] is Dictionary and y.get("uretim") is Array:
 		return
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(y["ad"])
@@ -1427,9 +1428,12 @@ func pazar_hazirla(y: Dictionary) -> void:
 		if not uretim.has(ikinci):
 			uretim.append(ikinci)
 	else:
-		uretim.append_array(SEHIR_URUN[y["krallik"]])
+		# Oyuncunun kurduğu krallık (8) ya da sahipsiz şehir için dizin taşmasın
+		uretim.append_array(SEHIR_URUN[posmod(int(y["krallik"]), SEHIR_URUN.size())])
 		uretim.append(ham[r.randi() % ham.size()])
 	y["uretim"] = uretim
+	if y.get("stok") is Dictionary:
+		return  # eski kayıt: stoklar yerinde, yalnız üretim listesi yenilendi
 	var stok := {}
 	for m in MALLAR:
 		stok[m] = _stok_hedefi(y, m) * r.randf_range(0.7, 1.3)
@@ -1441,25 +1445,54 @@ func _stok_hedefi(y: Dictionary, m: String) -> float:
 		return d * 2.0
 	return d * (0.0 if y["tur"] == "koy" else 0.4)
 
-## Arz-talep: stok dengenin altındaysa pahalı, üstündeyse ucuz.
+## Arz-talep: stok dengenin altındaysa pahalı, üstündeyse ucuz. Sınırlı: taban ×0.6..1.8.
+const FIYAT_ALT := 0.6
+const FIYAT_UST := 1.8
+const ALIS_PAYI := 1.08
+const SATIS_PAYI := 0.92
+## Aynı pazarda satış, alıştan en az bu oranda düşük kalır (yetenek ve perk ne olursa olsun).
+const ASGARI_MAKAS := 0.06
+
+## Eksik ya da bozuk stok değerini (eski kayıt) sessizce sıfır sayar.
+func _stok(y: Dictionary, m: String) -> float:
+	var s = y["stok"].get(m, 0.0)
+	if not (s is float or s is int) or not is_finite(float(s)):
+		return 0.0
+	return maxf(0.0, float(s))
+
+func _stok_fiyati(y: Dictionary, m: String, s: float) -> float:
+	var d := _denge(y)
+	return float(MALLAR[m][1]) * clampf(pow((d + 4.0) / (maxf(s, 0.0) + 4.0), 0.45), FIYAT_ALT, FIYAT_UST)
+
 func fiyat(y: Dictionary, m: String) -> float:
 	pazar_hazirla(y)
-	var d := _denge(y)
-	var s: float = y["stok"][m]
-	return float(MALLAR[m][1]) * clampf(pow((d + 4.0) / (s + 4.0), 0.45), 0.6, 1.8)
+	return _stok_fiyati(y, m, _stok(y, m))
 
+func alis_carpani() -> float:
+	return (ALIS_PAYI - yetenek_al("ticaret") * 0.0006) * (1.0 - perk("fiyat"))
+
+## Satış çarpanı alış çarpanını hiçbir zaman geçemez: aynı pazarda al-sat kazandırmaz.
+func satis_carpani() -> float:
+	var c := (SATIS_PAYI + yetenek_al("ticaret") * 0.0006) * (1.0 + perk("fiyat"))
+	return minf(c, alis_carpani() * (1.0 - ASGARI_MAKAS))
+
+## Bir sonraki birimin alış fiyatı: birim alındıktan sonraki (daha az) stokla hesaplanır.
 func alis_fiyati(y: Dictionary, m: String) -> int:
-	return maxi(1, roundi(fiyat(y, m) * (1.08 - yetenek_al("ticaret") * 0.0006) * (1.0 - perk("fiyat"))))
+	pazar_hazirla(y)
+	return maxi(1, ceili(_stok_fiyati(y, m, _stok(y, m) - 1.0) * alis_carpani()))
 
+## Bir sonraki birimin satış fiyatı: birim satıldıktan sonraki (daha çok) stokla hesaplanır.
+## Böylece al ve hemen geri sat her zaman zarar ettirir.
 func satis_fiyati(y: Dictionary, m: String) -> int:
-	return maxi(1, roundi(fiyat(y, m) * (0.92 + yetenek_al("ticaret") * 0.0006) * (1.0 + perk("fiyat"))))
+	pazar_hazirla(y)
+	return maxi(1, floori(_stok_fiyati(y, m, _stok(y, m) + 1.0) * satis_carpani()))
 
 ## Köylerde yalnız yerel ürünler alınır; şehirde her şey alınır ve satılır.
 func alinabilir(y: Dictionary, m: String) -> bool:
 	pazar_hazirla(y)
 	if y["tur"] == "koy" and not y["uretim"].has(m):
 		return false
-	return float(y["stok"][m]) >= 1.0
+	return _stok(y, m) >= 1.0
 
 func satilabilir(y: Dictionary) -> bool:
 	return y["tur"] == "sehir"
@@ -1498,7 +1531,7 @@ func mal_al(y: Dictionary, m: String, n := 1) -> String:
 		if yuk_agirligi(o) + int(MALLAR[m][2]) > kapasite(o):
 			return "Yük kapasiten dolu. Katır alarak artırabilirsin."
 		altin -= f
-		y["stok"][m] = float(y["stok"][m]) - 1.0
+		y["stok"][m] = _stok(y, m) - 1.0
 		yuk(o)[m] = int(yuk(o).get(m, 0)) + 1
 	return ""
 
@@ -1509,9 +1542,10 @@ func mal_sat(y: Dictionary, m: String, n := 1) -> String:
 	for i in n:
 		if int(yuk(o).get(m, 0)) <= 0:
 			return ""
-		altin += satis_fiyati(y, m)
-		yetenek_kazan("ticaret", satis_fiyati(y, m) * 0.03)
-		y["stok"][m] = float(y["stok"][m]) + 1.0
+		var f := satis_fiyati(y, m)
+		altin += f
+		yetenek_kazan("ticaret", f * 0.03)
+		y["stok"][m] = _stok(y, m) + 1.0
 		yuk(o)[m] = int(yuk(o)[m]) - 1
 		if yuk(o)[m] <= 0:
 			yuk(o).erase(m)
@@ -1544,14 +1578,115 @@ func yuk_kaybet(o: Dictionary, oran: float) -> int:
 			yk.erase(m)
 	return deger
 
-## Günlük pazar: üretim/tüketimle stoklar dengeye döner.
+## Günlük pazar: üretim/tüketimle stoklar dengeye döner, sonra mal komşu pazarlara akar.
 func _pazar_gunu() -> void:
 	for y in yerlesimler:
 		if not pazar_var(y) or not y.has("stok"):
 			continue
+		pazar_hazirla(y)
 		for m in MALLAR:
 			var h := _stok_hedefi(y, m)
-			y["stok"][m] = maxf(0.0, float(y["stok"][m]) + (h - float(y["stok"][m])) * 0.12)
+			var s := _stok(y, m)
+			y["stok"][m] = maxf(0.0, s + (h - s) * 0.12)
+	ticaret_akisi()
+
+# ---- şehirler arası ticaret akışı
+# Köyler ham ürününü en yakın şehre gönderir; yakın şehirler arasında mal ucuzdan pahalıya
+# akar. Savaştaki krallıklar arasında yol kapalıdır. Akış küçük ve sınırlıdır: fiyat
+# farkını kapatmaz, yalnız yumuşatır. Kayda yeni alan eklemez (v3 uyumlu).
+
+const AKIS_SEHIR_MENZIL := 90.0  # şehir-şehir yolu en fazla bu uzaklıkta
+const AKIS_KOY_MENZIL := 70.0  # köy en yakın şehre bu uzaklıktan fazlaysa göndermez
+const AKIS_ESIK := 0.12  # taban fiyata oranla bundan küçük farkta akış yok
+const AKIS_KAT := 3.0  # fark başına günlük birim
+const AKIS_AZAMI := 2.0  # bir yolda bir malın günlük en fazla akışı
+const AKIS_PAY := 0.1  # kaynak stoğunun günlük en fazla payı
+
+var _akis_yollari: Array = []  # [kaynak dizini, hedef dizini, tek_yon] — kayda girmez
+var _akis_kaynagi: Array = []
+## Son günün akışı (test ve arayüz için; kayda girmez): toplam taşınan birim, kapalı yol sayısı
+var son_akis := {"birim": 0.0, "kapali": 0, "yol": 0}
+
+func akis_yollari() -> Array:
+	if is_same(_akis_kaynagi, yerlesimler) and not _akis_yollari.is_empty():
+		return _akis_yollari
+	_akis_kaynagi = yerlesimler
+	_akis_yollari = []
+	var sehirler: Array = []
+	for i in yerlesimler.size():
+		if yerlesimler[i]["tur"] == "sehir":
+			sehirler.append(i)
+	for i in yerlesimler.size():
+		var y: Dictionary = yerlesimler[i]
+		if not pazar_var(y):
+			continue
+		var p: Vector2 = y["konum"]
+		if y["tur"] == "koy":
+			var en := -1
+			var en_d := AKIS_KOY_MENZIL
+			for j in sehirler:
+				var dd: float = p.distance_to(yerlesimler[j]["konum"])
+				if dd < en_d:
+					en_d = dd
+					en = j
+			if en >= 0:
+				_akis_yollari.append([i, en, true])
+		else:
+			for j in sehirler:
+				if j > i and p.distance_to(yerlesimler[j]["konum"]) <= AKIS_SEHIR_MENZIL:
+					_akis_yollari.append([i, j, false])
+	return _akis_yollari
+
+func akis_acik(a: Dictionary, b: Dictionary) -> bool:
+	var ka := int(a["krallik"])
+	var kb := int(b["krallik"])
+	return ka < 0 or kb < 0 or ka == kb or not savasta(ka, kb)
+
+## Bir gün boyunca komşu pazarlar arasında mal taşır. Toplam stok korunur.
+func ticaret_akisi() -> void:
+	var birim := 0.0
+	var kapali := 0
+	# Aynı kaynaktan çıkan tüm yollar günlük kotayı paylaşır.
+	var kalan: Dictionary = {}
+	var yollar := akis_yollari()
+	for i in yerlesimler.size():
+		var y: Dictionary = yerlesimler[i]
+		if not pazar_var(y):
+			continue
+		pazar_hazirla(y)
+		kalan[i] = {}
+		for m in MALLAR:
+			kalan[i][m] = _stok(y, m) * AKIS_PAY
+	for yol in yollar:
+		var a: Dictionary = yerlesimler[yol[0]]
+		var b: Dictionary = yerlesimler[yol[1]]
+		if not akis_acik(a, b):
+			kapali += 1
+			continue
+		for m in MALLAR:
+			if yol[2] and not a["uretim"].has(m):
+				continue
+			var taban := float(MALLAR[m][1])
+			var fark := (_stok_fiyati(b, m, _stok(b, m)) - _stok_fiyati(a, m, _stok(a, m))) / taban
+			var kaynak := a
+			var hedef := b
+			if fark < 0.0:
+				if yol[2]:
+					continue
+				fark = -fark
+				kaynak = b
+				hedef = a
+			if fark < AKIS_ESIK:
+				continue
+			var ki: int = yol[0] if is_same(kaynak, a) else yol[1]
+			var n := minf(minf((fark - AKIS_ESIK) * AKIS_KAT + 0.25, AKIS_AZAMI), kalan[ki][m])
+			if n < 0.05:
+				continue
+			kalan[ki][m] -= n
+			kaynak["stok"][m] = _stok(kaynak, m) - n
+			hedef["stok"][m] = _stok(hedef, m) + n
+			birim += n
+	son_akis = {"birim": birim, "kapali": kapali, "yol": yollar.size()}
 
 # ---- atölye
 
@@ -1599,8 +1734,8 @@ func _atolye_gunu() -> int:
 		t += k
 		y["atolye_son"] = k
 		if a[1] != "":
-			y["stok"][a[1]] = maxf(0.0, float(y["stok"][a[1]]) - ATOLYE_URETIM)
-		y["stok"][a[2]] = float(y["stok"][a[2]]) + ATOLYE_URETIM
+			y["stok"][a[1]] = maxf(0.0, _stok(y, a[1]) - ATOLYE_URETIM)
+		y["stok"][a[2]] = _stok(y, a[2]) + ATOLYE_URETIM
 	return t
 
 # ---- kervan
@@ -1641,7 +1776,7 @@ func kervan_ticaret(k: Dictionary) -> void:
 		for m in yk.keys():
 			for i in int(yk[m]):
 				k["sermaye"] = int(k["sermaye"]) + satis_fiyati(y, m)
-				y["stok"][m] = float(y["stok"][m]) + 1.0
+				y["stok"][m] = _stok(y, m) + 1.0
 		yk.clear()
 		if int(k["sermaye"]) > 1000:
 			# Kârın çoğu korumalara, vergilere ve kervanbaşına gider
@@ -1668,7 +1803,7 @@ func kervan_ticaret(k: Dictionary) -> void:
 		var en_mal := ""
 		if not y.is_empty():
 			for m in MALLAR:
-				if float(y["stok"][m]) < 4.0:
+				if _stok(y, m) < 4.0:
 					continue
 				var fark := float(satis_fiyati(s, m) - alis_fiyati(y, m)) / float(MALLAR[m][2])
 				if fark * 8.0 > skor:
@@ -1682,9 +1817,9 @@ func kervan_ticaret(k: Dictionary) -> void:
 		return
 	if mal != "":
 		var cap := kapasite(k)
-		while yuk_agirligi(k) + int(MALLAR[mal][2]) <= cap and float(y["stok"][mal]) >= 2.0 and int(k["sermaye"]) >= alis_fiyati(y, mal):
+		while yuk_agirligi(k) + int(MALLAR[mal][2]) <= cap and _stok(y, mal) >= 2.0 and int(k["sermaye"]) >= alis_fiyati(y, mal):
 			k["sermaye"] = int(k["sermaye"]) - alis_fiyati(y, mal)
-			y["stok"][mal] = float(y["stok"][mal]) - 1.0
+			y["stok"][mal] = _stok(y, mal) - 1.0
 			yuk(k)[mal] = int(yuk(k).get(mal, 0)) + 1
 	k["hedef_yer"] = hedef["ad"]
 	k["yol"] = yol_bul(k["konum"], hedef["konum"] + Vector2(-3, 3))

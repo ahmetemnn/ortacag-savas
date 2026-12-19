@@ -311,3 +311,5 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Süvariler ve atlı okçular ayrı yerleştirilir. Sıfırla başlangıç dizilimine döner. Savaşı başlat veya Enter planı uygular ve üç saniyelik geri sayımı başlatır.
 - Hazırlık yalnız açık arazide ve müttefik birlik varsa açılır. Otomatik çekim, performans ölçümü, turnuva ve kuşatmada atlanır. Plan yalnız o savaş için geçerlidir.
 - Test için godot --headless araclar/meydan_test.tscn çalıştırılır. Dokunma, fare, klavye, çadır engelleri, sınırlar, çakışma ve yeniden başlatma denetlenir.
+- Ekonomi (OC-0008): stok azaldıkça fiyat artar. Köylerden şehirlere ve yakın şehirler arasında her gün mal taşınır. Savaştaki taraflar arasındaki yollar kapanır. Aynı pazarda anında alıp satarak altın kazanılamaz.
+- Bir malın günlük çıkış sınırı, bütün yollar için toplam başlangıç stoğunun %10'udur. Eski v3 kayıtları geçerlidir. Test için godot --headless araclar/ekonomi_test.tscn çalıştırılır.
