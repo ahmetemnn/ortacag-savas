@@ -24,7 +24,6 @@ var _toz: CPUParticles3D
 var _yatma := 0.0
 var _yokus := 0.0
 var _son_yon := INF
-static var _dongu_kuruldu := false
 
 static func olustur(renk: Color) -> AtModeli:
 	var a := AtModeli.new()
@@ -37,11 +36,13 @@ static func olustur(renk: Color) -> AtModeli:
 	a.oynatici.playback_default_blend_time = 0.25
 	# GLB'deki adım animasyonları döngüsüz gelir: bir kez oynayıp donuyordu
 	# (dörtnalda at kayıyormuş gibi duruyordu).
-	if not _dongu_kuruldu:
-		_dongu_kuruldu = true
-		for ad in ["Idle", "Idle_2", "Idle_Headlow", "Walk", "Trot", "Gallop", "Eating"]:
-			if a.oynatici.has_animation(ad):
-				a.oynatici.get_animation(ad).loop_mode = Animation.LOOP_LINEAR
+	# Not: sahne değişince (harita → savaş) GLB yeniden yüklenir ve animasyonlar
+	# döngüsüz gelir; bu yüzden her atta kontrol edilir (statik bayrak yetmiyordu).
+	for ad in ["Idle", "Idle_2", "Idle_Headlow", "Walk", "Trot", "Gallop", "Eating"]:
+		if a.oynatici.has_animation(ad):
+			var an := a.oynatici.get_animation(ad)
+			if an.loop_mode != Animation.LOOP_LINEAR:
+				an.loop_mode = Animation.LOOP_LINEAR
 	# Uzaktaki atların iskeleti birkaç karede bir güncellenir (askerlerdeki gibi)
 	a.oynatici.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	a.iskelet = a.model.find_children("*", "Skeleton3D", true, false)[0]

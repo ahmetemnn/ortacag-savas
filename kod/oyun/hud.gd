@@ -45,6 +45,16 @@ func _input(e: InputEvent) -> void:
 		else:
 			s.baslat()
 
+## Yuvarlak gösterge: koyu zemin, oranı kadar renkli halka, ortada değer.
+func _halka(m: Vector2, r: float, oran: float, renk: Color, deger: String, ad: String, u: float) -> void:
+	draw_circle(m, r, Color(0, 0, 0, 0.55))
+	var kalinlik := r * 0.24
+	draw_arc(m, r - kalinlik * 0.5, 0, TAU, 40, Color(1, 1, 1, 0.12), kalinlik, true)
+	if oran > 0.001:
+		draw_arc(m, r - kalinlik * 0.5, -PI * 0.5, -PI * 0.5 + TAU * clampf(oran, 0.0, 1.0), 40, renk, kalinlik, true)
+	_yazi(deger, m + Vector2(-r, u * 0.07), int(u * 0.22), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0)
+	_yazi(ad, m + Vector2(-r, r + u * 0.17), int(u * 0.15), Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_CENTER, r * 2.0)
+
 func _yazi(metin: String, konum: Vector2, boyut: int, renk := Color.WHITE, hiza := HORIZONTAL_ALIGNMENT_LEFT, genislik := -1.0) -> void:
 	var f := get_theme_default_font()
 	draw_string_outline(f, konum, metin, hiza, genislik, boyut, maxi(2, boyut / 7), Color(0, 0, 0, 0.6))
@@ -68,19 +78,15 @@ func _draw() -> void:
 
 	_kenar_kizilligi(b, o)
 
-	# Can
-	var cr := Rect2(u * 0.3, u * 0.3, u * 3.0, u * 0.26)
-	draw_rect(cr, Color(0, 0, 0, 0.5))
+	# Can ve dayanıklılık: sağ altta, saldırı düğmesinin üstünde yuvarlak göstergeler
+	var sa := g.saldiri_alani()
+	var r := u * 0.36
 	var oran := o.can / o.azami_can
-	draw_rect(Rect2(cr.position + Vector2(3, 3), Vector2((cr.size.x - 6) * oran, cr.size.y - 6)),
-		Color("c42a2a").lerp(Color("3fbf4a"), oran))
-	_yazi("%d" % ceili(o.can), Vector2(u * 3.4, u * 0.52), int(u * 0.2))
-	# Dayanıklılık (yorgunken yanıp söner)
-	var dr := Rect2(u * 0.3, u * 0.6, u * 3.0, u * 0.1)
-	draw_rect(dr, Color(0, 0, 0, 0.5))
+	var can_renk := Color("c42a2a").lerp(Color("3fbf4a"), oran)
+	_halka(Vector2(sa.get_center().x - u * 0.46, sa.position.y - r - u * 0.22), r, oran, can_renk, "%d" % ceili(o.can * 100.0 / o.azami_can), "Can", u)
 	var dor := o.dayaniklilik / Savasci.AZAMI_DAYANIKLILIK
 	var dr_renk := Color(0.95, 0.8, 0.3) if not o.yorgun() else Color(1.0, 0.4, 0.2, 0.6 + 0.4 * sin(Time.get_ticks_msec() / 1000.0 * 10.0))
-	draw_rect(Rect2(dr.position + Vector2(2, 2), Vector2((dr.size.x - 4) * dor, dr.size.y - 4)), dr_renk)
+	_halka(Vector2(sa.get_center().x + u * 0.46, sa.position.y - r - u * 0.22), r, dor, dr_renk, "%d" % roundi(dor * 100.0), "Güç", u)
 
 	# Ordu sayıları
 	_emirler(g, u, s)
