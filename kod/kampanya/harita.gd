@@ -557,7 +557,7 @@ func _cek(ad: String) -> void:
 ## Otomatik test: başlangıç ekranı, genel ve yakın görünüm, yürüyüş, karşılaşma penceresi
 func _test(delta: float) -> void:
 	_test_sure += delta
-	var adimlar := [1.5, 3.5, 5.5, 7.5, 9.5, 16.0, 18.0, 20.0, 22.0, 24.0, 26.0, 28.0, 30.0, 32.0, 34.0, 36.0, 38.0, 40.0, 42.0, 45.0, 47.0, 49.0, 51.0, 53.0, 55.0, 57.0, 59.0, 61.0]
+	var adimlar := [1.5, 3.5, 5.5, 7.5, 9.5, 16.0, 18.0, 20.0, 22.0, 24.0, 26.0, 28.0, 30.0, 32.0, 34.0, 36.0, 38.0, 40.0, 42.0, 45.0, 47.0, 49.0, 51.0, 53.0, 55.0, 57.0, 59.0, 61.0, 63.0]
 	if _test_adim >= adimlar.size() or _test_sure < adimlar[_test_adim]:
 		return
 	match _test_adim:
@@ -725,7 +725,7 @@ func _test(delta: float) -> void:
 			_cek("h20_yetenek")
 			K.altin = 3000
 			var sh: Dictionary = K.yerlesimler.filter(func(y): return y["tur"] == "sehir")[0]
-			_arayuz._ekipman_penceresi(sh)
+			_arayuz.envanter_penceresi(sh, "dukkan")
 		21:
 			_cek("h21_silahci")
 			var sh2: Dictionary = K.yerlesimler.filter(func(y): return y["tur"] == "sehir")[0]
@@ -767,6 +767,11 @@ func _test(delta: float) -> void:
 			_arayuz._ordu_penceresi()
 		27:
 			_cek("h27_ordu_garnizon")
+			for id in ["kilic", "pul_zirh", "uzun_yay", "savas_ati", "zincir_eldiven", "agir_kilic"]:
+				K.esya_ekle(id)
+			_arayuz.envanter_penceresi()
+		28:
+			_cek("h28_envanter")
 			get_tree().quit()
 	_test_adim += 1
 
@@ -1105,6 +1110,9 @@ func savas_sec(d: Dictionary, nasil: String) -> void:
 				K.tecrube_ver(o, once_g)
 				K.altin += _ganimet(d)
 				metin += "\nGanimet: %d altın" % _ganimet(d)
+				var ge: Array = K.ganimet_esyasi(d)
+				if not ge.is_empty():
+					metin += "\nEşya: " + ", ".join(ge)
 				K.oyuncu_yendi(d)
 				K.yenildi(d)
 				K.esir_al(d)

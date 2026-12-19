@@ -122,6 +122,7 @@ func _alt_cubuk() -> void:
 	_rozet.add_theme_constant_override("outline_size", int(u * 0.1))
 	_rozet.position = Vector2(u * 0.62, -u * 0.05)
 	_karakter_dugme.add_child(_rozet)
+	_simge_dugme(sag, "e_canta", "Envanter", func(): envanter_penceresi())
 	_simge_dugme(sag, "ordu", "Ordu", _ordu_penceresi)
 	_simge_dugme(sag, "haber", "Günlük", gunluk_penceresi)
 	_simge_dugme(sag, "krallik", "Krallık", _krallik_penceresi)
@@ -328,12 +329,12 @@ func _pencere_ac(baslik: String, metin: String, dugmeler: Array, genislik := 10.
 		sh.alignment = BoxContainer.ALIGNMENT_CENTER
 		sh.add_theme_constant_override("separation", int(u * 0.1))
 		v.add_child(sh)
-		for t in [["karakter", "Karakter", karakter_penceresi], ["yetenek", "Yetenekler", _yetenek_penceresi],
+		for t in [["karakter", "Karakter", karakter_penceresi], ["envanter", "Envanter", func(): envanter_penceresi()], ["yetenek", "Yetenekler", _yetenek_penceresi],
 				["ordu", "Ordu", _ordu_penceresi], ["krallik", "Krallıklar", _krallik_penceresi]]:
 			var tb := Button.new()
 			tb.text = t[1]
 			tb.focus_mode = Control.FOCUS_NONE
-			tb.custom_minimum_size = Vector2(u * 2.6, u * 0.62)
+			tb.custom_minimum_size = Vector2(u * 2.3, u * 0.62)
 			tb.toggle_mode = true
 			tb.button_pressed = t[0] == sekme
 			if t[0] != sekme:
@@ -514,7 +515,7 @@ func yerlesim_ac(y: Dictionary) -> void:
 			dugmeler.append(["Pazar", func(): _pazar_penceresi(y), "pazar"])
 		if y["tur"] == "sehir":
 			dugmeler.append(["Taverna", func(): _taverna_penceresi(y), "taverna"])
-			dugmeler.append(["Silahçı", func(): _ekipman_penceresi(y), "demirci"])
+			dugmeler.append(["Silahçı (eşya al-sat)", func(): envanter_penceresi(y, "dukkan"), "demirci"])
 		if K.turnuva_var_mi(y):
 			metin += "\n\nŞehirde turnuva var! (%d. güne kadar)" % int(K.turnuvalar[y["ad"]])
 			dugmeler.append(["Turnuva", func(): _turnuva_penceresi(y), "kupa"])
@@ -1251,11 +1252,94 @@ func karakter_penceresi() -> void:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", int(u * 0.4))
 	v.add_child(h)
-	# Sol: 3D model
+	_model_kutusu(h, Vector2(u * 4.2, u * 5.6))
+	# Sağ: değerler
+	var sag := VBoxContainer.new()
+	sag.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sag.add_theme_constant_override("separation", int(u * 0.1))
+	h.add_child(sag)
+	var ad := Label.new()
+	ad.text = _statu_metni()
+	ad.add_theme_font_size_override("font_size", int(u * 0.42))
+	ad.modulate = Color(1, 0.85, 0.55)
+	sag.add_child(ad)
+	var topraklar := 0
+	for y in K.yerlesimler:
+		if y.get("sahip", "") == "Sen":
+			topraklar += 1
+	var net: int = K.gunluk_gelir() - K.gunluk_maas()
+	var izgara := GridContainer.new()
+	izgara.columns = 4
+	izgara.add_theme_constant_override("h_separation", int(u * 0.2))
+	izgara.add_theme_constant_override("v_separation", int(u * 0.08))
+	sag.add_child(izgara)
+	var satirlar := [
+		["can", "Can", "%%%d" % int(K.can_yuzde)], ["un", "Ün", str(K.un)],
+		["moral", "Ordu morali", str(int(K.moral))], ["altin", "Altın", "%d (%s%d/gün)" % [K.altin, "+" if net >= 0 else "", net]],
+		["asker", "Ordu", "%d / %d" % [K.toplam(o["birlik"]), K.ordu_siniri()]], ["yiyecek", "Yemek", "%d gün" % K.yiyecek_gunu()],
+		["kale", "Toprakların", str(topraklar)], ["atli", "Yoldaşlar", str(K.yoldaslar.size())],
+	]
+	for s_ in satirlar:
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", int(u * 0.12))
+		hb.add_child(Ikon.kutu(s_[0], u * 0.48))
+		var l := Label.new()
+		l.text = s_[1]
+		l.modulate = Color(0.85, 0.8, 0.7)
+		hb.add_child(l)
+		izgara.add_child(hb)
+		var d := Label.new()
+		d.text = s_[2]
+		izgara.add_child(d)
+	var sv := Label.new()
+	sv.text = "Seviye %d  ·  Tecrübe %d / %d%s" % [K.seviye, int(K.tecrube), int(K.seviye_esigi()), ("  ·  %d puan dağıtılabilir!" % K.bos_puan) if K.bos_puan > 0 else ""]
+	sv.modulate = Color(0.7, 1.0, 0.7) if K.bos_puan > 0 else Color(0.85, 0.8, 0.7)
+	sag.add_child(sv)
+	var ek := Label.new()
+	var kus := []
+	for yv in ["silah1", "govde", "bas", "at"]:
+		if K.kusanilan.has(yv):
+			kus.append(Esyalar.ad(K.kusanilan[yv]))
+	ek.text = "Ekipman: " + (" · ".join(kus) if not kus.is_empty() else "yok") + "  (Envanter sekmesinden değiştir)"
+	ek.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ek.add_theme_font_size_override("font_size", int(u * 0.28))
+	sag.add_child(ek)
+	var sl := Label.new()
+	sl.text = "Silahın: %s" % SILAH_ADI[Ayarlar.SILAH_SINIFLARI[clampi(Ayarlar.oyuncu_silah, 0, 3)]]
+	sl.modulate = Color(1, 0.85, 0.55)
+	sag.add_child(sl)
+	var sb := HFlowContainer.new()
+	sb.add_theme_constant_override("h_separation", int(u * 0.15))
+	sb.add_theme_constant_override("v_separation", int(u * 0.1))
+	sag.add_child(sb)
+	for i in Ayarlar.SILAH_SINIFLARI.size():
+		var no := i
+		var b := _dugme(sb, SILAH_ADI[Ayarlar.SILAH_SINIFLARI[i]], func():
+			Ayarlar.oyuncu_silah = no
+			Ayarlar.kaydet()
+			karakter_penceresi())
+		b.disabled = i == Ayarlar.oyuncu_silah
+	var not_ := Label.new()
+	not_.text = "Can savaşta yaralandıkça düşer, günler içinde iyileşir. Yetenekler kullandıkça gelişir."
+	not_.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	not_.add_theme_font_size_override("font_size", int(u * 0.26))
+	not_.modulate = Color(0.85, 0.8, 0.7)
+	sag.add_child(not_)
+	var alt := HBoxContainer.new()
+	alt.alignment = BoxContainer.ALIGNMENT_CENTER
+	alt.add_theme_constant_override("separation", int(u * 0.3))
+	v.add_child(alt)
+	_dugme(alt, "Yetenekler" + (" (+%d)" % K.bos_puan if K.bos_puan > 0 else ""), _yetenek_penceresi)
+	_dugme(alt, "Kapat", _pencere_kapat)
+
+## Dönen 3D karakter modeli (karakter ve envanter ekranları)
+func _model_kutusu(ebeveyn: Control, boyut: Vector2) -> void:
+	var K = Kampanya
+	var o: Dictionary = K.oyuncu()
 	var kap := SubViewportContainer.new()
-	kap.custom_minimum_size = Vector2(u * 4.2, u * 5.6)
+	kap.custom_minimum_size = boyut
 	kap.stretch = true
-	h.add_child(kap)
+	ebeveyn.add_child(kap)
 	var vp := SubViewport.new()
 	vp.own_world_3d = true
 	vp.transparent_bg = true
@@ -1310,80 +1394,6 @@ func karakter_penceresi() -> void:
 	doner.rotation.y = 0.5
 	var tw := doner.create_tween().set_loops()
 	tw.tween_property(doner, "rotation:y", 0.5 + TAU, 14.0).from(0.5)
-	# Sağ: değerler
-	var sag := VBoxContainer.new()
-	sag.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sag.add_theme_constant_override("separation", int(u * 0.1))
-	h.add_child(sag)
-	var ad := Label.new()
-	ad.text = _statu_metni()
-	ad.add_theme_font_size_override("font_size", int(u * 0.42))
-	ad.modulate = Color(1, 0.85, 0.55)
-	sag.add_child(ad)
-	var topraklar := 0
-	for y in K.yerlesimler:
-		if y.get("sahip", "") == "Sen":
-			topraklar += 1
-	var net: int = K.gunluk_gelir() - K.gunluk_maas()
-	var izgara := GridContainer.new()
-	izgara.columns = 4
-	izgara.add_theme_constant_override("h_separation", int(u * 0.2))
-	izgara.add_theme_constant_override("v_separation", int(u * 0.08))
-	sag.add_child(izgara)
-	var satirlar := [
-		["can", "Can", "%%%d" % int(K.can_yuzde)], ["un", "Ün", str(K.un)],
-		["moral", "Ordu morali", str(int(K.moral))], ["altin", "Altın", "%d (%s%d/gün)" % [K.altin, "+" if net >= 0 else "", net]],
-		["asker", "Ordu", "%d / %d" % [K.toplam(o["birlik"]), K.ordu_siniri()]], ["yiyecek", "Yemek", "%d gün" % K.yiyecek_gunu()],
-		["kale", "Toprakların", str(topraklar)], ["atli", "Yoldaşlar", str(K.yoldaslar.size())],
-	]
-	for s_ in satirlar:
-		var hb := HBoxContainer.new()
-		hb.add_theme_constant_override("separation", int(u * 0.12))
-		hb.add_child(Ikon.kutu(s_[0], u * 0.48))
-		var l := Label.new()
-		l.text = s_[1]
-		l.modulate = Color(0.85, 0.8, 0.7)
-		hb.add_child(l)
-		izgara.add_child(hb)
-		var d := Label.new()
-		d.text = s_[2]
-		izgara.add_child(d)
-	var sv := Label.new()
-	sv.text = "Seviye %d  ·  Tecrübe %d / %d%s" % [K.seviye, int(K.tecrube), int(K.seviye_esigi()), ("  ·  %d puan dağıtılabilir!" % K.bos_puan) if K.bos_puan > 0 else ""]
-	sv.modulate = Color(0.7, 1.0, 0.7) if K.bos_puan > 0 else Color(0.85, 0.8, 0.7)
-	sag.add_child(sv)
-	var ek := Label.new()
-	ek.text = "Ekipman: %s · %s · %s · %s" % [K.EKIPMAN["silah"][K.ekipman["silah"]][0], K.EKIPMAN["zirh"][K.ekipman["zirh"]][0], K.EKIPMAN["migfer"][K.ekipman["migfer"]][0], K.EKIPMAN["at"][K.ekipman["at"]][0]]
-	ek.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ek.add_theme_font_size_override("font_size", int(u * 0.28))
-	sag.add_child(ek)
-	var sl := Label.new()
-	sl.text = "Silahın: %s" % SILAH_ADI[sinif]
-	sl.modulate = Color(1, 0.85, 0.55)
-	sag.add_child(sl)
-	var sb := HFlowContainer.new()
-	sb.add_theme_constant_override("h_separation", int(u * 0.15))
-	sb.add_theme_constant_override("v_separation", int(u * 0.1))
-	sag.add_child(sb)
-	for i in Ayarlar.SILAH_SINIFLARI.size():
-		var no := i
-		var b := _dugme(sb, SILAH_ADI[Ayarlar.SILAH_SINIFLARI[i]], func():
-			Ayarlar.oyuncu_silah = no
-			Ayarlar.kaydet()
-			karakter_penceresi())
-		b.disabled = i == Ayarlar.oyuncu_silah
-	var not_ := Label.new()
-	not_.text = "Can savaşta yaralandıkça düşer, günler içinde iyileşir. Yetenekler kullandıkça gelişir."
-	not_.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	not_.add_theme_font_size_override("font_size", int(u * 0.26))
-	not_.modulate = Color(0.85, 0.8, 0.7)
-	sag.add_child(not_)
-	var alt := HBoxContainer.new()
-	alt.alignment = BoxContainer.ALIGNMENT_CENTER
-	alt.add_theme_constant_override("separation", int(u * 0.3))
-	v.add_child(alt)
-	_dugme(alt, "Yetenekler" + (" (+%d)" % K.bos_puan if K.bos_puan > 0 else ""), _yetenek_penceresi)
-	_dugme(alt, "Kapat", _pencere_kapat)
 
 const YETENEK_SIMGE := {"tek_el": "kilic", "iki_el": "ikiel", "mizrak": "mizrak", "okculuk": "yay", "binicilik": "atli",
 	"liderlik": "moral", "ticaret": "altin", "taktik": "taktik", "hekimlik": "hekim"}
@@ -1766,3 +1776,196 @@ func _olay_simgesi(m: String) -> String:
 	if "maaş" in k or "altın" in k: return "altin"
 	if "esir" in k: return "kalkan"
 	return "haber"
+
+
+# ---------------------------------------------------------------- envanter
+
+var _env_suzgec := "hepsi"
+
+## Envanter: solda kuşanılan yuvalar ve karakter, sağda eşya listesi.
+## y verilirse (şehir) ticaret modu: sağ sütunda dükkân ile envanterin arasında geçiş.
+func envanter_penceresi(y: Dictionary = {}, kaynak := "") -> void:
+	var K = Kampanya
+	var ticaret := not y.is_empty()
+	if kaynak == "":
+		kaynak = "dukkan" if ticaret else "envanter"
+	var v := _pencere_ac(("%s — Silahçı" % y["ad"]) if ticaret else "Envanter", "", [], 16.0, true, "" if ticaret else "envanter")
+	var iki := HBoxContainer.new()
+	iki.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	iki.add_theme_constant_override("separation", int(u * 0.25))
+	v.add_child(iki)
+	# Sol: yuvalar + model
+	var solp := PanelContainer.new()
+	solp.add_theme_stylebox_override("panel", Tema.panel(u * 0.7, false, 0.6))
+	iki.add_child(solp)
+	var solv := VBoxContainer.new()
+	solp.add_child(solv)
+	var sh := HBoxContainer.new()
+	sh.add_theme_constant_override("separation", int(u * 0.12))
+	solv.add_child(sh)
+	var yv1 := VBoxContainer.new()
+	yv1.add_theme_constant_override("separation", int(u * 0.06))
+	sh.add_child(yv1)
+	_model_kutusu(sh, Vector2(u * 3.2, u * 5.2))
+	var yv2 := VBoxContainer.new()
+	yv2.add_theme_constant_override("separation", int(u * 0.06))
+	sh.add_child(yv2)
+	for yv in ["bas", "govde", "eldiven", "bacak", "pelerin", "eyer"]:
+		_yuva_dugmesi(yv1, yv, y, kaynak)
+	for yv in ["silah1", "silah2", "silah3", "silah4", "at"]:
+		_yuva_dugmesi(yv2, yv, y, kaynak)
+	var gel: Dictionary = K.oyuncu_gelisimi()
+	var ozet := Label.new()
+	ozet.text = "Zırh %d  ·  Hasar ×%.2f  ·  Ok ×%.2f (%d)  ·  At ×%.2f  ·  Ağırlık %.1f" % [int(gel["can"]), gel["hasar"], gel["ok"], int(gel["ok_sayisi"]), gel["at"], K.esya_agirligi()]
+	ozet.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ozet.add_theme_font_size_override("font_size", int(u * 0.24))
+	ozet.add_theme_color_override("font_color", Tema.ALTIN_ACIK)
+	solv.add_child(ozet)
+	# Sağ: liste
+	var sagp := PanelContainer.new()
+	sagp.add_theme_stylebox_override("panel", Tema.panel(u * 0.7, false, 0.6))
+	sagp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	iki.add_child(sagp)
+	var sagv := VBoxContainer.new()
+	sagv.add_theme_constant_override("separation", int(u * 0.06))
+	sagp.add_child(sagv)
+	var ust := HBoxContainer.new()
+	ust.add_theme_constant_override("separation", int(u * 0.08))
+	sagv.add_child(ust)
+	if ticaret:
+		for kk in [["dukkan", "Dükkân"], ["envanter", "Envanterin"]]:
+			var b := Button.new()
+			b.text = kk[1]
+			b.toggle_mode = true
+			b.button_pressed = kk[0] == kaynak
+			b.focus_mode = Control.FOCUS_NONE
+			b.custom_minimum_size = Vector2(u * 2.0, u * 0.58)
+			b.pressed.connect(func(): envanter_penceresi(y, kk[0]))
+			ust.add_child(b)
+	else:
+		ust.add_child(Tema.baslik("Eşyaların", u, 0.32))
+	var bos := Control.new()
+	bos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ust.add_child(bos)
+	for sz in [["hepsi", "Tümü"], ["silah", "Silah"], ["zirh", "Zırh"], ["at", "At"]]:
+		var b := Button.new()
+		b.text = sz[1]
+		b.toggle_mode = true
+		b.button_pressed = sz[0] == _env_suzgec
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(u * 1.15, u * 0.58)
+		b.add_theme_font_size_override("font_size", int(u * 0.22))
+		b.pressed.connect(func():
+			_env_suzgec = sz[0]
+			envanter_penceresi(y, kaynak))
+		ust.add_child(b)
+	var bilgi := Label.new()
+	bilgi.text = "Altın: %d%s" % [K.altin, "   ·   Satış fiyatı alışın yaklaşık yarısıdır" if ticaret else "   ·   Ganimet ve turnuva ödülleri buraya gelir; satmak için bir şehrin silahçısına git"]
+	bilgi.add_theme_font_size_override("font_size", int(u * 0.22))
+	bilgi.add_theme_color_override("font_color", Tema.SOLUK)
+	sagv.add_child(bilgi)
+	var sc := ScrollContainer.new()
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sagv.add_child(sc)
+	var liste := VBoxContainer.new()
+	liste.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	liste.add_theme_constant_override("separation", int(u * 0.05))
+	sc.add_child(liste)
+	var kaynak_st: Dictionary = K.dukkan(y) if (ticaret and kaynak == "dukkan") else K.envanter
+	var idler := kaynak_st.keys().filter(func(id): return Esyalar.var_mi(id) and _suzgece_uyar(id))
+	idler.sort_custom(func(a, b): return [Esyalar.tur(a), -Esyalar.kademe(a)] < [Esyalar.tur(b), -Esyalar.kademe(b)])
+	for id: String in idler:
+		_esya_satiri(liste, id, int(kaynak_st[id]), y, kaynak)
+	if idler.is_empty():
+		_bos_satir(liste, "Burada eşya yok." if kaynak == "dukkan" else "Envanterin boş. Savaş kazandıkça ganimet düşer; şehirlerin silahçısından eşya alabilirsin.")
+
+func _suzgece_uyar(id: String) -> bool:
+	var t := Esyalar.tur(id)
+	match _env_suzgec:
+		"silah": return t in Esyalar.SILAH_TURLERI
+		"zirh": return t in ["bas", "govde", "eldiven", "bacak", "pelerin"]
+		"at": return t in ["at", "eyer"]
+	return true
+
+func _yuva_dugmesi(ebeveyn: Control, yv: String, y: Dictionary, kaynak: String) -> void:
+	var K = Kampanya
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(u * 2.5, u * 0.8)
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.expand_icon = true
+	b.add_theme_constant_override("icon_max_width", int(u * 0.5))
+	b.add_theme_font_override("font", Tema.govde_fontu())
+	b.add_theme_font_size_override("font_size", int(u * 0.21))
+	var id: String = K.kusanilan.get(yv, "")
+	if Esyalar.var_mi(id):
+		b.icon = Ikon.doku(Esyalar.simge(id))
+		b.add_theme_color_override("icon_normal_color", Esyalar.renk(id))
+		b.text = " " + Esyalar.ad(id)
+		b.add_theme_color_override("font_color", Esyalar.renk(id))
+		b.pressed.connect(func():
+			K.esya_cikar(yv)
+			envanter_penceresi(y, kaynak))
+	else:
+		b.icon = Ikon.doku(Esyalar.YUVA_SIMGE[yv])
+		b.add_theme_color_override("icon_normal_color", Color(1, 1, 1, 0.18))
+		b.text = " " + Esyalar.YUVA_ADI[yv]
+		b.add_theme_color_override("font_color", Color(Tema.SOLUK, 0.6))
+	ebeveyn.add_child(b)
+
+func _esya_satiri(ebeveyn: Control, id: String, adet: int, y: Dictionary, kaynak: String) -> void:
+	var K = Kampanya
+	var h := _kart_kutusu(ebeveyn)
+	h.add_child(Ikon.kutu(Esyalar.simge(id), u * 0.52))
+	(h.get_child(0) as TextureRect).modulate = Esyalar.renk(id)
+	var orta := VBoxContainer.new()
+	orta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	orta.add_theme_constant_override("separation", 0)
+	h.add_child(orta)
+	var ad := Label.new()
+	ad.text = Esyalar.ad(id) + ("  ×%d" % adet if adet > 1 else "")
+	ad.add_theme_font_override("font", Tema.kalin_font())
+	ad.add_theme_font_size_override("font_size", int(u * 0.27))
+	ad.add_theme_color_override("font_color", Esyalar.renk(id))
+	orta.add_child(ad)
+	var alt := Label.new()
+	var karsi := ""
+	var t := Esyalar.tur(id)
+	for yv in K.kusanilan:
+		var kid: String = K.kusanilan[yv]
+		if Esyalar.var_mi(kid) and Esyalar.tur(kid) == t and not yv.begins_with("silah") or (yv.begins_with("silah") and Esyalar.var_mi(kid) and Esyalar.tur(kid) == t):
+			var fark := Esyalar.deger(id) - Esyalar.deger(kid)
+			if absf(fark) > 0.001:
+				karsi = "  (%s%s)" % ["+" if fark > 0 else "", ("%d" % int(fark)) if absf(fark) >= 1.0 else ("%.2f" % fark)]
+			break
+	alt.text = "%s · %s%s · %.1f kg" % [Esyalar.TUR_ADI[t], Esyalar.aciklama(id), karsi, Esyalar.agirlik(id)]
+	alt.add_theme_font_size_override("font_size", int(u * 0.2))
+	alt.add_theme_color_override("font_color", Tema.SOLUK)
+	orta.add_child(alt)
+	var dugme := func(metin: String, f: Callable, acik := true) -> void:
+		var b := Button.new()
+		b.text = metin
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(u * 1.6, u * 0.56)
+		b.add_theme_font_size_override("font_size", int(u * 0.22))
+		b.disabled = not acik
+		b.pressed.connect(f)
+		h.add_child(b)
+	if kaynak == "dukkan" and not y.is_empty():
+		var f: int = K.esya_alis_fiyati(id)
+		dugme.call("Al %d" % f, func():
+			var hata: String = K.esya_satin_al(y, id)
+			if hata != "":
+				kisa_mesaj(hata)
+			envanter_penceresi(y, kaynak), K.altin >= f)
+	else:
+		dugme.call("Kuşan", func():
+			var hata: String = K.esya_kusan(id)
+			if hata != "":
+				kisa_mesaj(hata)
+			envanter_penceresi(y, kaynak))
+		if not y.is_empty():
+			dugme.call("Sat %d" % K.esya_satis_fiyati(id), func():
+				K.esya_sat(y, id)
+				envanter_penceresi(y, kaynak))

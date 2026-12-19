@@ -166,3 +166,9 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 ## 0.11.1 — Ordu ekranı
 - İki sütun: askerlerin (kademe kartları, maaş, tecrübe çubuğu, Yükselt, terhis) ve yanındaki kendi şehir/kalen varsa garnizon (Bırak/Al), yoksa esirler.
 - Kampanya.asker_cikar, yakin_kendi_yerlesim. Yazı tipi yedekleri (Cinzel → Alegreya → varsayılan).
+
+## 0.12.0 — Envanter ve gerçek eşyalar
+- kod/kampanya/esyalar.gd: ~47 eşya (ad, tür, kademe, fiyat, ağırlık, değer, simge); 12 yuva (baş, gövde, eldiven, bacak, pelerin, 4 silah, at, eyer).
+- Kampanya: `envanter` {id: adet}, `kusanilan` {yuva: id}; eski kademe ekipmanı `_esya_gecis()` ile dönüştürülür. `oyuncu_gelisimi()` artık eşyalardan hesaplanır.
+- Şehir silahçısı: dükkân (refaha göre kalite, haftalık yenilenir), satış ~%45. Savaş zaferi ve turnuva ödülü eşya düşürür.
+- Arayüz: `envanter_penceresi(y, kaynak)` — solda model ve yuvalar, sağda liste, süzgeçler, kıyaslama.

@@ -118,7 +118,9 @@ var yetenek_xp := {}
 var seviye := 1
 var tecrube := 0.0
 var bos_puan := 0
-var ekipman := {"silah": 0, "zirh": 0, "migfer": 0, "at": 0}
+var ekipman := {"silah": 0, "zirh": 0, "migfer": 0, "at": 0}  # eski kademe sistemi (yalnız geçiş için)
+var envanter := {}  # eşya id -> adet
+var kusanilan := {}  # yuva -> eşya id
 var turnuvalar := {}  # şehir adı -> turnuvanın son günü
 var turnuva := {}  # süren turnuva
 var un := 0
@@ -664,7 +666,7 @@ func kaydet() -> void:
 	if f == null:
 		return
 	f.store_var({"savaslar": savaslar, "iliski": iliski, "statu": statu, "kisisel_dusman": kisisel_dusman, "yikik": yikik, "oyuncu_krallik_adi": oyuncu_krallik_adi, "yoldaslar": yoldaslar,
-		"surum": 3, "can_yuzde": can_yuzde, "yetenek": yetenek, "yetenek_xp": yetenek_xp, "seviye": seviye, "tecrube": tecrube, "bos_puan": bos_puan, "ekipman": ekipman, "turnuvalar": turnuvalar, "turnuva": turnuva, "yiyecek": yiyecek, "moral": moral, "un": un, "son_gun": _son_gun, "baslangic": baslangic, "oyuncu_krallik": oyuncu_krallik, "altin": altin, "saat": saat,
+		"surum": 3, "can_yuzde": can_yuzde, "yetenek": yetenek, "yetenek_xp": yetenek_xp, "seviye": seviye, "tecrube": tecrube, "bos_puan": bos_puan, "ekipman": ekipman, "envanter": envanter, "kusanilan": kusanilan, "turnuvalar": turnuvalar, "turnuva": turnuva, "yiyecek": yiyecek, "moral": moral, "un": un, "son_gun": _son_gun, "baslangic": baslangic, "oyuncu_krallik": oyuncu_krallik, "altin": altin, "saat": saat,
 		"yerlesimler": yerlesimler, "ordular": ordular, "sonraki_id": sonraki_id, "olaylar": olaylar, "gunluk": gunluk, "bekleyen_savas": bekleyen_savas})
 
 func kayit_var() -> bool:
@@ -705,6 +707,10 @@ func yukle() -> bool:
 	tecrube = d.get("tecrube", 0.0)
 	bos_puan = d.get("bos_puan", 0)
 	ekipman = d.get("ekipman", {"silah": 0, "zirh": 0, "migfer": 0, "at": 0})
+	envanter = d.get("envanter", {})
+	kusanilan = d.get("kusanilan", {})
+	if kusanilan.is_empty():
+		_esya_gecis()
 	turnuvalar = d.get("turnuvalar", {})
 	turnuva = d.get("turnuva", {})
 	aktif = true
@@ -765,6 +771,9 @@ func savas_sonucu(kazandi: bool, m_oran: float, d_oran: float) -> void:
 		var g := 20 + toplam(d["birlik"]) * 6 + (150 if d["tur"] == "lord" else 0)
 		altin += g
 		metin = "ZAFER! %s yenildi.\nKaybın: %d asker · Ganimet: %d altın" % [d["ad"], once - toplam(o["birlik"]), g]
+		var ge := ganimet_esyasi(d)
+		if not ge.is_empty():
+			metin += "\nEşya: " + ", ".join(ge)
 		haber("Gün %d: %s ordusunu yendin." % [gun(), d["ad"]])
 		oyuncu_yendi(d)
 		yenildi(d)
@@ -1956,6 +1965,9 @@ func _gelisim_baslat(bas: String) -> void:
 		_:
 			yetenek = {"tek_el": 25, "okculuk": 25, "taktik": 15}
 			ekipman = {"silah": 1, "zirh": 1, "migfer": 0, "at": 0}
+	envanter = {}
+	kusanilan = {}
+	_esya_gecis()
 
 func yetenek_al(ad: String) -> int:
 	return int(yetenek.get(ad, 10))
@@ -2000,14 +2012,158 @@ func hekim_carpani() -> float:
 func oyuncu_gelisimi() -> Dictionary:
 	var sinif: String = Ayarlar.SILAH_SINIFLARI[clampi(Ayarlar.oyuncu_silah, 0, 3)]
 	var sy: String = SILAH_YETENEGI[sinif]
+	var istenen: String = {"kilic": "tek_el", "balta": "tek_el", "mizrak": "mizrak", "iki_elli": "iki_el"}[sinif]
+	var hasar := 0.9
+	var zirh := 0.0
+	var kalkan := 0.0
+	var yay := 1.0
+	var ok := 20
+	var at := 0.95
+	for yv in kusanilan:
+		var id: String = kusanilan[yv]
+		if not Esyalar.var_mi(id):
+			continue
+		var t := Esyalar.tur(id)
+		var dg := Esyalar.deger(id)
+		match t:
+			"bas", "govde", "eldiven", "bacak", "pelerin": zirh += dg
+			"kalkan": kalkan = maxf(kalkan, dg)
+			"yay": yay = maxf(yay, dg)
+			"ok": ok = maxi(ok, int(dg))
+			"at": at = dg
+			_:
+				if t == istenen:
+					hasar = maxf(hasar, dg)
+	var govde: String = kusanilan.get("govde", "")
+	var bas: String = kusanilan.get("bas", "")
 	return {
-		"hasar": float(EKIPMAN["silah"][ekipman["silah"]][2]) * (1.0 + yetenek_al(sy) * 0.004),
-		"can": float(EKIPMAN["zirh"][ekipman["zirh"]][2]) + float(EKIPMAN["migfer"][ekipman["migfer"]][2]),
-		"at": float(EKIPMAN["at"][ekipman["at"]][2]) * (1.0 + yetenek_al("binicilik") * 0.0015),
-		"ok": 1.0 + yetenek_al("okculuk") * 0.005,
+		"hasar": hasar * (1.0 + yetenek_al(sy) * 0.004),
+		"can": zirh + kalkan * 0.1,
+		"at": at * (1.0 + yetenek_al("binicilik") * 0.0015),
+		"ok": yay * (1.0 + yetenek_al("okculuk") * 0.005),
+		"ok_sayisi": ok,
 		"sapma": clampf(1.0 - yetenek_al("okculuk") * 0.004, 0.45, 1.0),
-		"zirh": int(ekipman["zirh"]), "migfer": int(ekipman["migfer"]),
+		"zirh": clampi(Esyalar.kademe(govde) - 1, 0, 3) if Esyalar.var_mi(govde) else 0,
+		"migfer": clampi(Esyalar.kademe(bas) - (1 if Esyalar.kademe(bas) > 1 else 0), 0, 3) if Esyalar.var_mi(bas) else 0,
 	}
+
+# ---------------------------------------------------------------- eşyalar ve envanter
+
+## Eski kademe ekipmanını gerçek eşyalara çevirir (yeni oyun ve eski kayıtlar).
+func _esya_gecis() -> void:
+	var silah := ["pasli_kilic", "kilic", "usta_kilici", "efsanevi_kilic"]
+	var govde := ["kapitone", "zincir_gomlek", "pul_zirh", "levha_zirh"]
+	var bas := ["", "demir_baslik", "burunluk_migfer", "kapali_migfer"]
+	var atlar := ["yuk_beygiri", "binek_ati", "savas_ati", "soylu_at"]
+	kusanilan = {"silah1": silah[clampi(int(ekipman["silah"]), 0, 3)], "silah2": "tahta_kalkan", "silah3": "av_yayi", "silah4": "ok_sadagi",
+		"govde": govde[clampi(int(ekipman["zirh"]), 0, 3)], "at": atlar[clampi(int(ekipman["at"]), 0, 3)], "bacak": "deri_cizme"}
+	var b: String = bas[clampi(int(ekipman["migfer"]), 0, 3)]
+	if b != "":
+		kusanilan["bas"] = b
+
+func esya_ekle(id: String, n := 1) -> void:
+	if Esyalar.var_mi(id):
+		envanter[id] = int(envanter.get(id, 0)) + n
+
+func esya_eksilt(id: String, n := 1) -> bool:
+	if int(envanter.get(id, 0)) < n:
+		return false
+	envanter[id] = int(envanter[id]) - n
+	if int(envanter[id]) <= 0:
+		envanter.erase(id)
+	return true
+
+## Envanterdeki eşyayı uygun yuvaya kuşanır (yuva boşsa "" ver, uygun ilk yuva seçilir)
+func esya_kusan(id: String, yuva := "") -> String:
+	if yuva == "":
+		for yv in Esyalar.YUVALAR:
+			if Esyalar.yuvaya_uyar(id, yv) and not kusanilan.has(yv):
+				yuva = yv
+				break
+		if yuva == "":
+			for yv in Esyalar.YUVALAR:
+				if Esyalar.yuvaya_uyar(id, yv):
+					yuva = yv
+					break
+	if yuva == "" or not Esyalar.yuvaya_uyar(id, yuva):
+		return "Bu eşya oraya takılamaz"
+	if not esya_eksilt(id):
+		return "Envanterde yok"
+	if kusanilan.has(yuva):
+		esya_ekle(kusanilan[yuva])
+	kusanilan[yuva] = id
+	return ""
+
+func esya_cikar(yuva: String) -> void:
+	if kusanilan.has(yuva):
+		esya_ekle(kusanilan[yuva])
+		kusanilan.erase(yuva)
+
+func esya_agirligi() -> float:
+	var a := 0.0
+	for id in envanter:
+		a += Esyalar.agirlik(id) * int(envanter[id])
+	for yv in kusanilan:
+		a += Esyalar.agirlik(kusanilan[yv])
+	return a
+
+## Şehir dükkânı: haftada bir yenilenir; refaha göre daha iyi eşya
+func dukkan(y: Dictionary) -> Dictionary:
+	if not y.has("dukkan") or gun() - int(y.get("dukkan_gun", -99)) >= 7:
+		var st := {}
+		var zengin := refah(y) / 4000.0
+		var ust := clampi(1 + int(zengin * 2.6), 2, 4)
+		for i in randi_range(9, 13):
+			var id := Esyalar.rastgele(1, ust)
+			if id != "":
+				st[id] = int(st.get(id, 0)) + 1
+		y["dukkan"] = st
+		y["dukkan_gun"] = gun()
+	return y["dukkan"]
+
+func esya_alis_fiyati(id: String) -> int:
+	return int(ceil(Esyalar.fiyat(id) * (1.0 - yetenek_al("ticaret") * 0.0008)))
+
+func esya_satis_fiyati(id: String) -> int:
+	return int(Esyalar.fiyat(id) * (0.45 + yetenek_al("ticaret") * 0.0008))
+
+func esya_satin_al(y: Dictionary, id: String) -> String:
+	var st := dukkan(y)
+	if int(st.get(id, 0)) <= 0:
+		return "Dükkânda kalmadı"
+	var f := esya_alis_fiyati(id)
+	if altin < f:
+		return "Yeterli altının yok (%d)" % f
+	altin -= f
+	st[id] = int(st[id]) - 1
+	if int(st[id]) <= 0:
+		st.erase(id)
+	esya_ekle(id)
+	yetenek_kazan("ticaret", f / 120.0)
+	return ""
+
+func esya_sat(y: Dictionary, id: String) -> String:
+	if not esya_eksilt(id):
+		return "Envanterde yok"
+	var f := esya_satis_fiyati(id)
+	altin += f
+	var st := dukkan(y)
+	st[id] = int(st.get(id, 0)) + 1
+	yetenek_kazan("ticaret", f / 120.0)
+	return ""
+
+## Savaştan ganimet: yenilen gücüne göre 0-3 eşya. Eşya adlarını döndürür.
+func ganimet_esyasi(d: Dictionary) -> Array:
+	var adlar := []
+	var n: int = toplam(d["birlik"])
+	var adet := clampi(int(n / 8.0 + randf() * 1.5), 0, 3)
+	var ust := 2 if d["tur"] == "haydut" else (3 if d["tur"] != "lord" or n < 40 else 4)
+	for i in adet:
+		var id := Esyalar.rastgele(1, ust)
+		if id != "":
+			esya_ekle(id)
+			adlar.append(Esyalar.ad(id))
+	return adlar
 
 # ---------------------------------------------------------------- ekipman
 
@@ -2121,10 +2277,9 @@ func turnuva_sonucu(kazandi: bool) -> String:
 	altin += odul
 	un += 15
 	var metin := "TURNUVA ŞAMPİYONU! %s turnuvasını kazandın.\nÖdül: %d altın%s · +15 ün" % [t["yer"], odul, (" (bahsin 4 katı dahil)" if t["bahis"] > 0 else "")]
-	var yuvalar := ["silah", "zirh", "migfer", "at"].filter(func(x): return int(ekipman[x]) < 3)
-	if not yuvalar.is_empty():
-		var yv: String = yuvalar[randi() % yuvalar.size()]
-		ekipman[yv] = int(ekipman[yv]) + 1
-		metin += "\nArmağan: %s" % EKIPMAN[yv][ekipman[yv]][0]
+	var armagan := Esyalar.rastgele(3, 4)
+	if armagan != "":
+		esya_ekle(armagan)
+		metin += "\nArmağan: %s (envanterine eklendi)" % Esyalar.ad(armagan)
 	haber("Gün %d: %s turnuvasını kazandın!" % [gun(), t["yer"]])
 	return metin

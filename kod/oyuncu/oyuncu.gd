@@ -62,6 +62,7 @@ func gelisim_uygula(g: Dictionary) -> void:
 	gelisim = g
 	savasci.hasar *= float(g.get("hasar", 1.0))
 	savasci.azami_can += float(g.get("can", 0.0))
+	ok_sayisi = int(g.get("ok_sayisi", ok_sayisi))
 	savasci.can = savasci.azami_can
 	gorsel.ekipman_gorunumu(int(g.get("zirh", 1)), int(g.get("migfer", 1)))
 
