@@ -93,6 +93,7 @@ func baslat() -> void:
 	dao.emir = Birlik.Emir.SALDIR
 	dusman_birlikleri.append(dao)
 	_plan_sec()
+	_kok.call_deferred("reset_physics_interpolation")
 	emir = Birlik.Emir.TUT
 
 	for s in Savasci.hepsi:

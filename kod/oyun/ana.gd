@@ -3,7 +3,7 @@ extends Node3D
 ## Otomatik test: `godot -- --otomatik=klasor` ile çalıştırılırsa oyuncu kendi kendine
 ## dövüşür ve belirli anlarda ekran görüntüsü kaydedilir.
 
-const SURUM := "0.6.1"
+const SURUM := "0.6.2"
 var _otomatik := ""
 var _t_islem := 0.0
 var _t_fizik := 0.0
@@ -18,7 +18,14 @@ var _giris: Control
 var _giris_kamera: Camera3D
 const CEKIM_ANLARI := [2.0, 5.0, 7.0, 9.0, 12.0, 16.0, 24.0, 32.0, 40.0]
 
+var _olcum := false
+var _olcum_kare := 0
+var _olcum_toplam := 0.0
+var _olcum_n := 0
+var _olcum_bas := 0
+
 func _ready() -> void:
+	_olcum = OS.get_cmdline_user_args().has("--olcum")
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--vitrin="):
 			var v = load("res://kod/oyun/vitrin.gd").new()
@@ -30,10 +37,10 @@ func _ready() -> void:
 			_otomatik = a.get_slice("=", 1)
 	if _otomatik != "":
 		DirAccess.make_dir_recursive_absolute(_otomatik)
-		for arg in OS.get_cmdline_user_args():
-			if arg.begins_with("--ayar="):
-				var kv := arg.substr(7).split(":")
-				Ayarlar.set(kv[0], str_to_var(kv[1]))
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--ayar="):
+			var kv := arg.substr(7).split(":")
+			Ayarlar.set(kv[0], str_to_var(kv[1]))
 
 	var dunya := Dunya.new()
 	add_child(dunya)
@@ -103,6 +110,17 @@ func _input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _process(delta: float) -> void:
+	if _olcum:
+		_olcum_kare += 1
+		if _olcum_kare > 120 and Savas.ornek.savasiyor():
+			if _olcum_n == 0:
+				_olcum_bas = Time.get_ticks_usec()
+			_olcum_n += 1
+			_olcum_toplam = (Time.get_ticks_usec() - _olcum_bas) / 1000000.0
+		if _olcum_n >= 400 or _olcum_kare > 3000:
+			print("OLCUM savasci=", Savasci.hepsi.size(), " canli=", Savas.ornek.muttefik_canli + Savas.ornek.dusman_canli, " ms/kare=", snappedf(_olcum_toplam / maxf(1, _olcum_n) * 1000.0, 0.01))
+			get_tree().quit()
+		return
 	if _otomatik == "":
 		return
 	_sure += delta

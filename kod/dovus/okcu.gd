@@ -204,7 +204,17 @@ func _hedef_sec() -> Savasci:
 			en_iyi = s
 	return en_iyi
 
+var _yakin_onbellek := INF
+var _yakin_tik := randi() % 3
+
 func _en_yakin_dusman_mesafesi() -> float:
+	_yakin_tik += 1
+	if _yakin_tik % 3 != 0 and _yakin_onbellek != INF:
+		return _yakin_onbellek
+	_yakin_onbellek = _yakin_hesap()
+	return _yakin_onbellek
+
+func _yakin_hesap() -> float:
 	var m := INF
 	for s in Savasci.hepsi:
 		if s.takim == savasci.takim or not s.savasiyor() or s.menzil <= 0.0:
@@ -212,7 +222,18 @@ func _en_yakin_dusman_mesafesi() -> float:
 		m = minf(m, global_position.distance_to(s.govde.global_position))
 	return m
 
+## İtişme kuvveti her karede değil, 3 fizik adımında bir hesaplanır (telefonda işlemci yükü).
+var _ayr_onbellek := Vector3.ZERO
+var _ayr_tik := randi() % 3
+
 func _ayrilma() -> Vector3:
+	_ayr_tik += 1
+	if _ayr_tik % 3 != 0:
+		return _ayr_onbellek
+	_ayr_onbellek = _ayrilma_hesap()
+	return _ayr_onbellek
+
+func _ayrilma_hesap() -> Vector3:
 	var it := Vector3.ZERO
 	for s in Savasci.hepsi:
 		if s == savasci or not s.canli():

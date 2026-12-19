@@ -203,9 +203,15 @@ static func kacis_yonu(govde: Node3D, s: Savasci) -> Vector3:
 			uzak += a / m * (8.0 - m) / 8.0
 	return (geri + uzak * 1.5).normalized()
 
+var _tehdit_tik := randi() % 2
+
 func _savunma(delta: float) -> void:
-	var t := savasci.tehdit_bul(savasci.menzil + 1.2)
-	if t != _tehdit or (t != null and t.durum == Savasci.Durum.KALDIR and t.durum_suresi < delta * 1.5):
+	# Tehdit taraması iki fizik adımında bir (tepki süresi zaten ~0.2 sn)
+	_tehdit_tik += 1
+	var t: Savasci = _tehdit
+	if _tehdit_tik % 2 == 0 or (_tehdit != null and not _tehdit.canli()):
+		t = savasci.tehdit_bul(savasci.menzil + 1.2)
+	if t != _tehdit or (t != null and t.durum == Savasci.Durum.KALDIR and t.durum_suresi < delta * 2.5 and _tehdit_sure > delta * 3.0):
 		_tehdit = t
 		_tehdit_karar = false
 		_tehdit_sure = 0.0
@@ -279,7 +285,18 @@ func _hedef_sec(yaricap: float, merkez: Vector3) -> Savasci:
 			en_iyi = s
 	return en_iyi
 
+## İtişme kuvveti her karede değil, 3 fizik adımında bir hesaplanır (telefonda işlemci yükü).
+var _ayr_onbellek := Vector3.ZERO
+var _ayr_tik := randi() % 3
+
 func _ayrilma() -> Vector3:
+	_ayr_tik += 1
+	if _ayr_tik % 3 != 0:
+		return _ayr_onbellek
+	_ayr_onbellek = _ayrilma_hesap()
+	return _ayr_onbellek
+
+func _ayrilma_hesap() -> Vector3:
 	var it := Vector3.ZERO
 	for s in Savasci.hepsi:
 		if s == savasci or not s.canli():

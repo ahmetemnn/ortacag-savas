@@ -120,6 +120,12 @@ static func olustur(takim: int, renk: Color) -> Oyuncu:
 	return o
 
 ## Ölünce yerine geçilebilecek en yakın müttefik piyade.
+## Işınlanma / yeniden bağlama sonrası fizik ara değerlemesini sıfırla (kayarak gelmesin).
+func _interp_sifirla() -> void:
+	reset_physics_interpolation()
+	if is_instance_valid(at):
+		at.reset_physics_interpolation()
+
 func devralinacak() -> Asker:
 	var en: Asker = null
 	var m := INF
@@ -134,6 +140,7 @@ func devralinacak() -> Asker:
 
 ## Askerin bedenine geç: oyuncu onun yerinde, onun canıyla savaşa döner.
 func devral(a: Asker) -> void:
+	call_deferred("_interp_sifirla")
 	var oran := a.savasci.can / a.savasci.azami_can
 	var konum := a.global_position
 	var yon := a.rotation.y
@@ -415,6 +422,7 @@ func _yay_at() -> void:
 
 ## Oyuncunun yanına binilmeyi bekleyen bir at koy.
 func yedek_at_koy(konum: Vector3, yon: float, renk: Color) -> void:
+	call_deferred("_interp_sifirla")
 	at = AtModeli.olustur(renk)
 	at.yakin_ses = true
 	get_parent().add_child(at)
@@ -426,6 +434,7 @@ func ata_yakin() -> bool:
 		and global_position.distance_to(at.global_position) < 3.2
 
 func ata_bin() -> void:
+	call_deferred("_interp_sifirla")
 	atta = true
 	_temel_hasar = savasci.hasar
 	at_yon = at.global_rotation.y
@@ -451,6 +460,7 @@ func ata_bin() -> void:
 	Ses.cal("toynak", global_position, 0.0, 0.8)
 
 func attan_in() -> void:
+	call_deferred("_interp_sifirla")
 	atta = false
 	at_hiz = 0.0
 	savasci.hasar = _temel_hasar
@@ -476,6 +486,7 @@ func attan_in() -> void:
 
 ## Öldün: gövde attan düşer, at başıboş kalır.
 func _attan_dus() -> void:
+	call_deferred("_interp_sifirla")
 	var konum := global_position + at.global_transform.basis.x * 0.9
 	atta = false
 	var at_kuresel := at.global_transform

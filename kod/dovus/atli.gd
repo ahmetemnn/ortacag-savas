@@ -96,6 +96,7 @@ func _oldu(_s: Savasci) -> void:
 	var yon := global_rotation.y
 	gorsel.reparent(get_parent())
 	gorsel.global_position = Vector3(konum.x, 0.0, konum.z)
+	gorsel.reset_physics_interpolation()
 	gorsel.global_rotation = Vector3(0, yon, 0)
 	gorsel.scale = Vector3.ONE
 	_kacis_yonu = -global_transform.basis.z.rotated(Vector3.UP, randf_range(-1.2, 1.2))
@@ -390,7 +391,18 @@ static func carpisti(g: CharacterBody3D) -> bool:
 			return true
 	return false
 
+## İtişme kuvveti her karede değil, 3 fizik adımında bir hesaplanır (telefonda işlemci yükü).
+var _ayr_onbellek := Vector3.ZERO
+var _ayr_tik := randi() % 3
+
 func _ayrilma() -> Vector3:
+	_ayr_tik += 1
+	if _ayr_tik % 3 != 0:
+		return _ayr_onbellek
+	_ayr_onbellek = _ayrilma_hesap()
+	return _ayr_onbellek
+
+func _ayrilma_hesap() -> Vector3:
 	var it := Vector3.ZERO
 	for s in Savasci.hepsi:
 		if s == savasci or not s.canli() or not (s.govde is Atli) or s.takim != savasci.takim:
