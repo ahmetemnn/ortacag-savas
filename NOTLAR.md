@@ -140,3 +140,8 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 ## 0.8.4 — Yayla nişan yardımı
 - Gerilirken nişangâha yakın (kolay kontrolde ±12°, 4–85 m) düşmana nişangâh yavaşça kayar; hedefin etrafında sarı halka.
 - Bırakınca ok hedefin hareketi ve okun düşüşü hesaplanmış noktaya %70 (kolay) / %40 yönelir, ±1.3° rastgele sapma kalır: her ok vurmaz. Testte 5 oktan 2'si isabet.
+
+## 0.9.0 — Seviye, yetenekler, ekipman, turnuva
+- 9 yetenek (tek elli, iki elli, mızrak, okçuluk, binicilik, liderlik, ticaret, taktik, hekimlik): kullandıkça artar (savaşta isabet/öldürme, at sürme, asker toplama, satış, otomatik savaş, yaralı iyileşme). Toplam tecrübe seviyeyi doldurur; seviye başına 2 puan (+5). Kampanya.yetenek_kazan / oyuncu_gelisimi.
+- Ekipman: silah/zırh/miğfer/at, 4 kademe (Kampanya.EKIPMAN). Şehirde "Silahçı". Savaşta hasar, ek can, at hızı; miğfer yoksa başlık gizli, zırh kademesi rengi değiştirir (AskerGorsel.ekipman_gorunumu).
+- Turnuva: şehirlerde 7-12 gün süren turnuvalar (en çok 4). 8 kişilik eleme, 3 tur bire bir arena düellosu (Dunya.arena, savaş kurulumunda "turnuva"). Giriş 100, bahis 0/100/300 (×4), ödül 600 altın + 15 ün + ekipman. Test: --turnuva_savasi.

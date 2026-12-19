@@ -50,6 +50,20 @@ var bildirim_suresi := 0.0
 var isabet_isareti := 0.0
 var isabet_oldurdu := false
 var isabet_sayisi := 0
+## Kampanyadan gelen güç (ekipman, yetenek) ve savaşta kazanılan yetenek tecrübesi
+var gelisim := {}
+var kazanim := {}
+
+func _kazan(ad: String, xp: float) -> void:
+	kazanim[ad] = float(kazanim.get(ad, 0.0)) + xp
+
+## Kampanya gelişimini uygula: hasar, can, görünüm.
+func gelisim_uygula(g: Dictionary) -> void:
+	gelisim = g
+	savasci.hasar *= float(g.get("hasar", 1.0))
+	savasci.azami_can += float(g.get("can", 0.0))
+	savasci.can = savasci.azami_can
+	gorsel.ekipman_gorunumu(int(g.get("zirh", 1)), int(g.get("migfer", 1)))
 
 func bildir(metin: String, renk := Color.WHITE) -> void:
 	bildirim = metin
@@ -104,11 +118,16 @@ static func olustur(takim: int, renk: Color) -> Oyuncu:
 	o.savasci.hasar_aldi.connect(func(_a, _m): o._sars(0.7); Ayarlar.titret(60))
 	o.savasci.blokladi.connect(func(_a): o._sars(0.3); Ayarlar.titret(25))
 	o.savasci.saldirisi_bloklandi.connect(func(_a): o._sars(0.4))
-	o.savasci.isabet_etti.connect(func(h: Savasci, _m):
+	o.savasci.isabet_etti.connect(func(h: Savasci, mk):
 		o._vurus_donmasi()
 		o.isabet_isareti = 0.3
 		o.isabet_sayisi += 1
-		o.isabet_oldurdu = not h.canli())
+		o.isabet_oldurdu = not h.canli()
+		# Yetenek tecrübesi (kampanyaya taşınır)
+		var yt: String = "okculuk" if o.yay_elde else Kampanya.SILAH_YETENEGI.get(o.sinif, "tek_el")
+		o._kazan(yt, float(mk) * 0.08 + (4.0 if not h.canli() else 0.0))
+		if o.atta:
+			o._kazan("binicilik", float(mk) * 0.04))
 	o.savasci.kusursuz_blok.connect(func(_a):
 		o.bildir("Kusursuz blok! Karşı saldır", Color(1.0, 0.85, 0.35))
 		o._vurus_donmasi())
@@ -495,14 +514,14 @@ func _yay_at() -> void:
 	if hs != null:
 		var dogru := (_ok_nisan_noktasi(hs, cikis) - cikis).normalized()
 		yon = yon.slerp(dogru, 0.7 if Ayarlar.kolay_kontrol else 0.4).normalized()
-		var sapma := 1.3 if Ayarlar.kolay_kontrol else 1.0
+		var sapma := (1.3 if Ayarlar.kolay_kontrol else 1.0) * float(gelisim.get("sapma", 1.0))
 		var sag := yon.cross(Vector3.UP).normalized()
 		yon = yon.rotated(Vector3.UP, deg_to_rad(randfn(0.0, sapma))).rotated(sag, deg_to_rad(randfn(0.0, sapma * 0.8))).normalized()
 	# Uzun süre gergin tutulursa el titrer
 	var titreme := clampf((evre_suresi - 3.0) * 0.6, 0.0, 2.0)
 	if titreme > 0.0:
 		yon = yon.rotated(Vector3.UP, deg_to_rad(randfn(0.0, titreme)))
-	Ok.at(get_parent(), cikis, yon * YAY_HIZ, savasci, 42.0)
+	Ok.at(get_parent(), cikis, yon * YAY_HIZ, savasci, 42.0 * float(gelisim.get("ok", 1.0)))
 	Ses.cal("yay", cikis)
 	_sars(0.15)
 
@@ -612,7 +631,9 @@ func _at_sur(g: Dokunmatik, delta: float, savasiyor: bool) -> void:
 	else:
 		_at_acisal = move_toward(_at_acisal, 0.0, 6.0 * delta)
 	at_yon += _at_acisal * delta
+	istenen *= float(gelisim.get("at", 1.0))
 	at_hiz = move_toward(at_hiz, istenen, (AT_IVME if istenen > at_hiz else AT_FREN) * delta)
+	_kazan("binicilik", absf(at_hiz) * delta * 0.012)
 	var ileri := Vector3(-sin(at_yon), 0, -cos(at_yon))
 	velocity.x = ileri.x * at_hiz
 	velocity.z = ileri.z * at_hiz

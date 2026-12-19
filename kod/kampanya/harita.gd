@@ -553,7 +553,7 @@ func _cek(ad: String) -> void:
 ## Otomatik test: başlangıç ekranı, genel ve yakın görünüm, yürüyüş, karşılaşma penceresi
 func _test(delta: float) -> void:
 	_test_sure += delta
-	var adimlar := [1.5, 3.5, 5.5, 7.5, 9.5, 16.0, 18.0, 20.0, 22.0, 24.0, 26.0, 28.0, 30.0, 32.0, 34.0, 36.0, 38.0, 40.0, 42.0, 45.0]
+	var adimlar := [1.5, 3.5, 5.5, 7.5, 9.5, 16.0, 18.0, 20.0, 22.0, 24.0, 26.0, 28.0, 30.0, 32.0, 34.0, 36.0, 38.0, 40.0, 42.0, 45.0, 47.0, 49.0, 51.0]
 	if _test_adim >= adimlar.size() or _test_sure < adimlar[_test_adim]:
 		return
 	match _test_adim:
@@ -713,6 +713,20 @@ func _test(delta: float) -> void:
 			_arayuz.karakter_penceresi()
 		19:
 			_cek("h19_karakter")
+			K.bos_puan = 2
+			K.yetenek_kazan("tek_el", 120.0)
+			_arayuz._yetenek_penceresi()
+		20:
+			_cek("h20_yetenek")
+			K.altin = 3000
+			var sh: Dictionary = K.yerlesimler.filter(func(y): return y["tur"] == "sehir")[0]
+			_arayuz._ekipman_penceresi(sh)
+		21:
+			_cek("h21_silahci")
+			var sh2: Dictionary = K.yerlesimler.filter(func(y): return y["tur"] == "sehir")[0]
+			_arayuz._turnuva_penceresi(sh2)
+		22:
+			_cek("h22_turnuva")
 			get_tree().quit()
 	_test_adim += 1
 
@@ -993,6 +1007,16 @@ func _karsilasma(d: Dictionary) -> void:
 	bekliyor = false
 	_arayuz.karsilasma_ac(d)
 
+## Arayüzden: turnuvaya katıl
+func turnuva_katil(y: Dictionary, bahis: int) -> String:
+	var hata: String = K.turnuva_basla(y, bahis)
+	if hata != "":
+		return hata
+	K.bekleyen_savas = {"turnuva": true, "kurulum": K.turnuva_kurulumu()}
+	K.kaydet()
+	get_tree().change_scene_to_file("res://sahneler/ana.tscn")
+	return ""
+
 ## Arayüzden: kuşatma saldırısı
 func kusatma_sec(y: Dictionary, nasil: String) -> void:
 	var o: Dictionary = K.oyuncu()
@@ -1029,6 +1053,7 @@ func savas_sec(d: Dictionary, nasil: String) -> void:
 			var once_d: int = Kampanya.toplam(d["birlik"])
 			var once_g: float = K.guc(d)
 			var kazandi: bool = K.otomatik_coz(o, d)
+			K.yetenek_kazan("taktik", 6.0 + once_d * 0.4)
 			var metin := ""
 			if kazandi:
 				metin = "ZAFER! %s yenildi.\nKaybın: %d asker · Düşman kaybı: %d asker" % [d["ad"], once_m - Kampanya.toplam(o["birlik"]), once_d]

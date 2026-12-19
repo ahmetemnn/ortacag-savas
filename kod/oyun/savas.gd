@@ -81,9 +81,15 @@ func baslat() -> void:
 	oyuncu = Oyuncu.olustur(0, m_renk)
 	_kok.add_child(oyuncu)
 	oyuncu.global_position = Vector3(0, 0.1, 11.5)
+	var turnuva: bool = kurulum.get("turnuva", false)
+	if kurulum.has("oyuncu"):
+		oyuncu.gelisim_uygula(kurulum["oyuncu"])
 	if kurulum.has("m_can"):
 		oyuncu.savasci.can = oyuncu.savasci.azami_can * clampf(float(kurulum["m_can"]) / 100.0, 0.3, 1.0)
-	oyuncu.yedek_at_koy(Vector3(1.8, 0.0, 12.2), 0.0, m_renk)
+	if turnuva:
+		oyuncu.global_position = Vector3(0, 0.1, 9.0)
+	else:
+		oyuncu.yedek_at_koy(Vector3(1.8, 0.0, 12.2), 0.0, m_renk)
 	oyuncu.savasci.isabet_etti.connect(func(h: Savasci, _m): if not h.canli(): oldurulen += 1)
 
 	var say := _sayilar()
@@ -125,9 +131,9 @@ func baslat() -> void:
 					a.set_meta("koc", say_koc)
 					say_koc += 1
 	else:
-		var dp := _piyade(1, d["piyade"], Vector3(0, 0, -14), PI, d_model, d_renk, d_ad, d_beceri)
+		var dp := _piyade(1, d["piyade"], Vector3(0, 0, -1.0 if turnuva else -14.0), PI, d_model, d_renk, d_ad, d_beceri)
 		if dp != null:
-			dp.emir = Birlik.Emir.ILERLE
+			dp.emir = Birlik.Emir.SALDIR if turnuva else Birlik.Emir.ILERLE
 		_birlik_ekle(dusman_birlikleri, dp)
 	var dok := _okcular(1, d["okcu"], Vector3(0, 0, Dunya.SUR_Z - 0.6 if kusatma else -21.0), PI, d_renk, d_ad + " okçu", d_beceri + 0.1)
 	if dok != null and kusatma:
@@ -284,6 +290,8 @@ func _plan_sec() -> void:
 	dusman_plani = randi() % 3
 	if kurulum.get("kusatma", false):
 		dusman_plani = 3
+	if kurulum.get("turnuva", false):
+		dusman_plani = 0
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--plan="):
 			dusman_plani = int(arg.substr(7))
@@ -303,6 +311,8 @@ func _plan_sec() -> void:
 		b.emir = Birlik.Emir.TUT if dusman_plani != 0 else Birlik.Emir.SALDIR
 
 func plan_adi() -> String:
+	if kurulum.get("turnuva", false):
+		return "%s: %s karşında!" % [kurulum.get("tur_adi", "Turnuva"), kurulum.get("dusman_adi", "Rakip")]
 	return ["Düşman hücuma geçiyor!", "Düşman kalkan duvarı kurup bekliyor", "Düşman süvarisi geride bekliyor: kanatlara dikkat", "Koçbaşı kapıya ilerliyor! Saldır emriyle askerlerin merdivenlerden tırmanır"][dusman_plani]
 
 ## Yarım saniyede bir: düşman birliklerine durum gereği emir ver.
@@ -470,6 +480,8 @@ func _say() -> void:
 
 ## Her saniye: kayıp oranına göre moral; kaçanları savaş alanından çıkar.
 func _moral_tik() -> void:
+	if kurulum.get("turnuva", false):
+		return  # turnuvada kimse kaçmaz
 	var canli := [muttefik_canli, dusman_canli]
 	for takim in 2:
 		var biz: float = canli[takim]

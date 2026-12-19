@@ -27,6 +27,10 @@ static var engeller: Array = []
 static var biyom := "ova"
 ## Kuşatma savaşı: "sehir" ya da "kale" ise düşman tarafında surlar kurulur.
 static var kusatma := ""
+## Turnuva arenası: merkezde çitle çevrili kum alan, kamplar yok.
+static var arena := false
+const ARENA_MERKEZ := Vector3(0, 0, 4)
+const ARENA_R := 12.5
 ## Sur hattı (z), yüksekliği ve kapı yarı genişliği
 const SUR_Z := -27.0
 const SUR_H := 5.0
@@ -86,6 +90,13 @@ func kur(tohum: int) -> void:
 	_cimen()
 	_orman()
 	_kayalar()
+	if arena:
+		koc = null
+		kapi_kirik = true
+		_arena()
+		Ayarlar.degisti.connect(_ayarlar_uygula)
+		_ayarlar_uygula()
+		return
 	_kamp(Vector3(0, 0, 33), Savas.MAVI)
 	if kusatma == "":
 		koc = null
@@ -362,6 +373,8 @@ func _cimen() -> void:
 				var m := _makro_oku(x, z)
 				# Toprak açıklıklarında seyrek, yapraklı çimende iri
 				if m.r > 0.62 and rng.randf() < 0.85:
+					continue
+				if arena and Vector2(x - ARENA_MERKEZ.x, z - ARENA_MERKEZ.z).length() < ARENA_R + 0.6:
 					continue
 				var s := rng.randf_range(0.7, 1.35) * (1.25 if m.r < 0.35 else 1.0)
 				var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.8, 1.3), s))
@@ -977,3 +990,47 @@ func _kamp(merkez: Vector3, renk: Color) -> void:
 		_kutu(Vector3(0.14, 1.2, 0.14), p, agac)
 		if i < 9 and i != -2:
 			_kutu(Vector3(2.4, 0.1, 0.07), p + Vector3(1.2, 0.25, 0), agac)
+
+## Turnuva arenası: kum zemin, kazık çit (çarpışmalı), sancaklar ve seyirci tribünleri.
+func _arena() -> void:
+	var kum := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = ARENA_R
+	cm.bottom_radius = ARENA_R
+	cm.height = 0.06
+	cm.radial_segments = 40
+	kum.mesh = cm
+	kum.material_override = _m(Color(0.62, 0.52, 0.38))
+	kum.position = ARENA_MERKEZ + Vector3(0, 0.01, 0)
+	add_child(kum)
+	var ahsap := _ahsap_malzeme()
+	var govde := StaticBody3D.new()
+	add_child(govde)
+	var n := 44
+	for i in n:
+		var a := TAU * i / n
+		var p := ARENA_MERKEZ + Vector3(cos(a), 0, sin(a)) * ARENA_R
+		_kutu(Vector3(0.22, 1.5, 0.22), p + Vector3(0, 0.75, 0), ahsap)
+		# Yatay kalaslar
+		var b := TAU * (i + 0.5) / n
+		var q := ARENA_MERKEZ + Vector3(cos(b), 0, sin(b)) * ARENA_R
+		var uz := TAU * ARENA_R / n + 0.05
+		_kutu(Vector3(uz, 0.12, 0.08), q + Vector3(0, 1.1, 0), ahsap, Vector3(0, rad_to_deg(-b + PI * 0.5), 0))
+		_kutu(Vector3(uz, 0.12, 0.08), q + Vector3(0, 0.55, 0), ahsap, Vector3(0, rad_to_deg(-b + PI * 0.5), 0))
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = Vector3(uz, 3.0, 0.4)
+		cs.shape = bs
+		cs.position = q + Vector3(0, 1.5, 0)
+		cs.rotation.y = -b + PI * 0.5
+		govde.add_child(cs)
+	# Tribünler ve sancaklar
+	var renkler := [Color("9a2a2a"), Color("2a4a9a"), Color("c9a23e"), Color("2f6a34")]
+	for k in 4:
+		var a := TAU * k / 4.0 + PI * 0.25
+		var p := ARENA_MERKEZ + Vector3(cos(a), 0, sin(a)) * (ARENA_R + 4.0)
+		for basamak in 3:
+			_kutu(Vector3(7.0, 0.5, 1.4), p + Vector3(cos(a), 0, sin(a)) * basamak * 1.3 + Vector3(0, 0.25 + basamak * 0.5, 0), ahsap, Vector3(0, rad_to_deg(-a + PI * 0.5), 0))
+		var dir := ARENA_MERKEZ + Vector3(cos(a), 0, sin(a)) * (ARENA_R + 1.0)
+		_kutu(Vector3(0.15, 5.0, 0.15), dir + Vector3(0, 2.5, 0), ahsap)
+		_kutu(Vector3(1.4, 2.0, 0.05), dir + Vector3(0, 3.8, 0) + Vector3(-sin(a), 0, cos(a)) * 0.7, _m(renkler[k]), Vector3(0, rad_to_deg(-a), 0))

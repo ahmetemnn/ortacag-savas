@@ -7,6 +7,7 @@ var u := 72.0
 var _ust: Label
 var _durum: Dictionary = {}
 var _durum_panel: PanelContainer
+var _karakter_dugme: Button
 var _haber: Label
 var _bekle_dugme: Button
 var _pencere: Control
@@ -70,7 +71,7 @@ func _ready() -> void:
 	add_child(sag)
 	_bekle_dugme = _dugme(sag, "Bekle", _bekle)
 	_dugme(sag, "Ordum", func(): HaritaSahne.ornek.ordumu_goster())
-	_dugme(sag, "Karakter", karakter_penceresi)
+	_karakter_dugme = _dugme(sag, "Karakter", karakter_penceresi)
 	_dugme(sag, "Ordu bilgisi", _ordu_penceresi)
 	_dugme(sag, "Krallıklar", _krallik_penceresi)
 	_dugme(sag, "Ayarlar", func(): AyarMenusu.ac(get_parent()))
@@ -161,6 +162,7 @@ func _process(delta: float) -> void:
 		h.duraklat = pencere_acik() or AyarMenusu.acik
 	_ust.visible = K.aktif
 	_durum_panel.visible = K.aktif
+	_karakter_dugme.text = "Karakter (+%d)" % K.bos_puan if K.bos_puan > 0 else "Karakter"
 	if _mesaj_sure > 0.0:
 		_mesaj_sure -= delta
 		_mesaj.modulate.a = clampf(_mesaj_sure, 0.0, 1.0)
@@ -311,6 +313,10 @@ func yerlesim_ac(y: Dictionary) -> void:
 			dugmeler.append(["Pazar", func(): _pazar_penceresi(y)])
 		if y["tur"] == "sehir":
 			dugmeler.append(["Taverna", func(): _taverna_penceresi(y)])
+			dugmeler.append(["Silahçı", func(): _ekipman_penceresi(y)])
+		if K.turnuva_var_mi(y):
+			metin += "\n\nŞehirde turnuva var! (%d. güne kadar)" % int(K.turnuvalar[y["ad"]])
+			dugmeler.append(["Turnuva", func(): _turnuva_penceresi(y)])
 		if y["tur"] == "sehir" and K.baslangic != "haydut":
 			dugmeler.append(["Atölye", func(): _atolye_penceresi(y)])
 			dugmeler.append(["Kervan kur (%d altın)" % K.KERVAN_FIYATI, func():
@@ -963,6 +969,8 @@ func karakter_penceresi() -> void:
 	var g := AskerGorsel.new()
 	doner.add_child(g)
 	g.kur("paladin", K.renk(o), 0.15, false, sinif)
+	var gel: Dictionary = K.oyuncu_gelisimi()
+	g.ekipman_gorunumu(int(gel["zirh"]), int(gel["migfer"]))
 	g.oynatici.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
 	g._seyrek = false
 	doner.rotation.y = 0.5
@@ -1006,6 +1014,15 @@ func karakter_penceresi() -> void:
 		var d := Label.new()
 		d.text = s_[2]
 		izgara.add_child(d)
+	var sv := Label.new()
+	sv.text = "Seviye %d  ·  Tecrübe %d / %d%s" % [K.seviye, int(K.tecrube), int(K.seviye_esigi()), ("  ·  %d puan dağıtılabilir!" % K.bos_puan) if K.bos_puan > 0 else ""]
+	sv.modulate = Color(0.7, 1.0, 0.7) if K.bos_puan > 0 else Color(0.85, 0.8, 0.7)
+	sag.add_child(sv)
+	var ek := Label.new()
+	ek.text = "Ekipman: %s · %s · %s · %s" % [K.EKIPMAN["silah"][K.ekipman["silah"]][0], K.EKIPMAN["zirh"][K.ekipman["zirh"]][0], K.EKIPMAN["migfer"][K.ekipman["migfer"]][0], K.EKIPMAN["at"][K.ekipman["at"]][0]]
+	ek.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ek.add_theme_font_size_override("font_size", int(u * 0.28))
+	sag.add_child(ek)
 	var sl := Label.new()
 	sl.text = "Silahın: %s" % SILAH_ADI[sinif]
 	sl.modulate = Color(1, 0.85, 0.55)
@@ -1022,12 +1039,145 @@ func karakter_penceresi() -> void:
 			karakter_penceresi())
 		b.disabled = i == Ayarlar.oyuncu_silah
 	var not_ := Label.new()
-	not_.text = "Can savaşta yaralandıkça düşer; günde %15 (yerleşimde %30) iyileşir. Ün savaş kazandıkça artar."
+	not_.text = "Can savaşta yaralandıkça düşer, günler içinde iyileşir. Yetenekler kullandıkça gelişir."
 	not_.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	not_.add_theme_font_size_override("font_size", int(u * 0.26))
 	not_.modulate = Color(0.85, 0.8, 0.7)
 	sag.add_child(not_)
 	var alt := HBoxContainer.new()
 	alt.alignment = BoxContainer.ALIGNMENT_CENTER
+	alt.add_theme_constant_override("separation", int(u * 0.3))
 	v.add_child(alt)
+	_dugme(alt, "Yetenekler" + (" (+%d)" % K.bos_puan if K.bos_puan > 0 else ""), _yetenek_penceresi)
 	_dugme(alt, "Kapat", _pencere_kapat)
+
+const YETENEK_SIMGE := {"tek_el": "kilic", "iki_el": "ikiel", "mizrak": "mizrak", "okculuk": "yay", "binicilik": "atli",
+	"liderlik": "moral", "ticaret": "altin", "taktik": "taktik", "hekimlik": "hekim"}
+
+func _yetenek_penceresi() -> void:
+	var K = Kampanya
+	var bilgi := "Seviye %d · Tecrübe %d / %d · Kullandıkça gelişir; seviye başına 2 puan (+5)" % [K.seviye, int(K.tecrube), int(K.seviye_esigi())]
+	if K.bos_puan > 0:
+		bilgi += "\nDağıtılacak puan: %d" % K.bos_puan
+	var v := _pencere_ac("Yetenekler", bilgi, [], 14.0)
+	var sc := ScrollContainer.new()
+	sc.custom_minimum_size = Vector2(u * 13.4, u * 4.6)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(sc)
+	var g := GridContainer.new()
+	g.columns = 4
+	g.add_theme_constant_override("h_separation", int(u * 0.25))
+	g.add_theme_constant_override("v_separation", int(u * 0.05))
+	sc.add_child(g)
+	var arka := StyleBoxFlat.new()
+	arka.bg_color = Color(0, 0, 0, 0.45)
+	arka.set_corner_radius_all(int(u * 0.1))
+	var dolgu := StyleBoxFlat.new()
+	dolgu.bg_color = Color(0.85, 0.65, 0.3)
+	dolgu.set_corner_radius_all(int(u * 0.1))
+	for ad: String in K.YETENEKLER:
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", int(u * 0.12))
+		hb.add_child(Ikon.kutu(YETENEK_SIMGE.get(ad, "kilic"), u * 0.45))
+		var l := Label.new()
+		l.text = K.YETENEKLER[ad][0]
+		hb.add_child(l)
+		g.add_child(hb)
+		var cubuk := ProgressBar.new()
+		cubuk.max_value = K.YETENEK_SINIRI
+		cubuk.value = K.yetenek_al(ad)
+		cubuk.show_percentage = false
+		cubuk.custom_minimum_size = Vector2(u * 2.6, u * 0.3)
+		cubuk.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		cubuk.add_theme_stylebox_override("background", arka)
+		cubuk.add_theme_stylebox_override("fill", dolgu)
+		g.add_child(cubuk)
+		var d := Label.new()
+		d.text = "%d   %s" % [K.yetenek_al(ad), K.YETENEKLER[ad][1]]
+		d.add_theme_font_size_override("font_size", int(u * 0.27))
+		g.add_child(d)
+		var yt := ad
+		var b := _dugme(g, "+5", func():
+			K.puan_ver(yt)
+			_yetenek_penceresi())
+		b.custom_minimum_size = Vector2(u * 0.9, u * 0.6)
+		b.disabled = K.bos_puan <= 0 or K.yetenek_al(ad) >= K.YETENEK_SINIRI
+	var alt := HBoxContainer.new()
+	alt.alignment = BoxContainer.ALIGNMENT_CENTER
+	alt.add_theme_constant_override("separation", int(u * 0.3))
+	v.add_child(alt)
+	_dugme(alt, "Karakter", karakter_penceresi)
+	_dugme(alt, "Kapat", _pencere_kapat)
+
+const YUVA_SIMGE := {"silah": "kilic", "zirh": "zirh", "migfer": "migfer", "at": "at"}
+
+func _ekipman_degeri(yuva: String, k: int) -> String:
+	var dg: float = Kampanya.EKIPMAN[yuva][k][2]
+	match yuva:
+		"silah": return "hasar ×%.2f" % dg
+		"zirh", "migfer": return "+%d can" % int(dg)
+		"at": return "at hızı ×%.2f" % dg
+	return ""
+
+func _ekipman_penceresi(y: Dictionary) -> void:
+	var K = Kampanya
+	var v := _pencere_ac("%s — Silahçı" % y["ad"], "Altın: %d · Eski ekipmanın %%30'u fiyattan düşülür." % K.altin, [], 15.0)
+	var g := GridContainer.new()
+	g.columns = 4
+	g.add_theme_constant_override("h_separation", int(u * 0.25))
+	g.add_theme_constant_override("v_separation", int(u * 0.12))
+	v.add_child(g)
+	for yuva: String in ["silah", "zirh", "migfer", "at"]:
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", int(u * 0.12))
+		hb.add_child(Ikon.kutu(YUVA_SIMGE[yuva], u * 0.55))
+		var l := Label.new()
+		l.text = K.YUVA_ADI[yuva]
+		l.modulate = Color(1, 0.85, 0.55)
+		hb.add_child(l)
+		g.add_child(hb)
+		var su: int = K.ekipman[yuva]
+		var sl := Label.new()
+		sl.text = "%s\n(%s)" % [K.EKIPMAN[yuva][su][0], _ekipman_degeri(yuva, su)]
+		sl.add_theme_font_size_override("font_size", int(u * 0.28))
+		g.add_child(sl)
+		var ok := Label.new()
+		ok.text = "→"
+		g.add_child(ok)
+		var sat := HBoxContainer.new()
+		sat.add_theme_constant_override("separation", int(u * 0.12))
+		g.add_child(sat)
+		if su >= 3:
+			var en := Label.new()
+			en.text = "En iyisi sende"
+			en.modulate = Color(0.7, 1, 0.7)
+			sat.add_child(en)
+		for k in range(su + 1, 4):
+			var kk := k
+			var yv := yuva
+			var b := _dugme(sat, "%s\n%s · %d altın" % [K.EKIPMAN[yuva][k][0], _ekipman_degeri(yuva, k), K.ekipman_fiyati(yuva, k)], func():
+				var hata: String = K.ekipman_al(yv, kk)
+				kisa_mesaj(hata if hata != "" else "Yeni ekipmanın hazır!")
+				_ekipman_penceresi(y))
+			b.add_theme_font_size_override("font_size", int(u * 0.26))
+			b.disabled = K.altin < K.ekipman_fiyati(yuva, k)
+	var alt := HBoxContainer.new()
+	alt.alignment = BoxContainer.ALIGNMENT_CENTER
+	alt.add_theme_constant_override("separation", int(u * 0.3))
+	v.add_child(alt)
+	_dugme(alt, "Karakter", karakter_penceresi)
+	_dugme(alt, "Geri", func(): yerlesim_ac(y))
+
+func _turnuva_penceresi(y: Dictionary) -> void:
+	var K = Kampanya
+	var metin := "%s arenasında 8 savaşçılık eleme turnuvası.\n3 tur bire bir dövüş: çeyrek final, yarı final, final. Ölümcül değil; yenilirsen elenirsin.\n\nGiriş ücreti: %d altın · Şampiyonluk ödülü: %d altın, +15 ün ve bir ekipman armağanı.\nKendi zaferine bahis koyabilirsin: şampiyon olursan bahsin 4 katını alırsın.\n\nAltının: %d" % [y["ad"], K.TURNUVA_UCRETI, K.TURNUVA_ODULU, K.altin]
+	var dugmeler := []
+	for bahis: int in [0, 100, 300]:
+		var bh := bahis
+		var yazi := "Katıl" if bahis == 0 else "Katıl + %d bahis" % bahis
+		dugmeler.append([yazi, func():
+			var hata: String = HaritaSahne.ornek.turnuva_katil(y, bh)
+			if hata != "":
+				kisa_mesaj(hata)])
+	dugmeler.append(["Geri", func(): yerlesim_ac(y)])
+	_pencere_ac("%s — Turnuva" % y["ad"], metin, dugmeler, 13.0)

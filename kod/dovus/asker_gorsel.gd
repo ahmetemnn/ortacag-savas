@@ -323,3 +323,26 @@ func _okcu_animasyonu(d: int, yeni: bool) -> void:
 			var yerel := govde.global_transform.basis.inverse() * v
 			_oynat("ok_geri" if yerel.z > 0.2 else "ok_kos")
 			oynatici.speed_scale = clampf(hiz / 4.0, 0.6, 1.4)
+
+## Kampanya ekipmanı: miğfer yoksa başlık gizlenir, zırh kademesi rengini değiştirir.
+const ZIRH_TONU := [Color(0.62, 0.48, 0.34), Color(0.82, 0.82, 0.8), Color(1.0, 1.0, 1.0), Color(1.08, 0.98, 0.72)]
+
+func ekipman_gorunumu(zirh: int, migfer: int) -> void:
+	if model == null:
+		return
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		var basl := mi.name.contains("Helmet")
+		if basl:
+			mi.visible = migfer > 0
+			if migfer == 0:
+				continue
+		for i in mi.mesh.get_surface_count():
+			var m = mi.get_active_material(i)
+			if m is StandardMaterial3D:
+				var d: StandardMaterial3D = m.duplicate()
+				var ton: Color = ZIRH_TONU[clampi(migfer if basl else zirh, 0, 3)]
+				d.albedo_color = Color(d.albedo_color.r * ton.r, d.albedo_color.g * ton.g, d.albedo_color.b * ton.b, d.albedo_color.a)
+				if (migfer if basl else zirh) >= 2:
+					d.metallic = 0.35
+					d.roughness = 0.45
+				mi.set_surface_override_material(i, d)
