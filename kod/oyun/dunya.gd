@@ -403,7 +403,7 @@ func _cimen() -> void:
 				# Toprak açıklıklarında seyrek, yapraklı çimende iri
 				if m.r > 0.62 and rng.randf() < 0.85:
 					continue
-				if arena and Vector2(x - ARENA_MERKEZ.x, z - ARENA_MERKEZ.z).length() < ARENA_R + 2.2:
+				if arena and Vector2(x - ARENA_MERKEZ.x, z - ARENA_MERKEZ.z).length() < ARENA_R + 70.0:
 					continue
 				var s := rng.randf_range(0.7, 1.35) * (1.25 if m.r < 0.35 else 1.0)
 				var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.8, 1.3), s))
@@ -1020,12 +1020,17 @@ func _kamp(merkez: Vector3, renk: Color) -> void:
 		if i < 9 and i != -2:
 			_kutu(Vector3(2.4, 0.1, 0.07), p + Vector3(1.2, 0.25, 0), agac)
 
-## Turnuva arenası: kum zemin, kazık çit (çarpışmalı), sancaklar ve seyirci tribünleri.
+## Turnuva arenası: taş bariyerli kum meydan, kademeli taş tribünler ve kalabalık,
+## iki kapı kulesi, onur locası, surlarda sancaklar, arkada şehir evleri.
+const ARENA_KADEME := 7
+const ARENA_KAPI := [PI * 0.5, PI * 1.5]  # kapı kulelerinin açıları (±z)
 func _arena() -> void:
-	# Kum zemin: dokulu, normal haritalı; dış kenarı düzensiz biçimde çimene karışır
+	var C := ARENA_MERKEZ
+	var R := ARENA_R
+	# Kum zemin: dokulu, normal haritalı
 	var kum := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(ARENA_R + 3.5, ARENA_R + 3.5) * 2.0
+	pm.size = Vector2(R + 1.5, R + 1.5) * 2.0
 	pm.subdivide_width = 8
 	pm.subdivide_depth = 8
 	kum.mesh = pm
@@ -1034,39 +1039,256 @@ func _arena() -> void:
 	km.set_shader_parameter("toprak", load("res://assets/doga/dokular/forest_ground_04_diff.jpg"))
 	km.set_shader_parameter("toprak_n", load("res://assets/doga/dokular/forest_ground_04_nor_gl.jpg"))
 	km.set_shader_parameter("kaya", load("res://assets/doga/dokular/rocky_trail_diff.jpg"))
-	km.set_shader_parameter("yaricap", ARENA_R)
+	km.set_shader_parameter("yaricap", R)
+	km.set_shader_parameter("kenar", 1.0)
 	kum.material_override = km
 	kum.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	kum.position = ARENA_MERKEZ + Vector3(0, 0.025, 0)
+	kum.position = C + Vector3(0, 0.025, 0)
 	add_child(kum)
-	var ahsap := _ahsap_malzeme()
+
+	var r := RandomNumberGenerator.new()
+	r.seed = 11
+	var tas := Color(0.7, 0.72, 0.78)  # doku kahverengi; mavimsi ton griye çeker
+	var st := SurfaceTool.new()  # bütün taş yapı tek örgüde
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var govde := StaticBody3D.new()
 	add_child(govde)
-	var n := 44
+	var u := func(a: float) -> Vector3: return Vector3(cos(a), 0, sin(a))
+	var kapida := func(a: float, genis: float) -> bool:
+		for k: float in ARENA_KAPI:
+			if absf(wrapf(a - k, -PI, PI)) < genis:
+				return true
+		return false
+
+	# 1) Bariyer duvarı: dövüş alanını çevreleyen 2 m'lik taş halka (çarpışmalı)
+	var n := 48
+	var bar_r := R + 0.45
 	for i in n:
-		var a := TAU * i / n
-		var p := ARENA_MERKEZ + Vector3(cos(a), 0, sin(a)) * ARENA_R
-		_kutu(Vector3(0.22, 1.5, 0.22), p + Vector3(0, 0.75, 0), ahsap)
-		# Yatay kalaslar
-		var b := TAU * (i + 0.5) / n
-		var q := ARENA_MERKEZ + Vector3(cos(b), 0, sin(b)) * ARENA_R
-		var uz := TAU * ARENA_R / n + 0.05
-		_kutu(Vector3(uz, 0.12, 0.08), q + Vector3(0, 1.1, 0), ahsap, Vector3(0, rad_to_deg(-b + PI * 0.5), 0))
-		_kutu(Vector3(uz, 0.12, 0.08), q + Vector3(0, 0.55, 0), ahsap, Vector3(0, rad_to_deg(-b + PI * 0.5), 0))
+		var a := TAU * (i + 0.5) / n
+		var uz := TAU * bar_r / n + 0.06
+		var m: Vector3 = C + u.call(a) * bar_r
+		HaritaSahne.kutu(st, m + Vector3(0, 1.0, 0), Vector3(uz, 2.0, 0.8), tas * r.randf_range(0.88, 1.0), -a + PI * 0.5)
+		# Üst kenar taşı
+		HaritaSahne.kutu(st, m + Vector3(0, 2.08, 0), Vector3(uz, 0.16, 1.0), tas * 1.05, -a + PI * 0.5)
 		var cs := CollisionShape3D.new()
 		var bs := BoxShape3D.new()
-		bs.size = Vector3(uz, 3.0, 0.4)
+		bs.size = Vector3(uz, 3.5, 0.8)
 		cs.shape = bs
-		cs.position = q + Vector3(0, 1.5, 0)
-		cs.rotation.y = -b + PI * 0.5
+		cs.position = m + Vector3(0, 1.75, 0)
+		cs.rotation.y = -a + PI * 0.5
 		govde.add_child(cs)
-	# Tribünler ve sancaklar
-	var renkler := [Color("7e3a2c"), Color("3f5274"), Color("a3843e"), Color("4a5a34")]
-	for k in 4:
-		var a := TAU * k / 4.0 + PI * 0.25
-		var p := ARENA_MERKEZ + Vector3(cos(a), 0, sin(a)) * (ARENA_R + 4.0)
-		for basamak in 3:
-			_kutu(Vector3(7.0, 0.5, 1.4), p + Vector3(cos(a), 0, sin(a)) * basamak * 1.3 + Vector3(0, 0.25 + basamak * 0.5, 0), ahsap, Vector3(0, rad_to_deg(-a + PI * 0.5), 0))
-		var dir := ARENA_MERKEZ + Vector3(cos(a), 0, sin(a)) * (ARENA_R + 1.0)
-		_kutu(Vector3(0.15, 5.0, 0.15), dir + Vector3(0, 2.5, 0), ahsap)
-		_kutu(Vector3(1.4, 2.0, 0.05), dir + Vector3(0, 3.8, 0) + Vector3(-sin(a), 0, cos(a)) * 0.7, _m(renkler[k]), Vector3(0, rad_to_deg(-a), 0))
+
+	# 2) Tribünler: kademe kademe yükselen taş basamaklar (kapı kulelerinde boşluk)
+	var t0 := R + 1.3
+	var derin := 1.1
+	var yuk := 0.55
+	n = 64
+	for k in ARENA_KADEME:
+		var rr := t0 + derin * (k + 0.5)
+		var h := 2.0 + yuk * (k + 1)
+		for i in n:
+			var a := TAU * (i + 0.5) / n
+			if kapida.call(a, 0.24):
+				continue
+			var uz := TAU * rr / n + 0.08
+			var ton: float = 0.92 if k % 2 == 0 else 1.0
+			HaritaSahne.kutu(st, C + u.call(a) * rr + Vector3(0, h * 0.5, 0), Vector3(uz, h, derin + 0.02), tas * ton * r.randf_range(0.93, 1.0), -a + PI * 0.5)
+	# 3) Dış sur: tribünlerin ardında yüksek duvar, mazgallar ve payandalar
+	var dis_r := t0 + derin * ARENA_KADEME + 0.6
+	var dis_h := 2.0 + yuk * ARENA_KADEME + 2.4
+	n = 72
+	for i in n:
+		var a := TAU * (i + 0.5) / n
+		if kapida.call(a, 0.2):
+			continue
+		var uz := TAU * dis_r / n + 0.1
+		var m: Vector3 = C + u.call(a) * dis_r
+		HaritaSahne.kutu(st, m + Vector3(0, dis_h * 0.5, 0), Vector3(uz, dis_h, 1.2), tas * r.randf_range(0.86, 0.98), -a + PI * 0.5)
+		if i % 2 == 0:
+			HaritaSahne.kutu(st, m + Vector3(0, dis_h + 0.45, 0) + u.call(a) * 0.3, Vector3(uz * 0.55, 0.9, 0.6), tas * 0.95, -a + PI * 0.5)
+		if i % 6 == 0:
+			HaritaSahne.kutu(st, m + u.call(a) * 1.0 + Vector3(0, dis_h * 0.4, 0), Vector3(1.2, dis_h * 0.8, 1.0), tas * 0.84, -a + PI * 0.5)
+	# 4) Kapı kuleleri: içte kemerli karanlık giriş ve demir parmaklık
+	var demir := _m(Color(0.16, 0.15, 0.14), 0.6)
+	for ka: float in ARENA_KAPI:
+		var d: Vector3 = u.call(ka)
+		var yan := Vector3(-d.z, 0, d.x)
+		var orta := C + d * (t0 + (dis_r - t0) * 0.5)
+		var boy := dis_h + 3.0
+		HaritaSahne.kutu(st, orta + Vector3(0, boy * 0.5, 0), Vector3(7.5, boy, dis_r - t0 + 1.6), tas * 0.9, -ka + PI * 0.5)
+		# Mazgallar: kulenin iç ve dış kenarında üçer diş
+		var kd := (dis_r - t0 + 1.6) * 0.5 - 0.4
+		for sx: float in [-1.0, 1.0]:
+			for j in 3:
+				HaritaSahne.kutu(st, orta + yan * ((j - 1) * 2.9) + d * sx * kd + Vector3(0, boy + 0.5, 0), Vector3(1.2, 1.0, 0.8), tas * 0.95, -ka + PI * 0.5)
+		# Kapı boşluğu (içe bakan yüzde karanlık giriş) ve parmaklık
+		var yuz := C + d * (t0 - 0.82)
+		_kutu(Vector3(3.2, 3.6, 0.1), yuz + Vector3(0, 1.8, 0), _m(Color(0.05, 0.045, 0.04)), Vector3(0, rad_to_deg(-ka + PI * 0.5), 0))
+		HaritaSahne.kutu(st, yuz + Vector3(0, 3.9, 0) - d * 0.05, Vector3(4.0, 0.6, 0.3), tas * 1.1, -ka + PI * 0.5)
+		for b in 7:
+			var bx := (b - 3) * 0.48
+			_kutu(Vector3(0.07, 3.5, 0.07), yuz + yan * bx + Vector3(0, 1.75, 0) - d * 0.1, demir)
+		for b in 4:
+			_kutu(Vector3(3.2, 0.07, 0.07), yuz + Vector3(0, 0.5 + b * 0.95, 0) - d * 0.1, demir, Vector3(0, rad_to_deg(-ka + PI * 0.5), 0))
+		_sancak(orta + Vector3(0, boy + 1.0, 0), Savas.MAVI if ka < PI else Savas.KIRMIZI, 5.0)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var tm := StandardMaterial3D.new()
+	tm.vertex_color_use_as_albedo = true
+	tm.vertex_color_is_srgb = true
+	tm.albedo_texture = _doku("rocky_trail_diff.jpg")
+	tm.normal_enabled = true
+	tm.normal_texture = _doku("rocky_trail_nor_gl.jpg")
+	tm.uv1_triplanar = true
+	tm.uv1_scale = Vector3(0.45, 0.45, 0.45)
+	tm.albedo_color = Color(1.15, 1.15, 1.18)
+	tm.roughness = 0.95
+	mi.material_override = tm
+	add_child(mi)
+
+	# 5) Onur locası: kırmızı örtülü, gölgelikli, en üst kademenin önünde
+	var la := 0.0
+	var ld: Vector3 = u.call(la)
+	var lyan := Vector3(-ld.z, 0, ld.x)
+	var lp := C + ld * (t0 + derin * 2.5)
+	var lh := 2.0 + yuk * 3.0
+	var ortu := _m(Color(0.42, 0.13, 0.11))
+	var altin := _m(Color(0.62, 0.48, 0.22), 0.5)
+	_kutu(Vector3(0.15, 2.2, 6.4), lp + Vector3(0, lh - 0.6, 0) - ld * 1.7, ortu, Vector3(0, rad_to_deg(-la), 0))
+	for sx: float in [-1.0, 1.0]:
+		_kutu(Vector3(0.22, 3.2, 0.22), lp + lyan * sx * 3.0 - ld * 1.5 + Vector3(0, lh + 1.6, 0), altin)
+		_kutu(Vector3(0.22, 3.2, 0.22), lp + lyan * sx * 3.0 + ld * 1.0 + Vector3(0, lh + 1.6, 0), altin)
+	_kutu(Vector3(3.0, 0.12, 6.8), lp + Vector3(0, lh + 3.25, 0) - ld * 0.25, ortu, Vector3(0, rad_to_deg(-la), 0))
+	_kutu(Vector3(0.1, 0.7, 6.8), lp - ld * 1.75 + Vector3(0, lh + 2.9, 0), _m(Color(0.6, 0.47, 0.22)), Vector3(0, rad_to_deg(-la), 0))
+	for sx: float in [-1.0, 1.0]:
+		_sancak(lp + lyan * sx * 3.8 + Vector3(0, lh, 0), Color(0.42, 0.13, 0.11), 4.5)
+
+	# 6) Surların üstünde sancaklar
+	var renkler := [Color("7e3a2c"), Color("3f5274"), Color("a3843e"), Color("4a5a34"), Color("5d3f5a")]
+	for k in 10:
+		var a := TAU * (k + 0.5) / 10.0
+		if kapida.call(a, 0.3):
+			continue
+		_sancak(C + u.call(a) * (dis_r + 0.2) + Vector3(0, dis_h + 0.9, 0), renkler[k % renkler.size()], 4.0)
+
+	# 7) Seyirciler: tek çizim çağrısında yüzlerce oturan kişi, hafif kıpırdanma
+	_seyirciler(C, t0, derin, yuk, kapida, Vector3(la, 0, 0))
+
+	# 8) Arenanın ardında şehir: sıvalı evler ve kırmızı çatılar, uzakta bir kule
+	_arena_sehri(C, dis_r)
+
+func _seyirciler(C: Vector3, t0: float, derin: float, yuk: float, kapida: Callable, loca: Vector3) -> void:
+	# Bütün seyirciler tek örgüde: köşe rengi kişinin rengi, UV.x kişinin salınım evresi,
+	# UV.y parçanın yüksekliği (ayaklar oynamaz, gövde ve baş kıpırdar).
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var r := RandomNumberGenerator.new()
+	r.seed = 23
+	var kiyafet := [Color("6b4a32"), Color("56653f"), Color("8a7858"), Color("74403a"), Color("475872"), Color("9a8a6a"), Color("6e5a72"), Color("3c3530"), Color("a89270"), Color("7c6a3e")]
+	var tenler := [Color(0.82, 0.64, 0.5), Color(0.72, 0.54, 0.4), Color(0.58, 0.42, 0.3), Color(0.86, 0.7, 0.58)]
+	var saclar := [Color(0.16, 0.12, 0.09), Color(0.3, 0.2, 0.12), Color(0.45, 0.32, 0.18), Color(0.55, 0.5, 0.45)]
+	var dolu := 0.72 if not Ayarlar.telefon() else 0.55
+	# Parçalar: [merkez, boyut, renk türü (0 giysi, 1 koyu giysi, 2 ten, 3 saç), yükseklik etkisi]
+	var parcalar := [
+		[Vector3(0, 0.22, -0.18), Vector3(0.36, 0.16, 0.42), 1, 0.0],
+		[Vector3(0, -0.05, -0.38), Vector3(0.32, 0.44, 0.14), 1, 0.0],
+		[Vector3(0, 0.58, 0.02), Vector3(0.42, 0.58, 0.26), 0, 0.6],
+		[Vector3(-0.27, 0.52, -0.05), Vector3(0.11, 0.42, 0.13), 0, 0.6],
+		[Vector3(0.27, 0.52, -0.05), Vector3(0.11, 0.42, 0.13), 0, 0.6],
+		[Vector3(0, 0.92, 0.0), Vector3(0.12, 0.1, 0.12), 2, 1.0],
+		[Vector3(0, 1.07, -0.01), Vector3(0.2, 0.24, 0.22), 2, 1.0],
+		[Vector3(0, 1.19, 0.02), Vector3(0.22, 0.08, 0.24), 3, 1.0],
+	]
+	for k in ARENA_KADEME:
+		var rr := t0 + derin * (k + 0.5)
+		var h := 2.0 + yuk * (k + 1)
+		var adet := int(TAU * rr / 0.62)
+		for i in adet:
+			var a := TAU * (i + r.randf_range(-0.2, 0.2)) / adet
+			if kapida.call(a, 0.27) or r.randf() > dolu:
+				continue
+			if absf(wrapf(a - loca.x, -PI, PI)) < 0.2 and k >= 1 and k <= 4:
+				continue
+			var p := C + Vector3(cos(a), 0, sin(a)) * (rr + 0.1) + Vector3(0, h + 0.02, 0)
+			var o := r.randf_range(0.92, 1.08)
+			var bas := Basis(Vector3.UP, -a - PI * 0.5 + r.randf_range(-0.35, 0.35)).scaled(Vector3(o, o, o))
+			var renkler := [kiyafet[r.randi() % kiyafet.size()], kiyafet[r.randi() % kiyafet.size()].darkened(0.3), tenler[r.randi() % 4], saclar[r.randi() % 4]]
+			var evre := r.randf()
+			for pr in parcalar:
+				_seyirci_kutu(st, p, bas, pr[0], pr[1], renkler[pr[2]], Vector2(evre, pr[3]))
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var sm := ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode diffuse_burley;
+void vertex() {
+	// Kıpırdanma: öne eğilip doğrulma; ara sıra coşup yükselme
+	float faz = UV.x * 6.283;
+	float dalga = sin(TIME * 1.3 + faz) * 0.5 + 0.5;
+	float coskun = smoothstep(0.7, 1.0, sin(TIME * 0.35 + faz * 0.5)) * step(0.5, fract(UV.x * 7.13));
+	VERTEX.y += (dalga * 0.02 + coskun * 0.12) * UV.y;
+}
+void fragment() {
+	ALBEDO = COLOR.rgb;
+	ROUGHNESS = 0.95;
+}
+"""
+	sm.shader = sh
+	mi.material_override = sm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+const _KUTU_YUZLER := [
+	[Vector3(0, 0, 1), [Vector3(-1, -1, 1), Vector3(1, -1, 1), Vector3(1, 1, 1), Vector3(-1, 1, 1)]],
+	[Vector3(0, 0, -1), [Vector3(1, -1, -1), Vector3(-1, -1, -1), Vector3(-1, 1, -1), Vector3(1, 1, -1)]],
+	[Vector3(1, 0, 0), [Vector3(1, -1, 1), Vector3(1, -1, -1), Vector3(1, 1, -1), Vector3(1, 1, 1)]],
+	[Vector3(-1, 0, 0), [Vector3(-1, -1, -1), Vector3(-1, -1, 1), Vector3(-1, 1, 1), Vector3(-1, 1, -1)]],
+	[Vector3(0, 1, 0), [Vector3(-1, 1, 1), Vector3(1, 1, 1), Vector3(1, 1, -1), Vector3(-1, 1, -1)]],
+	[Vector3(0, -1, 0), [Vector3(-1, -1, -1), Vector3(1, -1, -1), Vector3(1, -1, 1), Vector3(-1, -1, 1)]],
+]
+static func _seyirci_kutu(st: SurfaceTool, p: Vector3, bas: Basis, m: Vector3, b: Vector3, renk: Color, uv: Vector2) -> void:
+	var h := b * 0.5
+	for y in _KUTU_YUZLER:
+		var nrm: Vector3 = (bas * (y[0] as Vector3)).normalized()
+		var k: Array = []
+		for c: Vector3 in y[1]:
+			k.append(p + bas * (m + c * h))
+		for idx in [0, 2, 1, 0, 3, 2]:
+			st.set_color(renk)
+			st.set_uv(uv)
+			st.set_normal(nrm)
+			st.add_vertex(k[idx])
+
+func _arena_sehri(C: Vector3, dis_r: float) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var r := RandomNumberGenerator.new()
+	r.seed = 31
+	var sivalar := [Color("d8cbb0"), Color("cdbb98"), Color("b9a684"), Color("e0d5bf")]
+	var catilar := [Color("8a4632"), Color("7a3e2e"), Color("6b4a3a"), Color("94553c")]
+	for i in 46:
+		var a := r.randf() * TAU
+		if absf(wrapf(a - PI * 0.5, -PI, PI)) < 0.35:
+			continue  # oyuncunun baktığı kapı yönü açık kalsın
+		var d := dis_r + r.randf_range(4.0, 22.0)
+		var p := C + Vector3(cos(a), 0, sin(a)) * d
+		var g := Vector3(r.randf_range(4.0, 7.0), r.randf_range(3.5, 7.5), r.randf_range(4.0, 6.5))
+		var aci := r.randf() * TAU
+		HaritaSahne.kutu(st, p + Vector3(0, g.y * 0.5, 0), g, sivalar[r.randi() % 4] * r.randf_range(0.85, 1.0), aci)
+		HaritaSahne.prizma(st, p + Vector3(0, g.y, 0), Vector3(g.x + 0.6, g.x * 0.45, g.z + 0.6), catilar[r.randi() % 4], aci)
+	# İki kule
+	for a: float in [PI * 0.15, PI * 1.25]:
+		var p := C + Vector3(cos(a), 0, sin(a)) * (dis_r + 26.0)
+		HaritaSahne.kutu(st, p + Vector3(0, 9, 0), Vector3(5, 18, 5), Color(0.7, 0.66, 0.6))
+		HaritaSahne.prizma(st, p + Vector3(0, 18, 0), Vector3(6, 5, 6), Color("5e3a2e"))
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.roughness = 0.95
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	add_child(mi)

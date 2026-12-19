@@ -285,3 +285,8 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 
 ## 0.18.9 — Turnuva arenası zemini
 - Düz renkli silindir yerine arena_kum.gdshader: dokulu, normal haritalı kum, ortası çiğnenmiş, kenarı çakıllı; çitin dışında düzensiz biçimde çimene karışır. Çimen arenadan 2.2 m dışarıya kadar çıkmaz.
+
+## 0.19.0 — Turnuva için kapalı arena
+- Çitli tarla yerine taş arena: 2 m taş bariyer (çarpışmalı), 7 kademeli taş tribün, mazgallı dış sur ve payandalar, iki kapı kulesi (karanlık giriş + demir parmaklık), kırmızı örtülü onur locası, surlarda sancaklar.
+- Seyirciler: tek örgüde ~1000 oturan kişi (telefonda ~%55 doluluk), köşe rengi kişinin rengi, UV ile salınım evresi; shader ile kıpırdanma ve ara sıra coşma.
+- Arenanın ardında şehir evleri ve iki kule (_arena_sehri). Çimen arena çevresinde 70 m çıkmaz.
