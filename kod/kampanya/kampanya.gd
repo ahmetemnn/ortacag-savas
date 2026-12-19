@@ -337,14 +337,24 @@ func yol_bul(a: Vector2, b: Vector2) -> PackedVector2Array:
 	izgara_hazirla()
 	var ca := _acik_hucre(hucre(a))
 	var cb := _acik_hucre(hucre(b))
+	if ca == cb:
+		# Aynı hücre: doğrudan hedefe yürü.
+		return PackedVector2Array([b]) if gecilir_mi(b) else PackedVector2Array([izgara.get_point_position(ca)])
 	var yol := izgara.get_point_path(ca, cb, true)
 	if yol.size() > 0 and gecilir_mi(b):
 		yol[yol.size() - 1] = b
+	# Başlangıç hücresinin ortası ordunun gerisinde kalabilir: oraya geri yürümesin
+	# (yol her yenilendiğinde ileri geri gidip takılıyordu). Ordu yürünebilir bir
+	# yerdeyse yol doğrudan bulunduğu yerden başlar.
+	var basta := yol.size() > 0 and gecilir_mi(a)
+	if basta:
+		yol[0] = a
 	# Gereksiz ara noktaları at (düz çizgide yürünebilen)
 	var sade := PackedVector2Array()
 	if yol.is_empty():
 		return sade
-	sade.append(yol[0])
+	if not basta:
+		sade.append(yol[0])
 	var i := 0
 	while i < yol.size() - 1:
 		var j := yol.size() - 1

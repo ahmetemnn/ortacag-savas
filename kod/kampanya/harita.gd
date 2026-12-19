@@ -46,6 +46,10 @@ var _test_adim := 0
 func _ready() -> void:
 	ornek = self
 	K = Kampanya
+	if OS.get_cmdline_user_args().has("--yol_testi"):
+		set_process(false)
+		_yol_testi()
+		return
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--otomatik="):
 			_test_dizin = a.get_slice("=", 1)
@@ -1360,3 +1364,37 @@ func _isin(ekran: Vector2) -> Vector3:
 			return p
 		t += adim
 	return Vector3.INF
+
+## Test: her adımda yolu yeniden bulup (kovalamadaki gibi) kısa yürü; hedefe varılmalı.
+func _yol_testi() -> void:
+	K.yeni_oyun("parali", -1)
+	seed(5)
+	var o: Dictionary = K.oyuncu()
+	var varan := 0
+	var deneme := 0
+	var geri_adim := 0
+	while deneme < 40:
+		var h: Vector2 = o["konum"] + Vector2(randf_range(-60, 60), randf_range(-60, 60))
+		if not K.gecilir_mi(h):
+			continue
+		deneme += 1
+		var vardi := false
+		for i in 600:
+			o["yol"] = K.yol_bul(o["konum"], h)
+			if o["yol"].is_empty():
+				break
+			var once: Vector2 = o["konum"]
+			var ilk: Vector2 = o["yol"][0]
+			_yuru(o, 0.4)
+			# hedefe giden ilk ara noktaya yaklaşmalı, uzaklaşmamalı
+			if (o["konum"] as Vector2).distance_to(ilk) > once.distance_to(ilk) + 0.01:
+				geri_adim += 1
+			if (o["konum"] as Vector2).distance_to(h) < 0.5:
+				vardi = true
+				break
+		if vardi:
+			varan += 1
+		else:
+			print("  kalan=", snappedf((o["konum"] as Vector2).distance_to(h), 0.1), " konum=", o["konum"], " hedef=", h, " yol=", K.yol_bul(o["konum"], h), " acik=", K.gecilir_mi(o["konum"]), " solid=", K.izgara.is_point_solid(K.hucre(o["konum"])))
+	print("YOL_TESTI varan=", varan, "/", deneme, " geri_adim=", geri_adim)
+	get_tree().quit()

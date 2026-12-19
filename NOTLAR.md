@@ -239,3 +239,7 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 ## 0.18.1 — Karakter oluşturma ve özel savaş
 - sahneler/karakter_olustur.tscn: 4 adım (Köken/başlangıç + krallık, Görünüm: zırh modeli, silah, 2 renk, arma deseni; Özellikler: +3 puan; Ad). Kampanya.oyuncu_adi/model/renk/renk2/simge kaydedilir; oyuncunun modeli savaşta ve karakter penceresinde, renkleri ve arması kendi krallığında kullanılır. Test: `res://sahneler/karakter_olustur.tscn -- --ko_adim=N [--ko_basla]`.
 - Özel savaş (ana menü): iki krallık, asker sayısı (6-40), ordu düzeni, arazi, silah. kurulum["ozel"] = true; savaş sonu "Yeniden Savaş". Test: `--giris --menu_eylem=ozel|ozel_basla`.
+
+## 0.18.2 — Haritada ileri geri gidip takılma düzeltildi
+- Kampanya.yol_bul yolu başlangıç hücresinin ortasından başlatıyordu; yol her yenilendiğinde (kovalarken, tekrar dokununca) ordu bu noktaya geri yürüyüp takılıyordu. Artık yol ordunun bulunduğu yerden başlar; hedef aynı hücredeyse doğrudan gidilir.
+- Test: `res://sahneler/harita.tscn -- --yol_testi` (her adımda yol yenilenerek 40 rastgele hedef; eski: 0/40, yeni: 40/40).
