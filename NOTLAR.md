@@ -98,3 +98,13 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Savas: kusatma kurulumunda garnizon piyadesi kapı önünde kalkan duvarı (plan 3), okçular sur tepesinde.
 - Kazanınca: ganimet, yerleşim oyuncu krallığına ya da (bağımsızsa) yağma. Yapay zekâ lordları da kuşatıp ele geçiriyor.
 - Test: `-- --otomatik=<dir> --kisa --kusatma_savasi=ova`
+
+### 0.7.3 Ticaret
+- 20 mal (MALLAR: ad, taban fiyat, ağırlık). Köyler arazinin ham ürünlerini (BIYOM_URUN), şehirler krallığın işlenmiş ürünlerini (SEHIR_URUN) üretir.
+- Arz-talep: fiyat = taban × clamp(((denge+4)/(stok+4))^0.45, 0.6, 1.8); alış ×1.08, satış ×0.92. Stoklar günde %12 hedefe döner (`_pazar_gunu`).
+- Köyde yalnız yerel ürün alınır, satış yalnız şehirde. Kalelerde pazar yok.
+- Yük kapasitesi: 10 + asker×2 + atlı×3 + katır×12 (katır 60 altın). Aşınca ordu yavaşlar. Yenilgide malın yarısı gider; haydutlar yüklü ordulara daha cesur saldırır.
+- Atölye (şehirde, en fazla 3): günlük kâr = fiyat/20 × (ürün oranı − 0.55 × girdi oranı) − 10. Savaştaki krallıkta kapalı.
+- Kervan (1500 altın, en fazla 3): şehirler arası kendi ticaret eder, kârın %25'i sana gelir (~60-80 altın/gün). Haydut ya da düşman lord yağmalayabilir.
+- Kervan tüccarı başlangıcı: 4 katır, 10 baharat, 10 tuz.
+- Dost şehir/kalelerde de asker toplanabiliyor (önceden yalnız köyde).

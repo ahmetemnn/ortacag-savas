@@ -525,7 +525,7 @@ func _cek(ad: String) -> void:
 ## Otomatik test: başlangıç ekranı, genel ve yakın görünüm, yürüyüş, karşılaşma penceresi
 func _test(delta: float) -> void:
 	_test_sure += delta
-	var adimlar := [1.5, 3.5, 5.5, 7.5, 9.5, 16.0, 18.0, 20.0, 22.0, 24.0]
+	var adimlar := [1.5, 3.5, 5.5, 7.5, 9.5, 16.0, 18.0, 20.0, 22.0, 24.0, 26.0, 28.0, 30.0]
 	if _test_adim >= adimlar.size() or _test_sure < adimlar[_test_adim]:
 		return
 	match _test_adim:
@@ -575,6 +575,37 @@ func _test(delta: float) -> void:
 			_arayuz._ordu_penceresi()
 		9:
 			_cek("h9_ordu")
+			var dost: Array = K.yerlesimler.filter(func(y): return y["krallik"] == 7 and y["tur"] == "sehir")
+			K.altin = 9000
+			K.mal_al(dost[0], "kumas", 5)
+			K.mal_al(dost[0], "tahil", 3)
+			_arayuz._pazar_penceresi(dost[0])
+		10:
+			_cek("h10_pazar")
+			var dost: Array = K.yerlesimler.filter(func(y): return y["krallik"] == 7 and y["tur"] == "sehir")
+			_arayuz._atolye_penceresi(dost[0])
+		11:
+			_cek("h11_atolye")
+			var dost: Array = K.yerlesimler.filter(func(y): return y["krallik"] == 7 and y["tur"] == "sehir")
+			print("atolye: ", K.atolye_kur(dost[0], "dokuma"), " kervan: ", K.kervan_kur(dost[0]), " ", K.kervan_kur(dost[1]))
+			_arayuz._pencere_kapat()
+			var a0: int = K.altin
+			# 10 gün simüle et: kervanlar yürüsün, pazar ve atölye çalışsın
+			for i in 1200:
+				var dt_h := 0.2
+				K.saat_ekle(dt_h)
+				for d in K.ordular.duplicate():
+					if d["tur"] != "oyuncu":
+						_yz(d, dt_h, i % 5 == 0)
+				_carpismalar()
+				if not _arayuz.pencere_acik():
+					pass
+				_arayuz._pencere_kapat()
+			print("10 gün: altın ", a0, " -> ", K.altin, " kervanlar: ", K.kervanlar().map(func(k): return "%s kar=%d yuk=%s hedef=%s" % [k["ad"], k["kar"], k["yuk"], k.get("hedef_yer", "")]))
+			print("haberler: ", K.olaylar, " atolye_son=", dost[0].get("atolye_son"), " kar=", K.atolye_kar(dost[0], "dokuma"))
+			_arayuz.yerlesim_ac(dost[0])
+		12:
+			_cek("h12_sehir")
 			get_tree().quit()
 	_test_adim += 1
 
@@ -659,6 +690,16 @@ func _yz(d: Dictionary, dt_h: float, karar: bool) -> void:
 			d["birlik"] = K.krallik_birligi(d["krallik"], 20)
 			d["durum"] = "bekle"
 			d["yol"] = PackedVector2Array()
+		return
+	if d["tur"] == "kervan":
+		if karar:
+			_yz_karar(d)
+		_yuru(d, K.hiz(d) * dt_h)
+		if d["yol"].is_empty():
+			d["bekle"] -= dt_h
+			if d["bekle"] <= 0.0:
+				d["bekle"] = 3.0  # pazarda birkaç saat
+				K.kervan_ticaret(d)
 		return
 	# Lordlar zamanla asker toplar
 	if d["tur"] == "lord" and randf() < dt_h / 24.0 * 3.0 and Kampanya.toplam(d["birlik"]) < 70:
@@ -760,7 +801,13 @@ func _yz_karar(d: Dictionary) -> void:
 		var ge: float = K.guc(e)
 		if e["tur"] == "oyuncu" and e["kacis"] > K.saat:
 			continue
-		if ge < g * 0.85 and dist < en_d:
+		# Haydutlar yüklü tüccarlara daha cesur saldırır
+		var cesaret := 0.85
+		if d["tur"] == "haydut" and (e["tur"] == "oyuncu" or e["tur"] == "kervan"):
+			cesaret += clampf(float(K.yuk_degeri(e)) / 4000.0, 0.0, 0.5)
+		if d["tur"] == "kervan":
+			cesaret = 0.0  # kervan kimseyi kovalamaz
+		if ge < g * cesaret and dist < en_d:
 			en_d = dist
 			en_iyi = e
 		elif ge > g * 1.25 and dist < 16.0:
