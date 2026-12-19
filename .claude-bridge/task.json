@@ -1,4 +1,4 @@
 {
-  "id": "OC-0007",
-  "task": "Salt okunur bağlantı testi. Yalnızca oyun/0.20-meydan dalında kod/oyun/ana.gd içindeki SURUM değerini oku ve oturum yanıtında görev kimliğiyle bildir. Erişemezsen hatayı bildir. Dosya, dal, commit, PR veya yorum oluşturma. Hiçbir değişiklik yapma."
+  "id": "OC-0008",
+  "task": "Godot 4.8 Ortacag 0.21 için mevcut kampanya ekonomisini incele, şehir stoklarına ve arz-talebe bağlı sınırlı dinamik fiyatlar ile şehirler arası ticaret akışını geliştir. Alış satış arbitrajını önle, v3 eski kayıt uyumunu koru. Sadece kod/kampanya ve yeni araclar/ekonomi_test* dosyalarında çalış. Küçük ve test edilebilir ilk sürüm hazırla. Yalnızca oyun/0.20-meydan tabanından claude/oc-0008-ekonomi dalında çalış, erkenden taslak PR aç, test ve sınırlamaları Türkçe yaz. Ana dala yazma, birleştirme, yayınlama."
 }
