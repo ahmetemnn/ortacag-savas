@@ -302,8 +302,8 @@ static func hucum_darbesi(binici: Savasci, ileri: Vector3, surat: float, bekleme
 	var en := INF
 	var yan := ileri.cross(Vector3.UP)
 	var yanal := 0.0
-	for s in Savasci.hepsi:
-		if s.takim == binici.takim or not s.canli() or s.govde is Atli or (s.govde is Oyuncu and s.govde.atta) or bekleme.has(s):
+	for s in binici.rakipler():
+		if not s.canli() or s.govde is Atli or (s.govde is Oyuncu and s.govde.atta) or bekleme.has(s):
 			continue
 		var ara := s.govde.global_position - binici.govde.global_position
 		if absf(ara.y) > 1.25:
@@ -421,8 +421,8 @@ func _at_animasyonu() -> void:
 func _hedef_sec(yaricap: float, merkez: Vector3) -> Savasci:
 	var en_iyi: Savasci = null
 	var en_iyi_puan := INF
-	for s in Savasci.hepsi:
-		if s.takim == savasci.takim or not s.savasiyor():
+	for s in savasci.rakipler():
+		if not s.savasiyor():
 			continue
 		var d := s.govde.global_position.distance_to(merkez)
 		if d > yaricap:

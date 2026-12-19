@@ -208,8 +208,8 @@ func _dovus(delta: float) -> Vector3:
 static func kacis_yonu(govde: Node3D, s: Savasci) -> Vector3:
 	var geri := Vector3(0, 0, 1.0 if s.takim == 0 else -1.0)
 	var uzak := Vector3.ZERO
-	for d in Savasci.hepsi:
-		if d.takim == s.takim or not d.savasiyor():
+	for d in s.rakipler():
+		if not d.savasiyor():
 			continue
 		var a := govde.global_position - d.govde.global_position
 		a.y = 0
@@ -287,8 +287,8 @@ func _saldiri(delta: float, mesafe: float) -> void:
 func _hedef_sec(yaricap: float, merkez: Vector3) -> Savasci:
 	var en_iyi: Savasci = null
 	var en_iyi_puan := INF
-	for s in Savasci.hepsi:
-		if s.takim == savasci.takim or not s.canli():
+	for s in savasci.rakipler():
+		if not s.canli():
 			continue
 		if yaricap < INF and s.govde.global_position.distance_to(merkez) > yaricap:
 			continue

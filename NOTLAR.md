@@ -324,3 +324,8 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - OC-0009 ile 0.21.1 birleşti. Düşman piyadesi okçularını korur. Bekleyen süvari karşı hücum yapar veya zayıf kanada yönelir. Aynı tür kararlar arasında dört saniye vardır.
 - Komutan oyuncunun ata binmesini ve inmesini hesaba katar. Yaya için 9 m, atlı için 20 m içinde koruma başlar. Tehdit 26 m dışına çıkınca piyade yeniden ilerleyebilir.
 - Godot 4.8 ile komutan_test, meydan_test ve ekonomi_test sahnelerini, ardından hucum_test sahnesini üç planla çalıştır. Sonraki adım mobil cihazda kanat ve koruma davranışlarını gözlemlemek.
+
+## 0.23.0 geliştirmesi — Hedef seçimi
+- Piyade, okçu, atlı ve yakın dövüş taramaları takım başına tek rakip listesini paylaşır. Listeye giriş, çıkış, takım değişimi ve binicinin yayaya dönüşmesi önbelleği temizler. Konum, kaçış ve can durumu her taramada yeniden değerlendirilir.
+- `godot --headless araclar/hedef_test.tscn` ile 200 savaşçıda 5.000 tehdit taramasının beş tekrar medyanı aynı çalışma ortamında 207,9 ms'den 105,5 ms'ye indi. Bu izole test tüm savaşın kare süresini göstermez.
+- OC-0010 tam sahne testi için `godot --headless --fixed-fps 60 araclar/performans_test.tscn` kullan. Fiziksel cihazda grafik maliyetini ayrıca ölç.

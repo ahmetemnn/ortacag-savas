@@ -220,8 +220,8 @@ static func balistik_hiz(bas: Vector3, hedef: Vector3, v: float) -> Vector3:
 func _hedef_sec() -> Savasci:
 	var en_iyi: Savasci = null
 	var en_iyi_puan := INF
-	for s in Savasci.hepsi:
-		if s.takim == savasci.takim or not s.canli():
+	for s in savasci.rakipler():
+		if not s.canli():
 			continue
 		var puan := global_position.distance_to(s.govde.global_position) + randf_range(0.0, 8.0)
 		if s.kaciyor:
@@ -238,8 +238,8 @@ func _en_yakin_dusman_mesafesi() -> float:
 	if _yakin_tik % 3 == 0 or (_tehlike != null and not _tehlike.savasiyor()):
 		_tehlike = null
 		var en := INF
-		for s in Savasci.hepsi:
-			if s.takim == savasci.takim or not s.savasiyor():
+		for s in savasci.rakipler():
+			if not s.savasiyor():
 				continue
 			var p := s.govde.global_position
 			if absf(p.y - global_position.y) > 2.1:

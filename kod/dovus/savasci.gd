@@ -22,7 +22,25 @@ signal kusursuz_blok(saldiran: Savasci)
 ## Dayanıklılığı bitmişken darbe bloklandı: savunma çöktü.
 signal savunma_coktu(saldiran: Savasci)
 
-@export var takim := 0
+@export var takim := 0:
+	set(deger):
+		if takim != deger:
+			takim = deger
+			_rakipler.clear()
+
+## Yalnız takım üyeliği önbellekte tutulur. Can, kaçış ve konum anlık okunur.
+## Sıra hepsi ile aynıdır, böylece eşit puanlar ve rastgele seçim sırası korunur.
+static var _rakipler := {}
+
+func rakipler() -> Array[Savasci]:
+	if not _rakipler.has(takim):
+		var liste: Array[Savasci] = []
+		for s in hepsi:
+			if s.takim != takim:
+				liste.append(s)
+		liste.make_read_only()
+		_rakipler[takim] = liste
+	return _rakipler[takim]
 @export var ad := "Asker"
 ## Öldürme listesinde görünen tür adı (Kılıçlı, Okçu, Süvari...).
 var tur_adi := "Piyade"
@@ -97,9 +115,11 @@ func _ready() -> void:
 
 func _enter_tree() -> void:
 	hepsi.append(self)
+	_rakipler.clear()
 
 func _exit_tree() -> void:
 	hepsi.erase(self)
+	_rakipler.clear()
 
 ## Oyuncu ölünce bir askerinin yerine geçer: savaşçı yeniden ayağa kalkar.
 func dirilt(yeni_can: float) -> void:
@@ -121,6 +141,7 @@ func binek_canli() -> bool:
 func sessiz_cik() -> void:
 	durum = Durum.OLU
 	hepsi.erase(self)
+	_rakipler.clear()
 
 ## Bu saldırının hedefin atına gelme olasılığı.
 func _ata_gelme_sansi() -> float:
@@ -342,8 +363,8 @@ func _hedef_bul() -> Savasci:
 	var ileri := -govde.global_transform.basis.z
 	ileri.y = 0
 	ileri = ileri.normalized()
-	for s in hepsi:
-		if s == self or s.takim == takim or not s.canli():
+	for s in rakipler():
+		if not s.canli():
 			continue
 		var ara := s.govde.global_position - konum
 		ara.y = 0
@@ -413,8 +434,8 @@ func sersemle(sure: float) -> void:
 func tehdit_bul(azami: float) -> Savasci:
 	var en_iyi: Savasci = null
 	var en_yakin := azami
-	for s in hepsi:
-		if s.takim == takim or not s.canli():
+	for s in rakipler():
+		if not s.canli():
 			continue
 		if s.durum != Durum.KALDIR and s.durum != Durum.VURUS:
 			continue
