@@ -235,3 +235,7 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Ayarlar'a "Ana menüye dön" (haritada kaydeder).
 - Parçacık malzemelerinde sis kapalı (sis saydam kenarları boyuyordu, ateş/kan kare görünüyordu).
 - Test: `--giris --menu_eylem=yukle|hizli|devam|yeni` (movie writer ile görüntü).
+
+## 0.18.1 — Karakter oluşturma ve özel savaş
+- sahneler/karakter_olustur.tscn: 4 adım (Köken/başlangıç + krallık, Görünüm: zırh modeli, silah, 2 renk, arma deseni; Özellikler: +3 puan; Ad). Kampanya.oyuncu_adi/model/renk/renk2/simge kaydedilir; oyuncunun modeli savaşta ve karakter penceresinde, renkleri ve arması kendi krallığında kullanılır. Test: `res://sahneler/karakter_olustur.tscn -- --ko_adim=N [--ko_basla]`.
+- Özel savaş (ana menü): iki krallık, asker sayısı (6-40), ordu düzeni, arazi, silah. kurulum["ozel"] = true; savaş sonu "Yeniden Savaş". Test: `--giris --menu_eylem=ozel|ozel_basla`.

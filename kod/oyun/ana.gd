@@ -4,7 +4,7 @@ extends Node3D
 ## Otomatik test: `godot -- --otomatik=klasor` ile çalıştırılırsa oyuncu kendi kendine
 ## dövüşür ve belirli anlarda ekran görüntüsü kaydedilir.
 
-const SURUM := "0.18.0"
+const SURUM := "0.18.1"
 ## Ana menüden nasıl gelindi: "" (doğrudan), "hizli", "ozel"
 static var mod := ""
 static var ozel_kurulum := {}
@@ -71,6 +71,8 @@ func _ready() -> void:
 	Dunya.biyom = Kampanya.bekleyen_savas["kurulum"]["biyom"] if kampanya_savasi else "ova"
 	Dunya.kusatma = Kampanya.bekleyen_savas["kurulum"].get("sur_turu", "") if kampanya_savasi else ""
 	Dunya.arena = kampanya_savasi and Kampanya.bekleyen_savas["kurulum"].get("turnuva", false)
+	if mod == "ozel" and not kampanya_savasi:
+		Dunya.biyom = ozel_kurulum.get("biyom", "ova")
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--biyom="):
 			Dunya.biyom = arg.substr(8)
@@ -86,6 +88,8 @@ func _ready() -> void:
 	_savas = Savas.new()
 	if kampanya_savasi:
 		_savas.kurulum = Kampanya.bekleyen_savas["kurulum"]
+	elif mod == "ozel":
+		_savas.kurulum = ozel_kurulum
 	add_child(_savas)
 	var katman := CanvasLayer.new()
 	add_child(katman)

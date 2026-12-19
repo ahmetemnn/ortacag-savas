@@ -1,0 +1,440 @@
+extends Control
+## Yeni kampanya: karakter oluşturma. Dört adım: Köken, Görünüm, Özellikler, Ad.
+## Solda dönen 3D önizleme ve arma, sağda adımın seçenekleri.
+
+const ADIMLAR := ["Köken", "Görünüm", "Özellikler", "Ad"]
+const EK_PUAN := 3
+const ANA_RENKLER := ["41587f", "3f5537", "8e4630", "5a3b5c", "6e5536", "5e6873", "a8853f", "2e2826", "3e6a64", "7a2c25", "4f4a3e", "8a7a5a"]
+const IKINCI_RENKLER := ["d6ccb6", "b3913f", "cdbb92", "7a2c25", "221f1c", "8a9aa8", "b07a40", "e8dcc0"]
+const ZIRHLAR := [["paladin", "Zırhlı savaşçı"], ["sovalye", "Pelerinli şövalye"]]
+const ADLAR := ["Aren", "Bors", "Caldan", "Doran", "Edric", "Fenric", "Garran", "Halvar", "Ivor", "Joren", "Kael", "Loric",
+	"Marden", "Noran", "Orvik", "Perrin", "Raskel", "Seran", "Torvald", "Ulric", "Varen", "Wendel", "Yorick", "Zarek"]
+const LAKAPLAR := ["Demirel", "Kızılsakal", "Taşyürek", "Kurtoğlu", "Akdoğan", "Karayel", "Ulubey", "Sarıyele", "Dağlı", "Gökbörü"]
+
+var K = Kampanya
+var _u := 60.0
+var _adim := 0
+var _bas := "parali"
+var _koken := 7
+var _model := "paladin"
+var _silah := 0
+var _renk := Color("41587f")
+var _renk2 := Color("b3913f")
+var _desen := 8
+var _ek := {}
+var _ad := ""
+
+var _icerik: VBoxContainer
+var _kaydir: ScrollContainer
+var _adim_etiket: Label
+var _ileri: Button
+var _geri: Button
+var _doner: Node3D
+var _gorsel: AskerGorsel
+var _arma: Arma
+var _ad_etiket: Label
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	var b := get_viewport().get_visible_rect().size
+	_u = b.y / 10.0
+	theme = Tema.olustur(_u)
+	_silah = clampi(Ayarlar.oyuncu_silah, 0, 3)
+	for o in K.OZELLIKLER:
+		_ek[o] = 0
+	_ad = _rastgele_ad()
+	var zemin := TextureRect.new()
+	zemin.texture = Tema.deri_dokusu()
+	zemin.stretch_mode = TextureRect.STRETCH_TILE
+	zemin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	zemin.modulate = Color(0.3, 0.24, 0.19)
+	add_child(zemin)
+	_baslik_kur(b)
+	_onizleme_kur(b)
+	_panel_kur(b)
+	_kokene_gore_renk()
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--ko_adim="):
+			_adim = int(a.get_slice("=", 1))
+		if a == "--ko_basla":
+			get_tree().create_timer(3.0).timeout.connect(_basla)
+	_goster()
+
+func _baslik_kur(b: Vector2) -> void:
+	var l := Label.new()
+	l.text = "Karakterini oluştur"
+	l.add_theme_font_override("font", Tema.baslik_fontu())
+	l.add_theme_font_size_override("font_size", int(_u * 0.55))
+	l.add_theme_color_override("font_color", Tema.ALTIN_ACIK)
+	l.position = Vector2(_u * 0.5, _u * 0.2)
+	add_child(l)
+	_adim_etiket = Label.new()
+	_adim_etiket.add_theme_font_override("font", Tema.baslik_fontu())
+	_adim_etiket.add_theme_font_size_override("font_size", int(_u * 0.27))
+	_adim_etiket.position = Vector2(_u * 0.5, _u * 0.95)
+	add_child(_adim_etiket)
+
+func _onizleme_kur(b: Vector2) -> void:
+	var kap := SubViewportContainer.new()
+	kap.stretch = true
+	kap.position = Vector2(_u * 0.4, _u * 1.5)
+	kap.size = Vector2(b.x * 0.36, b.y - _u * 2.9)
+	kap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(kap)
+	var vp := SubViewport.new()
+	vp.own_world_3d = true
+	vp.transparent_bg = true
+	kap.add_child(vp)
+	var isik := DirectionalLight3D.new()
+	isik.rotation_degrees = Vector3(-35, 35, 0)
+	isik.light_color = Color("ffd9b0")
+	isik.light_energy = 1.5
+	vp.add_child(isik)
+	var dolgu := DirectionalLight3D.new()
+	dolgu.rotation_degrees = Vector3(-10, -140, 0)
+	dolgu.light_color = Color("9fb4d0")
+	dolgu.light_energy = 0.6
+	vp.add_child(dolgu)
+	var ortam := WorldEnvironment.new()
+	ortam.environment = Environment.new()
+	ortam.environment.background_mode = Environment.BG_CLEAR_COLOR
+	ortam.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	ortam.environment.ambient_light_color = Color(0.75, 0.7, 0.62)
+	vp.add_child(ortam)
+	var kam := Camera3D.new()
+	kam.fov = 30.0
+	kam.position = Vector3(0, 1.05, 4.6)
+	kam.rotation_degrees = Vector3(-4, 0, 0)
+	vp.add_child(kam)
+	var taban := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.8
+	cm.bottom_radius = 0.85
+	cm.height = 0.08
+	taban.mesh = cm
+	var tm := StandardMaterial3D.new()
+	tm.albedo_color = Color(0.28, 0.22, 0.16)
+	taban.material_override = tm
+	taban.position.y = -0.04
+	vp.add_child(taban)
+	_doner = Node3D.new()
+	vp.add_child(_doner)
+	var tw := _doner.create_tween().set_loops()
+	tw.tween_property(_doner, "rotation:y", 0.5 + TAU, 16.0).from(0.5)
+	# Arma ve ad
+	_arma = Arma.new()
+	_arma.custom_minimum_size = Vector2(_u * 1.0, _u * 1.15)
+	_arma.size = _arma.custom_minimum_size
+	_arma.position = Vector2(_u * 0.5, b.y - _u * 1.35)
+	add_child(_arma)
+	_ad_etiket = Label.new()
+	_ad_etiket.add_theme_font_override("font", Tema.baslik_fontu())
+	_ad_etiket.add_theme_font_size_override("font_size", int(_u * 0.36))
+	_ad_etiket.add_theme_color_override("font_color", Tema.ALTIN_ACIK)
+	_ad_etiket.position = Vector2(_u * 1.65, b.y - _u * 1.05)
+	add_child(_ad_etiket)
+
+func _panel_kur(b: Vector2) -> void:
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", Tema.panel(_u))
+	panel.position = Vector2(b.x * 0.4, _u * 0.35)
+	panel.size = Vector2(b.x * 0.6 - _u * 0.35, b.y - _u * 0.7)
+	add_child(panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", int(_u * 0.12))
+	panel.add_child(v)
+	_kaydir = ScrollContainer.new()
+	_kaydir.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_kaydir.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(_kaydir)
+	_icerik = VBoxContainer.new()
+	_icerik.add_theme_constant_override("separation", int(_u * 0.12))
+	_icerik.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_kaydir.add_child(_icerik)
+	var alt := HBoxContainer.new()
+	alt.add_theme_constant_override("separation", int(_u * 0.2))
+	v.add_child(alt)
+	_geri = _dugme("Geri", func():
+		if _adim == 0:
+			get_tree().change_scene_to_file("res://sahneler/ana_menu.tscn")
+		else:
+			_adim -= 1
+			_goster())
+	_geri.custom_minimum_size = Vector2(_u * 2.2, _u * 0.75)
+	alt.add_child(_geri)
+	var bos := Control.new()
+	bos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	alt.add_child(bos)
+	_ileri = _dugme("İleri", func():
+		if _adim < ADIMLAR.size() - 1:
+			_adim += 1
+			_goster()
+		else:
+			_basla())
+	_ileri.custom_minimum_size = Vector2(_u * 3.2, _u * 0.75)
+	alt.add_child(_ileri)
+
+# ---------------------------------------------------------------- yardımcılar
+
+func _dugme(metin: String, eylem: Callable) -> Button:
+	var b := Button.new()
+	b.text = metin
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_size_override("font_size", int(_u * 0.28))
+	b.pressed.connect(eylem)
+	return b
+
+func _baslik(metin: String) -> void:
+	var l := Label.new()
+	l.text = metin
+	l.add_theme_font_override("font", Tema.baslik_fontu())
+	l.add_theme_font_size_override("font_size", int(_u * 0.3))
+	l.add_theme_color_override("font_color", Tema.ALTIN_ACIK)
+	_icerik.add_child(l)
+
+func _metin(metin: String, olcek := 0.24, renk := Color(0.92, 0.87, 0.76)) -> Label:
+	var l := Label.new()
+	l.text = metin
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(_u * 6, 0)
+	l.add_theme_font_size_override("font_size", int(_u * olcek))
+	l.add_theme_color_override("font_color", renk)
+	_icerik.add_child(l)
+	return l
+
+func _izgara(sutun: int) -> GridContainer:
+	var g := GridContainer.new()
+	g.columns = sutun
+	g.add_theme_constant_override("h_separation", int(_u * 0.1))
+	g.add_theme_constant_override("v_separation", int(_u * 0.1))
+	_icerik.add_child(g)
+	return g
+
+## Seçilebilir düğme: seçiliyse altın çerçeveli ve açık zeminli.
+func _secenek(ebeveyn: Control, metin: String, secili: bool, eylem: Callable, boyut: Vector2, zemin := Color(0, 0, 0, 0)) -> Button:
+	var b := _dugme(metin, eylem)
+	b.custom_minimum_size = boyut
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	b.add_theme_font_size_override("font_size", int(_u * 0.24))
+	b.add_theme_font_override("font", Tema.govde_fontu())
+	if zemin.a > 0.0 or secili:
+		var st := StyleBoxFlat.new()
+		st.bg_color = zemin if zemin.a > 0.0 else Color(0.42, 0.3, 0.15, 0.95)
+		st.border_color = Tema.ALTIN_ACIK if secili else Color(0, 0, 0, 0.6)
+		st.set_border_width_all(int(_u * (0.07 if secili else 0.025)))
+		st.set_corner_radius_all(4)
+		st.set_content_margin_all(_u * 0.1)
+		for d in ["normal", "hover", "pressed"]:
+			b.add_theme_stylebox_override(d, st)
+	ebeveyn.add_child(b)
+	return b
+
+# ---------------------------------------------------------------- adımlar
+
+func _goster() -> void:
+	for c in _icerik.get_children():
+		c.queue_free()
+	_kaydir.scroll_vertical = 0
+	var parcalar := []
+	for i in ADIMLAR.size():
+		parcalar.append(("[ %d %s ]" if i == _adim else "%d %s") % [i + 1, ADIMLAR[i]])
+	_adim_etiket.text = "   ·   ".join(parcalar)
+	_ileri.text = "Maceraya başla" if _adim == ADIMLAR.size() - 1 else "İleri"
+	_geri.text = "Ana menü" if _adim == 0 else "Geri"
+	match _adim:
+		0: _koken_adimi()
+		1: _gorunum_adimi()
+		2: _ozellik_adimi()
+		3: _ad_adimi()
+	_onizleme()
+
+func _koken_adimi() -> void:
+	_baslik("Nasıl başlıyorsun?")
+	var g := _izgara(2)
+	for a in ["parali", "lord", "haydut", "tuccar"]:
+		var bilgi: Dictionary = K.BASLANGICLAR[a]
+		var bb := _secenek(g, "%s\n%s" % [bilgi["ad"], bilgi["tarif"]], _bas == a, func():
+			_bas = a
+			_goster(), Vector2(_u * 3.45, _u * 1.45))
+		bb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_baslik("Bağlı olacağın krallık" if _bas == "lord" else "Nereden geliyorsun?")
+	_metin("Küçük lord olarak bu krallığın bir köyüyle başlarsın." if _bas == "lord" else "Bu krallıkla ilişkin +10 başlar; ilk renklerin oradan gelir.", 0.21, Color(0.8, 0.75, 0.65))
+	var g2 := _izgara(4)
+	for i in K.KRALLIKLAR.size():
+		var kr: Dictionary = K.KRALLIKLAR[i]
+		_secenek(g2, kr["ad"], _koken == i, func():
+			_koken = i
+			_kokene_gore_renk()
+			_goster(), Vector2(_u * 1.68, _u * 0.62), (kr["renk"] as Color).darkened(0.15))
+	_metin(String(K.KRALLIKLAR[_koken]["tarif"]), 0.22)
+
+func _kokene_gore_renk() -> void:
+	var kr: Dictionary = K.KRALLIKLAR[_koken]
+	_renk = kr["renk"]
+	_renk2 = kr["renk2"]
+
+func _gorunum_adimi() -> void:
+	_baslik("Zırh")
+	var g := _izgara(2)
+	for z in ZIRHLAR:
+		_secenek(g, z[1], _model == z[0], func():
+			_model = z[0]
+			_goster(), Vector2(_u * 3.45, _u * 0.6))
+	_baslik("Silah")
+	var g2 := _izgara(4)
+	for i in Ayarlar.SILAHLAR.size():
+		_secenek(g2, Ayarlar.SILAHLAR[i], _silah == i, func():
+			_silah = i
+			_goster(), Vector2(_u * 1.68, _u * 0.6))
+	_baslik("Ana renk")
+	var g3 := _izgara(6)
+	for r in ANA_RENKLER:
+		var c := Color(r)
+		_secenek(g3, "", _renk.is_equal_approx(c), func():
+			_renk = c
+			_goster(), Vector2(_u * 1.08, _u * 0.55), c)
+	_baslik("İkinci renk")
+	var g4 := _izgara(8)
+	for r in IKINCI_RENKLER:
+		var c := Color(r)
+		_secenek(g4, "", _renk2.is_equal_approx(c), func():
+			_renk2 = c
+			_goster(), Vector2(_u * 0.8, _u * 0.55), c)
+	_baslik("Arma")
+	var g5 := _izgara(5)
+	for d in 10:
+		var b := _secenek(g5, "", _desen == d, func():
+			_desen = d
+			_goster(), Vector2(_u * 1.3, _u * 1.25), Color(0.16, 0.12, 0.08, 0.9))
+		var a := Arma.new()
+		a.renk = _renk
+		a.renk2 = _renk2
+		a.desen = d
+		a.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		a.set_anchors_preset(Control.PRESET_FULL_RECT)
+		a.offset_left = _u * 0.15
+		a.offset_right = -_u * 0.15
+		a.offset_top = _u * 0.08
+		a.offset_bottom = -_u * 0.08
+		b.add_child(a)
+
+func _kalan_puan() -> int:
+	var t := 0
+	for o in _ek:
+		t += int(_ek[o])
+	return EK_PUAN - t
+
+func _temel_ozellik() -> Dictionary:
+	var oz := {"kuvvet": 2, "ceviklik": 2, "dayaniklilik": 2, "kurnazlik": 2, "karizma": 2, "zeka": 2}
+	var ek: Dictionary = {"lord": {"karizma": 2, "dayaniklilik": 1}, "tuccar": {"karizma": 2, "kurnazlik": 1},
+		"haydut": {"kuvvet": 1, "kurnazlik": 2}}.get(_bas, {"kuvvet": 2, "ceviklik": 1})
+	for o in ek:
+		oz[o] += ek[o]
+	return oz
+
+func _ozellik_adimi() -> void:
+	_baslik("Özellikler")
+	_metin("Başlangıcına göre gelen değerlerin üstüne %d puan dağıt. Kalan: %d" % [EK_PUAN, _kalan_puan()], 0.23)
+	var temel := _temel_ozellik()
+	for o in K.OZELLIKLER:
+		var bilgi: Array = K.OZELLIKLER[o]
+		var satir := HBoxContainer.new()
+		satir.add_theme_constant_override("separation", int(_u * 0.12))
+		_icerik.add_child(satir)
+		var eksi := _dugme("−", func():
+			_ek[o] = maxi(0, int(_ek[o]) - 1)
+			_goster())
+		eksi.custom_minimum_size = Vector2(_u * 0.6, _u * 0.6)
+		eksi.disabled = int(_ek[o]) <= 0
+		satir.add_child(eksi)
+		var deger := Label.new()
+		deger.text = str(int(temel[o]) + int(_ek[o]))
+		deger.custom_minimum_size = Vector2(_u * 0.5, 0)
+		deger.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		deger.add_theme_font_override("font", Tema.baslik_fontu())
+		deger.add_theme_font_size_override("font_size", int(_u * 0.34))
+		deger.add_theme_color_override("font_color", Tema.ALTIN_ACIK if int(_ek[o]) > 0 else Color(0.95, 0.9, 0.8))
+		satir.add_child(deger)
+		var arti := _dugme("+", func():
+			if _kalan_puan() > 0:
+				_ek[o] = int(_ek[o]) + 1
+				_goster())
+		arti.custom_minimum_size = Vector2(_u * 0.6, _u * 0.6)
+		arti.disabled = _kalan_puan() <= 0
+		satir.add_child(arti)
+		var yazi := Label.new()
+		var yet: Array = (bilgi[2] as Array).map(func(y): return K.YETENEKLER[y][0])
+		yazi.text = "%s — %s\nYetenekler: %s" % [bilgi[0], bilgi[1], ", ".join(yet)]
+		yazi.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		yazi.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		yazi.add_theme_font_size_override("font_size", int(_u * 0.23))
+		satir.add_child(yazi)
+
+func _ad_adimi() -> void:
+	_baslik("Adın")
+	var satir := HBoxContainer.new()
+	satir.add_theme_constant_override("separation", int(_u * 0.12))
+	_icerik.add_child(satir)
+	var giris := LineEdit.new()
+	giris.text = _ad
+	giris.max_length = 24
+	giris.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	giris.custom_minimum_size = Vector2(0, _u * 0.7)
+	giris.add_theme_font_size_override("font_size", int(_u * 0.32))
+	giris.text_changed.connect(func(t: String):
+		_ad = t.strip_edges()
+		_ad_etiket.text = _ad)
+	satir.add_child(giris)
+	var r := _dugme("Rastgele", func():
+		_ad = _rastgele_ad()
+		_goster())
+	r.custom_minimum_size = Vector2(_u * 2.0, _u * 0.7)
+	satir.add_child(r)
+	_baslik("Özet")
+	var bilgi: Dictionary = K.BASLANGICLAR[_bas]
+	var kr: Dictionary = K.KRALLIKLAR[_koken]
+	var oz := _temel_ozellik()
+	var oz_metin := []
+	for o in K.OZELLIKLER:
+		oz_metin.append("%s %d" % [K.OZELLIKLER[o][0], int(oz[o]) + int(_ek[o])])
+	_metin("%s · %s %s\n%s · %s\n%d altın, %d asker\n%s" % [bilgi["ad"], kr["ad"], "krallığına bağlı" if _bas == "lord" else "kökenli",
+		ZIRHLAR[0][1] if _model == ZIRHLAR[0][0] else ZIRHLAR[1][1], Ayarlar.SILAHLAR[_silah],
+		int(bilgi["altin"]), K.toplam(bilgi["birlik"]), " · ".join(oz_metin)], 0.24)
+	if _kalan_puan() > 0:
+		_metin("Dağıtılmamış %d özellik puanın var (Özellikler adımı)." % _kalan_puan(), 0.22, Color(1.0, 0.7, 0.4))
+
+func _rastgele_ad() -> String:
+	return "%s %s" % [ADLAR[randi() % ADLAR.size()], LAKAPLAR[randi() % LAKAPLAR.size()]]
+
+# ---------------------------------------------------------------- önizleme ve başlangıç
+
+func _onizleme() -> void:
+	if _gorsel != null:
+		_gorsel.queue_free()
+	_gorsel = AskerGorsel.new()
+	_doner.add_child(_gorsel)
+	_gorsel.kur(_model, _renk, 0.4, false, Ayarlar.SILAH_SINIFLARI[_silah])
+	_gorsel.oynatici.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+	_gorsel._seyrek = false
+	_arma.renk = _renk
+	_arma.renk2 = _renk2
+	_arma.desen = _desen
+	_arma.queue_redraw()
+	_ad_etiket.text = _ad
+
+func _basla() -> void:
+	if _ad == "":
+		_ad = _rastgele_ad()
+	K.oyuncu_adi = _ad
+	K.oyuncu_model = _model
+	K.oyuncu_renk = _renk
+	K.oyuncu_renk2 = _renk2
+	K.oyuncu_simge = _desen
+	Ayarlar.ata("oyuncu_silah", _silah)
+	K.yeni_oyun(_bas, _koken if _bas == "lord" else -1)
+	for o in _ek:
+		K.ozellik[o] = int(K.ozellik.get(o, 2)) + int(_ek[o])
+	if _bas != "lord":
+		K.iliski_degistir(_koken, 10)
+	K.kaydet()
+	get_tree().change_scene_to_file("res://sahneler/harita.tscn")

@@ -104,7 +104,7 @@ func _ready() -> void:
 	_kaydirici("Ordu büyüklüğü (yeni savaşta)", "asker_sayisi", 0.5, 2.0, 0.1, "%d%%", 100.0)
 	var sahne := get_tree().current_scene.scene_file_path if get_tree().current_scene else ""
 	var savasta := sahne.ends_with("ana.tscn") and Savas.ornek != null and is_instance_valid(Savas.ornek)
-	var kampanya_savasi: bool = savasta and not Savas.ornek.kurulum.is_empty()
+	var kampanya_savasi: bool = savasta and not Savas.ornek.kurulum.is_empty() and not Savas.ornek.kurulum.get("ozel", false)
 	if savasta and not kampanya_savasi:
 		var yeniden := Button.new()
 		yeniden.text = "Savaşı yeniden başlat"

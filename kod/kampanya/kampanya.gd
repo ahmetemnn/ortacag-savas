@@ -602,9 +602,7 @@ func renk(o: Dictionary) -> Color:
 		"haydut": return Color("4a4238")
 		"oyuncu", "kervan":
 			if oyuncu_krallik >= 0: return kr(oyuncu_krallik)["renk"]
-			if baslangic == "haydut": return Color("3b3530")
-			if baslangic == "tuccar": return Color("2f7f7a")
-			return Color("8a5a2b")
+			return oyuncu_renk
 	return kr(o["krallik"])["renk"]
 
 func model(o: Dictionary) -> String:
@@ -1561,7 +1559,7 @@ func kr(k: int) -> Dictionary:
 		if y["krallik"] == k:
 			merkez += y["konum"]
 			n += 1
-	return {"ad": oyuncu_krallik_adi if oyuncu_krallik_adi != "" else "Senin krallığın", "renk": Color("3e6a64"), "renk2": Color("b3913f"),
+	return {"ad": oyuncu_krallik_adi if oyuncu_krallik_adi != "" else "Senin krallığın", "renk": oyuncu_renk, "renk2": oyuncu_renk2, "desen": oyuncu_simge,
 		"biyom": "ova", "merkez": merkez / maxf(1, n), "model": "paladin", "piyade": VARSAYILAN_BOLUK,
 		"oran": [0.5, 0.25, 0.25, 0.0], "tarif": "Senin kurduğun krallık", "beceri": 0.55}
 

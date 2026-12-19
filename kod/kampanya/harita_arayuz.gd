@@ -1250,7 +1250,7 @@ const SILAH_ADI := {"kilic": "Kılıç ve kalkan", "balta": "Balta ve kalkan", "
 func karakter_penceresi() -> void:
 	var K = Kampanya
 	var o: Dictionary = K.oyuncu()
-	var v := _pencere_ac("Karakterin", "", [], 15.0, true, "karakter")
+	var v := _pencere_ac(K.oyuncu_adi, "", [], 15.0, true, "karakter")
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", int(u * 0.4))
 	v.add_child(h)
@@ -1388,7 +1388,7 @@ func _model_kutusu(ebeveyn: Control, boyut: Vector2) -> void:
 	var sinif: String = Ayarlar.SILAH_SINIFLARI[clampi(Ayarlar.oyuncu_silah, 0, 3)]
 	var g := AskerGorsel.new()
 	doner.add_child(g)
-	g.kur("paladin", K.renk(o), 0.15, false, sinif)
+	g.kur(K.oyuncu_model, K.renk(o), 0.15, false, sinif)
 	var gel: Dictionary = K.oyuncu_gelisimi()
 	g.ekipman_gorunumu(int(gel["zirh"]), int(gel["migfer"]))
 	g.oynatici.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE

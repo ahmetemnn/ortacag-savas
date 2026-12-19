@@ -15,6 +15,10 @@ var _icerik: VBoxContainer
 var _baslik: Label
 
 var _test := ""
+var _ozel_panel: PanelContainer
+var _ozel := {"m_k": 0, "d_k": 6, "m_sayi": 20, "d_sayi": 20, "m_duzen": 0, "d_duzen": 0, "biyom": "ova", "silah": -1}
+const DUZENLER := [["Krallığın ordusu", []], ["Piyade ağırlıklı", [0.75, 0.2, 0.05, 0.0]], ["Okçu ağırlıklı", [0.4, 0.5, 0.1, 0.0]], ["Süvari ağırlıklı", [0.35, 0.15, 0.4, 0.1]]]
+const ARAZILER := [["ova", "Ova"], ["orman", "Orman"], ["bozkir", "Bozkır"], ["col", "Çöl"], ["kar", "Karlı dağ"], ["volkan", "Volkanik"]]
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -132,6 +136,8 @@ func _process(delta: float) -> void:
 			"devam": _kampanya_ac(Kampanya.son_yuva())
 			"yukle": _yukle_sayfa()
 			"yeni": _yeni_sayfa()
+			"ozel": _ozel_sayfa()
+			"ozel_basla": _ozel_sayfa(); _ozel_basla()
 
 # ---------------------------------------------------------------- arayüz
 
@@ -193,6 +199,9 @@ func _arayuz() -> void:
 func _temizle() -> void:
 	for c in _icerik.get_children():
 		c.queue_free()
+	if _ozel_panel != null:
+		_ozel_panel.queue_free()
+		_ozel_panel = null
 
 func _dugme(metin: String, alt: String, eylem: Callable, etkin := true) -> Button:
 	var b := Button.new()
@@ -224,6 +233,7 @@ func _ana_sayfa() -> void:
 		_dugme("Devam et", "%s · Gün %d · Yuva %d" % [oz.get("ad", "Adsız"), int(oz.get("gun", 1)), son], func(): _kampanya_ac(son), oz.get("uyumlu", false))
 	_dugme("Yeni kampanya", "", _yeni_sayfa)
 	_dugme("Kampanya yükle", "", _yukle_sayfa)
+	_dugme("Özel savaş", "", _ozel_sayfa)
 	_dugme("Hızlı savaş", "", func():
 		AnaSahne.mod = "hizli"
 		get_tree().change_scene_to_file("res://sahneler/ana.tscn"))
@@ -295,3 +305,142 @@ func _kampanya_ac(y: int) -> void:
 	Kampanya.yuva = y
 	Kampanya.aktif = false
 	get_tree().change_scene_to_file("res://sahneler/harita.tscn")
+
+# ---------------------------------------------------------------- özel savaş
+
+func _ozel_sayfa() -> void:
+	_temizle()
+	if _ozel["silah"] < 0:
+		_ozel["silah"] = clampi(Ayarlar.oyuncu_silah, 0, 3)
+	_aciklama("Tarafları, ordu büyüklüğünü ve araziyi seç.")
+	_dugme("Savaşı başlat", "", _ozel_basla)
+	_dugme("Geri", "", _ana_sayfa)
+	var b := get_viewport().get_visible_rect().size
+	_ozel_panel = PanelContainer.new()
+	_ozel_panel.add_theme_stylebox_override("panel", Tema.panel(_u))
+	_ozel_panel.position = Vector2(_u * 7.2, _u * 1.95)
+	_ozel_panel.size = Vector2(b.x - _u * 7.55, b.y - _u * 2.3)
+	_sol.get_parent().add_child(_ozel_panel)
+	var kay := ScrollContainer.new()
+	kay.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_ozel_panel.add_child(kay)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", int(_u * 0.1))
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	kay.add_child(v)
+	for taraf in ["m", "d"]:
+		_ozel_baslik(v, "Senin tarafın" if taraf == "m" else "Düşman")
+		var g := _ozel_izgara(v, 4)
+		for i in Kampanya.KRALLIKLAR.size():
+			var kr: Dictionary = Kampanya.KRALLIKLAR[i]
+			_ozel_secenek(g, kr["ad"], _ozel[taraf + "_k"] == i, func(): _ozel[taraf + "_k"] = i, (kr["renk"] as Color).darkened(0.15))
+		var satir := HBoxContainer.new()
+		satir.add_theme_constant_override("separation", int(_u * 0.1))
+		v.add_child(satir)
+		var eksi := _ozel_dugme("−", func(): _ozel[taraf + "_sayi"] = maxi(6, int(_ozel[taraf + "_sayi"]) - 2))
+		satir.add_child(eksi)
+		var l := Label.new()
+		l.text = "%d asker" % int(_ozel[taraf + "_sayi"])
+		l.custom_minimum_size = Vector2(_u * 1.6, 0)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.add_theme_font_size_override("font_size", int(_u * 0.28))
+		satir.add_child(l)
+		satir.add_child(_ozel_dugme("+", func(): _ozel[taraf + "_sayi"] = mini(40, int(_ozel[taraf + "_sayi"]) + 2)))
+		var g2 := _ozel_izgara(v, 4)
+		for i in DUZENLER.size():
+			_ozel_secenek(g2, DUZENLER[i][0], _ozel[taraf + "_duzen"] == i, func(): _ozel[taraf + "_duzen"] = i)
+	_ozel_baslik(v, "Arazi")
+	var g3 := _ozel_izgara(v, 4)
+	for a in ARAZILER:
+		_ozel_secenek(g3, a[1], _ozel["biyom"] == a[0], func(): _ozel["biyom"] = a[0])
+	_ozel_baslik(v, "Silahın")
+	var g4 := _ozel_izgara(v, 4)
+	for i in Ayarlar.SILAHLAR.size():
+		_ozel_secenek(g4, Ayarlar.SILAHLAR[i], _ozel["silah"] == i, func(): _ozel["silah"] = i)
+	var not_ := Label.new()
+	not_.text = "Telefonda toplam asker sayısı Ayarlar'daki ordu büyüklüğüne göre sınırlanır; büyük ordular oranlanarak küçültülür."
+	not_.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	not_.custom_minimum_size = Vector2(_u * 6, 0)
+	not_.add_theme_font_size_override("font_size", int(_u * 0.2))
+	not_.add_theme_color_override("font_color", Color(0.8, 0.75, 0.65))
+	v.add_child(not_)
+
+func _ozel_baslik(v: Control, metin: String) -> void:
+	var l := Label.new()
+	l.text = metin
+	l.add_theme_font_override("font", Tema.baslik_fontu())
+	l.add_theme_font_size_override("font_size", int(_u * 0.28))
+	l.add_theme_color_override("font_color", Tema.ALTIN_ACIK)
+	v.add_child(l)
+
+func _ozel_izgara(v: Control, sutun: int) -> GridContainer:
+	var g := GridContainer.new()
+	g.columns = sutun
+	g.add_theme_constant_override("h_separation", int(_u * 0.08))
+	g.add_theme_constant_override("v_separation", int(_u * 0.08))
+	v.add_child(g)
+	return g
+
+func _ozel_dugme(metin: String, eylem: Callable) -> Button:
+	var b := Button.new()
+	b.text = metin
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(_u * 0.65, _u * 0.55)
+	b.pressed.connect(func():
+		eylem.call()
+		_ozel_yenile())
+	return b
+
+func _ozel_secenek(g: Control, metin: String, secili: bool, eylem: Callable, zemin := Color(0, 0, 0, 0)) -> void:
+	var b := _ozel_dugme(metin, eylem)
+	b.custom_minimum_size = Vector2(_u * 1.75, _u * 0.55)
+	b.add_theme_font_override("font", Tema.govde_fontu())
+	b.add_theme_font_size_override("font_size", int(_u * 0.21))
+	b.clip_text = true
+	if zemin.a > 0.0 or secili:
+		var st := StyleBoxFlat.new()
+		st.bg_color = zemin if zemin.a > 0.0 else Color(0.42, 0.3, 0.15, 0.95)
+		st.border_color = Tema.ALTIN_ACIK if secili else Color(0, 0, 0, 0.6)
+		st.set_border_width_all(int(_u * (0.07 if secili else 0.025)))
+		st.set_corner_radius_all(4)
+		st.set_content_margin_all(_u * 0.06)
+		for d in ["normal", "hover", "pressed"]:
+			b.add_theme_stylebox_override(d, st)
+	g.add_child(b)
+
+## Seçim değişince paneli yeniden kur (kaydırma yeri korunur).
+func _ozel_yenile() -> void:
+	var kay := 0
+	if _ozel_panel != null:
+		kay = (_ozel_panel.get_child(0) as ScrollContainer).scroll_vertical
+	_ozel_sayfa()
+	(_ozel_panel.get_child(0) as ScrollContainer).set_deferred("scroll_vertical", kay)
+
+func _ozel_birlik(k: int, sayi: int, duzen: int) -> Dictionary:
+	var oran: Array = DUZENLER[duzen][1]
+	if oran.is_empty():
+		oran = Kampanya.KRALLIKLAR[k]["oran"]
+	var t := ["piyade", "okcu", "suvari", "atli_okcu"]
+	var b := {}
+	var kalan := sayi
+	for i in range(1, 4):
+		b[t[i]] = roundi(sayi * float(oran[i]))
+		kalan -= b[t[i]]
+	b["piyade"] = maxi(1, kalan)
+	return b
+
+func _ozel_basla() -> void:
+	var mk: Dictionary = Kampanya.KRALLIKLAR[_ozel["m_k"]]
+	var dk: Dictionary = Kampanya.KRALLIKLAR[_ozel["d_k"]]
+	var dr: Color = dk["renk"]
+	if _ozel["m_k"] == _ozel["d_k"]:
+		dr = Savas.KIRMIZI if _ozel["m_k"] != 3 else Color("3f5537")
+	Ayarlar.ata("oyuncu_silah", _ozel["silah"])
+	AnaSahne.ozel_kurulum = {"ozel": true,
+		"muttefik": _ozel_birlik(_ozel["m_k"], _ozel["m_sayi"], _ozel["m_duzen"]),
+		"dusman": _ozel_birlik(_ozel["d_k"], _ozel["d_sayi"], _ozel["d_duzen"]),
+		"m_renk": mk["renk"], "d_renk": dr, "m_model": mk["model"], "d_model": dk["model"],
+		"m_boluk": mk["piyade"], "d_boluk": dk["piyade"], "m_beceri": float(mk["beceri"]), "d_beceri": float(dk["beceri"]),
+		"biyom": _ozel["biyom"], "dusman_adi": String(dk["ad"])}
+	AnaSahne.mod = "ozel"
+	get_tree().change_scene_to_file("res://sahneler/ana.tscn")

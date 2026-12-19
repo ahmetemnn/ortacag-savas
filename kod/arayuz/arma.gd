@@ -11,7 +11,7 @@ static func yeni(k: int, boyut: float) -> Arma:
 	var kd: Dictionary = Kampanya.kr(k) if k >= 0 else {"renk": Color(0.35, 0.3, 0.25), "renk2": Color(0.7, 0.6, 0.45)}
 	a.renk = kd["renk"]
 	a.renk2 = kd["renk2"]
-	a.desen = k if k >= 0 else 9
+	a.desen = int(kd.get("desen", k if k >= 0 else 9))
 	a.custom_minimum_size = Vector2(boyut, boyut * 1.15)
 	a.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return a

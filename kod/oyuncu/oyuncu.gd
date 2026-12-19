@@ -107,7 +107,7 @@ static func olustur(takim: int, renk: Color) -> Oyuncu:
 	o.add_child(o.gorsel)
 	o.gorsel.savasci = o.savasci
 	o.gorsel.govde = o
-	o.gorsel.kur("paladin", renk, 0.15, true, sinif)
+	o.gorsel.kur(Kampanya.oyuncu_model if Kampanya.aktif else "paladin", renk, 0.15, true, sinif)
 
 	o.pivot = Node3D.new()
 	o.pivot.position = Vector3(0, GOZ, 0)

@@ -101,7 +101,7 @@ func _input(e: InputEvent) -> void:
 				Kampanya.set_meta("sonuc", tm)
 				Kampanya.kaydet()
 				get_tree().change_scene_to_file("res://sahneler/harita.tscn")
-		elif not s.kurulum.is_empty():
+		elif not s.kurulum.is_empty() and not s.kurulum.get("ozel", false):
 			Kampanya.savas_kazanimi(s.oyuncu.kazanim)
 			var o: Array = s.kayip_oranlari()
 			var sv: Savasci = s.oyuncu.savasci
@@ -366,7 +366,7 @@ func _draw() -> void:
 		var son := _skor_tablosu(s, Rect2(pr.position.x + u * 0.45, pr.position.y + u * 1.75, pr.size.x - u * 0.9, pr.size.y - u * 3.1), u)
 		_yeniden_alani = Rect2(b.x * 0.5 - u * 1.5, minf(son + u * 0.15, pr.end.y - u * 0.9), u * 3.0, u * 0.7)
 		_kutu(_yeniden_alani, "normal", u)
-		var dugme_yazi := "Haritaya dön" if not s.kurulum.is_empty() else "Yeniden Savaş"
+		var dugme_yazi := "Haritaya dön" if not s.kurulum.is_empty() and not s.kurulum.get("ozel", false) else "Yeniden Savaş"
 		if s.kurulum.get("turnuva", false):
 			dugme_yazi = "Sonraki tur" if s.kazandi and s.kurulum.get("tur_adi", "") != "Final" else "Haritaya dön"
 		_baslik_yazi(dugme_yazi, _yeniden_alani.position + Vector2(0, _yeniden_alani.size.y * 0.64), int(u * 0.26), Tema.ALTIN_ACIK, _yeniden_alani.size.x)
