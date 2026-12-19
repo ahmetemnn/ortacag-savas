@@ -3,7 +3,9 @@
 Mobil (Android) için Godot 4.8 ile yapılan, birinci şahıs ortaçağ savaş oyunu.
 Gerçekçi Mixamo karakterleri ve animasyonları kullanır.
 
-## Prototip 0.2
+Güncel çalışma için [devam noktasını](DURUM.md) ve [çalışma talimatlarını](AGENTS.md) okuyun.
+
+## İlk prototip (0.2)
 - Birinci / üçüncü şahıs kamera, sol tarafta joystick, sağ tarafta bakış
 - **Yönlü saldırı:** SALDIR düğmesine bas, kaydırarak yön seç (yukarı tepeden, sol, sağ,
   aşağı dürtme), basılı tut = güç topla, bırak = vur
