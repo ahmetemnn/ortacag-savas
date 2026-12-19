@@ -122,6 +122,24 @@ func _halka(m: Vector2, r: float, oran: float, renk: Color, deger: String, ad: S
 	_yazi(deger, m + Vector2(-r, u * 0.07), int(u * 0.22), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0)
 	_yazi(ad, m + Vector2(-r, r + u * 0.17), int(u * 0.15), Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_CENTER, r * 2.0)
 
+## Birleşik gösterge: dış halka can, iç halka güç; ortada can, altında küçük güç değeri.
+func _cift_halka(m: Vector2, r: float, can_oran: float, can_renk: Color, guc_oran: float, guc_renk: Color, deger: String, u: float) -> void:
+	draw_circle(m, r, Color(0.08, 0.06, 0.04, 0.72))
+	draw_arc(m, r, 0, TAU, 56, Color(Tema.ALTIN, 0.9), maxf(2.0, r * 0.05), true)
+	var k1 := r * 0.2
+	var r1 := r - k1 * 0.5 - r * 0.03
+	draw_arc(m, r1, 0, TAU, 48, Color(1, 1, 1, 0.12), k1, true)
+	if can_oran > 0.001:
+		draw_arc(m, r1, -PI * 0.5, -PI * 0.5 + TAU * clampf(can_oran, 0.0, 1.0), 48, can_renk, k1, true)
+	var k2 := r * 0.13
+	var r2 := r1 - k1 * 0.5 - k2 * 0.5 - r * 0.04
+	draw_arc(m, r2, 0, TAU, 40, Color(1, 1, 1, 0.1), k2, true)
+	if guc_oran > 0.001:
+		draw_arc(m, r2, -PI * 0.5, -PI * 0.5 + TAU * clampf(guc_oran, 0.0, 1.0), 40, guc_renk, k2, true)
+	_yazi(deger, m + Vector2(-r, u * 0.05), int(u * 0.24), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0)
+	_yazi("%d" % roundi(guc_oran * 100.0), m + Vector2(-r, u * 0.22), int(u * 0.13), guc_renk, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0)
+	_yazi("Can · Güç", m + Vector2(-r, r + u * 0.17), int(u * 0.14), Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_CENTER, r * 2.0)
+
 func _yazi(metin: String, konum: Vector2, boyut: int, renk := Color.WHITE, hiza := HORIZONTAL_ALIGNMENT_LEFT, genislik := -1.0) -> void:
 	var f := get_theme_default_font()
 	draw_string_outline(f, konum, metin, hiza, genislik, boyut, maxi(2, boyut / 7), Color(0, 0, 0, 0.6))
@@ -145,26 +163,28 @@ func _draw() -> void:
 
 	_kenar_kizilligi(b, o)
 
-	# Can ve dayanıklılık: sağ altta, saldırı düğmesinin üstünde yuvarlak göstergeler
+	# Can ve dayanıklılık tek yuvarlakta: dış halka can, iç halka güç (dayanıklılık)
 	var sa := g.saldiri_alani()
 	var r := u * 0.36
+	var R := u * 0.5
+	var cm := Vector2(sa.get_center().x, sa.position.y - R - u * 0.24)
 	var oran := o.can / o.azami_can
 	var can_renk := Color("9e3a2e").lerp(Color("6a9a4a"), oran)
-	_halka(Vector2(sa.get_center().x - u * 0.46, sa.position.y - r - u * 0.22), r, oran, can_renk, "%d" % ceili(o.can * 100.0 / o.azami_can), "Can", u)
 	var dor := o.dayaniklilik / Savasci.AZAMI_DAYANIKLILIK
 	var dr_renk := Color(0.85, 0.72, 0.38) if not o.yorgun() else Color(1.0, 0.4, 0.2, 0.6 + 0.4 * sin(Time.get_ticks_msec() / 1000.0 * 10.0))
-	_halka(Vector2(sa.get_center().x + u * 0.46, sa.position.y - r - u * 0.22), r, dor, dr_renk, "%d" % roundi(dor * 100.0), "Güç", u)
+	_cift_halka(cm, R, oran, can_renk, dor, dr_renk, "%d" % ceili(o.can * 100.0 / o.azami_can), u)
 	if s.oyuncu.atta and is_instance_valid(s.oyuncu.at):
 		var at: AtModeli = s.oyuncu.at
 		var ao := at.can / maxf(1.0, at.azami_can)
-		_halka(Vector2(sa.get_center().x - u * 1.38, sa.position.y - r - u * 0.22), r, ao,
+		_halka(Vector2(cm.x - R - r - u * 0.22, cm.y + R - r), r, ao,
 			Color(0.85, 0.65, 0.35) if ao > 0.3 else Color(1.0, 0.4, 0.3), "%d" % ceili(ao * 100.0), "At", u)
+	var ust := Vector2(cm.x - u * 0.9, cm.y - R - r - u * 0.3)  # sağdaki düğmelerin solunda
 	if o.kalkan_azami > 0.0 and (o.kalkan or o.kalkan_can <= 0.0) and not s.oyuncu.yay_elde:
 		var ko := o.kalkan_can / o.kalkan_azami
-		_halka(Vector2(sa.get_center().x, sa.position.y - r * 3.0 - u * 0.55), r, ko, Color(0.58, 0.66, 0.78) if ko > 0.25 else Color(1.0, 0.45, 0.3),
+		_halka(ust, r, ko, Color(0.58, 0.66, 0.78) if ko > 0.25 else Color(1.0, 0.45, 0.3),
 			"%d" % roundi(ko * 100.0) if ko > 0.0 else "X", "Kalkan", u)
 	elif s.oyuncu.yay_elde:
-		var om := Vector2(sa.get_center().x, sa.position.y - r * 3.0 - u * 0.55)
+		var om := ust
 		draw_circle(om, r, Color(0, 0, 0, 0.55))
 		draw_arc(om, r, 0.0, TAU, 32, Tema.ALTIN_KOYU, maxf(2.0, u * 0.03))
 		_ok_simgesi(om + Vector2(0, -r * 0.25), r * 0.55, Tema.ALTIN_ACIK)

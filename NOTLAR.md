@@ -211,3 +211,7 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Krallık renkleri doğal boya tonlarına çekildi (çivit mavisi, kökboya kırmızısı, aşı boyası, zeytin, kurşuni, dut moru). Oyuncu krallığı, rastgele lord renkleri, savaş taraf renkleri (MAVI/KIRMIZI), HUD ve turnuva sancakları da.
 - Karakter dokuları (knight_0 güçlü, paladin_0, erika_0/4 hafif) doygunluğu düşürülerek yeniden kaydedildi (PIL ile HSV; orijinaller git geçmişinde).
 - Ortam doygunluğu: savaş 0.86 (web 0.78), harita 0.88.
+
+## 0.17.3 — Can ve güç tek yuvarlakta
+- HUD._cift_halka: dış halka can, iç ince halka güç (dayanıklılık); ortada can, altında küçük güç değeri. SALDIR düğmesinin üstünde.
+- Kalkan/ok halkası birleşik halkanın sol üstünde (sağdaki "Ata bin" düğmesiyle çakışmasın); At halkası atta iken solda.
