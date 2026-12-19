@@ -1,4 +1,4 @@
 {
-  "id": "OC-0006",
+  "id": "OC-0007",
   "task": "Salt okunur bağlantı testi. Yalnızca oyun/0.20-meydan dalında kod/oyun/ana.gd içindeki SURUM değerini oku ve oturum yanıtında görev kimliğiyle bildir. Erişemezsen hatayı bildir. Dosya, dal, commit, PR veya yorum oluşturma. Hiçbir değişiklik yapma."
 }
