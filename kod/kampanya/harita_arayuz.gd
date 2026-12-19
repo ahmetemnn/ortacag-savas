@@ -214,6 +214,9 @@ func ordu_bilgisi(d: Dictionary) -> void:
 		return
 	var dugmeler := [["Tamam", _pencere_kapat]]
 	var ek := ""
+	if d["tur"] == "lord" and d["krallik"] == K.OYUNCU_K:
+		_lord_emir_penceresi(d)
+		return
 	if d["tur"] == "lord":
 		ek = "\nKrallığınla ilişkin: %d" % int(K.iliski[d["krallik"]])
 		dugmeler.append(["Konuş", func(): _krallik_gorusme(d["krallik"], d)])
@@ -245,6 +248,8 @@ func yerlesim_ac(y: Dictionary) -> void:
 		metin += "\n\nGönüllüler: %s" % birlik_metni(y["gonullu"])
 		if K.pazar_var(y) and K.baslangic != "haydut":
 			dugmeler.append(["Pazar", func(): _pazar_penceresi(y)])
+		if y["tur"] == "sehir":
+			dugmeler.append(["Taverna", func(): _taverna_penceresi(y)])
 		if y["tur"] == "sehir" and K.baslangic != "haydut":
 			dugmeler.append(["Atölye", func(): _atolye_penceresi(y)])
 			dugmeler.append(["Kervan kur (%d altın)" % K.KERVAN_FIYATI, func():
@@ -494,6 +499,154 @@ func _statu_metni() -> String:
 		"haydut": return "Haydut reisi"
 	return "Kervan tüccarı" if K.baslangic == "tuccar" else "Bağımsız"
 
+func _taverna_penceresi(y: Dictionary) -> void:
+	var K = Kampanya
+	K.yoldas_hazirla(y)
+	var ad: String = y.get("yoldas", "")
+	var metin := "Yoldaşların: %d/%d" % [K.yoldaslar.size(), K.AZAMI_YOLDAS]
+	var dugmeler := []
+	if ad == "":
+		metin += "\n\nBugün tavernada işine yarayacak kimse yok. Birkaç gün sonra tekrar uğra."
+	else:
+		metin += "\n\n%s bir köşede oturuyor: \"Kılıcım satılık. %d altına seninle yola çıkarım.\"\nYoldaşlar ileride kendi krallığında lord olabilir." % [ad, K.YOLDAS_FIYATI]
+		dugmeler.append(["%s'i al (%d altın)" % [ad, K.YOLDAS_FIYATI], func():
+			var h: String = K.yoldas_al(y)
+			kisa_mesaj(h if h != "" else "%s sana katıldı!" % ad)
+			_taverna_penceresi(y)])
+	dugmeler.append(["Geri", func(): yerlesim_ac(y)])
+	_pencere_ac("%s — Taverna" % y["ad"], metin, dugmeler, 12.0)
+
+func _lordlar_penceresi() -> void:
+	var K = Kampanya
+	var metin := ""
+	if K.statu != "kral":
+		metin = "Lord atamak için kendi krallığın olmalı. Şimdilik yoldaşların seninle yolculuk ediyor."
+	var v := _pencere_ac("Lordlar ve yoldaşlar", metin, [], 14.0)
+	var bos: Array = K.yerlesimler.filter(func(y): return y["sahip"] == "Sen" and y["krallik"] == K.OYUNCU_K)
+	var baslik := Label.new()
+	baslik.text = "Yoldaşlar (%d/%d)" % [K.yoldaslar.size(), K.AZAMI_YOLDAS]
+	baslik.modulate = Color(1, 0.85, 0.55)
+	v.add_child(baslik)
+	if K.yoldaslar.is_empty():
+		var l := Label.new()
+		l.text = "Yoldaşın yok. Şehir tavernalarında bulabilirsin."
+		v.add_child(l)
+	for i in K.yoldaslar.size():
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", int(u * 0.3))
+		v.add_child(h)
+		var l := Label.new()
+		l.text = K.yoldaslar[i]["ad"]
+		l.custom_minimum_size.x = u * 5.0
+		h.add_child(l)
+		var idx: int = i
+		var b := _dugme(h, ("Lord yap: %s'i ver" % bos[0]["ad"]) if not bos.is_empty() else "Lord yap (verecek toprak yok)", func():
+			var hata: String = K.lord_yap(idx, bos[0])
+			kisa_mesaj(hata if hata != "" else "Yeni lordun yemin etti!")
+			HaritaSahne.ornek._yerlesimleri_yenile()
+			_lordlar_penceresi())
+		b.disabled = K.statu != "kral" or bos.is_empty()
+	var baslik2 := Label.new()
+	baslik2.text = "Krallığının lordları"
+	baslik2.modulate = Color(1, 0.85, 0.55)
+	v.add_child(baslik2)
+	var lordlar: Array = K.lordlarim()
+	if lordlar.is_empty():
+		var l := Label.new()
+		l.text = "Henüz lordun yok. Yoldaşına toprak ver, esirleri ya da başka krallıkların lordlarını ikna et."
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(l)
+	for d in lordlar:
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", int(u * 0.3))
+		v.add_child(h)
+		var l := Label.new()
+		l.text = "%s · %d asker · %s" % [d["ad"], Kampanya.toplam(d["birlik"]), _emir_adi(d)]
+		l.custom_minimum_size.x = u * 8.5
+		h.add_child(l)
+		var lord: Dictionary = d
+		var b := _dugme(h, "Emir ver", func(): _lord_emir_penceresi(lord))
+		b.disabled = lord.get("durum", "") == "yenik"
+	_dugme(v, "Geri", _krallik_penceresi)
+
+func _emir_adi(d: Dictionary) -> String:
+	if d.get("durum", "") == "yenik":
+		return "yaralı, toparlanıyor"
+	var e: String = d.get("emir", "serbest")
+	if e == "takip": return "seni takip ediyor"
+	if e.begins_with("koru:"): return "%s'i koruyor" % e.substr(5)
+	if d.get("durum", "") == "kusat": return "%s'i kuşatıyor" % d.get("hedef_yer", "")
+	return "kendi kararıyla"
+
+func _lord_emir_penceresi(d: Dictionary) -> void:
+	var K = Kampanya
+	var o: Dictionary = K.oyuncu()
+	var metin := "Senin lordun · %d asker: %s\nŞu an: %s" % [Kampanya.toplam(d["birlik"]), birlik_metni(d["birlik"]), _emir_adi(d)]
+	var dugmeler := []
+	var tamam := func(m: String):
+		kisa_mesaj(m)
+		d["yol"] = PackedVector2Array()
+		d["bekle"] = 0.0
+		_pencere_kapat()
+	dugmeler.append(["Beni takip et", func():
+		d["emir"] = "takip"
+		d["durum"] = "gez"
+		tamam.call("%s seni takip ediyor" % d["ad"])])
+	# En yakın kendi toprağımız
+	var en := {}
+	for y in K.yerlesimler:
+		if y["krallik"] == K.OYUNCU_K and (en.is_empty() or (y["konum"] as Vector2).distance_to(o["konum"]) < (en["konum"] as Vector2).distance_to(o["konum"])):
+			en = y
+	if not en.is_empty():
+		dugmeler.append(["%s'i koru" % en["ad"], func():
+			d["emir"] = "koru:" + en["ad"]
+			d["durum"] = "gez"
+			tamam.call("%s, %s'i koruyacak" % [d["ad"], en["ad"]])])
+	# Sana en yakın düşman kalesi/şehri
+	var hedef := {}
+	for y in K.yerlesimler:
+		if y["tur"] == "koy" or not K.savasta(K.OYUNCU_K, y["krallik"]):
+			continue
+		if hedef.is_empty() or (y["konum"] as Vector2).distance_to(o["konum"]) < (hedef["konum"] as Vector2).distance_to(o["konum"]):
+			hedef = y
+	if not hedef.is_empty():
+		dugmeler.append(["%s'i kuşat" % hedef["ad"], func():
+			d["emir"] = "kusat:" + hedef["ad"]
+			d["durum"] = "gez"
+			tamam.call("%s, %s'e yürüyor" % [d["ad"], hedef["ad"]])])
+	dugmeler.append(["Kendi kararına bırak", func():
+		d["emir"] = "serbest"
+		d["durum"] = "bekle"
+		tamam.call("%s kendi kararını verecek" % d["ad"])])
+	dugmeler.append(["Kapat", _pencere_kapat])
+	_pencere_ac(d["ad"], metin, dugmeler, 13.0)
+
+func _esir_penceresi() -> void:
+	var K = Kampanya
+	var liste: Array = K.esirler()
+	var v := _pencere_ac("Esirler", "Yendiğin lordlar esir düşer. Serbest bırakmak ilişkini iyileştirir, fidye altın getirir.\nKendi krallığın varsa onları sana katılmaya ikna edebilirsin." if not liste.is_empty() else "Esirin yok. Bir lordu yendiğinde esir düşer.", [], 14.0)
+	for d in liste:
+		var h := HFlowContainer.new()
+		h.add_theme_constant_override("h_separation", int(u * 0.2))
+		v.add_child(h)
+		var l := Label.new()
+		l.text = "%s (%s)" % [d["ad"], K.kr(d["krallik"])["ad"]]
+		l.custom_minimum_size.x = u * 4.5
+		h.add_child(l)
+		var esir: Dictionary = d
+		_dugme(h, "Serbest bırak", func():
+			K.esir_birak(esir)
+			_esir_penceresi())
+		_dugme(h, "Fidye (%d altın)" % K.fidye_degeri(d), func():
+			K.esir_fidye(esir)
+			_esir_penceresi())
+		var b := _dugme(h, "İkna et", func():
+			var hata: String = K.esir_ikna(esir)
+			kisa_mesaj(hata if hata != "" else "%s artık senin lordun!" % esir["ad"])
+			_esir_penceresi())
+		b.disabled = K.statu != "kral" or d.get("ikna_denendi", false) or d.get("lord_no", -1) == 0
+	_dugme(v, "Geri", _krallik_penceresi)
+
 func _krallik_penceresi() -> void:
 	var K = Kampanya
 	var metin := "Durumun: %s  ·  Ün: %d" % [_statu_metni(), K.un]
@@ -543,7 +696,13 @@ func _krallik_penceresi() -> void:
 		var kk: int = k
 		var b := _dugme(g, "Görüş", func(): _krallik_gorusme(kk, {}))
 		b.disabled = not K.yasiyor(k) or k == K.OYUNCU_K
-	_dugme(v, "Kapat", _pencere_kapat)
+	var alt := HBoxContainer.new()
+	alt.alignment = BoxContainer.ALIGNMENT_CENTER
+	alt.add_theme_constant_override("separation", int(u * 0.3))
+	v.add_child(alt)
+	_dugme(alt, "Lordlar ve yoldaşlar", _lordlar_penceresi)
+	_dugme(alt, "Esirler (%d)" % K.esirler().size(), _esir_penceresi)
+	_dugme(alt, "Kapat", _pencere_kapat)
 
 ## Bir krallıkla görüşme: kralla (pencereden) ya da onun bir lorduyla (haritada).
 func _krallik_gorusme(k: int, lord: Dictionary) -> void:
@@ -601,6 +760,9 @@ func _krallik_gorusme(k: int, lord: Dictionary) -> void:
 			else:
 				var b2: String = K.vasal_olabilir(k)
 				dugmeler.append(["Savaş ilan et", func(): islem.call(K.savas_ilan_et(k), "Savaş ilan ettin!")])
+				if not lord.is_empty() and lord.get("lord_no", -1) != 0:
+					metin += "\n%s sana katılmaya ikna edilebilir (şans ~%%%d, %d altın)." % [lord["ad"], int(K.ikna_sansi(lord) * 100), K.IKNA_FIYATI]
+					dugmeler.append(["Bize katılmaya ikna et", func(): islem.call(K.lord_ikna(lord), "%s artık senin lordun!" % lord["ad"])])
 				dugmeler.append(["Biat et (topraklarınla katıl)", func(): islem.call(K.vasal_ol(k), "Krallığın artık %s'in parçası." % kd["ad"])])
 				metin += "\nBiat: %s" % ("uygun" if b2 == "" else b2)
 	dugmeler.append(["Kapat", _pencere_kapat])

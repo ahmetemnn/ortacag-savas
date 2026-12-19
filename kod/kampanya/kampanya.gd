@@ -105,6 +105,7 @@ var statu := "bagimsiz"  # bagimsiz, parali, vasal, kral, haydut
 var kisisel_dusman: Array = []  # bağımsız oyuncunun kendi başına savaştığı krallıklar
 var yikik: Array = []  # yıkılmış krallıklar
 var oyuncu_krallik_adi := ""
+var yoldaslar: Array = []  # {ad, beceri}
 ## Ordunun yiyeceği (gün başına asker sayısı/10 tüketilir), morali (0-100) ve ünü
 var yiyecek := 0.0
 var moral := 70.0
@@ -273,6 +274,7 @@ func yeni_oyun(bas: String, krallik := -1) -> void:
 	kisisel_dusman = []
 	yikik = []
 	oyuncu_krallik_adi = ""
+	yoldaslar = []
 	altin = BASLANGICLAR[bas]["altin"]
 	saat = 8.0
 	yerlesimler.clear()
@@ -566,7 +568,7 @@ func kaydet() -> void:
 	var f := FileAccess.open(KAYIT, FileAccess.WRITE)
 	if f == null:
 		return
-	f.store_var({"savaslar": savaslar, "iliski": iliski, "statu": statu, "kisisel_dusman": kisisel_dusman, "yikik": yikik, "oyuncu_krallik_adi": oyuncu_krallik_adi,
+	f.store_var({"savaslar": savaslar, "iliski": iliski, "statu": statu, "kisisel_dusman": kisisel_dusman, "yikik": yikik, "oyuncu_krallik_adi": oyuncu_krallik_adi, "yoldaslar": yoldaslar,
 		"surum": 2, "yiyecek": yiyecek, "moral": moral, "un": un, "son_gun": _son_gun, "baslangic": baslangic, "oyuncu_krallik": oyuncu_krallik, "altin": altin, "saat": saat,
 		"yerlesimler": yerlesimler, "ordular": ordular, "sonraki_id": sonraki_id, "olaylar": olaylar, "bekleyen_savas": bekleyen_savas})
 
@@ -599,6 +601,7 @@ func yukle() -> bool:
 	kisisel_dusman = d.get("kisisel_dusman", [])
 	yikik = d.get("yikik", [])
 	oyuncu_krallik_adi = d.get("oyuncu_krallik_adi", "")
+	yoldaslar = d.get("yoldaslar", [])
 	aktif = true
 	izgara_hazirla()
 	return true
@@ -659,6 +662,7 @@ func savas_sonucu(kazandi: bool, m_oran: float, d_oran: float) -> void:
 		haber("Gün %d: %s ordusunu yendin." % [gun(), d["ad"]])
 		oyuncu_yendi(d)
 		yenildi(d)
+		esir_al(d)
 	else:
 		oranla_kayip(d, d_oran)
 		metin = yenilgi_uygula(d)
@@ -867,6 +871,7 @@ func _gun_gecti() -> void:
 	var o := oyuncu()
 	_pazar_gunu()
 	_diplomasi_gunu()
+	_lord_gunu()
 	var g := gunluk_gelir() + _atolye_gunu()
 	var m := gunluk_maas()
 	altin += g
@@ -1605,3 +1610,147 @@ func oyuncu_yendi(d: Dictionary) -> void:
 		elif s[1] == k: iliski_degistir(s[0], 3)
 	if d["tur"] == "lord":
 		yorgunluk_ekle(k, 1)
+
+
+# ---------------------------------------------------------------- lordlar: yoldaşlar, esirler, ikna
+
+const YOLDAS_ADLARI := ["Arven Kılıçdeler", "Doruk Taşyürek", "Mira Ok-gözü", "Bastian Kara", "Yaren Rüzgâr", "Hakon Demirkol",
+	"Selin Ayaz", "Tarık Sancakçı", "Elif Gökbörü", "Corvin Gri", "Asena Kurtgözü", "Ulric Ağır", "Nehir Sessiz", "Baran Yıldırım",
+	"Lysa Dikendil", "Kaan Atabey", "Ivo Usta", "Zeynep Çelikkol"]
+const YOLDAS_FIYATI := 400
+const AZAMI_YOLDAS := 4
+const IKNA_FIYATI := 1500
+
+func yoldas_hazirla(y: Dictionary) -> void:
+	if y["tur"] != "sehir" or y.has("yoldas"):
+		return
+	y["yoldas"] = _yeni_yoldas() if randf() < 0.6 else ""
+
+func _yeni_yoldas() -> String:
+	var kullanilan := yoldaslar.map(func(x): return x["ad"])
+	for o in ordular:
+		kullanilan.append(o["ad"])
+	var bos: Array = YOLDAS_ADLARI.filter(func(a): return not kullanilan.has(a))
+	return bos[randi() % bos.size()] if not bos.is_empty() else ""
+
+func yoldas_al(y: Dictionary) -> String:
+	if y.get("yoldas", "") == "":
+		return "Tavernada kimse yok."
+	if yoldaslar.size() >= AZAMI_YOLDAS:
+		return "En fazla %d yoldaşın olabilir." % AZAMI_YOLDAS
+	if altin < YOLDAS_FIYATI:
+		return "Yeterli altının yok."
+	altin -= YOLDAS_FIYATI
+	yoldaslar.append({"ad": y["yoldas"], "beceri": randf_range(0.5, 0.7)})
+	haber("Gün %d: %s sana katıldı." % [gun(), y["yoldas"]])
+	y["yoldas"] = ""
+	return ""
+
+func lord_yap(i: int, y: Dictionary) -> String:
+	if statu != "kral":
+		return "Lord atamak için kendi krallığın olmalı."
+	if y.is_empty() or y["sahip"] != "Sen" or y["krallik"] != OYUNCU_K:
+		return "Verecek bir toprağın yok."
+	var yd: Dictionary = yoldaslar[i]
+	yoldaslar.remove_at(i)
+	y["sahip"] = yd["ad"]
+	var o := _ordu("lord", yd["ad"], OYUNCU_K, y["konum"] + Vector2(3, -3), krallik_birligi(OYUNCU_K, 16))
+	o["oyuncu_lordu"] = true
+	o["emir"] = "serbest"
+	ordular.append(o)
+	haber("Gün %d: %s, %s lordu oldu." % [gun(), yd["ad"], y["ad"]])
+	return ""
+
+func lordlarim() -> Array:
+	return ordular.filter(func(o): return o["tur"] == "lord" and o["krallik"] == OYUNCU_K)
+
+func esirler() -> Array:
+	return ordular.filter(func(o): return o.get("esir", false))
+
+## Yenilen lord esir düşer (kral değilse de).
+func esir_al(d: Dictionary) -> void:
+	if d["tur"] != "lord" or d["krallik"] == OYUNCU_K:
+		return
+	d["esir"] = true
+	d["dirilis"] = saat + 1.0e6
+	haber("Gün %d: %s esir düştü." % [gun(), d["ad"]])
+
+func _serbest(d: Dictionary, gecikme: float) -> void:
+	d["esir"] = false
+	d["dirilis"] = saat + gecikme
+
+func esir_birak(d: Dictionary) -> void:
+	_serbest(d, 24.0)
+	iliski_degistir(d["krallik"], 8)
+	haber("Gün %d: %s'i serbest bıraktın." % [gun(), d["ad"]])
+
+func fidye_degeri(d: Dictionary) -> int:
+	return 300 + (500 if d.get("lord_no", -1) == 0 else 0)
+
+func esir_fidye(d: Dictionary) -> void:
+	altin += fidye_degeri(d)
+	_serbest(d, 24.0)
+	iliski_degistir(d["krallik"], -3)
+	haber("Gün %d: %s fidyeyle serbest bırakıldı." % [gun(), d["ad"]])
+
+## Esiri krallığına katılmaya ikna et (her esir için bir deneme).
+func esir_ikna(d: Dictionary) -> String:
+	if statu != "kral":
+		return "Bunun için kendi krallığın olmalı."
+	if d.get("lord_no", -1) == 0:
+		return "Bir kral sana biat etmez."
+	if d.get("ikna_denendi", false):
+		return "Zaten reddetti."
+	d["ikna_denendi"] = true
+	if randf() < 0.45:
+		_lord_katil(d)
+		_serbest(d, 12.0)
+		return ""
+	return "%s teklifini reddetti." % d["ad"]
+
+func _lord_katil(d: Dictionary) -> void:
+	var eski: int = d["krallik"]
+	iliski_degistir(eski, -15)
+	d["krallik"] = OYUNCU_K
+	d["oyuncu_lordu"] = true
+	d["emir"] = "serbest"
+	d["durum"] = "bekle" if not d.get("esir", false) else d["durum"]
+	for y in yerlesimler:
+		if y["sahip"] == d["ad"]:
+			y["krallik"] = OYUNCU_K
+	haber("Gün %d: %s, %s'den ayrılıp sana katıldı!" % [gun(), d["ad"], kr(eski)["ad"]])
+
+## Başka krallığın lordunu ikna et: toprağı az, krallığı yorgun olan daha kolay kabul eder.
+func ikna_sansi(d: Dictionary) -> float:
+	var fief := yerlesimler.filter(func(y): return y["sahip"] == d["ad"]).size()
+	var yorg := 0
+	for s in savaslar:
+		if s[0] == d["krallik"]: yorg += s[3]
+		elif s[1] == d["krallik"]: yorg += s[4]
+	return clampf(0.55 - 0.18 * fief + 0.04 * yorg + 0.004 * float(iliski[d["krallik"]]), 0.05, 0.85)
+
+func lord_ikna(d: Dictionary) -> String:
+	if statu != "kral":
+		return "Bunun için kendi krallığın olmalı."
+	if d.get("lord_no", -1) == 0:
+		return "Bir kral sana biat etmez."
+	if gun() < int(d.get("teklif_gun", -100)) + 10:
+		return "%s yakın zamanda reddetti, biraz bekle." % d["ad"]
+	if altin < IKNA_FIYATI:
+		return "Yeterli altının yok (%d gerekli)." % IKNA_FIYATI
+	d["teklif_gun"] = gun()
+	if randf() < ikna_sansi(d):
+		altin -= IKNA_FIYATI
+		_lord_katil(d)
+		return ""
+	return "%s teklifini reddetti." % d["ad"]
+
+func _lord_gunu() -> void:
+	for d in esirler():
+		if randf() < 0.04:
+			_serbest(d, 0.0)
+			haber("Gün %d: Esirin %s kaçtı!" % [gun(), d["ad"]])
+	if _son_gun % 10 == 0:
+		for y in yerlesimler:
+			if y["tur"] == "sehir":
+				y["yoldas"] = _yeni_yoldas() if randf() < 0.4 else y.get("yoldas", "")

@@ -525,7 +525,7 @@ func _cek(ad: String) -> void:
 ## Otomatik test: başlangıç ekranı, genel ve yakın görünüm, yürüyüş, karşılaşma penceresi
 func _test(delta: float) -> void:
 	_test_sure += delta
-	var adimlar := [1.5, 3.5, 5.5, 7.5, 9.5, 16.0, 18.0, 20.0, 22.0, 24.0, 26.0, 28.0, 30.0, 32.0, 34.0, 36.0]
+	var adimlar := [1.5, 3.5, 5.5, 7.5, 9.5, 16.0, 18.0, 20.0, 22.0, 24.0, 26.0, 28.0, 30.0, 32.0, 34.0, 36.0, 38.0, 40.0, 42.0]
 	if _test_adim >= adimlar.size() or _test_sure < adimlar[_test_adim]:
 		return
 	match _test_adim:
@@ -638,6 +638,50 @@ func _test(delta: float) -> void:
 			_arayuz._krallik_penceresi()
 		15:
 			_cek("h15_sonra")
+			# Kral ol, yoldaş al, lord yap
+			if K.statu != "kral":
+				var y0: Dictionary = K.yerlesimler.filter(func(y): return y["tur"] == "kale")[0]
+				y0["sahip"] = "Sen"
+				K.krallik_kur("Deneme Beyliği")
+				y0["krallik"] = K.OYUNCU_K
+			var kendi: Array = K.yerlesimler.filter(func(y): return y["krallik"] == K.OYUNCU_K)
+			if kendi.is_empty() or kendi.filter(func(y): return y["sahip"] == "Sen").is_empty():
+				var y1: Dictionary = K.yerlesimler.filter(func(y): return y["tur"] == "sehir")[3]
+				y1["krallik"] = K.OYUNCU_K
+				y1["sahip"] = "Sen"
+			K.altin = 9000
+			var sehir: Dictionary = K.yerlesimler.filter(func(y): return y["tur"] == "sehir")[0]
+			sehir.erase("yoldas")
+			sehir["yoldas"] = K._yeni_yoldas()
+			print("yoldas: ", K.yoldas_al(sehir), " ", K.yoldaslar)
+			var verilecek: Dictionary = K.yerlesimler.filter(func(y): return y["sahip"] == "Sen" and y["krallik"] == K.OYUNCU_K)[0]
+			print("lord_yap: ", K.lord_yap(0, verilecek), " lordlarim=", K.lordlarim().size())
+			var lord: Dictionary = K.lordlarim()[0]
+			lord["emir"] = "takip"
+			# Bir düşman lordunu esir al
+			var dl: Dictionary = K.ordular.filter(func(x): return x["tur"] == "lord" and x["krallik"] != K.OYUNCU_K and x["lord_no"] != 0 and x["durum"] != "yenik")[0]
+			K.yenildi(dl)
+			K.esir_al(dl)
+			print("esirler=", K.esirler().size(), " ikna: '", K.esir_ikna(dl), "' lordlarim=", K.lordlarim().size())
+			for i in 200:
+				var dt_h := 0.3
+				K.saat_ekle(dt_h)
+				for d in K.ordular.duplicate():
+					if d["tur"] != "oyuncu":
+						_yz(d, dt_h, i % 2 == 0)
+				_arayuz._pencere_kapat()
+			print("takip mesafesi: ", (lord["konum"] as Vector2).distance_to(K.oyuncu()["konum"]), " durum=", lord["durum"], " yol=", lord["yol"].size(), " lord=", lord["konum"], " oyuncu=", K.oyuncu()["konum"], " test_yol=", K.yol_bul(lord["konum"], K.oyuncu()["konum"]).size(), " gecilir=", K.gecilir_mi(K.oyuncu()["konum"]))
+			_yerlesimleri_yenile()
+			_arayuz._lordlar_penceresi()
+		16:
+			_cek("h16_lordlar")
+			_arayuz._lord_emir_penceresi(K.lordlarim()[0])
+		17:
+			_cek("h17_emir")
+			var sehir: Dictionary = K.yerlesimler.filter(func(y): return y["tur"] == "sehir" and y["krallik"] != K.OYUNCU_K)[1]
+			_arayuz._taverna_penceresi(sehir)
+		18:
+			_cek("h18_taverna")
 			get_tree().quit()
 	_test_adim += 1
 
@@ -740,6 +784,11 @@ func _yz(d: Dictionary, dt_h: float, karar: bool) -> void:
 			d["birlik"][k] += ek[k]
 	if karar:
 		_yz_karar(d)
+		if d.get("emir", "") == "takip" and d["durum"] == "gez":
+			var hedef: Vector2 = K.oyuncu()["konum"] + Vector2(-3, 3)
+			var yol: PackedVector2Array = d["yol"]
+			if (yol.is_empty() and (d["konum"] as Vector2).distance_to(hedef) > 4.0) or (not yol.is_empty() and yol[yol.size() - 1].distance_to(hedef) > 5.0):
+				d["yol"] = K.yol_bul(d["konum"], hedef)
 	if d["durum"] == "kusat":
 		_yz_kusatma(d, dt_h)
 		return
@@ -800,6 +849,28 @@ func _kusatma_hedefi(d: Dictionary) -> Dictionary:
 	return {}
 
 func _yeni_gezinti(d: Dictionary) -> void:
+	# Oyuncunun lordlarına verilen emirler
+	var emir: String = d.get("emir", "serbest")
+	if emir == "takip":
+		d["durum"] = "gez"
+		d["bekle"] = 0.3
+		d["yol"] = K.yol_bul(d["konum"], K.oyuncu()["konum"] + Vector2(-3, 3))
+		return
+	if emir.begins_with("koru:"):
+		var y: Dictionary = K.yerlesim_bul(emir.substr(5))
+		if not y.is_empty():
+			d["durum"] = "gez"
+			d["bekle"] = randf_range(2.0, 6.0)
+			d["yol"] = K.yol_bul(d["konum"], y["konum"] + Vector2(randf_range(-7, 7), randf_range(-7, 7)))
+			return
+	if emir.begins_with("kusat:"):
+		var y: Dictionary = K.yerlesim_bul(emir.substr(6))
+		d["emir"] = "serbest"
+		if not y.is_empty() and K.savasta(d["krallik"], y["krallik"]):
+			d["durum"] = "kusat"
+			d["hedef_yer"] = y["ad"]
+			d["yol"] = K.yol_bul(d["konum"], y["konum"] + Vector2(0, 5))
+			return
 	if randf() < 0.35:
 		var y := _kusatma_hedefi(d)
 		if not y.is_empty():
@@ -935,6 +1006,7 @@ func savas_sec(d: Dictionary, nasil: String) -> void:
 				metin += "\nGanimet: %d altın" % _ganimet(d)
 				K.oyuncu_yendi(d)
 				K.yenildi(d)
+				K.esir_al(d)
 				K.haber("Gün %d: %s ordusunu yendin." % [K.gun(), d["ad"]])
 			else:
 				metin = K.yenilgi_uygula(d)

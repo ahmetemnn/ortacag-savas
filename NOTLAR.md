@@ -117,3 +117,10 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Kendi krallığı: krallık 8 (`OYUNCU_K`, `kr(8)` dinamik veri). Bağımsız/haydut oyuncu ün ≥ 50 iken bir şehir/kale alırsa "<yer> Beyliği" kurulur. Kral olarak savaş ilan eder, barış yapar (zor durumdaki krallık bedava kabul eder, yoksa haraç ister).
 - İlişki (`iliski`, krallık başına): bir krallığın ordusunu yenersen −4, onun düşmanlarıyla +3; yerini alırsan −25; haydut yenersen bölgenin krallığıyla +2.
 - Arayüz: sağda "Krallıklar" penceresi (toprak, güç, savaşlar, ilişki, Görüş), lord penceresinde ve karşılaşmada "Konuş".
+
+### 0.8.1 Krallığının lordları, merdiven ve koçbaşı
+- Taverna (şehir): yoldaş 400 altın, en fazla 4. Kralken yoldaşa toprak verince lord olur (`lord_yap`, `oyuncu_lordu`).
+- Yenilen lordlar esir düşer (`esir_al`: durum yenik + esir). Esirler penceresi: serbest bırak (+8 ilişki), fidye, ikna (kralken, %45, bir deneme). Esirler günde %4 kaçar.
+- Başka krallığın lordunu ikna: 1500 altın, şans = 0.55 − 0.18×toprak + 0.04×krallık yorgunluğu (+ilişki). Toprakları da gelir. Krallar ikna edilemez.
+- Lord emirleri (`d.emir`): takip, koru:<yer>, kusat:<yer>, serbest. Haritada lorduna dokun ya da Krallıklar → Lordlar ve yoldaşlar.
+- Kuşatma savaşı: kapı kapalı (600 can), koçbaşını yakınındaki müttefikler iter (ilk 4 piyade koç ekibi), kapıyı ~20 sn'de kırar. Dört merdiven tırmanılabilir rampa (`Dunya.MERDIVENLER`, mazgal çarpışması önlerinde açık). Askerler farklı seviyedeki hedefe `Dunya.kusatma_yolu` ile merdivene/kapıya yönelir (`Dunya.taraf`: 0 ön, 1 sur, 2 iç). Garnizon yarısı surda, yarısı kapı ardında; içeridekiler kapı kırılınca çıkar. Kuşatmada atlılar yaya savaşır; saldıranın morali kalabalık garnizondan daha az etkilenir.
