@@ -1082,6 +1082,8 @@ func _krallik_penceresi() -> void:
 	var metin := "Durumun: %s  ·  Ün: %d" % [_statu_metni(), K.un]
 	if K.statu == "parali":
 		metin += "  ·  Paralı ücreti: %d altın/gün" % K.parali_ucret()
+	if K.ittifak_kalan() > 0:
+		metin += "  ·  Müttefik %s (%d gün)" % [K.kr(K.muttefik).ad, K.ittifak_kalan()]
 	var v := _pencere_ac("Krallıklar", metin, [], 16.0, true, "krallik")
 	var sc := ScrollContainer.new()
 	sc.custom_minimum_size = Vector2(u * 16.0, u * 5.4)
@@ -1189,7 +1191,14 @@ func _krallik_gorusme(k: int, lord: Dictionary) -> void:
 				dugmeler.append(["Barış yap" + (" (%d altın)" % h if h > 0 else ""), func(): islem.call(K.baris_teklif(k, true), "Barış sağlandı.")])
 			else:
 				var b2: String = K.vasal_olabilir(k)
-				dugmeler.append(["Savaş ilan et", func(): islem.call(K.savas_ilan_et(k), "Savaş ilan ettin!")])
+				if K.ittifak_kalan() > 0 and k == K.muttefik:
+					metin += "\nKarşılıklı savunma ittifakı · %d gün kaldı. Mevcut savaşlar ayrı barış gerektirir." % K.ittifak_kalan()
+					dugmeler.append(["İttifakı bitir (−10 ilişki)", func(): islem.call(K.ittifak_boz(k), "İttifak sona erdi.")])
+				else:
+					if K.ittifak_kalan() == 0:
+						metin += "\nSavunma ittifakı için %d ilişki gerekir. %d gün boyunca birinize savaş açılırsa diğeriniz de savunmaya katılır." % [K.ITTIFAK_ILISKI, K.ITTIFAK_GUN]
+						dugmeler.append(["İttifak kur", func(): islem.call(K.ittifak_kur(k), "Savunma ittifakı kuruldu.")])
+					dugmeler.append(["Savaş ilan et", func(): islem.call(K.savas_ilan_et(k), "Savaş ilan ettin!")])
 				if not lord.is_empty() and lord.get("lord_no", -1) != 0:
 					metin += "\n%s sana katılmaya ikna edilebilir (şans ~%%%d, %d altın)." % [lord["ad"], int(K.ikna_sansi(lord) * 100), K.IKNA_FIYATI]
 					dugmeler.append(["Bize katılmaya ikna et", func(): islem.call(K.lord_ikna(lord), "%s artık senin lordun!" % lord["ad"])])

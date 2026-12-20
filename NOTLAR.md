@@ -344,3 +344,8 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Kapı sağlamken iç garnizon yedekte kalır. İçeri sızanlara karşı çıkar, dışarıdaki hedefleri kovalamaz. Geçit açıldığında kalkan duvarı kurar. Kapıda baskı sürüyorsa tek sızan yüzünden tüm hattı terk etmez.
 - Sur muhafızları ve okçular yerinde kalır. Tehdit geçince garnizon mevzisine döner.
 - Godot 4.8 ile `godot --headless --fixed-fps 60 araclar/garnizon_test.tscn` çalıştır. Test kapıyı koçbaşı hareket ve hasar hesabıyla açar.
+
+## 0.25.0 geliştirmesi — Savunma ittifakı
+- Hükümdar, barışta olduğu ve en az 20 ilişkiye sahip olduğu bir krallıkla 30 günlüğüne karşılıklı savunma anlaşması yapabilir. Tek etkin ittifak vardır. Erken fesih 10 ilişki kaybettirir.
+- Taraflardan birine yeni savaş açılırsa diğeri de savunmaya girer. Önceki savaşlar ve tarafların kendi saldırıları kapsam dışıdır. İttifak sona erince savaşlar kendiliğinden bitmez.
+- Krallıklar ekranı müttefiki ve kalan süreyi gösterir. Eski v3 kayıtları ittifaksız yüklenir. `godot --headless araclar/ittifak_test.tscn` ile görüşme seçenekleri, savaşlar, süre ve kayıt geçişi denenir.

@@ -115,6 +115,8 @@ var olaylar: Array = []  # son olaylar (haber akışı)
 ## Savaş sahnesine giderken: {dusman_id, kurulum}
 var bekleyen_savas := {}
 # Diplomasi
+var muttefik := -1
+var ittifak_sonu := 0
 var savaslar: Array = []  # [a, b, başlangıç günü, a'nın yorgunluğu, b'nin yorgunluğu]
 var gunluk: Array = []  # olay günlüğü (en yeni başta)
 var iliski: Array = []  # krallık başına oyuncuyla ilişki (-100..100)
@@ -385,6 +387,7 @@ func yeni_oyun(bas: String, krallik := -1, hemen_kaydet := true) -> void:
 	baslangic = bas
 	oyuncu_krallik = krallik if bas == "lord" else -1
 	statu = {"lord": "vasal", "haydut": "haydut"}.get(bas, "bagimsiz")
+	_ittifak_sil()
 	savaslar = []
 	for s in SAVASLAR:
 		savaslar.append([s[0], s[1], 1, 0, 0])
@@ -709,6 +712,7 @@ func _kayit_verisi() -> Dictionary:
 	return {"oyuncu_adi": oyuncu_adi, "oyuncu_model": oyuncu_model, "oyuncu_renk": oyuncu_renk, "oyuncu_renk2": oyuncu_renk2, "oyuncu_simge": oyuncu_simge,
 		"oyuncu_gorunus": oyuncu_gorunus, "oyuncu_hikaye": oyuncu_hikaye, "oyuncu_koken": oyuncu_koken, "gorevler": gorevler,
 		"ozet": {"ad": oyuncu_adi, "gun": gun(), "altin": altin, "asker": toplam(oyuncu()["birlik"]) if not ordular.is_empty() else 0, "baslangic": baslangic, "seviye": seviye},
+		"muttefik": muttefik, "ittifak_sonu": ittifak_sonu,
 		"savaslar": savaslar, "iliski": iliski, "statu": statu, "kisisel_dusman": kisisel_dusman, "yikik": yikik, "oyuncu_krallik_adi": oyuncu_krallik_adi, "yoldaslar": yoldaslar,
 		"surum": 3, "can_yuzde": can_yuzde, "yetenek": yetenek, "yetenek_xp": yetenek_xp, "ozellik": ozellik, "odak": odak, "ozellik_puan": ozellik_puan, "odak_puan": odak_puan, "perk_secim": perk_secim, "seviye": seviye, "tecrube": tecrube, "bos_puan": bos_puan, "ekipman": ekipman, "envanter": envanter, "kusanilan": kusanilan, "turnuvalar": turnuvalar, "turnuva": turnuva, "yiyecek": yiyecek, "moral": moral, "un": un, "son_gun": _son_gun, "baslangic": baslangic, "oyuncu_krallik": oyuncu_krallik, "altin": altin, "saat": saat,
 		"yerlesimler": yerlesimler, "ordular": ordular, "sonraki_id": sonraki_id, "olaylar": olaylar, "gunluk": gunluk, "bekleyen_savas": bekleyen_savas}
@@ -870,6 +874,10 @@ func yukle(y := -1) -> bool:
 	iliski = d.get("iliski", [0, 0, 0, 0, 0, 0, 0, 0, 0])
 	kisisel_dusman = d.get("kisisel_dusman", [])
 	yikik = d.get("yikik", [])
+	muttefik = int(d.get("muttefik", -1))
+	ittifak_sonu = int(d.get("ittifak_sonu", 0))
+	if ittifak_kalan() == 0:
+		_ittifak_sil()
 	oyuncu_krallik_adi = d.get("oyuncu_krallik_adi", "")
 	yoldaslar = d.get("yoldaslar", [])
 	can_yuzde = d.get("can_yuzde", 100.0)
@@ -1884,11 +1892,59 @@ func krallik_gucu(k: int) -> float:
 func savas_sayisi(k: int) -> int:
 	return savaslar.filter(func(s): return s[0] == k or s[1] == k).size()
 
+const ITTIFAK_GUN := 30
+const ITTIFAK_ILISKI := 20
+
+func _ittifak_sil() -> void:
+	muttefik = -1
+	ittifak_sonu = 0
+
+func ittifak_kalan() -> int:
+	if statu != "kral" or oyuncu_krallik != OYUNCU_K or muttefik < 0 or muttefik >= KRALLIKLAR.size():
+		return 0
+	if not yasiyor(muttefik) or savasta(OYUNCU_K, muttefik):
+		return 0
+	return maxi(0, ittifak_sonu - gun())
+
+func _ortak(a: int, b: int) -> bool:
+	return ((a == OYUNCU_K and b == muttefik) or (b == OYUNCU_K and a == muttefik)) and ittifak_kalan() > 0
+
+func ittifak_kur(k: int) -> String:
+	if statu != "kral" or oyuncu_krallik != OYUNCU_K:
+		return "Yalnız hükümdarlar ittifak kurabilir."
+	if k < 0 or k >= KRALLIKLAR.size() or not yasiyor(k):
+		return "Bu krallıkla görüşülemez."
+	if ittifak_kalan() > 0:
+		return "Zaten bir savunma ittifakın var."
+	if savasta(k, OYUNCU_K):
+		return "Önce barış yapmalısın."
+	if int(iliski[k]) < ITTIFAK_ILISKI:
+		return "İlişkiniz en az %d olmalı." % ITTIFAK_ILISKI
+	muttefik = k
+	ittifak_sonu = gun() + ITTIFAK_GUN
+	haber("Gün %d: %s ile %d günlük savunma ittifakı kuruldu." % [gun(), kr(k).ad, ITTIFAK_GUN])
+	return ""
+
+func ittifak_boz(k: int) -> String:
+	if k != muttefik or ittifak_kalan() == 0:
+		return "Etkin ittifak yok."
+	_ittifak_sil()
+	iliski_degistir(k, -10)
+	haber("Gün %d: %s ile ittifakı erken bitirdin." % [gun(), kr(k).ad])
+	return ""
+
 func savas_ilan(a: int, b: int) -> void:
-	if a == b or savasta(a, b):
+	if a == b or savasta(a, b) or _ortak(a, b):
 		return
 	savaslar.append([a, b, gun(), 0, 0])
 	haber("Gün %d: %s, %s'e savaş ilan etti!" % [gun(), kr(a)["ad"], kr(b)["ad"]])
+
+	# Yalnız yeni saldırılarda savunana destek verilir. İkinci bir çağrı zinciri başlatılmaz.
+	if ittifak_kalan() > 0 and (b == OYUNCU_K or b == muttefik):
+		var destek := muttefik if b == OYUNCU_K else OYUNCU_K
+		if not savasta(a, destek):
+			savaslar.append([a, destek, gun(), 0, 0])
+			haber("Gün %d: %s, %s savunmasına katıldı." % [gun(), kr(destek).ad, kr(b).ad])
 
 func baris_yap(a: int, b: int) -> void:
 	var s := _savas_kaydi(a, b)
@@ -1907,6 +1963,9 @@ func _merkez_uzaklik(a: int, b: int) -> float:
 
 ## Her gün: savaşlar yorar, barış yapılır, yeni savaşlar çıkar, toprağı kalmayan krallık yıkılır.
 func _diplomasi_gunu() -> void:
+	if muttefik >= 0 and ittifak_kalan() == 0:
+		haber("Gün %d: Savunma ittifakının süresi doldu." % gun())
+		_ittifak_sil()
 	# Yıkılış
 	for k in KRALLIKLAR.size():
 		if yikik.has(k):
@@ -1914,6 +1973,7 @@ func _diplomasi_gunu() -> void:
 		if yerlesimler.filter(func(y): return y["krallik"] == k).is_empty():
 			_krallik_yikildi(k)
 	if oyuncu_krallik == OYUNCU_K and yerlesimler.filter(func(y): return y["krallik"] == OYUNCU_K).is_empty():
+		_ittifak_sil()
 		for s in savaslar.filter(func(x): return x[0] == OYUNCU_K or x[1] == OYUNCU_K):
 			savaslar.erase(s)
 		oyuncu_krallik = -1
@@ -1939,10 +1999,10 @@ func _diplomasi_gunu() -> void:
 		var hedef := -1
 		var en_d := INF
 		for h in krallik_sayisi():
-			if h == k or not yasiyor(h) or savasta(k, h):
+			if h == k or not yasiyor(h) or savasta(k, h) or _ortak(k, h):
 				continue
 			# Oyuncunun krallığına aynı anda en fazla iki krallık saldırır
-			if h == OYUNCU_K and savas_sayisi(OYUNCU_K) >= 2:
+			if (h == OYUNCU_K or _ortak(h, OYUNCU_K)) and not savasta(k, OYUNCU_K) and savas_sayisi(OYUNCU_K) >= 2:
 				continue
 			var d := _merkez_uzaklik(k, h) * randf_range(0.8, 1.3)
 			# Güçsüze saldırmak cazip
@@ -1954,6 +2014,8 @@ func _diplomasi_gunu() -> void:
 			savas_ilan(k, hedef)
 
 func _krallik_yikildi(k: int) -> void:
+	if k == muttefik:
+		_ittifak_sil()
 	yikik.append(k)
 	for s in savaslar.filter(func(x): return x[0] == k or x[1] == k):
 		savaslar.erase(s)
@@ -2015,6 +2077,7 @@ func vasal_ol(k: int) -> String:
 		for y in yerlesimler:
 			if y["krallik"] == OYUNCU_K:
 				y["krallik"] = k
+		_ittifak_sil()
 		for s in savaslar.filter(func(x): return x[0] == OYUNCU_K or x[1] == OYUNCU_K):
 			savaslar.erase(s)
 	statu = "vasal"
@@ -2066,6 +2129,8 @@ func krallik_kur(ad: String) -> void:
 		pass
 
 func savas_ilan_et(k: int) -> String:
+	if _ortak(OYUNCU_K, k):
+		return "Önce savunma ittifakını bitirmelisin."
 	if statu == "kral":
 		savas_ilan(OYUNCU_K, k)
 	elif statu == "bagimsiz":
