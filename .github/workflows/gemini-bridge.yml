@@ -52,9 +52,9 @@ jobs:
           prompt = ("Özgün bir ortaçağ oyunu için sade Türkçeyle " + kinds[task["tur"]]
                     + " yaz. Yalnızca oyun metni ver. En fazla 65 kelime. Konu " + task["konu"])
           payload = {"contents": [{"parts": [{"text": prompt}]}],
-                     "generationConfig": {"maxOutputTokens": 512, "thinkingConfig": {"thinkingLevel": "minimal"}}}
+                     "generationConfig": {"maxOutputTokens": 512, "thinkingConfig": {"thinkingLevel": "low"}}}
           result = request("generativelanguage.googleapis.com",
-              "/v1beta/models/gemini-3.1-flash-lite:generateContent",
+              "/v1beta/models/gemini-4-hydrogen:generateContent",
               {"x-goog-api-key": key, "Content-Type": "application/json"}, json.dumps(payload).encode())
           candidate = (result.get("candidates") or [{}])[0]
           text = " ".join(p.get("text", "") for p in candidate.get("content", {}).get("parts", [])
