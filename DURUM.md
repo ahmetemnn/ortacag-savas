@@ -2,14 +2,14 @@
 
 **0.41 hazırlığı · codex/0.41-menzilli · son tamamlanan 0.40.0**
 
-- Sorumlu Codex. Kaynak codex/0.41-menzilli @ cbcb6a4b7dbb3b3ab25c7c7a4481edec15f98c14.
+- Sorumlu Codex. Kaynak codex/0.41-menzilli @ bab947491b969214a7e720c32e34cbce3e97c3bf.
 - OC-0034 teslimi claude/oc-0034-menzil-dengesi @ 5bcde7b858ae8f01ce8a97d8117f1d2206136305 (#29) incelendi ve bu aşamaya alındı. Etkin görev kalmadı.
-- Son test edilen değişiklik dokuz silahın seçimi, atlı izinleri, dokunmatik germe ve bırakma, toparlanma, mermi türü, hız ve hasar. Godot 4.8 başsız menzil oyun 105/105, profil 59/59 geçti.
-- Devredilebilir iş kod/dovus/okcu.gd ve kod/dovus/ok.gd üzerinde okçu hedef önceliği ve atış öncesi hat denetimi. Önce duvar ve dostla kapanan hedefe alternatifleri sınayan sahne ekle. Ardından ok havuzu ve savaş regresyonlarını yeniden çalıştır. 0.41 açık. Silah pozları ve HUD telefonda doğrulanmadı.
+- Son test edilen değişiklik okçu hedef önceliği (okçu, süvari, kaçan hedef ayrımı) ve dört parçalı balistik hat denetimi. Dost veya duvarla kapanan hedef yerine açık hedef seçiliyor. Godot 4.8 başsız okçu hedef 8/8, atış hattı 19/19 ve menzil oyun 105/105 geçti.
+- Devredilebilir iş değişen okçu davranışının meydan, garnizon ve ok havuzu regresyonunu tamamla. Gövde ve binek çarpışmaları, silah pozları ve HUD için fiziksel telefon testi ayrıca gerekli. 0.41 tamamlanmadan dal açma.
 
 ### Görev paylaşımı
 
-Codex ana kod, birleştirme ve regresyondan sorumlu. Claude her sürümde ayrı modül ve test üstlenir. Gemini yalnız ihtiyaç doğduğunda genel kurgu, diyalog, görev veya eğitim metni taslağı hazırlar. Depo içeriği gönderilmez. Model seçimi destekleniyorsa karmaşık işlerde GPT-6.3 Astra ve Claude Opus 5.5, rutin işlerde GPT-6.2 Sol ve Claude Sonnet 5.5 tercih edilir. Uzun kurgu için Gemini 4 Argon tercih edilir. Otomatik içerik köprüsü Gemini 4 Hydrogen kullanacak şekilde ayarlandı. Bunlar tercihtir. İş akışını değiştirme veya ücretli kullanım açma.
+Codex ana kod, birleştirme ve regresyondan sorumlu. Claude her sürümde ayrı modül ve test üstlenir. Gemini yalnız ihtiyaç doğduğunda genel kurgu, diyalog, görev veya eğitim metni taslağı hazırlar. Depo içeriği gönderilmez. Günlük işlerde GPT-6.2 Sol ve Claude Sonnet 5.5 tercih edilir. Gerçek model seçimi mümkünse zor sorunlarda GPT-6.3 Astra kullan, iş bitince Sol’a dön. Karmaşık Claude görevlerinde Opus 5.5 tercih edilir. Uzun kurgu için Gemini 4 Argon tercih edilir. Otomatik içerik köprüsü Gemini 4 Hydrogen kullanacak şekilde ayarlandı. Bunlar tercihtir. İş akışını değiştirme veya ücretli kullanım açma.
 
 ## Önceki sürümler
 

@@ -1,6 +1,6 @@
 class_name Okcu
 extends CharacterBody3D
-## Okçu yapay zekâsı: en yakın düşmanı seçer, menzile girer, ok çeker, nişan alır
+## Okçu yapay zekâsı: öncelikli ve açık atış hattı olan düşmanı seçer, menzile girer, ok çeker, nişan alır
 ## (hedefin hareketini hesaba katarak) ve atar. Düşman fazla yaklaşırsa geri kaçar.
 ## Yakalanırsa kısa kılıçla kendini savunur, güvenli mesafede yeniden yayına döner.
 
@@ -207,6 +207,9 @@ func _ok_at() -> void:
 	ilk = ilk.rotated(Vector3.UP, deg_to_rad(randfn(0.0, sapma)))
 	var yan := ilk.cross(Vector3.UP).normalized()
 	ilk = ilk.rotated(yan, deg_to_rad(randfn(0.0, sapma * 0.7)))
+	if not _atis_hatti(cikis, ilk, hedef_nokta):
+		_hedef_sayac = 0.0
+		return
 	var kok := get_parent()
 	Ok.at(kok, cikis, ilk, savasci, 30.0)
 	Ses.cal("yay", cikis)
@@ -227,19 +230,63 @@ static func balistik_hiz(bas: Vector3, hedef: Vector3, v: float) -> Vector3:
 	var yon := yatay.normalized() if d > 0.01 else Vector3.FORWARD
 	return yon * cos(aci) * v + Vector3.UP * sin(aci) * v
 
+## Atış yolunu dört parçalı parabolle yaklaşık denetle. Dost ateşi kapalı
+## olsa bile dost birliğinin içinden atış yapmamaya çalışır.
+func _atis_hatti(bas: Vector3, ilk: Vector3, hedef: Vector3) -> bool:
+	var yatay := Vector2(hedef.x - bas.x, hedef.z - bas.z)
+	var hiz2 := Vector2(ilk.x, ilk.z)
+	var sure := yatay.length() / maxf(0.01, hiz2.length())
+	var ivme := Vector3.DOWN * Ok.YERCEKIMI + Ok.ruzgar(get_parent())
+	var uzay := get_world_3d().direct_space_state
+	var p := bas
+	for i in range(1, 5):
+		var t := sure * float(i) / 4.0
+		var q := bas + ilk * t + ivme * (0.5 * t * t)
+		var uzunluk := p.distance_to(q)
+		if uzunluk < 0.001:
+			continue
+		if not Ok.kati_engel(uzay, p, q).is_empty():
+			return false
+		var yon := (q - p) / uzunluk
+		for s in Savasci.yakindakiler((p + q) * 0.5, uzunluk * 0.5 + 2.0):
+			if s == savasci or s.takim != savasci.takim or not s.canli():
+				continue
+			var g := s.govde.global_position
+			if Ok._giris(p, yon, g + Vector3.UP * s.govde_alt, g + Vector3.UP * s.govde_ust, s.govde_yaricap) <= uzunluk:
+				return false
+		p = q
+	return true
+
 func _hedef_sec() -> Savasci:
-	var en_iyi: Savasci = null
-	var en_iyi_puan := INF
+	var adaylar: Array[Savasci] = []
+	var puanlar: Array[float] = []
 	for s in savasci.rakipler():
 		if not s.canli():
 			continue
-		var puan := global_position.distance_to(s.govde.global_position) + randf_range(0.0, 8.0)
+		var puan := global_position.distance_to(s.govde.global_position)
 		if s.kaciyor:
-			puan += 15.0
-		if puan < en_iyi_puan:
-			en_iyi_puan = puan
-			en_iyi = s
-	return en_iyi
+			puan += 20.0
+		elif s.tur_adi == "Okçu":
+			puan -= 8.0
+		elif s.binek_canli():
+			puan -= 4.0
+		# Yalnız en iyi dört adayda pahalı fizik sorgusu yap.
+		var i := puanlar.bsearch(puan)
+		if i < 4:
+			puanlar.insert(i, puan)
+			adaylar.insert(i, s)
+			if adaylar.size() > 4:
+				adaylar.pop_back()
+				puanlar.pop_back()
+	if adaylar.is_empty():
+		return null
+	var bas := global_position + Vector3.UP * 1.45
+	for s in adaylar:
+		var hedef := s.govde.global_position + Vector3.UP * 1.15
+		if bas.distance_to(hedef) <= MENZIL and _atis_hatti(bas, balistik_hiz(bas, hedef, OK_HIZI), hedef):
+			return s
+	# Açık hedef yoksa yaklaşmayı sürdür. Atış anında hat yeniden denetlenir.
+	return adaylar[0]
 
 var _yakin_tik := randi() % 3
 

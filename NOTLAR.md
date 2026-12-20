@@ -773,3 +773,7 @@ Godot 4.8 başsız ilk dört senaryonun üçünde hata tekrarlandı. Düzeltme s
 Ayarlarda seçilen silah sonraki savaşta etkinleşir. Beş yay, iki arbalet, cirit ve fırlatma baltasının hız, sapma, rüzgâr, hasar, hazırlanma süresi ve kapasitesi ayrı. At üstünde kısa yay, kompozit yay ve cirit kullanılabilir. Yerdeki mühimmat yalnız uyumlu türde toplanır. Eski ayarlar kısa yayla açılır.
 
 Godot 4.8 başsız menzil oyun 105/105 ve profil 59/59 geçti. Önceki atış hattı aşamasında ok havuzu 101/101 geçti. Dokunmatik giriş testte simüle edildi. Yeni modeller mevcut atış animasyonunu kullanıyor, eldeki duruş ve telefon ekranı ayrıca incelenmeli.
+
+### 0.41 hazırlığı · Yapay zekâ atış hattı
+
+Okçular menzil içindeki en iyi dört adayı değerlendirir, düşman okçularına ve atlılara öncelik verir, kaçan düşmana önceliği düşürür. Tahmini parabol dört parça üzerinden sorgulanır. Duvar ve dost askerin gövdesi hat üzerindeyse açık hedef seçilir; atış öncesi gerçek ilk hızla tekrar denetlenir. Godot 4.8 başsız okçu hedef 8, atış hattı 19, menzil oyun 105 kontrolde hata yok. Yaklaşık hat kontrolü, aday sınırı ve gerçek cihaz performansı ayrıca değerlendirilmelidir.

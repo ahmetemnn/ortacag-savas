@@ -287,10 +287,12 @@ func _carpisma(p0: Vector3, p1: Vector3) -> bool:
 
 ## Karakter kapsüllerini ayrı hesapla. Fizik dünyasından yalnız ilk katı engeli al.
 func _engel(p0: Vector3, p1: Vector3) -> Dictionary:
+	return kati_engel(get_world_3d().direct_space_state, p0, p1)
+
+static func kati_engel(uzay: PhysicsDirectSpaceState3D, p0: Vector3, p1: Vector3) -> Dictionary:
 	var sorgu := PhysicsRayQueryParameters3D.create(p0, p1, 1)
 	sorgu.hit_from_inside = true
 	var haric: Array[RID] = []
-	var uzay := get_world_3d().direct_space_state
 	while true:
 		var temas := uzay.intersect_ray(sorgu)
 		if temas.is_empty():
