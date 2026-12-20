@@ -595,3 +595,51 @@ Godot 4.8.stable, Linux başsız mod, 4 sanal çekirdekli bulut sunucusu, `--fix
 - Kalan fizik maliyetinin büyük kısmı canlı gövdelerde. Atlının iki kapsüllü gövdesi çağrı başına yayanın yaklaşık 2,4 katı. Tek kapsül veya daha az kayma denemesi itişmeyi ve çarpışma biçimini değiştirir. Oynanış kararı gerektirdiği için dokunulmadı. Durağan canlı gövdeyi atlamak da itişmede iç içe geçme düzeltmesini kaldırır, bu yüzden yapılmadı.
 - Bilinen sancak hatası (bu işten bağımsız, HUD'a dokunulmadı): Hücum planı 0 testinde `hud.gd:704` `_sancaklar` içinde "Invalid polygon data, triangulation failed" hatası çıkıyor. Hata c26a08b tabanında da aynen var. HUD işi PR #23'te ayrı yürüyor.
 - `araclar/at_test.tscn` görüntü kaydeden bir araç. Başsız modda doku alınamadığı için tabanda da hata veriyor ve kendiliğinden kapanmıyor. Regresyon testi olarak sayılmadı.
+
+## OC-0030 — Kalabalıkta takılma ve çarpışma
+
+- Taban `claude/oc-0029-fizik` 17a1cf3 (PR #24). Dal `claude/oc-0030-takilma`. HUD dosyalarına (PR #23) dokunulmadı.
+- Yeni test: `XDG_DATA_HOME="$(mktemp -d)" godot --headless --fixed-fps 60 araclar/takilma_test.tscn` (41 denetim). Gerçek `Asker` ve `Birlik` düğümleri, düz zemin ve gerektiğinde gerçek `Dunya._surlar()` ile kurulur. Tohum 30, fizik 30 Hz. Birlik merkezi İlerle emrindeki hızla (1,5 m/sn) hedefe taşınır. Her senaryo `Asker.yol_duzeltme` kapalı (eski davranış) ve açık iki kez oynatılır.
+- Ölçütler:
+  - İlerleyemeyen: Sonda yuvasına 1,5 m'den uzak kalan asker. Takılan: Yuvasından uzakken 1 sn'de 0,2 m'den az ilerleyen asker.
+  - Takılma sayılmayanlar: Hattı tut emri (bekleme ve kalkan duvarı gibi savunma hattı), hedefi olan asker (yakın dövüş), kaçan ve ölü asker. Bu sınıflandırma ayrıca 6 denetimle sınanır.
+  - Geçiş süresi: Bütün merkezler vardıktan sonra her askerin yuvasına 1,5 m içinde olduğu ilk an (başlangıçtan saniye).
+  - Ek denetimler: Kapsül yarıçapı 0,35 m ve çarpışma katmanı açık kalır. Bir adımda 0,6 m'den fazla yer değiştirme yoktur (ışınlama yok). Sur gövdesinin içinde canlı asker yoktur. Dost kaybı yoktur. Açık arazide iki kip birebir aynı konum sağlaması verir.
+
+| Senaryo | İlerleyemeyen (önce → sonra) | En çok takılan | Geçiş süresi |
+|---|---|---|---|
+| Açık arazi, karşı karşıya 48 + 48 | 0/96 → 0/96 | 0 → 0 | 24,0 → 24,0 sn |
+| Açık arazi, dik kesişme 48 + 48 (biri kalkan duvarı) | 0/96 → 0/96 | 1 → 1 | 45,2 → 45,2 sn |
+| Kale kapısı, eksenden 24 | 8/24 → 0/24 | 8 → 6 | geçemedi → 25,5 sn |
+| Kale kapısı, 9 m yandan 24 | 12/24 → 0/24 | 13 → 6 | geçemedi → 27,2 sn |
+| Kale kapısı, 21 m yandan 24 | 21/24 → 0/24 | 21 → 6 | geçemedi → 32,5 sn |
+
+- Doğrulanan nedenler (eski koşuda takılanların yerleri `TAKILMA_IZ=1` ile yazılır):
+  1. Hedefi olmayan saftaki asker yuvasına `_yuvaya_git` ile düz çizgide yürüyordu. Yuva surun ardına geçince yan sıralar kapı kulelerinin ön yüzüne (x = ±4, z = -22,25) ve sur yüzüne (z = -24,65) dayanıp kalıyordu. `Dunya.kusatma_yolu` yalnız hedefle dövüşte kullanılıyordu. Yeni `Asker._sur_yolu` bu yolu yuva için de kullanıyor. Dışarıdan kapıya gelen asker önce kule cebinden ve rampa ayaklarının önüne çıkıyor, sonra kapı şeridine (±2,6 m) giriyor. İçeriden çıkış ve gedik yolu `kusatma_yolu` ile aynı.
+  2. Merdiven ve kuşatma kulesi rampalarının altı boş. Çarpışma yalnız rampa levhası ve 0,3 m aşağıdan başlayan siperlerden oluşuyor. Düz yürüyen asker rampanın altına giriyor ve alçalan tavana sıkışıyordu (y = 0, z = -21,45). Rampanın altındaki yerdeki asker artık yana çıkıyor.
+  3. Rampaya çıkmış asker siper boyunca kayıyordu (merkez eksenden 0,85 m). Mazgal çarpışma aralığı ±1,1 m olduğu için merkezin en çok 0,75 m'de kalması gerekiyordu. Asker 0,1 m'lik köşeye takılıyordu. Yuvası surun ardındaki asker mazgal aralığına ortalanarak çıkıyor. Geometri değiştirilmedi, kuşatma kulesi testi aynı 47 denetimle geçiyor.
+- Kapsam dışı bırakılanlar: Sur üstündeki asker (taraf 1, sur muhafızları), kapı kapalıyken yalnız merdiven kalan yol ve hedefle dövüşteki yol eski davranışta. Açık arazide (`Dunya.kusatma == ""`) yeni kod ilk satırda döner.
+- Tanı kipi: `-- --meydan=200 [--kusatma] [--duzeltme=kapali]`. Gerçek ana sahnede bütün gruplara İlerle emri verilir, savaş sürerken her fizik adımında takılan yaya sayılır. Vuruş ve sersemleme durumundaki, hedefi menzil içindeki ve savaş bittikten sonraki askerler sayılmaz.
+  - Açık arazi, 200 katılımcı, tohum 10030: Önce ve sonra aynı. 840 adımda ortalama 0,09, en çok 10 takılan asker. Doruk yalnız birkaç adım sürüyor.
+  - Kuşatma (kurulum 46 katılımcı veriyor), kapı koçbaşı hesabıyla açık: Önce ortalama 4,25 ve en çok 11, sonra ortalama 4,84 ve en çok 15 takılan asker. Takılanların tamamına yakını (55'te 54) Saldır emrinde hedefe yürüyen asker, yani bu düzeltmenin kapsamı dışında. Erken İlerle hareketi değiştiği için kalabalığın dağılımı da değişiyor.
+  - Kalan neden: Bu askerlerin hedefi kapı kemerinin üstündeki sur muhafızları (x ≈ ±3, y = 5). Kemer iki yanda 7,5 m yüksek kapı kuleleriyle kapalı. Yandaki sur yolundan, avludan ya da merdivenden kemere ulaşılamıyor. Askerler kule rampasında ve kapı kulesinin yanında (x ≈ 6,8, y = 5) birikiyor. Hedef seçiminin değişmesi ya da kemere geçit açılması oynanış kararı gerektirdiği için dokunulmadı.
+
+### Önce/sonra kare süresi
+
+Godot 4.8.stable, Linux başsız mod, 4 sanal çekirdekli bulut sunucusu, `--fixed-fps 60 araclar/performans_test.tscn -- --katilimci=100,150,200 --isinma=180 --olcum=600 --tohum=10010 --iz`. 17a1cf3 (önce) ve bu dal (sonra) ayrı ve aynı biçimde içe aktarılmış iki çalışma kopyasından, dönüşümlü dört kez koşuldu. Değerler dört koşunun medyanıdır.
+
+| Katılımcı | Medyan (ms) | p95 (ms) | p95 aralığı (ms) | Fizik adımlı kare medyan / p95 (ms) | Adımsız kare medyan / p95 (ms) |
+|---|---|---|---|---|---|
+| 100 | 10,418 → 11,020 | 18,312 → 20,761 | 16,2–19,1 → 17,8–22,5 | 13,248 / 19,432 → 14,619 / 22,361 | 5,995 / 8,849 → 6,765 / 10,394 |
+| 150 | 15,518 → 16,197 | 29,221 → 28,949 | 26,6–31,4 → 27,9–31,2 | 22,184 / 30,401 → 21,608 / 30,879 | 9,084 / 13,035 → 9,002 / 13,134 |
+| 200 | 23,119 → 23,040 | 41,432 → 38,012 | 34,7–43,8 → 35,8–40,8 | 29,889 / 44,322 → 30,145 / 42,635 | 11,993 / 17,462 → 12,052 / 17,099 |
+
+- Sekiz koşunun hepsinde üç senaryonun oynanış izi önce ve sonra birebir aynı. Açık arazide yeni kod çalışmıyor, farklar sunucu gürültüsü. 100 kişide fark fizik adımı olmayan karelerde de aynı yönde, bu karelerde değişen kod hiç çalışmıyor. 200 kişide fark ters yönde.
+- İlk deneme kopyaları farklı dizinlerden (biri ana çalışma dizini) koşulmuştu. Sonra kopyası her ölçüde 0,3–3 ms yavaş çıktı, fark adımsız karelerde de vardı. Bu yüzden iki kopya da aynı biçimde kurularak ölçüm yinelendi ve tabloya bu yineleme yazıldı.
+- Kuşatmada yeni yolun maliyeti ayrıca ölçülmedi. Yalnız hedefsiz ve yuvası surun öbür yanındaki askerde birkaç karşılaştırma ve en çok dört merdiven denetimi ekliyor. Dizi ayırmıyor.
+
+### Sınırlamalar
+
+- Sonuçlar sunucu CPU'sunda başsız ölçümdür. GPU ve telefon FPS ölçülmedi. Fiziksel cihaz sonucu yoktur.
+- Açık arazide kesişen dost birliklerde takılma bu tohumlarla görülmedi. Dar ağaç kümeleri ve engebeli arazi denenmedi.
+- Hücum planı 0'daki `hud.gd:704` triangulation hatası tabanda da var. HUD işi PR #23'te.
