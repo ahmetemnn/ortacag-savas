@@ -433,7 +433,7 @@ static func _yerlesim_sayfasi(a, sayfa: VBoxContainer, ad: String) -> void:
 		_satir(a, sayfa, "kalkan", "Garnizon", "%d asker" % Kampanya.toplam(K.garnizon(y)))
 	if y.has("gonullu") and not K.oyuncuya_dusman(y["krallik"]):
 		_satir(a, sayfa, "moral", "Gönüllüler", str(Kampanya.toplam(y["gonullu"])))
-	_satir(a, sayfa, "altin", "Vergi geliri", "günde ~%d altın" % int(K.GELIR[y["tur"]]))
+	_satir(a, sayfa, "altin", "Vergi geliri", "günde ~%d altın" % int(K.vergi_geliri(y)))
 	K.pazar_hazirla(y)
 	var ur: Array = []
 	for m in y.get("uretim", []):

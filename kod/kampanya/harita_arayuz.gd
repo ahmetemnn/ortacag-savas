@@ -527,6 +527,8 @@ func yerlesim_ac(y: Dictionary) -> void:
 		if y.has("atolye"):
 			metin += "\nAtölyen: %s%s" % [K.ATOLYELER[y["atolye"]][0], " (savaş yüzünden kapalı)" if K.atolye_kapali(y) else ""]
 		metin += "\n\nGönüllüler: %s" % birlik_metni(y["gonullu"])
+		if K.sehir_yonetilir(y):
+			dugmeler.append(["Şehir yönetimi", func(): _sehir_yonet(y), "kale"])
 		if K.pazar_var(y) and K.baslangic != "haydut":
 			dugmeler.append(["Pazar", func(): _pazar_penceresi(y), "pazar"])
 		if y["tur"] == "sehir":
@@ -553,6 +555,28 @@ func yerlesim_ac(y: Dictionary) -> void:
 		kisa_mesaj("Bir gün dinlendin"), "bekle"])
 	dugmeler.append(["Ayrıl", _pencere_kapat, "kapi"])
 	_oyun_menusu(y, metin, dugmeler)
+
+func _sehir_yonet(y: Dictionary, klandan := false) -> void:
+	var K := Kampanya
+	if not K.sehir_yonetilir(y):
+		_pencere_kapat()
+		return
+	var metin := "Refah %d · Garnizon %d/%d · Hazine %d altın" % [int(K.refah(y)), K.toplam(K.garnizon(y)), K.garnizon_siniri(y), K.altin]
+	metin += "\n%s vergi · Bugünkü gelir %d altın" % [K.VERGI_AD[K.vergi_kademesi(y)], K.vergi_geliri(y)]
+	metin += "\nDüşük vergi refah artışına günlük 0,5 puan ekler. Yüksek vergi 1 puan düşürür."
+	var secimler := []
+	for i in 3:
+		var kademe := i
+		secimler.append(["%s · %d altın" % [K.VERGI_AD[i], K.vergi_geliri(y, i)], func():
+			var hata := K.vergi_sec(y, kademe)
+			if hata != "":
+				kisa_mesaj(hata)
+			_sehir_yonet(y, klandan)])
+	if klandan:
+		secimler.append(["Topraklara dön", func(): Klan.ac(self, "topraklar")])
+	else:
+		secimler.append(["Geri", func(): yerlesim_ac(y)])
+	_pencere_ac(y.ad + " · Şehir yönetimi", metin, secimler, 13.0)
 
 func _kusatma_penceresi(y: Dictionary) -> void:
 	var K = Kampanya
@@ -1576,7 +1600,7 @@ func ipucu_goster(ad: String, kutu: Control) -> void:
 			var toprak := 0
 			for y in K.yerlesimler:
 				if y["sahip"] == "Sen":
-					toprak += K.GELIR[y["tur"]]
+					toprak += K.vergi_geliri(y)
 			if toprak > 0: satirlar.append(["Topraklarının vergisi", "+%d" % toprak, Tema.YESIL])
 			if K.statu == "parali": satirlar.append(["Paralı asker ücreti", "+%d" % K.parali_ucret(), Tema.YESIL])
 			satirlar.append(["Asker maaşları", "-%d" % K.gunluk_maas(), Tema.KIRMIZI])

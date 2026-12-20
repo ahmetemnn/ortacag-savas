@@ -231,11 +231,13 @@ static func _topraklar(a, sayfa: VBoxContainer) -> void:
 			resim.biyom = K.biyom(y["konum"].x, y["konum"].y)
 			resim.tohum = hash(y["ad"])
 			var sahip: String = "senin" if y["sahip"] == "Sen" else y["sahip"]
-			var vv := _kart(a, _hucre(g), resim, y["ad"], "%s · sahibi %s" % [Ansiklopedi.YER_TUR[y["tur"]], sahip],
-				[["Ansiklopedi", func(): Ansiklopedi.git(a, "yerlesim", y["ad"])], ["Haritada göster", _goster(a, y["konum"])]])
+			var islemler := [["Ansiklopedi", func(): Ansiklopedi.git(a, "yerlesim", y["ad"])], ["Haritada göster", _goster(a, y["konum"])]]
+			if K.sehir_yonetilir(y):
+				islemler.append(["Yönet", func(): a._sehir_yonet(y, true)])
+			var vv := _kart(a, _hucre(g), resim, y["ad"], "%s · sahibi %s" % [Ansiklopedi.YER_TUR[y["tur"]], sahip], islemler)
 			var gar: String = (" · Garnizon %d" % Kampanya.toplam(K.garnizon(y))) if y["tur"] != "koy" else ""
 			_kucuk(a, vv, "Refah %d (%s) · Milis %d%s" % [int(K.refah(y)), K.refah_adi(y), K.milis(y), gar])
-			_kucuk(a, vv, "Vergi: günde %d altın" % (int(K.GELIR[y["tur"]]) if y["sahip"] == "Sen" else 0), Tema.YESIL)
+			_kucuk(a, vv, "Vergi: günde %d altın" % (int(K.vergi_geliri(y)) if y["sahip"] == "Sen" else 0), Tema.YESIL)
 	var at: Array = K.yerlesimler.filter(func(y): return y.has("atolye"))
 	Ansiklopedi._bolum(a, sayfa, "Atölyelerin (%d / %d)" % [at.size(), K.AZAMI_ATOLYE])
 	if at.is_empty():
@@ -261,7 +263,7 @@ static func _gelir(a, sayfa: VBoxContainer) -> void:
 	var gelir: Array = []  # [ad, değer]
 	for y in K.yerlesimler:
 		if y["sahip"] == "Sen":
-			gelir.append(["%s vergisi" % y["ad"], int(K.GELIR[y["tur"]])])
+			gelir.append(["%s vergisi" % y["ad"], int(K.vergi_geliri(y))])
 	if K.statu == "parali":
 		gelir.append(["Paralı asker ücreti", K.parali_ucret()])
 	for y in K.yerlesimler:

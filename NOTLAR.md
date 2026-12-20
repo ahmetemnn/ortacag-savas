@@ -363,3 +363,8 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 ## 0.26.0 — Bağımsız ordular
 - Harita, serbest lord için ilk uygun kale yerine güç, yakın destek, mesafe, savaş yorgunluğu ve refaha göre puanlanan hedefi seçer. Mevcut kuşatmacı tek başına yeterliyse başka hedef aranır. Esirler ve yenik lordlar hesaba katılmaz.
 - Oyuncunun takip, koruma ve kuşatma emirleri bağımsız seçimden önceliklidir. Testler için `godot --headless araclar/lord_hedef_test.tscn` ve `godot --headless araclar/lord_emir_test.tscn` çalıştırılır.
+
+## 0.27.0 geliştirmesi — Şehir vergileri
+- Sahibi olduğun şehirleri yerleşim menüsünden veya Klan → Topraklar → Yönet üzerinden yönetebilirsin. Düşük vergi geliri %25 azaltıp günlük refah artışına 0,5 yüzde puanı ekler. Yüksek vergi geliri %25 artırıp günlük refah artışını 1 yüzde puanı azaltır.
+- Refah ve vergi gelirleri klan, ansiklopedi, altın dökümü ve günlük ödemede aynı hesapla gösterilir. Şehir el değiştirince vergi dengeliye döner. Eski kayıtlarda varsayılan vergi dengelidir.
+- `godot --headless araclar/sehir_test.tscn` ile yönetim düğmeleri, gelir, refah, kayıt ve fetih denenir.

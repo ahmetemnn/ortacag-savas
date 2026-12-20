@@ -1122,11 +1122,42 @@ func gunluk_maas() -> int:
 func gunluk_yemek() -> float:
 	return maxf(0.5, (toplam(oyuncu()["birlik"]) + 1) / 10.0 * (1.0 - perk("yemek")))
 
+const VERGI_AD := ["Düşük", "Dengeli", "Yüksek"]
+const VERGI_CARPAN := [0.75, 1.0, 1.25]
+const VERGI_REFAH := [0.005, 0.0, -0.010]
+
+func sehir_yonetilir(y: Dictionary) -> bool:
+	return y.get("tur") == "sehir" and y.get("sahip") == "Sen" and is_same(yerlesim_bul(y.ad), y) and not oyuncuya_dusman(y.krallik)
+
+func vergi_kademesi(y: Dictionary) -> int:
+	return clampi(y.vergi, 0, 2) if y.get("vergi") is int and y.get("sahip") == "Sen" else 1
+
+func vergi_sec(y: Dictionary, kademe: int) -> String:
+	if not sehir_yonetilir(y) or kademe < 0 or kademe > 2:
+		return "Vergi değiştirilemedi."
+	y.vergi = kademe
+	return ""
+
+func bina_seviye(y: Dictionary, tur: String) -> int:
+	var b = y.get("binalar", {})
+	return clampi(b[tur], 0, 3) if b is Dictionary and b.get(tur) is int else 0
+
+func vergi_geliri(y: Dictionary, kademe := -1) -> int:
+	var taban: int = GELIR[y.tur]
+	if y.tur != "sehir":
+		return taban
+	var oran := vergi_kademesi(y) if kademe < 0 else clampi(kademe, 0, 2)
+	var guc := clampf(refah(y) / 4000.0, 0.4, 1.6)
+	return roundi(taban * guc * VERGI_CARPAN[oran] * (1.0 + 0.1 * bina_seviye(y, "pazar")))
+
+func garnizon_siniri(y: Dictionary) -> int:
+	return int(GARNIZON[y.tur]) + (4 * bina_seviye(y, "kisla") if y.tur == "sehir" else 0)
+
 func gunluk_gelir() -> int:
 	var g := 0
 	for y in yerlesimler:
 		if y["sahip"] == "Sen":
-			g += GELIR[y["tur"]]
+			g += vergi_geliri(y)
 	if statu == "parali":
 		g += parali_ucret()
 	return g
@@ -1265,10 +1296,13 @@ func _gun_gecti() -> void:
 	for y in yerlesimler:
 		if y["tur"] != "koy":
 			var gz: Dictionary = garnizon(y)
-			if toplam(gz) < GARNIZON[y["tur"]] and randf() < 0.7:
+			var bos := garnizon_siniri(y) - toplam(gz)
+			if bos > 0 and randf() < 0.7:
 				var ek := krallik_birligi(y["krallik"], 3)
 				for t in ek:
-					gz[t] = int(gz.get(t, 0)) + ek[t]
+					var al := mini(bos, int(ek[t]))
+					gz[t] = int(gz.get(t, 0)) + al
+					bos -= al
 
 
 # ---------------------------------------------------------------- kuşatma
@@ -1311,6 +1345,8 @@ func _refah_gunu() -> void:
 	for y in yerlesimler:
 		var taban: float = {"sehir": 4000.0, "kale": 1400.0, "koy": 380.0}[y["tur"]]
 		var deg := 0.004 if not krallik_savasta(y["krallik"]) else -0.002
+		if y.tur == "sehir":
+			deg += VERGI_REFAH[vergi_kademesi(y)] + 0.001 * bina_seviye(y, "ambar")
 		y["refah"] = clampf(refah(y) * (1.0 + deg), taban * 0.3, taban * 1.6)
 
 func garnizon(y: Dictionary) -> Dictionary:
@@ -1382,6 +1418,8 @@ func yz_ele_gecir(lord: Dictionary, y: Dictionary) -> void:
 	yorgunluk_ekle(y["krallik"], 4)
 	y["krallik"] = lord["krallik"]
 	y["sahip"] = lord["ad"]
+	y.erase("vergi")
+	y.erase("insaat")
 	y["garnizon"] = krallik_birligi(lord["krallik"], 10)
 	y["refah"] = refah(y) * 0.8
 	if eski_sahip == "Sen":
@@ -2271,6 +2309,8 @@ func lord_yap(i: int, y: Dictionary) -> String:
 	var yd: Dictionary = yoldaslar[i]
 	yoldaslar.remove_at(i)
 	y["sahip"] = yd["ad"]
+	y.erase("vergi")
+	y.erase("insaat")
 	var o := _ordu("lord", yd["ad"], OYUNCU_K, y["konum"] + Vector2(3, -3), krallik_birligi(OYUNCU_K, 16))
 	o["oyuncu_lordu"] = true
 	o["emir"] = "serbest"
