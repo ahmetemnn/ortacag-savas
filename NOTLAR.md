@@ -459,3 +459,9 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Kervan bir sonraki birimin maliyetini ve varış pazarında satılacağı tahmini fiyatı karşılaştırır. Stok, kapasite ve sermaye sınırlarında durur. Kârlı yükleri yol mesafesine göre sıralar. Rota bulmadan mal almaz.
 - Kervan ekranında çıkıştaki tahmini brüt kâr gösterilir. Varıştaki fiyat ve oyuncu payı değişebilir.
 - Godot 4.8 başsız modda 20 mal için teklif ve gerçekleşen birim fiyatlarını kapsayan 103 ticaret denetimi geçti.
+
+## 0.34.0 — Atölye üretim zincirleri
+
+- Silahçı demir ve alet, zırhçı demir ve kumaş tüketir. Atölye ekranı girdileri, stokla yapılabilecek üretimi ve beklenen günlük kârı gösterir.
+- Eksik malzeme üretimi sınırlar. Kullanılmayan kesirli stok korunur. Kapalı veya girdisiz kalan işletmenin günlük kazancı sıfırlanır. Malzeme gerektirmeyen çömlekçi üretime devam eder.
+- Godot 4.8 başsız modda 108 üretim, 8 atölye, 103 ticaret ve 7.560 ekonomi denetimi geçti.

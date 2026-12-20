@@ -713,9 +713,15 @@ func _atolye_penceresi(y: Dictionary) -> void:
 	if y.has("atolye"):
 		var tur: String = y["atolye"]
 		var a: Array = K.ATOLYELER[tur]
-		var durum: String = "Savaş yüzünden kapalı." if K.atolye_kapali(y) else "Bugünkü fiyatlarla günlük kâr: ~%d altın" % maxi(0, K.atolye_kar(y, tur))
+		var girdi: String = K.atolye_girdi(tur)
+		var adet: int = K.atolye_adet(y, tur)
+		var durum := "Günlük üretim %d/%d · Tahmini kâr %d altın" % [adet, K.ATOLYE_URETIM, K.atolye_kar(y, tur)]
+		if K.atolye_kapali(y):
+			durum = "Savaş yüzünden kapalı."
+		elif adet == 0:
+			durum = "Pazarda yeterli malzeme yok. Üretim durdu."
 		_pencere_ac("%s — %s" % [y["ad"], a[0]], "%s üretir%s.\n%s\n\nSatarsan %d altın alırsın." % [
-			K.MALLAR[a[2]][0], (" (" + K.MALLAR[a[1]][0] + " kullanır)") if a[1] != "" else "", durum, int(a[3] * 0.6)], [
+			K.MALLAR[a[2]][0], (" (" + girdi + " kullanır)") if girdi != "" else "", durum, int(a[3] * 0.6)], [
 			["Atölyeyi sat", func():
 				K.atolye_sat(y)
 				kisa_mesaj("Atölye satıldı")
@@ -736,7 +742,7 @@ func _atolye_penceresi(y: Dictionary) -> void:
 	for t in K.ATOLYELER:
 		var a: Array = K.ATOLYELER[t]
 		var kar: int = K.atolye_kar(y, t)
-		for metin in [a[0], ("%s → %s" % [K.MALLAR[a[1]][0], K.MALLAR[a[2]][0]]) if a[1] != "" else K.MALLAR[a[2]][0], "~%d" % kar]:
+		for metin in [a[0], ("%s → %s" % [K.atolye_girdi(t), K.MALLAR[a[2]][0]]) if a[1] != "" else K.MALLAR[a[2]][0], "~%d" % kar]:
 			var l := Label.new()
 			l.text = metin
 			if metin == "~%d" % kar:

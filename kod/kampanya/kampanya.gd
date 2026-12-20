@@ -1869,13 +1869,34 @@ func ticaret_akisi() -> void:
 func atolye_sayisi() -> int:
 	return yerlesimler.filter(func(y): return y.has("atolye")).size()
 
-## Günlük kâr: ürünün buradaki fiyat oranı yüksek, girdinin oranı düşükse kazançlı.
+const Uretim := preload("res://kod/kampanya/uretim.gd")
+
+func atolye_adet(y: Dictionary, tur: String) -> int:
+	if atolye_kapali(y):
+		return 0
+	pazar_hazirla(y)
+	return Uretim.adet(tur, y.stok, ATOLYE_URETIM)
+
+func atolye_girdi(tur: String) -> String:
+	var adlar := PackedStringArray()
+	for mal in Uretim.recete(tur):
+		adlar.append(MALLAR[mal][0])
+	return " + ".join(adlar)
+
 func atolye_kar(y: Dictionary, tur: String) -> int:
+	var adet := atolye_adet(y, tur)
+	if adet == 0:
+		return 0
 	var a: Array = ATOLYELER[tur]
 	var deger := float(a[3]) / 20.0
 	var r_cik := fiyat(y, a[2]) / float(MALLAR[a[2]][1])
-	var r_gir := (fiyat(y, a[1]) / float(MALLAR[a[1]][1])) if a[1] != "" else 0.9
-	return roundi(deger * (r_cik - 0.55 * r_gir)) - 10
+	var recete := Uretim.recete(tur)
+	var r_gir := 0.0
+	for m in recete:
+		r_gir += fiyat(y, m) / float(MALLAR[m][1])
+	r_gir = 0.9 if recete.is_empty() else r_gir / recete.size()
+	var tam := maxf(0.0, deger * (r_cik - 0.55 * r_gir) - 10.0)
+	return roundi(tam * adet / ATOLYE_URETIM * (1.0 + perk("atolye_kar")))
 
 func atolye_kapali(y: Dictionary) -> bool:
 	return oyuncuya_dusman(y["krallik"])
@@ -1897,21 +1918,27 @@ func atolye_sat(y: Dictionary) -> void:
 	var f: int = ATOLYELER[y["atolye"]][3]
 	altin += int(f * 0.6)
 	y.erase("atolye")
+	y.erase("atolye_son")
 
 ## Atölyeler her gün üretir: girdiyi pazardan alır, ürünü pazara satar.
 func _atolye_gunu() -> int:
 	var t := 0
 	for y in yerlesimler:
-		if not y.has("atolye") or atolye_kapali(y):
+		if not y.has("atolye"):
 			continue
-		pazar_hazirla(y)
-		var a: Array = ATOLYELER[y["atolye"]]
-		var k := int(maxi(0, atolye_kar(y, y["atolye"])) * (1.0 + perk("atolye_kar")))
+		var tur: String = y.atolye
+		var adet := atolye_adet(y, tur)
+		y["atolye_son"] = 0
+		if adet == 0:
+			continue
+		var recete := Uretim.recete(tur)
+		var urun: String = ATOLYELER[tur][2]
+		var k := atolye_kar(y, tur)
 		t += k
-		y["atolye_son"] = k
-		if a[1] != "":
-			y["stok"][a[1]] = maxf(0.0, _stok(y, a[1]) - ATOLYE_URETIM)
-		y["stok"][a[2]] = _stok(y, a[2]) + ATOLYE_URETIM
+		y.atolye_son = k
+		for m in recete:
+			y.stok[m] = _stok(y, m) - adet * recete[m]
+		y.stok[urun] = _stok(y, urun) + adet
 	return t
 
 # ---- kervan
