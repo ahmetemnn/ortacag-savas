@@ -953,9 +953,11 @@ func _boluk(o: Dictionary) -> Array:
 
 func savas_kurulumu(d: Dictionary) -> Dictionary:
 	var o := oyuncu()
+	kademe_esitle(o)
 	var p: Vector2 = o["konum"]
 	var db := 0.4 if d["tur"] == "haydut" else (float(kr(d["krallik"])["beceri"]) if d["krallik"] >= 0 else 0.5)
 	return {"muttefik": o["birlik"].duplicate(), "dusman": d["birlik"].duplicate(),
+		"uzman": {"suvari": o.kademe.suvari[2], "atli_okcu": o.kademe.atli_okcu[2]},
 		"m_renk": renk(o), "d_renk": renk(d), "m_model": model(o), "d_model": model(d),
 		"m_boluk": _boluk(o), "d_boluk": _boluk(d), "d_beceri": db, "m_beceri": 0.36 + ortalama_kademe(o) * 0.17, "m_moral": moral, "m_can": can_yuzde,
 		"biyom": biyom(p.x, p.y), "dusman_adi": d["ad"], "haydut": d["tur"] == "haydut",
@@ -1218,7 +1220,28 @@ func tecrube_ver(o: Dictionary, yenilen_guc: float) -> void:
 	un += int(ceil(yenilen_guc / 4.0 * (1.0 + perk("un"))))
 	moral = minf(100.0, moral + 8.0)
 
+const ATLI_DAL := {"piyade": "suvari", "okcu": "atli_okcu"}
+const UZMAN_AD := {"suvari": "Hassa süvarisi", "atli_okcu": "Akıncı"}
+
+func atli_bedeli(tur: String) -> int:
+	return yukseltme_bedeli(1) + int(FIYAT[ATLI_DAL[tur]])
+
+func atli_egit(tur: String) -> bool:
+	if not ATLI_DAL.has(tur) or ordular.is_empty() or not bekleyen_savas.is_empty() or not turnuva.is_empty():
+		return false
+	var o := oyuncu()
+	if not yukseltilebilir(o, tur, 1) or altin < atli_bedeli(tur):
+		return false
+	var hedef: String = ATLI_DAL[tur]
+	altin -= atli_bedeli(tur)
+	o.tecrube[tur] -= YUKSELTME[1][0]
+	asker_cikar(o, tur, 1)
+	asker_ekle(o, hedef, 1, 2)
+	return true
+
 func yukseltilebilir(o: Dictionary, tur: String, kademe: int) -> bool:
+	if kademe < 0 or kademe >= 2 or not TUR_ADI.has(tur) or not o.has_all(["kademe", "tecrube", "birlik"]):
+		return false
 	kademe_esitle(o)
 	return kademe < 2 and int(o["kademe"][tur][kademe]) > 0 and float(o["tecrube"][tur]) >= YUKSELTME[kademe][0] and altin >= yukseltme_bedeli(kademe)
 

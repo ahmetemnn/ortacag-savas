@@ -425,3 +425,9 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 
 - Bloklanmayan yakın dövüşte en az 0,9 güç ve 15 kalan dayanıklılıkla karşı saldırı, arkadan vuruş ve açık hedef avantajlarından ikisi %20, üçü %30 ek hasar verir. Sersemleyen veya saldırıya hazırlanan rakip açık hedeftir. Oyuncuya kritik hasar gösterilir.
 - OC-0019 tesliminde 100 üzeri dayanıklılık reddedilecek şekilde kontrol sıkılaştırıldı. Kritik 2.045, düello 25 denetim geçti. Son entegrasyondan sonra hücum testinde plan 0, 1, 2 sırasıyla 2.102, 1.270 ve 902 karede temas ve bütünlük denetimlerini geçti.
+
+## 0.32.0 geliştirmesi — Askerlerin terfi yolları
+
+- Ordu ekranında asker kademesindeki piyade ve okçu elit yaya olarak kalabilir veya 20 tecrübe, elit terfi bedeli ve atlı sınıfın alım bedeliyle Hassa süvarisine ya da Akıncıya geçebilir. Kartlar indirimli tutarı gösterir.
+- Mevcut elit süvariler de Hassa süvarisi, elit atlı okçular Akıncı sayılır. Meydan savaşında Hassa süvarisi 20 ek can, Akıncı 0,15 ek isabet alır. Küçültülmüş orduda uzman oranı korunur. Kuşatmada atlılar yaya savaşır.
+- Menü, kaynaklar, kayıt ve savaş sahnesi dahil 17 terfi denetimi Godot 4.8 başsız modda geçti.

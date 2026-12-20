@@ -405,8 +405,19 @@ func _atlilar(takim: int, sayi: int, merkez: Vector3, yon: float, model: String,
 	b.aralik = 3.2
 	_kok.add_child(b)
 	var liste := []
+	var dal := "atli_okcu" if tur == Atli.Tur.OKCU else "suvari"
+	var uzman := 0
+	if takim == 0 and kurulum.has("uzman"):
+		var mevcut := maxi(1, int(kurulum.muttefik[dal]))
+		uzman = clampi(roundi(float(kurulum.uzman[dal]) * sayi / mevcut), 0, sayi)
 	for i in sayi:
 		var a := Atli.olustur(model, takim, renk, "%s %d" % [ad, i + 1], beceri, tur)
+		if i < uzman:
+			a.savasci.tur_adi = Kampanya.UZMAN_AD[dal]
+			if tur == Atli.Tur.OKCU:
+				a.isabet = minf(1.0, a.isabet + 0.15)
+			else:
+				a.savasci.azami_can += 20.0
 		_giydir(a.gorsel, takim, renk)
 		_kok.add_child(a)
 		liste.append(a)

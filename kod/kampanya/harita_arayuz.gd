@@ -883,6 +883,21 @@ func _bos_satir(ebeveyn: Control, metin: String) -> void:
 	ebeveyn.add_child(l)
 
 ## Asker kartı: simge, kademe yıldızları, ad, sayı, maaş, tecrübe çubuğu, düğmeler
+func _terfi_sec(t: String) -> void:
+	var K := Kampanya
+	var hedef: String = K.ATLI_DAL[t]
+	var metin := "Bir asker için %d tecrübe harcanır. At bedeli dahildir. Elit yaya maaşı 4, atlı maaşı 8 altın/gün." % int(K.YUKSELTME[1][0])
+	var d := []
+	d.append(["Elit %s · %d" % [K.TUR_ADI[t].to_lower(), K.yukseltme_bedeli(1)], func():
+		K.yukselt(K.oyuncu(), t, 1)
+		_ordu_penceresi()])
+	d.append(["%s · %d" % [K.UZMAN_AD[hedef], K.atli_bedeli(t)], func():
+		if not K.atli_egit(t):
+			kisa_mesaj("Terfi için altın veya tecrübe yetersiz ya da savaş sürüyor.")
+		_ordu_penceresi()])
+	d.append(["Vazgeç", _ordu_penceresi])
+	_pencere_ac("Terfi yolu", metin, d)
+
 func _asker_karti(ebeveyn: Control, t: String, kd: int, n: int, o: Dictionary, y: Dictionary, benim: bool) -> void:
 	var K = Kampanya
 	var h := _kart_kutusu(ebeveyn)
@@ -895,6 +910,8 @@ func _asker_karti(ebeveyn: Control, t: String, kd: int, n: int, o: Dictionary, y
 	orta.add_child(ust)
 	var ad := Label.new()
 	ad.text = "%s %s" % [K.KADEME_ADI[kd], K.TUR_ADI[t].to_lower()] if benim else K.TUR_ADI[t]
+	if benim and kd == 2 and K.UZMAN_AD.has(t):
+		ad.text = K.UZMAN_AD[t]
 	ad.add_theme_font_override("font", Tema.kalin_font())
 	ad.add_theme_font_size_override("font_size", int(u * 0.28))
 	ust.add_child(ad)
@@ -934,7 +951,11 @@ func _asker_karti(ebeveyn: Control, t: String, kd: int, n: int, o: Dictionary, y
 		return b
 	if benim:
 		if kd < 2:
-			var b: Button = kucuk.call("Yükselt %d" % K.YUKSELTME[kd][1], func():
+			var dallan := kd == 1 and Kampanya.ATLI_DAL.has(t)
+			var b: Button = kucuk.call("Terfi seç" if dallan else "Yükselt %d" % K.yukseltme_bedeli(kd), func():
+				if dallan:
+					_terfi_sec(t)
+					return
 				K.yukselt(o, t, kd)
 				_ordu_penceresi(), K.yukseltilebilir(o, t, kd))
 			b.custom_minimum_size.x = u * 1.9
