@@ -15,7 +15,6 @@ var model: Node3D
 var iskelet: Skeleton3D
 var oynatici: AnimationPlayer
 var _anim := ""
-var _bekletiliyor := false
 var _onceki_durum := -1
 var okcu_mu := false
 ## Atlı: bacaklar eyerde oturma pozuna sabitlenir, üst gövde animasyonları oynar.
@@ -37,6 +36,24 @@ var _onceki_evre := -1
 var _tam_hiz := false
 ## Zafer: kazanan taraf savaş bitince silahını kaldırıp haykırır (bir kez).
 var _zafer := -1.0
+## OC-0031 · Yakın dövüş saldırısında oynatma konumu Savasci'nin durum süresinden
+## hesaplanır (yalnız görsel; dövüş zamanlaması Savasci'de kalır). Her ilerletmede hız,
+## oynatma konumu bu kareye ait hedefe tam varacak şekilde ayarlanır: seyrek
+## güncellemede biriken süre kaldırmayı tepe noktasının ötesine taşımaz, kılıç temas
+## karesinde Anims.ATAK "vurus" pozundadır, toparlanma "son" pozunda biter.
+var _atak_hedef := -1.0  # bu karede olması gereken konum (< 0: saldırı evresi yok)
+var _atak_son := 0.0     # bir önceki karenin hedefi
+var _atak_bas := 0.0     # evrenin başladığı konum (bırakma ya da toparlanma başı)
+var _temas_gosterildi := false
+## Görünen askerde bu karede iskelet beklemeden güncellenmeli (durum geçişi, temas).
+var _hemen := false
+## Bu karede yeni animasyon başladı: geçişten önce biriken süre yeni animasyona ve
+## karışıma eklenmesin (darbe ilk karesinden, kaldırma "bas" pozundan başlasın).
+var _yeni_anim := false
+## Son ilerletmede hesaplanan ayrıntı aralığı (8: görüş dışı).
+var _son_aralik := 1
+var _dt := 0.0
+var _onceki_sure := 0.0
 
 ## Animasyon anahtarını savaşçının kümesine göre çevirir (iki elli için "ik_" önekli).
 func _k(ad: String) -> String:
@@ -178,6 +195,9 @@ func _binici_pozu() -> void:
 func _process(delta: float) -> void:
 	if savasci == null or oynatici == null:
 		return
+	_dt = delta
+	_hemen = false
+	_yeni_anim = false
 	_durum_guncelle()
 	if _seyrek:
 		_biriken += delta
@@ -188,13 +208,40 @@ func _process(delta: float) -> void:
 		ortak_guncelle(get_viewport())
 		_sayim += 1
 		_bekleme -= 1
+		if _bekleme > 0 and _beklemeden():
+			_bekleme = 0
 		if _bekleme <= 0:
-			_bekleme = _aralik()
+			_son_aralik = _aralik()
+			_bekleme = _son_aralik
 			ilerletme_sayaci += 1
+			if _yeni_anim:
+				_biriken = minf(_biriken, delta)
+			_atak_hizi(_biriken)
 			oynatici.advance(_biriken)
 			_biriken = 0.0
 			if binici:
 				_binici_pozu()
+	else:
+		_atak_hizi(delta)  # otomatik oynatıcı bu karede aynı süre kadar ilerler
+
+## Seyrek askerde sıradaki güncellemeyi beklemek yanlış poz gösterecekse true.
+## Görüş dışındaki asker (aralık 8) görüşe girdiği karede güncellenir; görünen askerde
+## durum geçişi ve temas karesi bekletilmez. Geçişler seyrek olduğundan ek maliyet küçük.
+func _beklemeden() -> bool:
+	if _son_aralik >= 8:
+		return _kam_var and _gorunur(global_position + Vector3(0, 0.9, 0), 1.3)
+	return _hemen
+
+## Saldırı evresinde oynatma hızını, önümüzdeki "sure" sonunda konum hedefe varacak
+## şekilde ayarlar. Hedef gerideyse (tutma) hız sıfırdır: AnimationPlayer.pause()
+## elle ilerletilen oynatıcıda advance() çağrısını durdurmaz, bu yüzden kullanılmaz.
+func _atak_hizi(sure: float) -> void:
+	if _atak_hedef < 0.0 or sure <= 0.0:
+		return
+	if _anim != savasci.atak_anahtar:
+		return
+	var fark := _atak_hedef - oynatici.current_animation_position
+	oynatici.speed_scale = clampf(fark / sure, 0.0, 4.0)
 
 ## Kare başına bir kez hesaplanan ortak bilgiler: her asker kamerayı ayrı ayrı sormasın.
 static var _ortak_kare := -1
@@ -279,49 +326,106 @@ static func _gorunur(merkez: Vector3, yaricap: float) -> bool:
 
 func _durum_guncelle() -> void:
 	var d := savasci.durum
+	_atak_hedef = -1.0
 	if _zafer_kutlamasi(d):
 		return
-	var yeni := d != _onceki_durum
+	# Aynı duruma yeniden geçiş (sersemken yeni darbe) yalnız sürenin sıfırlanmasından
+	# anlaşılır: Savasci.durum_suresi yalnız _gec'te sıfırlanır.
+	var durum_degisti := d != _onceki_durum
+	var yeni := durum_degisti or savasci.durum_suresi < _onceki_sure
 	_onceki_durum = d
+	_onceki_sure = savasci.durum_suresi
 	if okcu_mu:
 		_okcu_animasyonu(d, yeni)
 		return
 
 	match d:
-		Savasci.Durum.KALDIR:
-			var z: Dictionary = Anims.ATAK[savasci.atak_anahtar]
-			if yeni:
-				_anim = ""
-				_oynat(savasci.atak_anahtar, 0.1)
-				oynatici.seek(z.bas, true)
-				_bekletiliyor = false
-			if not _bekletiliyor and oynatici.current_animation_position >= z.tepe:
-				oynatici.pause()
-				_bekletiliyor = true
-		Savasci.Durum.VURUS:
-			if yeni:
-				var z: Dictionary = Anims.ATAK[savasci.atak_anahtar]
-				var p := oynatici.current_animation_position
-				oynatici.play()
-				# Erken bırakıldıysa animasyonu hızlandır ki darbe anı savaşçıyla eşleşsin.
-				oynatici.speed_scale = clampf((z.vurus - p) / maxf(0.05, z.vurus - z.tepe), 1.0, 3.0)
-				_bekletiliyor = false
-		Savasci.Durum.TOPARLAN:
-			if yeni:
-				oynatici.speed_scale = 1.0
+		Savasci.Durum.KALDIR, Savasci.Durum.VURUS, Savasci.Durum.TOPARLAN:
+			_atak_animasyonu(d, yeni)
 		Savasci.Durum.BLOK:
+			if yeni:
+				_hemen = true
+				_yeni_anim = true
 			_oynat(_k("blok"), 0.1)
 		Savasci.Durum.SERSEM:
 			if yeni:
-				_anim = ""
-				var dl := ["darbe", "darbe2", "darbe3"] if savasci.kume == "" else ["darbe", "darbe2"]
-				_oynat(_k(dl[randi() % dl.size()]), 0.05)
+				_darbe_animasyonu(not durum_degisti)
 		Savasci.Durum.OLU:
 			if yeni:
 				_anim = ""
+				_hemen = true
+				_yeni_anim = true
 				_oynat(_k("olum" if randf() < 0.5 else "olum2"), 0.1)
 		_:
 			_hareket_animasyonu()
+
+## Kaldır → vur → toparlan: hedef konum durum süresinden. Hız _atak_hizi'nda ayarlanır.
+func _atak_animasyonu(d: int, yeni: bool) -> void:
+	var anahtar := savasci.atak_anahtar
+	var z: Dictionary = Anims.ATAK[anahtar]
+	var t := savasci.durum_suresi
+	# Saldırı animasyonu oynamıyorsa (ara durum kaçırıldı, oyuncu askeri devraldı)
+	# evrenin başındaki pozdan başlat: başka animasyonun konumuyla devam etme.
+	# Yeni kaldırma her zaman baştan başlar (önceki savuruşun toparlanması aynı animasyon olabilir).
+	# (_anim yalnız _oynat'ta ve dışarıdan "" yapılarak değişir: her karede dize kurulmaz.)
+	if (yeni and d == Savasci.Durum.KALDIR) or _anim != anahtar:
+		_anim = ""
+		_oynat(anahtar, 0.1)
+		var bas: float = z.bas if d == Savasci.Durum.KALDIR else (z.tepe if d == Savasci.Durum.VURUS else z.vurus)
+		oynatici.seek(bas, true)
+		_atak_son = bas
+		_hemen = true
+		_yeni_anim = true
+	match d:
+		Savasci.Durum.KALDIR:
+			if yeni:
+				_hemen = true
+			_atak_hedef = minf(z.bas + t, z.tepe)
+		Savasci.Durum.VURUS:
+			var esik: float = z.vurus - z.tepe
+			if yeni:
+				# Bırakma anındaki kaldırma pozu (seyrek askerde oynatıcının eski konumu değil).
+				_atak_bas = clampf(_atak_son + _dt, z.bas, z.tepe)
+				_temas_gosterildi = false
+				_hemen = true
+			if t < esik:
+				_atak_hedef = lerpf(_atak_bas, z.vurus, t / esik)
+			else:
+				_atak_hedef = z.vurus + (t - esik)
+				if not _temas_gosterildi:
+					_temas_gosterildi = true
+					_hemen = true  # darbe pozu temas karesinde ekranda
+		Savasci.Durum.TOPARLAN:
+			if yeni:
+				_atak_bas = minf(_atak_son + _dt, z.son)
+			# Savasci TOPARLAN'ı (son - vurus) * 0.8 sürede bitirir: animasyon da o anda
+			# "son" pozuna varır, boşta geçişi yarım savuruştan değil duruştan başlar.
+			var sure: float = maxf(0.05, (z.son - z.vurus) * 0.8)
+			_atak_hedef = lerpf(_atak_bas, z.son, clampf(t / sure, 0.0, 1.0))
+	_atak_son = _atak_hedef
+
+## Darbe tepkisi: art arda darbede aynı animasyon seçilmez (aynı animasyona play()
+## yeniden başlatmaz, tepki görünmezdi). Uzun sersemlemede animasyon süreye yayılır ki
+## asker tepkinin son karesinde donup kalmasın; kısa sersemlemede değişiklik yok.
+## Küresel rastgele sayı tüketimi eskisiyle aynıdır (SERSEM'e girişte tam bir randi(),
+## sersemken gelen darbede hiç): oynanış akışı aynı tohumla değişmez.
+func _darbe_animasyonu(ayni_durum: bool) -> void:
+	var dl := ["darbe", "darbe2", "darbe3"] if savasci.kume == "" else ["darbe", "darbe2"]
+	var simdiki := oynatici.assigned_animation
+	var i := 0
+	if ayni_durum:
+		i = maxi(0, dl.map(func(a): return "a/" + _k(a)).find(simdiki)) + 1
+	else:
+		i = randi() % dl.size()
+	if "a/" + _k(dl[i % dl.size()]) == simdiki:
+		i += 1
+	var secilen: String = _k(dl[i % dl.size()])
+	_anim = ""
+	_hemen = true
+	_yeni_anim = true
+	_oynat(secilen, 0.05)
+	var uzunluk := Anims.kutuphane.get_animation(secilen).length
+	oynatici.speed_scale = clampf(uzunluk / maxf(0.05, savasci._sersem), 0.75, 1.0)
 
 func _zafer_kutlamasi(d: int) -> bool:
 	var s := Savas.ornek
