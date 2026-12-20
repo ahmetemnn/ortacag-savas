@@ -31,6 +31,32 @@ static func ruzgar(kok: Node) -> Vector3:
 	if not is_instance_valid(kok):
 		return Vector3.ZERO
 	return kok.get_meta(&"ok_ruzgari", Vector3.ZERO)
+var muhimmat := ""
+
+static func cephane_turu(tur: String) -> String:
+	if tur in ["cirit", "firlatma_baltasi"]:
+		return tur
+	return "bolt" if tur.ends_with("arbalet") else "ok"
+
+func _mermi_sec(tur: String) -> void:
+	var yeni := cephane_turu(tur)
+	if muhimmat == yeni:
+		return
+	if muhimmat != "":
+		get_child(0).free()
+	muhimmat = yeni
+	if yeni in ["cirit", "firlatma_baltasi"]:
+		var m := Silahlar.menzilli(yeni)
+		m.rotation.x = -PI / 2
+		m.position.z = 0.86 if yeni == "cirit" else 0.18
+		add_child(m)
+	else:
+		var m := Silahlar.ok()
+		if yeni == "bolt":
+			m.scale.z = 0.6
+			m.position.z = -0.16
+		add_child(m)
+
 var atan: Savasci
 var hasar := 30.0
 var _saplandi := false
@@ -72,7 +98,7 @@ class Havuz extends RefCounted:
 var _havuz: WeakRef
 var _bosta := false
 
-static func at(kok: Node, konum: Vector3, ilk_hiz: Vector3, atan_savasci: Savasci, hasar_degeri: float) -> Ok:
+static func at(kok: Node, konum: Vector3, ilk_hiz: Vector3, atan_savasci: Savasci, hasar_degeri: float, tur := "kisa_yay") -> Ok:
 	var havuz: Havuz = _havuz_bul(kok) if havuz_acik else null
 	var o: Ok = havuz.al() if havuz != null else null
 	if o != null:
@@ -80,12 +106,12 @@ static func at(kok: Node, konum: Vector3, ilk_hiz: Vector3, atan_savasci: Savasc
 		o._sifirla()
 	else:
 		o = Ok.new()
-		o.add_child(Silahlar.ok())
 		olusturulan += 1
 		if havuz != null:
 			o._havuz = weakref(havuz)
 	o.hiz = ilk_hiz
-	o.ivme = Vector3.DOWN * YERCEKIMI + ruzgar(kok)
+	o._mermi_sec(tur)
+	o.ivme = Vector3.DOWN * YERCEKIMI + ruzgar(kok) * float(Ayarlar.Menzil.PROFILLER[tur].ruzgar)
 	o.atan = atan_savasci
 	o.hasar = hasar_degeri
 	kok.add_child(o)

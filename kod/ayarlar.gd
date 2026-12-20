@@ -38,6 +38,8 @@ var kan_efekti := true
 var kivilcim := true
 var hasar_yonu := true
 var dost_atesi := false
+const Menzil := preload("res://kod/dovus/menzil_dengesi.gd")
+var menzilli_silah := "kisa_yay"
 var kamera_sarsinti := 1.0
 ## Kolay kontrol: blok yönü otomatik, kaydırmadan saldırınca açık taraf seçilir, güçlü nişan yardımı.
 var kolay_kontrol := true
@@ -52,13 +54,15 @@ func silah_indisi() -> int:
 
 const ALANLAR := ["hassasiyet", "dikey_ters", "kalite", "cozunurluk", "cimen", "golgeler", "ses",
 	"fps_goster", "kare_siniri", "otomatik_olcek", "asker_sayisi", "titresim", "kamera_sarsinti", "kolay_kontrol", "oyuncu_silah",
-	"kan_efekti", "kivilcim", "hasar_yonu", "dost_atesi"]
+	"kan_efekti", "kivilcim", "hasar_yonu", "dost_atesi", "menzilli_silah"]
 
 func _ready() -> void:
 	var c := ConfigFile.new()
 	if c.load(DOSYA) == OK:
 		for a in ALANLAR:
 			set(a, c.get_value("ayar", a, get(a)))
+		if not Menzil.PROFILLER.has(menzilli_silah):
+			menzilli_silah = "kisa_yay"
 		# Eski kayıt: telefon varsayılanlarını yeni (hafif) değerlere çek
 		if c.get_value("ayar", "surum", 1) < SURUM and OS.has_feature("web"):
 			cozunurluk = minf(cozunurluk, 0.7)

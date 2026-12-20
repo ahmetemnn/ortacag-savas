@@ -216,7 +216,7 @@ func _draw() -> void:
 	if s.oyuncu.yay_elde:
 		uc_oran = float(s.oyuncu.ok_sayisi) / float(maxi(1, s.oyuncu.ok_azami))
 		uc_renk = Color(0.72, 0.56, 0.36) if s.oyuncu.ok_sayisi > 5 else Color(1, 0.45, 0.35)
-		hl_etiket = "Can · Güç · Ok %d" % s.oyuncu.ok_sayisi
+		hl_etiket = "%s · %d" % [s.oyuncu.menzil_profili.ad, s.oyuncu.ok_sayisi]
 	elif o.kalkan_azami > 0.0 and (o.kalkan or o.kalkan_can <= 0.0):
 		uc_oran = o.kalkan_can / o.kalkan_azami
 		uc_renk = Color(0.58, 0.66, 0.78) if uc_oran > 0.25 else Color(1.0, 0.45, 0.3)
@@ -314,8 +314,8 @@ func _draw() -> void:
 	if not s.kurulum.get("turnuva", false):
 		var sl := g.silah_alani()
 		_kutu(sl, "secili" if s.oyuncu.yay_elde else "normal", u)
-		_yazi("Kılıç" if s.oyuncu.yay_elde else "Yay", sl.position + Vector2(0, sl.size.y * 0.45), int(u * 0.17), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, sl.size.x)
-		_yazi("ok %d" % s.oyuncu.ok_sayisi, sl.position + Vector2(0, sl.size.y * 0.85), int(u * 0.13), Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_CENTER, sl.size.x)
+		_yazi("Kılıç" if s.oyuncu.yay_elde else "Menzil", sl.position + Vector2(0, sl.size.y * 0.45), int(u * 0.17), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, sl.size.x)
+		_yazi("%d/%d" % [s.oyuncu.ok_sayisi, s.oyuncu.ok_azami], sl.position + Vector2(0, sl.size.y * 0.85), int(u * 0.13), Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_CENTER, sl.size.x)
 
 	# At düğmesi
 	if g.binek_gorunur:
@@ -335,7 +335,7 @@ func _draw() -> void:
 	if s.oyuncu.yay_elde:
 		var gr := s.oyuncu.gerginlik()
 		if not s.ok_ruzgari.is_zero_approx():
-			var yan_itki := s.ok_ruzgari.dot(s.oyuncu.kamera.global_transform.basis.x)
+			var yan_itki := float(s.oyuncu.menzil_profili.ruzgar) * s.ok_ruzgari.dot(s.oyuncu.kamera.global_transform.basis.x)
 			var isaret := "←" if yan_itki < -0.05 else ("→" if yan_itki > 0.05 else "·")
 			_yazi("Yan rüzgâr %s %.1f m/sn²" % [isaret, absf(yan_itki)], c + Vector2(-u * 1.7, u * 0.84), int(u * 0.2), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, u * 3.4)
 		var ac := lerpf(u * 0.35, u * 0.08, gr)
@@ -454,7 +454,7 @@ func _draw() -> void:
 
 func _kontroller(g: Dokunmatik, u: float, o: Savasci) -> void:
 	if not g.dokunmatik_mi():
-		_yazi("WASD yürü · fare bak · sol tık saldırı, sağ tık blok (yön = fare hareketi) · V kamera · Q kılıç/yay · E tekme · F ata bin/in · Esc ayarlar",
+		_yazi("WASD yürü · fare bak · sol tık saldırı, sağ tık blok (yön = fare hareketi) · V kamera · Q yakın/menzil · E tekme · F ata bin/in · Esc ayarlar",
 			Vector2(u * 0.3, get_viewport_rect().size.y - u * 0.3), int(u * 0.16))
 		return
 	if g.joy_aktif:
@@ -646,7 +646,7 @@ func _skor_tablosu(s: Savas, r: Rect2, u: float) -> float:
 			y += u * 0.235
 		y += u * 0.08
 	draw_line(Vector2(r.position.x, y - u * 0.12), Vector2(r.end.x, y - u * 0.12), Color(Tema.ALTIN_KOYU, 0.8), 1.0)
-	_yazi("Senin öldürmen: %d   ·   İsabet: %d   ·   Kalan ok: %d" % [s.oldurulen, s.oyuncu.isabet_sayisi, s.oyuncu.ok_sayisi],
+	_yazi("Senin öldürmen: %d   ·   İsabet: %d   ·   Mühimmat: %d" % [s.oldurulen, s.oyuncu.isabet_sayisi, s.oyuncu.ok_sayisi],
 		Vector2(r.position.x, y + u * 0.15), fs, Tema.ALTIN_ACIK, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 	return y + u * 0.3
 

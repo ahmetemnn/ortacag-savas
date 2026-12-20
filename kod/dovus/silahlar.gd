@@ -249,3 +249,24 @@ static func mizrak() -> Node3D:
 	var uc := CylinderMesh.new(); uc.top_radius = 0.0; uc.bottom_radius = 0.035; uc.height = 0.28; uc.radial_segments = 4; uc.rings = 1
 	n.add_child(_parca(uc, malzeme(Color("9aa0a8"), 0.3, 0.9), Vector3(0, boy - 0.7 + 0.14, 0)))
 	return _birlestir(n, anahtar)
+
+static func menzilli(tur: String) -> Node3D:
+	if tur == "firlatma_baltasi":
+		return balta()
+	if tur == "cirit":
+		var cirit := mizrak()
+		cirit.scale = Vector3(0.9, 0.67, 0.9)
+		return cirit
+	var y := yay()
+	if tur.ends_with("arbalet"):
+		var govde := Node3D.new()
+		var kundak := BoxMesh.new()
+		kundak.size = Vector3(0.08, 0.09, 0.78)
+		govde.add_child(_parca(kundak, malzeme(Color("72452b")), Vector3(0, 0, -0.12)))
+		y.rotation_degrees = Vector3(0, -90, 90)
+		y.scale *= 0.64 if tur == "agir_arbalet" else 0.49
+		y.position.z = -0.33
+		govde.add_child(y)
+		return govde
+	y.scale *= float({"kisa_yay": 0.78, "uzun_yay": 1.18, "av_yayi": 0.88, "savas_yayi": 1.09}.get(tur, 1.0))
+	return y

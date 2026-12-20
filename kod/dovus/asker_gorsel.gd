@@ -129,7 +129,9 @@ func _hareket_anim_mi(a: String) -> bool:
 ## Oyuncu ve yaya okçularda silah değişimi. Kısa kılıcı yalnız gerektiğinde üret.
 func yay_kus(acik: bool) -> void:
 	if _yay_ek == null:
-		_yay_ek = _tak("mixamorig_LeftHand", Silahlar.yay(), Vector3(0, 0.05, 0.03), Vector3(0, 0, 90))
+		var tur := (govde as Oyuncu).menzil_turu if govde is Oyuncu else "kisa_yay"
+		var sag := tur in ["cirit", "firlatma_baltasi"]
+		_yay_ek = _tak("mixamorig_RightHand" if sag else "mixamorig_LeftHand", Silahlar.menzilli(tur), Vector3(0, 0.05, 0.03), Vector3(0, 0, -90 if sag else 90))
 	if not acik and _kilic_ek == null and govde is Okcu:
 		var kisa := Silahlar.kilic()
 		kisa.scale = Vector3(0.9, 0.75, 0.9)

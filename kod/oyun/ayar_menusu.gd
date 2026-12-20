@@ -124,7 +124,16 @@ func _ready() -> void:
 	_bolum("Ses")
 	_kaydirici("Ana ses", "ses", 0.0, 1.0, 0.05, "%d%%", 100.0)
 	_bolum("Oyun")
-	_secim("Dost ateşi (oklar)", "dost_atesi")
+	_secim("Dost ateşi (menzilli)", "dost_atesi")
+	var menzil := OptionButton.new()
+	menzil.name = "MenzilSecimi"
+	for tur in Ayarlar.Menzil.KIMLIKLER:
+		var p := Ayarlar.Menzil.profil(tur)
+		menzil.add_item(p.ad + (" · atlı" if p.atli else ""))
+	menzil.custom_minimum_size = Vector2(_u * 2.4, _u * 0.55)
+	_satir("Menzilli silah (yeni savaşta)").add_child(menzil)
+	menzil.select(maxi(0, Ayarlar.Menzil.KIMLIKLER.find(Ayarlar.menzilli_silah)))
+	menzil.item_selected.connect(func(i: int): Ayarlar.ata("menzilli_silah", Ayarlar.Menzil.KIMLIKLER[i]))
 	var silah := OptionButton.new()
 	silah.name = "SilahSecimi"
 	for ad in Ayarlar.SILAHLAR:

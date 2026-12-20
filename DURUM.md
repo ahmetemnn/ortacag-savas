@@ -2,10 +2,10 @@
 
 **0.41 hazırlığı · codex/0.41-menzilli · son tamamlanan 0.40.0**
 
-- Sorumlu Codex. Kaynak codex/0.41-menzilli @ 948f5e746e3d4b88da3b1d619a2fba3c6f6fc314.
+- Sorumlu Codex. Kaynak codex/0.41-menzilli @ cbcb6a4b7dbb3b3ab25c7c7a4481edec15f98c14.
 - OC-0034 teslimi claude/oc-0034-menzil-dengesi @ 5bcde7b858ae8f01ce8a97d8117f1d2206136305 (#29) incelendi ve bu aşamaya alındı. Etkin görev kalmadı.
-- Son test edilen değişiklik ilk temas, kalkan ve duvar engeli, varsayılan kapalı dost ateşi, yaya mühimmat toplama ve dokuz silah profili. Godot 4.8 başsız atış hattı 19/19 ve menzil dengesi 382/382 geçti.
-- Sıradaki iş kod/oyuncu/oyuncu.gd, kod/dovus/ok.gd, kod/ayarlar.gd ve kod/oyun içindeki ayar menüsü ve HUD üzerinden profilleri oynanışa bağlamak. Seçimi, atlı kısıtlarını ve mühimmat türlerini test et. Ardından okçu önceliği ve ateş hattını incele. 0.41 açık, cihaz testi yapılmadı.
+- Son test edilen değişiklik dokuz silahın seçimi, atlı izinleri, dokunmatik germe ve bırakma, toparlanma, mermi türü, hız ve hasar. Godot 4.8 başsız menzil oyun 105/105, profil 59/59 geçti.
+- Devredilebilir iş kod/dovus/okcu.gd ve kod/dovus/ok.gd üzerinde okçu hedef önceliği ve atış öncesi hat denetimi. Önce duvar ve dostla kapanan hedefe alternatifleri sınayan sahne ekle. Ardından ok havuzu ve savaş regresyonlarını yeniden çalıştır. 0.41 açık. Silah pozları ve HUD telefonda doğrulanmadı.
 
 ### Görev paylaşımı
 

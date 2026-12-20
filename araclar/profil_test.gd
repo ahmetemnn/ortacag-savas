@@ -28,6 +28,11 @@ func _ready() -> void:
 	var ayar := ConfigFile.new()
 	denetle(ayar.load(Ayarlar.DOSYA) == OK and ayar.get_value("ayar", "oyuncu_silah") == 4, "Topuz seçimi kaydedildi")
 	silah.item_selected.emit(eski_silah)
+	var menzil := m.find_child("MenzilSecimi", true, false) as OptionButton
+	denetle(menzil.item_count == 9, "Dokuz menzilli silah")
+	menzil.item_selected.emit(7)
+	denetle(ayar.load(Ayarlar.DOSYA) == OK and ayar.get_value("ayar", "menzilli_silah") == "cirit", "Cirit seçimi kaydedildi")
+	menzil.item_selected.emit(0)
 	var profil := m.find_child("GrafikProfili", true, false) as OptionButton
 	var sinir := m.find_child("KareSiniri", true, false) as OptionButton
 	Ayarlar.degisti.connect(func(): bildirim += 1)

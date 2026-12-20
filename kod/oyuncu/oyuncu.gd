@@ -22,8 +22,10 @@ var _olum := -1.0
 var yay_elde := false
 var evre := Okcu.Evre.HAZIR
 var evre_suresi := 0.0
-var ok_sayisi := 30
-var ok_azami := 30
+var menzil_turu := "kisa_yay"
+var menzil_profili := Ayarlar.Menzil.profil("kisa_yay")
+var ok_sayisi := 24
+var ok_azami := 24
 var _toplama_bekle := 0.0
 const YAY_CEKME := 0.7
 const YAY_HIZ := 50.0
@@ -71,7 +73,8 @@ func gelisim_uygula(g: Dictionary) -> void:
 	savasci.koruma = g.get("koruma", {})
 	savasci.hasar *= float(g.get("hasar", 1.0))
 	savasci.azami_can += float(g.get("can", 0.0))
-	ok_sayisi = int(g.get("ok_sayisi", ok_sayisi))
+	if menzil_turu.ends_with("yay") or menzil_turu.ends_with("yayi"):
+		ok_sayisi = int(menzil_profili.cephane) + maxi(0, int(g.get("ok_sayisi", 20)) - 20)
 	ok_azami = maxi(1, ok_sayisi)
 	savasci.kalkan_azami = maxf(40.0, float(g.get("kalkan", 70.0))) if savasci.kalkan else 0.0
 	savasci.kalkan_can = savasci.kalkan_azami
@@ -95,6 +98,10 @@ static func olustur(takim: int, renk: Color) -> Oyuncu:
 	o.add_child(sekil)
 	o._sekil = sekil
 
+	o.menzil_turu = Ayarlar.menzilli_silah if Ayarlar.Menzil.PROFILLER.has(Ayarlar.menzilli_silah) else "kisa_yay"
+	o.menzil_profili = Ayarlar.Menzil.profil(o.menzil_turu)
+	o.ok_azami = o.menzil_profili.cephane
+	o.ok_sayisi = o.ok_azami
 	o.savasci = Savasci.new()
 	o.savasci.takim = takim
 	o.savasci.ad = "Sen"
@@ -462,7 +469,7 @@ func _ok_topla() -> void:
 	if atta or ok_sayisi >= ok_azami or not savasci.canli():
 		return
 	for ok: Ok in get_tree().get_nodes_in_group(&"yerdeki_ok"):
-		if ok.get_parent() != get_parent() or ok.is_queued_for_deletion():
+		if ok.get_parent() != get_parent() or ok.is_queued_for_deletion() or ok.muhimmat != Ok.cephane_turu(menzil_turu):
 			continue
 		if global_position.distance_squared_to(ok.global_position) > 2.25:
 			continue
@@ -471,10 +478,13 @@ func _ok_topla() -> void:
 		ok._birak()
 		ok_sayisi += 1
 		if bildirim_suresi <= 0:
-			bildir("Ok toplandı · %d/%d" % [ok_sayisi, ok_azami])
+			bildir("Mühimmat toplandı · %d/%d" % [ok_sayisi, ok_azami])
 		return
 
 func yay_kus(acik: bool) -> void:
+	if acik and atta and not menzil_profili.atli:
+		bildir("Bu silahı kullanmak için attan in.")
+		return
 	yay_elde = acik
 	_yay_evre(Okcu.Evre.HAZIR)
 	if savasci.durum == Savasci.Durum.BLOK:
@@ -486,7 +496,7 @@ func gerginlik() -> float:
 	if not yay_elde:
 		return 0.0
 	match evre:
-		Okcu.Evre.CEK: return clampf(evre_suresi / YAY_CEKME, 0.0, 1.0) * 0.8
+		Okcu.Evre.CEK: return clampf(evre_suresi / float(menzil_profili.germe), 0.0, 1.0) * 0.8
 		Okcu.Evre.NISAN: return 0.8 + clampf(evre_suresi / 0.4, 0.0, 1.0) * 0.2
 	return 0.0
 
@@ -523,7 +533,7 @@ func _yay_dovus(g: Dokunmatik, delta: float) -> void:
 		Okcu.Evre.CEK:
 			if not g.saldiri_tutuluyor:
 				_yay_evre(Okcu.Evre.HAZIR)  # erken bırakıldı: ok atılmaz
-			elif evre_suresi >= YAY_CEKME:
+			elif evre_suresi >= menzil_profili.germe:
 				_yay_evre(Okcu.Evre.NISAN)
 		Okcu.Evre.NISAN:
 			_nefes(g.blok_tutuluyor, delta)
@@ -531,7 +541,7 @@ func _yay_dovus(g: Dokunmatik, delta: float) -> void:
 				_yay_at()
 				_yay_evre(Okcu.Evre.AT)
 		Okcu.Evre.AT:
-			if evre_suresi >= 0.45:
+			if evre_suresi >= menzil_profili.toparlanma:
 				_yay_evre(Okcu.Evre.HAZIR)
 
 ## Yayla nişan yardımı: nişangâha yakın düşman (hafif mıknatıs, her ok isabet etmez).
@@ -558,13 +568,13 @@ func _ok_hedefi_sec() -> Savasci:
 ## Hedefin hareketi ve okun düşüşü hesaba katılmış nişan noktası.
 func _ok_nisan_noktasi(s: Savasci, cikis: Vector3) -> Vector3:
 	var p := s.govde.global_position + Vector3.UP * 1.25
-	var t := cikis.distance_to(p) / YAY_HIZ
+	var t := cikis.distance_to(p) / float(menzil_profili.hiz)
 	var v := Vector3.ZERO
 	if s.govde is CharacterBody3D:
 		v = (s.govde as CharacterBody3D).velocity
 		v.y = 0
 	p += v * t
-	return p + (Vector3.UP * Ok.YERCEKIMI - Ok.ruzgar(get_parent())) * (0.5 * t * t)
+	return p + (Vector3.UP * Ok.YERCEKIMI - Ok.ruzgar(get_parent()) * float(menzil_profili.ruzgar)) * (0.5 * t * t)
 
 ## Gerilirken nişangâh hedefe doğru yavaşça kayar.
 func _ok_nisan_yardimi(delta: float) -> void:
@@ -582,9 +592,11 @@ func _ok_nisan_yardimi(delta: float) -> void:
 	_egim = clampf(_egim + clampf(pitch, -hiz, hiz), deg_to_rad(-70), deg_to_rad(70))
 
 func _yay_at() -> void:
+	if ok_sayisi <= 0 or (atta and not menzil_profili.atli):
+		return
 	ok_sayisi -= 1
 	var ileri := -kamera.global_transform.basis.z
-	var cikis := global_position + Vector3.UP * 1.5 + (-global_transform.basis.z) * 0.5
+	var cikis := global_position + Vector3.UP * (2.3 if atta else 1.5) + (-global_transform.basis.z) * 0.5
 	# Nişangâhın baktığı noktaya doğru at (üçüncü şahısta da doğru yere gitsin)
 	var hedef := kamera.global_position + ileri * 70.0
 	var yon := (hedef - cikis).normalized()
@@ -593,16 +605,17 @@ func _yay_at() -> void:
 	if hs != null:
 		var dogru := (_ok_nisan_noktasi(hs, cikis) - cikis).normalized()
 		yon = yon.slerp(dogru, 0.7 if Ayarlar.kolay_kontrol else 0.4).normalized()
-		var sapma := (1.3 if Ayarlar.kolay_kontrol else 1.0) * float(gelisim.get("sapma", 1.0))
-		if nefes_tutuyor:
-			sapma *= 0.45
-		var sag := yon.cross(Vector3.UP).normalized()
-		yon = yon.rotated(Vector3.UP, deg_to_rad(randfn(0.0, sapma))).rotated(sag, deg_to_rad(randfn(0.0, sapma * 0.8))).normalized()
+	var sapma := float(menzil_profili.sapma) * float(gelisim.get("sapma", 1.0))
+	if nefes_tutuyor:
+		sapma *= 0.45
+	var sag := yon.cross(Vector3.UP).normalized()
+	yon = yon.rotated(Vector3.UP, deg_to_rad(randf_range(-sapma, sapma))).rotated(sag, deg_to_rad(randf_range(-sapma, sapma))).normalized()
 	# Uzun süre gergin tutulursa el titrer
 	var titreme := clampf((evre_suresi - 3.0) * 0.6, 0.0, 2.0)
 	if titreme > 0.0 and not nefes_tutuyor:
 		yon = yon.rotated(Vector3.UP, deg_to_rad(randfn(0.0, titreme)))
-	Ok.at(get_parent(), cikis, yon * YAY_HIZ, savasci, 42.0 * float(gelisim.get("ok", 1.0)))
+	var guc := float(menzil_profili.hasar) * float(gelisim.get("ok", 1.0))
+	Ok.at(get_parent(), cikis, yon * float(menzil_profili.hiz), savasci, guc, menzil_turu)
 	Ses.cal("yay", cikis)
 	_sars(0.15)
 
@@ -646,6 +659,8 @@ func ata_yakin() -> bool:
 
 func ata_bin() -> void:
 	call_deferred("_interp_sifirla")
+	if yay_elde and not menzil_profili.atli:
+		yay_kus(false)
 	atta = true
 	_temel_hasar = savasci.hasar
 	at_yon = at.global_rotation.y

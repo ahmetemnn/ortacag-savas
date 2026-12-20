@@ -767,3 +767,9 @@ Ok havuzu 101/101 geçti. İki 200 katılımcılı savaşta toplam 521 atışın
 Okun önce değdiği asker, kalkan veya duvar hesaba katılıyor. Dost ateşi isteğe bağlı ve eski kayıtlarda kapalı. Yayalar erişebildikleri mühimmatı kapasiteye kadar topluyor. #29 ile dokuz menzilli silahın denge verileri eklendi.
 
 Godot 4.8 başsız ilk dört senaryonun üçünde hata tekrarlandı. Düzeltme sonrası atış hattı 19, menzil dengesi 382, silah dengesi 383, ok sahası 4, rüzgâr 330, nefes 9, erişim 14, süvari 14, düello 44, talim 10, meydan 774 ve garnizon 114 kontrolde hata yok. Telefon ölçümü yapılmadı.
+
+### 0.41 hazırlığı · Menzilli silah seçimi
+
+Ayarlarda seçilen silah sonraki savaşta etkinleşir. Beş yay, iki arbalet, cirit ve fırlatma baltasının hız, sapma, rüzgâr, hasar, hazırlanma süresi ve kapasitesi ayrı. At üstünde kısa yay, kompozit yay ve cirit kullanılabilir. Yerdeki mühimmat yalnız uyumlu türde toplanır. Eski ayarlar kısa yayla açılır.
+
+Godot 4.8 başsız menzil oyun 105/105 ve profil 59/59 geçti. Önceki atış hattı aşamasında ok havuzu 101/101 geçti. Dokunmatik giriş testte simüle edildi. Yeni modeller mevcut atış animasyonunu kullanıyor, eldeki duruş ve telefon ekranı ayrıca incelenmeli.
