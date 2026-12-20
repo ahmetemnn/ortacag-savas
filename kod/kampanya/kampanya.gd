@@ -6,6 +6,9 @@ const KAYIT := "user://kampanya.sav"  # eski tek kayıt (yuva 1'e taşınır)
 const YUVA_SAYISI := 3
 var yuva := 1
 ## Karakter oluşturma ekranında seçilenler
+const Evlilik := preload("res://kod/kampanya/evlilik.gd")
+var soy := []
+var es := {}
 var oyuncu_adi := "Adsız"
 var oyuncu_model := "paladin"
 var oyuncu_renk := Color("41587f")
@@ -403,6 +406,8 @@ func yeni_oyun(bas: String, krallik := -1, hemen_kaydet := true) -> void:
 	yikik = []
 	oyuncu_krallik_adi = ""
 	yoldaslar = []
+	soy = []
+	es = {}
 	gorevler = []
 	altin = BASLANGICLAR[bas]["altin"]
 	saat = 8.0
@@ -712,7 +717,7 @@ func yenildi(o: Dictionary) -> void:
 # ---------------------------------------------------------------- kayıt
 
 func _kayit_verisi() -> Dictionary:
-	return {"oyuncu_adi": oyuncu_adi, "oyuncu_model": oyuncu_model, "oyuncu_renk": oyuncu_renk, "oyuncu_renk2": oyuncu_renk2, "oyuncu_simge": oyuncu_simge,
+	return {"soy": soy, "es": es, "oyuncu_adi": oyuncu_adi, "oyuncu_model": oyuncu_model, "oyuncu_renk": oyuncu_renk, "oyuncu_renk2": oyuncu_renk2, "oyuncu_simge": oyuncu_simge,
 		"oyuncu_gorunus": oyuncu_gorunus, "oyuncu_hikaye": oyuncu_hikaye, "oyuncu_koken": oyuncu_koken, "gorevler": gorevler,
 		"ozet": {"ad": oyuncu_adi, "gun": gun(), "altin": altin, "asker": toplam(oyuncu()["birlik"]) if not ordular.is_empty() else 0, "baslangic": baslangic, "seviye": seviye},
 		"elci_gunleri": elci_gunleri, "muttefik": muttefik, "ittifak_sonu": ittifak_sonu,
@@ -740,6 +745,14 @@ func _uyumlu(d: Dictionary) -> bool:
 	if not d.ordular[0].has_all(["birlik", "konum"]) or d.ordular[0].get("tur") != "oyuncu":
 		return false
 	if not d.yerlesimler is Array or d.yerlesimler.is_empty() or not d.olaylar is Array:
+		return false
+	if not d.get("soy", []) is Array or not d.get("es", {}) is Dictionary:
+		return false
+	for kayit in d.get("soy", []):
+		if not kayit is String:
+			return false
+	var e: Dictionary = d.get("es", {})
+	if not e.is_empty() and (not e.get("ad") is String or not e.get("gun") is int or not e.get("varis") is String):
 		return false
 	if not d.bekleyen_savas is Dictionary or not d.get("turnuva", {}) is Dictionary:
 		return false
@@ -850,6 +863,8 @@ func yukle(y := -1) -> bool:
 	yuva = hedef
 	var d: Dictionary = kaynak.veri
 	oyuncu_adi = d.get("oyuncu_adi", "Adsız")
+	soy = d.get("soy", [])
+	es = d.get("es", {})
 	oyuncu_model = d.get("oyuncu_model", "paladin")
 	oyuncu_renk = d.get("oyuncu_renk", Color("41587f"))
 	oyuncu_renk2 = d.get("oyuncu_renk2", Color("b3913f"))
@@ -3148,4 +3163,50 @@ func gorev_ipucu(g: Dictionary) -> String:
 				return "En son %s yakınlarında görüldüler." % _yakin_yerlesim_adi(o["konum"])
 	if g["tur"] == "borc":
 		return "Kalan süre: %d gün" % maxi(0, int(g["bitis"]) - gun())
+	return ""
+
+# Hanedan geçmişi her devirde bir satır büyür. Klanın ortak varlıkları yerinde kalır.
+func evlilik_teklifi(k: int) -> Dictionary:
+	var t := Evlilik.teklif(k, soy.size() + 1, iliski[k] if k >= 0 and k < iliski.size() else 0, un)
+	if t.ad == "":
+		return t
+	if not es.is_empty():
+		t.hata = "Zaten evlisin."
+	elif not yasiyor(k) or oyuncuya_dusman(k):
+		t.hata = "Bu sarayla şu an evlilik yapılamaz."
+	elif not bekleyen_savas.is_empty() or not turnuva.is_empty():
+		t.hata = "Önce savaşı veya turnuvayı bitir."
+	elif t.hata == "" and altin < t.altin:
+		t.hata = "Düğün için altın yetersiz."
+	return t
+
+func evlen(k: int) -> String:
+	var t := evlilik_teklifi(k)
+	if t.hata != "":
+		return t.hata
+	var adlar := ["Ayla", "Bora", "Selin", "Alp", "Derya", "Yiğit", "Umay", "Eren"]
+	var varis := "%s %d" % [adlar[(k + soy.size()) % adlar.size()], soy.size() + 2]
+	es = {"ad": t.ad, "gun": gun(), "varis": varis}
+	altin -= t.altin
+	iliski_degistir(k, 10)
+	haber("%s ile %s evlendi. %s ile ilişkiler güçlendi." % [oyuncu_adi, t.ad, kr(k).ad])
+	return ""
+
+func miras_engeli() -> String:
+	if es.is_empty():
+		return "Önce bir evlilik bağı kur."
+	if not bekleyen_savas.is_empty() or not turnuva.is_empty():
+		return "Önce savaşı veya turnuvayı bitir."
+	var kalan := int(es.gun) + 14 - gun()
+	return "Devir için %d gün kaldı." % kalan if kalan > 0 else ""
+
+func miras_devret() -> String:
+	var engel := miras_engeli()
+	if engel != "":
+		return engel
+	soy.append("%s ve %s · %d. gün" % [oyuncu_adi, es.ad, gun()])
+	oyuncu_adi = es.varis
+	un -= ceili(un * 0.2)
+	es = {}
+	haber("%s klan reisliğini ve tüm mülkleri devraldı." % oyuncu_adi)
 	return ""

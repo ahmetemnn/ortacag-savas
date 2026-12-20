@@ -2069,3 +2069,34 @@ func _esya_satiri(ebeveyn: Control, id: String, adet: int, y: Dictionary, kaynak
 			dugme.call("Sat %d" % K.esya_satis_fiyati(id), func():
 				K.esya_sat(y, id)
 				envanter_penceresi(y, kaynak))
+
+func _hanedan(k := 0, onay := false, sonuc := "") -> void:
+	var K := Kampanya
+	var d := []
+	var m := "%s · %d. kuşak · %d altın" % [K.oyuncu_adi, K.soy.size() + 1, K.altin]
+	if K.es.is_empty():
+		var t := K.evlilik_teklifi(k)
+		m += "\n%s · %s (%d yaşında)\nDüğün %d altın · İlişki +10" % [K.kr(k).ad, t.ad, t.yas, t.altin]
+		if t.hata == "":
+			d.append(["Evlen", func(): _hanedan(k, false, K.evlen(k))])
+		else:
+			m += "\n" + t.hata
+		d.append(["Önceki saray", func(): _hanedan(posmod(k - 1, K.OYUNCU_K))])
+		d.append(["Sonraki saray", func(): _hanedan((k + 1) % K.OYUNCU_K)])
+	else:
+		m += "\nEşin %s · Yetişkin kuzenin %s varisin." % [K.es.ad, K.es.varis]
+		var engel := K.miras_engeli()
+		if engel != "":
+			m += "\n" + engel
+		elif onay:
+			m += "\nEmekli olacaksın. Varisin orduyu, hazineyi ve toprakları alacak. %d ün kaybedeceksin. Bu karar kalıcı." % ceili(K.un * 0.2)
+			d.append(["Devri onayla", func(): _hanedan(k, false, K.miras_devret())])
+			d.append(["Vazgeç", func(): _hanedan(k)])
+		else:
+			d.append(["Mirası devret", func(): _hanedan(k, true)])
+	if sonuc != "":
+		m += "\n" + sonuc
+	if not K.soy.is_empty():
+		m += "\nSon devir · " + K.soy.back()
+	d.append(["Klana dön", func(): Klan.ac(self, "uyeler")])
+	_pencere_ac("Hanedan", m, d)

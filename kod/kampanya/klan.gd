@@ -139,6 +139,7 @@ static func _uyeler(a, sayfa: VBoxContainer) -> void:
 	var K = Kampanya
 	var u: float = a.u
 	Ansiklopedi._bolum(a, sayfa, "Klan reisi")
+	a._dugme(sayfa, "Hanedan · " + K.oyuncu_adi, func(): a._hanedan())
 	var g := _izgara(a, sayfa)
 	var v := _kart(a, _hucre(g), Ikon.kutu("karakter", u * 0.8), "Sen", a._statu_metni(), [["Karakter", a.karakter_penceresi]])
 	_kucuk(a, v, "Seviye %d · Ün %d · Can %%%d" % [K.seviye, K.un, int(K.can_yuzde)])

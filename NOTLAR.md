@@ -373,3 +373,10 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Her şehirde aynı anda bir proje yürütülür. Toplam ücret başlangıçta alınır. Günlük ilerleme kayıtla korunur. Fetihte süren proje iptal olur, tamamlanan yapılar kalır.
 - Her seviye pazar için %10 vergi geliri, ambar için günlük 0,1 yüzde puanı refah artışı, kışla için dört garnizon kapasitesi ekler. Her bina üç seviyelidir.
 - Godot 4.8 ile `godot --headless araclar/insaat_test.tscn` ve `godot --headless araclar/sehir_test.tscn` çalıştırılır.
+
+## 0.28.0 — Hanedan ve miras
+
+- Klan → Üyeler → Hanedan üzerinden sekiz sarayın yetişkin adaylarını incele. Düğün için barış, en az 10 ilişki, 25 ün ve gösterilen altın gerekir. İlişki 10 puan artar.
+- Düğünden 14 oyun günü sonra emekliliği onaylarsan yetişkin kuzenin klanı devralır. Ünün beşte biri yukarı yuvarlanarak düşülür. Hazine, ordu, topraklar ve ittifaklar korunur. Savaş ve turnuvada devir engellenir.
+- Eş, varis ve geçmiş devirler kaydedilir. Önceki v3 kayıtları ilk kuşaktan başlar.
+- OC-0016 ve entegrasyon için evlilik ve hanedan sahnelerinde 984 ve 23 denetim geçti. Şehir, inşaat, ittifak, elçi, lord emir ve hedefleri, ekonomi, meydan, komutan, koçbaşı, animasyon, hedef ve garnizon testleri de geçti. Fiziksel cihaz testi yapılmadı.
