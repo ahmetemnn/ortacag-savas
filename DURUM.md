@@ -2,9 +2,9 @@
 
 **0.40 hazırlığı · codex/0.40-yakin-dovus · son tamamlanan 0.39.0**
 
-- Sorumlu Codex. Taban codex/0.39-performans @ a1197e8596edaa96ebe86c39a90449027f6838f6. Son değişiklik kod/dovus/savasci.gd ve araclar/erisim_test.*. Kapalı hat, basamak, seviye farkı ve tekme menzili için 12 kontrol geçti.
-- Etkin OC-0033. Kaynak codex/0.40-yakin-dovus @ a1197e8596edaa96ebe86c39a90449027f6838f6. Claude aktarımı 50649705066 başarılı. Ayrı claude/oc-0033-silah-dengesi dalı, kod/dovus/silah_dengesi.gd ve araclar/silah_dengesi_test.* Claude'a ayrıldı. Görevi tekrar gönderme. Taslak PR, SHA ve test sonuçlarını kontrol et.
-- Codex için açık işler kod/dovus/asker.gd, kod/dovus/savasci.gd ve kod/oyuncu/oyuncu.gd üzerinde sınıf, hareket, mesafe ve hasar bütünleştirmesi. Sonra bölgesel hasar, zırh ve kalkan, savuşturma ve darbe geri bildirimi. Devredilebilir sonraki iş bölgesel hasar senaryoları. Başsız testlerin yanında cihazda büyük savaşta fizik sorgu maliyeti ve kontrol hissini ölçmek gerekiyor.
+- Sorumlu Codex. Kaynak codex/0.40-yakin-dovus @ 1eb34e58adce6cc69c36a02b9882db83b762f502. OC-0033 tamamlandı, etkin Claude görevi yok. Aktarım 50649705066 başarılı. PR #28, claude/oc-0033-silah-dengesi @ c7460b4608ef76466200411aae0a4353f1605c67, görev tabanı a1197e8596edaa96ebe86c39a90449027f6838f6. Tekrar gönderme.
+- Son test edilen değişiklik yaya saldırılarında silah ağırlığı, mesafe ve hız. Godot 4.8 başsız modül 321/321, bütünleştirme 12/12, erişim 12/12, düello 25/25, meydan 774/774 ve garnizon 114/114. Ayrıntılar NOTLAR.md sonunda.
+- Devredilebilir sıradaki iş baş, gövde, kol ve bacak isabetlerini yön ve temas yüksekliğiyle sınamak. Açık dosyalar kod/dovus/savasci.gd ve araclar/duello_test.gd. Önce blok ve tekme ayrımını koruyan senaryolar ekle, sonra zırh ve kalkan, silah türleri, süvari, savuşturma ve ayarlanabilir darbe geri bildirimini tamamla. Fiziksel cihazda kontrol hissi ve fizik sorgu maliyeti henüz ölçülmedi.
 
 ## Önceki sürüm
 

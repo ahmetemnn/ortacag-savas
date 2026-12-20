@@ -313,7 +313,7 @@ func _physics_process(delta: float) -> void:
 func _yuru(g: Dokunmatik, savasiyor: bool, delta: float) -> void:
 	var h := yurume_hizi
 	if savasci.durum != Savasci.Durum.BOSTA:
-		h *= 0.5
+		h *= 0.5 * savasci.saldiri_hareket_carpani()
 	if yay_elde and evre != Okcu.Evre.HAZIR:
 		h *= 0.45
 	if savasci.durum == Savasci.Durum.SERSEM:

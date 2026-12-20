@@ -32,6 +32,7 @@ var _ceset: CesetUyku  # OC-0029: ölü gövdenin fizik uykusu
 
 ## Silah sınıfının dövüş değerleri (yapay zekâ ve oyuncu ortak kullanır).
 static func sinif_uygula(s: Savasci, sinif: String) -> void:
+	s.silah_sinifi = sinif
 	match sinif:
 		"balta":
 			s.hasar = 42.0
@@ -165,7 +166,7 @@ func _physics_process(delta: float) -> void:
 	yon += _ayrilma()
 	yon = yon.limit_length(1.0)
 	if savasci.durum != Savasci.Durum.BOSTA:
-		h *= 0.45
+		h *= 0.45 * savasci.saldiri_hareket_carpani()
 	if savasci.durum == Savasci.Durum.SERSEM:
 		h *= 0.3 / 0.45
 	var itme := savasci.itme_hizi(delta)

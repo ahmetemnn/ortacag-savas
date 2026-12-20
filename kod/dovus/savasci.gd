@@ -180,6 +180,8 @@ var durum := Durum.BOSTA:
 		durum = d
 var yon := Yon.TEPE
 var durum_suresi := 0.0  # bu durumda geçen süre
+const SilahDengesi := preload("res://kod/dovus/silah_dengesi.gd")
+var silah_sinifi := ""
 var guc := 1.0
 ## Moral 0..100; düşünce asker bozguna uğrar ve kaçar (oyuncu hariç).
 var moral := 80.0
@@ -418,6 +420,24 @@ func _gec(d: int) -> void:
 func _ses_noktasi(yukseklik := 1.3) -> Vector3:
 	return govde.global_position + Vector3.UP * yukseklik
 
+func saldiri_hareket_carpani() -> float:
+	if durum != Durum.KALDIR and durum != Durum.VURUS and durum != Durum.TOPARLAN:
+		return 1.0
+	if tekmeliyor or binek_canli():
+		return 1.0
+	return SilahDengesi.hareket_carpani(silah_sinifi)
+
+func _silah_carpani(hedef: Savasci) -> float:
+	if silah_sinifi.is_empty() or binek_canli() or hedef.binek_canli():
+		return 1.0
+	var ara := hedef.govde.global_position - govde.global_position
+	ara.y = 0.0
+	var mesafe := ara.length()
+	var hiz := 0.0
+	if mesafe > 0.001 and govde is CharacterBody3D:
+		hiz = (govde as CharacterBody3D).velocity.dot(ara / mesafe)
+	return SilahDengesi.hasar_carpani(silah_sinifi, mesafe, menzil, hiz, yon == Yon.DURT)
+
 func _isabet_coz() -> void:
 	var hedef := _hedef_bul()
 	if hedef == null:
@@ -477,7 +497,7 @@ func _isabet_coz() -> void:
 		else:
 			sersemle(blok_sersem_suresi)
 		return
-	var miktar := hasar * guc
+	var miktar := hasar * guc * _silah_carpani(hedef)
 	if yon == Yon.TEPE: miktar *= 1.15
 	elif yon == Yon.DURT: miktar *= 0.9
 	if _karsi_atak: miktar *= 1.25

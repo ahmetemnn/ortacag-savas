@@ -711,3 +711,11 @@ Aynı sütun sırasında tepe RSS (KiB) 317892, 317940, 318128, 317980. Senaryo 
 Yatay yön seçimi korunuyor. İki gövdenin temas yüksekliği arasındaki üç boyutlu mesafe, silah veya tekme erişimiyle karşılaştırılıyor. Yalnızca isabet anında, daha iyi adaylar için fizik dünyasının birinci katmanında ışın sorgusu yapılıyor. Aradaki karakterler sorgudan çıkarılıyor. Duvar arkasındaki hedefi eledikten sonra erişilebilir diğer adaylar değerlendiriliyor. Bu kontrol silahın tüm savurma yayını modellemiyor.
 
 İlk 10 erişim denetiminden altısı hatalıydı. Godot 4.8 başsız düzeltme sonrası genişletilmiş erişim 12/12, düello 25/25, talim 10/10, hedef, kritik 2045/2045, meydan 774/774 ve garnizon 114/114 geçti. 0.40 henüz tamamlanmadı. OC-0033 teslimi ve cihaz ölçümü bekliyor.
+
+## 0.40 hazırlığı · OC-0033 ve yaya saldırıları
+
+PR #28 içindeki saf silah hesabı oyuncu ve asker için ortak sınıf seçimine bağlandı. Saldırı hazırlığı, vuruş ve toparlanmada mevcut yürüme katsayısı kılıçta 1,10, baltada 0,90, mızrakta 1,00, iki ellide 0,75 ile çarpılıyor. Yaya isabetinde saldıranın hedefe doğru yatay hızı ve menzile göre uzaklığı kullanılıyor. Yanal hareket ve düşüş hızından ek güç gelmiyor. Tekme, doğru blok ve canlı binek içeren temaslar bu hasar hesabına girmiyor.
+
+Godot 4.8 başsız testinde iki metre mesafede mızrak dürtüşü sabitken 27, 1,6 m/sn yaklaşırken 31,05, aynı hızla çekilirken 24,3 hasar verdi. Silah dengesi 321, silah teması 12, erişim 12, düello 25, kritik 2045, mobil 25, talim 10, meydan 774 ve garnizon 114 denetimden hatasız geçti. Fiziksel telefon testi yapılmadı.
+
+Hedef taraması ve 10 yeniden kurulum testi de geçti. Kısa dayanıklılık koşusunda 160 saniye simüle edildi, süre içinde sonuçlanan savaş yok.
