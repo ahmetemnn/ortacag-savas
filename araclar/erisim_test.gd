@@ -54,6 +54,18 @@ func _ready() -> void:
 	a.tekmeliyor = false
 	var c := asker(1, Vector3(1.1, 0, -1.6))
 	denetle(a._hedef_bul() == c, "Kapalı hedef açık hedefi engellemez")
+	c.govde.position.x = 8
+	kutu.size.y = 1.30
+	duvar.position.y = 0.65
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	a.yon = Savasci.Yon.DURT
+	a._isabet_coz()
+	denetle(b.can == 100, "Alçak duvar gövdeye dürtüşü keser")
+	a.yon = Savasci.Yon.TEPE
+	a._isabet_coz()
+	denetle(is_equal_approx(b.can, 100.0 - a.hasar * 1.15), "Duvarın üstünden başa tek darbe")
+	c.govde.position.x = 1.1
 	duvar.queue_free()
 	await get_tree().physics_frame
 	await get_tree().physics_frame

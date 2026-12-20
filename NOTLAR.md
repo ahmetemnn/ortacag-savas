@@ -719,3 +719,11 @@ PR #28 içindeki saf silah hesabı oyuncu ve asker için ortak sınıf seçimine
 Godot 4.8 başsız testinde iki metre mesafede mızrak dürtüşü sabitken 27, 1,6 m/sn yaklaşırken 31,05, aynı hızla çekilirken 24,3 hasar verdi. Silah dengesi 321, silah teması 12, erişim 12, düello 25, kritik 2045, mobil 25, talim 10, meydan 774 ve garnizon 114 denetimden hatasız geçti. Fiziksel telefon testi yapılmadı.
 
 Hedef taraması ve 10 yeniden kurulum testi de geçti. Kısa dayanıklılık koşusunda 160 saniye simüle edildi, süre içinde sonuçlanan savaş yok.
+
+## 0.40 hazırlığı · Bölgesel hasar
+
+Yaya dövüşünde baş, gövde, kol ve bacak çarpanları sırasıyla 1,15, 1,00, 0,90 ve 0,80. Eski tepe bonusu başa taşındı ve tek kez uygulanıyor. Önden yan kesişler kolu, arkadan aynı yükseklikteki kesişler gövdeyi buluyor. Dürtüşte önceki 0,90 katsayısı korunuyor. Yükseklik tahmini saldırı yönünü ve iki savaşçı arasındaki kot farkının yarısını kullanıyor. İskelet çarpışması ölçülmüyor. Engel sorgusu ve kan efekti aynı temas yüksekliğini kullanıyor. Tekme ve binek için ayrı kurallar korunuyor.
+
+Yeni sekiz düello senaryosunun beşi önceki kodda başarısızdı. Değişiklik sonrası 1,30 m duvar gövdeye dürtüşü keserken tepe darbesi başa ulaştı. Fiziksel cihazda denenmedi.
+
+Godot 4.8 başsız testlerinde düello 33, genişletilmiş erişim 14, silah teması 12, kritik 2045, talim 10, meydan 774 ve garnizon 114 kontrolü geçti. Toplam 3002 kontrol, sıfır hata.

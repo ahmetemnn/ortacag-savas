@@ -2,9 +2,13 @@
 
 **0.40 hazırlığı · codex/0.40-yakin-dovus · son tamamlanan 0.39.0**
 
-- Sorumlu Codex. Kaynak codex/0.40-yakin-dovus @ 1eb34e58adce6cc69c36a02b9882db83b762f502. OC-0033 tamamlandı, etkin Claude görevi yok. Aktarım 50649705066 başarılı. PR #28, claude/oc-0033-silah-dengesi @ c7460b4608ef76466200411aae0a4353f1605c67, görev tabanı a1197e8596edaa96ebe86c39a90449027f6838f6. Tekrar gönderme.
-- Son test edilen değişiklik yaya saldırılarında silah ağırlığı, mesafe ve hız. Godot 4.8 başsız modül 321/321, bütünleştirme 12/12, erişim 12/12, düello 25/25, meydan 774/774 ve garnizon 114/114. Ayrıntılar NOTLAR.md sonunda.
-- Devredilebilir sıradaki iş baş, gövde, kol ve bacak isabetlerini yön ve temas yüksekliğiyle sınamak. Açık dosyalar kod/dovus/savasci.gd ve araclar/duello_test.gd. Önce blok ve tekme ayrımını koruyan senaryolar ekle, sonra zırh ve kalkan, silah türleri, süvari, savuşturma ve ayarlanabilir darbe geri bildirimini tamamla. Fiziksel cihazda kontrol hissi ve fizik sorgu maliyeti henüz ölçülmedi.
+- Sorumlu Codex. Kaynak codex/0.40-yakin-dovus @ d9957448d3864b4c8ab619d2184fe988facb00b1. OC-0033 (#28) bütünleştirildi, etkin OC yok. Tekrar gönderme.
+- Son test edilen değişiklik yaya saldırılarında bölgesel hasar ve darbe hattı. Godot 4.8 başsız düello 33/33, erişim 14/14. Diğer sonuçlar NOTLAR.md sonunda.
+- Devredilebilir sonraki iş zırhı darbe bölgesi ve silah türüyle birlikte hesaplamak. Açık dosyalar kod/dovus/savasci.gd, kod/dovus/asker.gd ve araclar/duello_test.gd. Önce kalkanın yönünü, balta ve mızrak ayrımını ve topuz desteğini sınayan testler ekle. Ardından süvari, gard kırılması, karşılık ve ayarlanabilir darbe geri bildirimini denetle. Cihaz testi bekliyor.
+
+### Görev paylaşımı
+
+Codex ana kod, birleştirme ve regresyondan sorumlu. Claude her sürümde ayrı modül ve test üstlenir. Gemini yalnız ihtiyaç doğduğunda genel kurgu, diyalog, görev veya eğitim metni taslağı hazırlar. Depo içeriği gönderilmez. Model seçimi destekleniyorsa karmaşık işlerde GPT-6.3 Astra ve Claude Opus 5.5, rutin işlerde GPT-6.2 Sol ve Claude Sonnet 5.5 tercih edilir. Uzun kurgu için Gemini 4 Argon tercih edilir. Otomatik içerik köprüsü Flash-Lite kullanıyor. Bunlar tercihtir. İş akışını değiştirme veya ücretli kullanım açma.
 
 ## Önceki sürüm
 

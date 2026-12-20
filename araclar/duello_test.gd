@@ -88,5 +88,27 @@ func _ready() -> void:
 	a.dayaniklilik = 90.0
 	a._isabet_coz()
 	denetle(kritik_sayisi == 1 and b.can == 100, "Savunmayı aşmayan darbe kritik değil")
+	_bolgeler(a, b)
 	print("DÜELLO · %d denetim · %d hata" % [sayi, hata])
 	get_tree().quit(1 if hata else 0)
+
+func _bolgeler(a: Savasci, b: Savasci) -> void:
+	# Yön, hedefin kotu, hedefin dönüşü ve beklenen net hasar oranı.
+	for ornek in [
+		[Savasci.Yon.TEPE, 0.0, PI, 1.15],
+		[Savasci.Yon.TEPE, 0.6, PI, 1.0],
+		[Savasci.Yon.DURT, 0.0, PI, 0.9],
+		[Savasci.Yon.DURT, -0.9, PI, 0.9 * 1.15],
+		[Savasci.Yon.DURT, 0.9, PI, 0.9 * 0.8],
+		[Savasci.Yon.SOL, 0.0, PI, 0.9],
+		[Savasci.Yon.SAG, 0.0, PI, 0.9],
+		[Savasci.Yon.SOL, 0.0, 0.0, 1.15],
+	]:
+		a.dirilt(100)
+		b.dirilt(100)
+		b.govde.position.y = ornek[1]
+		b.govde.rotation.y = ornek[2]
+		a.saldiri_baslat(ornek[0])
+		a.guc = 1.0
+		a._isabet_coz()
+		denetle(is_equal_approx(100.0 - b.can, a.hasar * ornek[3]), "Bölgesel hasar %s" % [ornek])

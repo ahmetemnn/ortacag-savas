@@ -438,6 +438,27 @@ func _silah_carpani(hedef: Savasci) -> float:
 		hiz = (govde as CharacterBody3D).velocity.dot(ara / mesafe)
 	return SilahDengesi.hasar_carpani(silah_sinifi, mesafe, menzil, hiz, yon == Yon.DURT)
 
+enum Bolge { GOVDE, BAS, KOL, BACAK }
+const BOLGE_HASARI := [1.0, 1.15, 0.90, 0.80]
+
+## Yaya silahı kot farkının yarısını takip eder. Işın ve kan aynı noktayı kullanır.
+func _temas_orani(hedef: Savasci) -> float:
+	if tekmeliyor or binek_canli() or hedef.binek_canli():
+		return 0.65
+	var kot := govde.global_position.y - hedef.govde.global_position.y
+	var boy := maxf(0.01, hedef.govde_ust - hedef.govde_alt)
+	var oran := 0.93 if yon == Yon.TEPE else 0.65
+	return clampf(oran + 0.5 * kot / boy, 0.05, 0.98)
+
+func _bolge(oran: float, arkadan: bool) -> Bolge:
+	if oran >= 0.85:
+		return Bolge.BAS
+	if oran < 0.42:
+		return Bolge.BACAK
+	if not arkadan and (yon == Yon.SOL or yon == Yon.SAG):
+		return Bolge.KOL
+	return Bolge.GOVDE
+
 func _isabet_coz() -> void:
 	var hedef := _hedef_bul()
 	if hedef == null:
@@ -498,8 +519,14 @@ func _isabet_coz() -> void:
 			sersemle(blok_sersem_suresi)
 		return
 	var miktar := hasar * guc * _silah_carpani(hedef)
-	if yon == Yon.TEPE: miktar *= 1.15
-	elif yon == Yon.DURT: miktar *= 0.9
+	var oran := _temas_orani(hedef)
+	if binek_canli() or hedef.binek_canli():
+		if yon == Yon.TEPE:
+			miktar *= 1.15
+	else:
+		miktar *= BOLGE_HASARI[_bolge(oran, arkadan)]
+	if yon == Yon.DURT:
+		miktar *= 0.9
 	if _karsi_atak: miktar *= 1.25
 	if arkadan:
 		miktar *= 1.15
@@ -511,7 +538,7 @@ func _isabet_coz() -> void:
 	var kritik := Kritik.carpan(guc, dayaniklilik, _karsi_atak, arkadan, acik)
 	miktar *= kritik
 	Ses.cal("darbe", hedef._ses_noktasi(1.2))
-	Efekt.kan(hedef._ses_noktasi(1.25), -govde.global_transform.basis.z)
+	Efekt.kan(hedef._ses_noktasi(lerpf(hedef.govde_alt, hedef.govde_ust, oran)), -govde.global_transform.basis.z)
 	hedef.darbe_al(self, miktar)
 	isabet_etti.emit(hedef, miktar)
 	if kritik > 1.0:
@@ -552,6 +579,10 @@ func _hedef_bul() -> Savasci:
 		var temas := hedef + Vector3.UP * lerpf(s.govde_alt, s.govde_ust, 0.65)
 		var uzaklik := cikis.distance_squared_to(temas)
 		if uzaklik > erisim * erisim:
+			continue
+		# Önce gövdeler arası erişimi koru, ardından asıl darbe hattını denetle.
+		temas.y = hedef.y + lerpf(s.govde_alt, s.govde_ust, _temas_orani(s))
+		if cikis.distance_squared_to(temas) > erisim * erisim:
 			continue
 		var puan := sqrt(uzaklik) + aci * 0.02
 		if puan < en_iyi_puan and _vurus_yolu_acik(cikis, temas, s.govde):
