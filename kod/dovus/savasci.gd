@@ -110,6 +110,45 @@ static func yakindakiler(p: Vector3, yaricap: float) -> Array[Savasci]:
 		sonuc[i] = _izgara_liste[sira[i]]
 	return sonuc
 
+## OC-0029 · `p` çevresinde `yaricap` (yatay) içinde, `haric` gövdesinin maskesiyle
+## çarpışabilen başka bir savaşçı gövdesi var mı? Ceset uykusu için: yakınında itebilecek
+## bir gövde olan ceset uyumaz. Izgarayı kullanır, dizi ayırmaz ve ilk eşleşmede döner.
+static func govde_yakinda(p: Vector3, yaricap: float, haric: CollisionObject3D) -> bool:
+	var r2 := yaricap * yaricap
+	var maske := haric.collision_mask
+	if not izgara_acik or hepsi.size() < IZGARA_ESIK or not Engine.is_in_physics_frame() \
+			or not (yaricap <= IZGARA_AZAMI_YARICAP):
+		for s in hepsi:
+			if _carpan(s, p, r2, maske, haric):
+				return true
+		return false
+	var adim := Engine.get_physics_frames()
+	if adim != _izgara_adim or _surum != _izgara_surum:
+		_izgara_kur(adim)
+	for i in _izgara_her_yer:
+		if _carpan(_izgara_liste[i], p, r2, maske, haric):
+			return true
+	var r := yaricap + IZGARA_PAY
+	for x in range(floori((p.x - r) / IZGARA_HUCRE), floori((p.x + r) / IZGARA_HUCRE) + 1):
+		for z in range(floori((p.z - r) / IZGARA_HUCRE), floori((p.z + r) / IZGARA_HUCRE) + 1):
+			var h = _izgara.get(_hucre(x, z))
+			if h == null:
+				continue
+			for i in h:
+				if _carpan(_izgara_liste[i], p, r2, maske, haric):
+					return true
+	return false
+
+static func _carpan(s: Savasci, p: Vector3, r2: float, maske: int, haric: CollisionObject3D) -> bool:
+	if not is_instance_valid(s) or not is_instance_valid(s.govde):
+		return false
+	var g := s.govde as CollisionObject3D
+	if g == null or g == haric or not g.is_inside_tree() \
+			or (g.collision_layer & maske) == 0:
+		return false
+	var q := g.global_position
+	return (q.x - p.x) * (q.x - p.x) + (q.z - p.z) * (q.z - p.z) < r2
+
 func rakipler() -> Array[Savasci]:
 	if not _rakipler.has(takim):
 		var liste: Array[Savasci] = []

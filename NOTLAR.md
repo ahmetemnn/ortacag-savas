@@ -544,3 +544,54 @@ Godot 4.8.stable, Linux başsız mod, 4 sanal çekirdekli bulut sunucusu, `--fix
 - Sonuçlar sunucu CPU'sunda başsız ölçümdür. GPU, gölge, çözünürlük ve telefon FPS ölçülmedi. Fiziksel cihaz sonucu yoktur.
 - Kalan en büyük fizik adımı maliyeti `move_and_slide`. 200 kişide adım başına yaklaşık 5–6 ms sürüyor ve atlıların çok şekilli gövdesi yaya gövdesinin iki katı tutuyor. Ölü gövdeler de her adımda kaymaya devam ediyor. Bunları azaltmak cesetlerin itilmesini ve gövde etkileşimini değiştirir. Oynanış kararı gerektirdiği için dokunulmadı.
 - Hücum planı 0 testinde HUD sancak çokgeni (`hud.gd:704`) bir "triangulation failed" hatası yazıyor. Aynı hata 8fa2b6d'de de var ve bu işin kapsamı dışında.
+
+## OC-0029 — Ölü gövdelerin fizik uykusu
+
+- Taban `claude/oc-0027-performans` c26a08b (PR #22). OC-0027'nin ızgara ve önbellek işi tekrarlanmadı.
+- Profil 200 katılımcıda yapıldı. Geçici süre sayaçları `move_and_slide` çağrılarının çevresine kondu. Sayaçlar ölçümden sonra kaldırıldı. Isınma 120 kare, ölçüm 360 kare, tek koşu. Fizik süresi `Performance.TIME_PHYSICS_PROCESS` ile alındı. Sayaçlar açıkken adım başına yaklaşık 32 ms sürdü.
+
+| Gövde | Adım başına süre | Adım başına çağrı | Çağrı başına |
+|---|---|---|---|
+| Canlı yaya (asker + okçu) | 5,70 ms | 147 | ~39 µs |
+| Canlı atlı (iki kapsül) | 4,13 ms | 44,5 | ~93 µs |
+| Ölü yaya | 0,18 ms | 5,8 | ~31 µs |
+| Ölü atlı (7 sn kaçan at) | 0,18 ms | 1,4 | ~130 µs |
+
+- Isınma 900 karede ceset sayısı artıyor. Ölü yaya adım başına 28,5 çağrı ve 0,55 ms tutuyor. Atı ölen atlının eski gövdesi zaten fizik dışı. Binicisi ölen at 7 sn kaçıp duruyor. Bu ikisine dokunulmadı.
+- Cesetler katman 0, maske 1 ile hareket ediyor. Canlı gövde cesedin içinden geçerken cesedin kendi `move_and_slide` çağrısı onu dışarı itiyor. Bu itişme oyunu etkiliyor. Cesetleri hiç hareket ettirmeyen ilk denemede aynı tohumla 900. karede kaçan sayısı 53'ten 39'a indi. Bu deneme geri alındı.
+- Uygulanan çözüm `CesetUyku` (`kod/dovus/ceset_uyku.gd`). Ölü asker ve okçu sabit bir zeminde (StaticBody3D, AnimatableBody3D değil) üç adım boyunca birebir aynı konumda kalırsa uyur. Uyurken `move_and_slide` ve engel taraması atlanır. Şu durumlarda hareket aynı adımda yeniden çalışır:
+  - 1,8 m yatay yarıçapta, cesedin maskesiyle çarpışan başka bir savaşçı gövdesi varsa. En geniş temas mesafesi atlı için 0,35 + 1,1 = 1,45 m.
+  - Zemin gövdesi silinirse (yıkılan sur, kırılan kapı).
+  - Ceset taşınırsa veya engel listesi değişirse.
+  - Güvenlik yoklaması olarak her 30 adımda bir. Ceset kıpırdamazsa hemen yeniden uyur.
+- Komşu denetimi `Savasci.govde_yakinda()` ile OC-0027 ızgarasında, dizi ayırmadan ve ilk eşleşmede dönerek yapılır. Hareket atlanan her adımda gerçek hareketin konumu değiştirmeyeceği bilinir. Bu yüzden oynanış izi birebir aynı kalır. Ceset kapsülü, sayısı ve görseli değişmedi. Canlı gövdeler, fizik hızı (30 Hz) ve itişme de aynı.
+- Aynı profil sonra: Isınma 900 karede ölü yaya adım başına 14,5 gerçek çağrı ve 0,30 ms tutuyor. 14,0 adım atlanıyor. Isınma 120 karede cesetler henüz cephede olduğu için atlama adım başına 0,8 ve etkisi gürültü içinde.
+- Regresyon testi: `godot --headless --fixed-fps 60 araclar/ceset_test.tscn` 25 denetim yapar.
+  - Asker ve okçu cesedinin uyuması denetlenir.
+  - Sur üstündeki cesedin sur silinince düşmesi denetlenir.
+  - Taşınan cesedin uyanması ve hareketli zeminde uyumaması denetlenir.
+  - Uyumuş cesedin içinden canlı gövde geçirilir. Ceset uykulu ve uykusuz aynı konuma itilmeli.
+  - Gerçek 200 kişilik savaş 1.500 kare boyunca uyku açık ve kapalı olarak iki ayrı süreçte koşar. İzler aynı olmalı. Açık koşuda yaklaşık 9.000 hareket adımı atlanıyor.
+  - Komşu denetimini kaldıran mutasyon dört denetimde yakalandı.
+
+### Önce/sonra ölçümü
+
+Godot 4.8.stable, Linux başsız mod, 4 sanal çekirdekli bulut sunucusu, `--fixed-fps 60 araclar/performans_test.tscn -- --katilimci=100,150,200 --isinma=120 --olcum=360 --tohum=10010 --iz`. c26a08b (önce) ve bu dal (sonra) aynı makinede dönüşümlü dört kez koşuldu. Değerler dört koşunun medyanıdır. Bellek sütunu ölçüm sonundaki `OS.get_static_memory_usage()` değeridir. Bu sunucu OC-0027 ölçümündeki sunucudan daha yavaş. Sayılar iki iş arasında karşılaştırılmamalı.
+
+| Katılımcı | Medyan (ms) | p95 (ms) | Fizik adımlı kare medyan / p95 (ms) | Adımsız kare medyan / p95 (ms) | Son statik bellek (bayt) |
+|---|---|---|---|---|---|
+| 100 | 12,500 → 11,746 | 22,740 → 22,004 | 17,165 / 24,470 → 16,233 / 23,657 | 6,876 / 10,216 → 6,629 / 10,094 | 235352066 → 235571728–235574128 |
+| 150 | 18,093 → 16,538 | 34,102 → 32,002 | 26,108 / 35,250 → 24,848 / 33,847 | 9,748 / 13,708 → 9,330 / 12,673 | 248407992 → 248648622 |
+| 200 | 19,922 → 20,583 | 47,523 → 43,002 | 38,111 / 49,132 → 33,238 / 46,569 | 12,860 / 17,422 → 11,526 / 15,334 | 262863536–262863680 → 263108594–263108858 |
+
+- Dört koşunun hepsinde üç senaryonun oynanış izi önce ve sonra birebir aynı. İz alanları canlı, ölü, kaçan, toplam can, durum ve konum sağlamasıdır.
+- Bu pencerede cesetlerin çoğu cephede ve uyumuyor. Beklenen kazanç adım başına 0,1 ms civarında. Tablodaki farkların çoğu sunucu gürültüsü. Koşu içi dağılım 200 kişide fizik adımlı kare medyanı için 32–43 ms. Gerileme görülmedi.
+- Bellek yaklaşık 0,2 MB arttı. Fark savaş başlamadan önce de var, ek betik yükünden kaynaklanıyor. Savaş içindeki büyüme ikisinde de aynı (100 kişide +21 KB fark).
+- Ek ölçüm (geç savaş): Aynı komut 200 katılımcıyla `--isinma=900` ile dönüşümlü üç kez koşuldu. Genel medyan 16,764 → 14,724 ms, p95 38,270 → 36,657 ms oldu. Fizik adımlı kare medyanı 28,467 → 27,490 ms, p95 42,037 → 38,568 ms. Adımsız kare p95 14,319 → 13,388 ms. İzler aynı. Kazanç savaş uzadıkça ve cesetler cephe gerisinde kaldıkça artıyor.
+
+### Sınırlamalar ve ayrı bulgular
+
+- Sonuçlar sunucu CPU'sunda başsız ölçümdür. GPU, gölge, çözünürlük ve telefon FPS ölçülmedi. Fiziksel cihaz sonucu yoktur.
+- Kalan fizik maliyetinin büyük kısmı canlı gövdelerde. Atlının iki kapsüllü gövdesi çağrı başına yayanın yaklaşık 2,4 katı. Tek kapsül veya daha az kayma denemesi itişmeyi ve çarpışma biçimini değiştirir. Oynanış kararı gerektirdiği için dokunulmadı. Durağan canlı gövdeyi atlamak da itişmede iç içe geçme düzeltmesini kaldırır, bu yüzden yapılmadı.
+- Bilinen sancak hatası (bu işten bağımsız, HUD'a dokunulmadı): Hücum planı 0 testinde `hud.gd:704` `_sancaklar` içinde "Invalid polygon data, triangulation failed" hatası çıkıyor. Hata c26a08b tabanında da aynen var. HUD işi PR #23'te ayrı yürüyor.
+- `araclar/at_test.tscn` görüntü kaydeden bir araç. Başsız modda doku alınamadığı için tabanda da hata veriyor ve kendiliğinden kapanmıyor. Regresyon testi olarak sayılmadı.

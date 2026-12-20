@@ -24,6 +24,7 @@ var birlik: Birlik
 var yuva := 0
 
 var durt_tercihi := 0.0
+var _ceset: CesetUyku  # OC-0029: ölü gövdenin fizik uykusu
 
 ## Silah sınıfının dövüş değerleri (yapay zekâ ve oyuncu ortak kullanır).
 static func sinif_uygula(s: Savasci, sinif: String) -> void:
@@ -90,8 +91,16 @@ func _physics_process(delta: float) -> void:
 	if not savasci.canli() or (Savas.ornek != null and not Savas.ornek.savasiyor()):
 		velocity.x = 0
 		velocity.z = 0
+		# OC-0029: kıpırtısız ceset sabit zeminde uyur (hareket ve engel taraması atlanır).
+		if not savasci.canli():
+			if _ceset == null:
+				_ceset = CesetUyku.new()
+			if _ceset.atla(self):
+				return
 		move_and_slide()
 		global_position = Dunya.engelden_cik(global_position, 0.35)
+		if _ceset != null and not savasci.canli():
+			_ceset.sonra(self)
 		return
 
 	var yon := Vector3.ZERO

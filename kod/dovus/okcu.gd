@@ -32,6 +32,7 @@ var _nisan_suresi := 0.8
 var _bekleme := 0.0
 var birlik: Birlik
 var yuva := 0
+var _ceset: CesetUyku  # OC-0029: ölü gövdenin fizik uykusu
 
 static func olustur(takim: int, renk: Color, ad: String, beceri: float) -> Okcu:
 	var o := Okcu.new()
@@ -79,8 +80,16 @@ func _physics_process(delta: float) -> void:
 		velocity.z = 0
 		if not savasci.canli() or (Savas.ornek != null and Savas.ornek.bitti()):
 			_evre(Evre.HAZIR)
+		# OC-0029: kıpırtısız ceset sabit zeminde uyur (hareket ve engel taraması atlanır).
+		if not savasci.canli():
+			if _ceset == null:
+				_ceset = CesetUyku.new()
+			if _ceset.atla(self):
+				return
 		move_and_slide()
 		global_position = Dunya.engelden_cik(global_position, 0.35)
+		if _ceset != null and not savasci.canli():
+			_ceset.sonra(self)
 		return
 
 	evre_suresi += delta

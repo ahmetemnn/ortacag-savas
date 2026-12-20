@@ -1,5 +1,17 @@
 # Devam noktası
 
+**OC-0029 · `claude/oc-0029-fizik` (taban `claude/oc-0027-performans` c26a08b, PR #22) · Ölü gövdelerin fizik uykusu**
+
+200 kişilik savaşta `move_and_slide` maliyeti yaya, atlı ve ölü gövdeler için ayrı ölçüldü. Adım başına canlı yaya 5,7 ms, canlı atlı 4,1 ms tutuyor. Atlıda çağrı başına maliyet yayanın 2,4 katı. Ölü yaya 0,2 ms tutuyor, savaş uzadıkça 0,55 ms'ye çıkıyor. Cesetler canlıların itmesiyle yer değiştiriyor ve bu oyunu etkiliyor. Bu nedenle cesetler yalnız sabit zeminde kıpırtısız kaldıklarında ve 1,8 m içinde onları itebilecek bir gövde yokken uyuyor (`CesetUyku`). Zemin yıkılırsa, ceset taşınırsa veya bir gövde yaklaşırsa ceset aynı adımda uyanıyor. Oynanış izleri birebir aynı.
+
+Godot 4.8 başsız modda, aynı makinede, 4 dönüşümlü tekrar yapıldı. İzler üç senaryoda da aynı çıktı. Isınma 120 karede cesetler henüz cephede olduğu için fark gürültü içinde kaldı, gerileme görülmedi. 200 kişide fizik adımlı kare medyanı 38,1 → 33,2 ms ölçüldü ama bu farkın çoğu gürültü. Geç savaşta (ısınma 900, 3 tekrar) fizik adımlı kare p95 42,0 → 38,6 ms oldu. Statik bellek yaklaşık 0,2 MB arttı. Ayrıntılar NOTLAR.md içinde.
+
+Yeni `ceset_test` 25 denetimle geçti. Izgara 13.837, garnizon 53, mobil 19, gedik 21, kuşatma kulesi 47, koçbaşı 15, meydan 774, düzen 1.042, kama 169.192, komutan 39, animasyon 10, düello 25, kritik 2.045, talim 10, terfi 17 ve joystick 51 denetimle geçti. Hedef testi ve üç hücum planı da geçti.
+
+Bilinen sancak hatası bu işten ayrı. Hücum planı 0'da `hud.gd:704` triangulation hatası tabanda da var. HUD işi PR #23'te, bu dalda HUD'a dokunulmadı. Sonuçlar sunucu CPU ölçümüdür. Fiziksel cihaz, GPU ve telefon FPS ölçülmedi. Derleme ve yayın yapılmadı.
+
+Sıradaki adım: Fiziksel Android cihazda 200 kişilik uzun savaşta kare süresi ölçülmeli. Canlı atlının iki kapsüllü gövdesi en pahalı kalem. Bunu azaltmak çarpışma biçimini değiştireceği için oynanış kararı gerektiriyor.
+
 **OC-0027 · `claude/oc-0027-performans` (taban `codex/0.38-egitim` 8fa2b6d) · Kalabalık savaş fizik adımı**
 
 200 kişilik savaşta kare sıçramaları profillendi. 30 Hz fizik adımı 60 karede iki karede bir çalışıyor ve sıçramalar bu karelerde. Adımın betik maliyetini iki tarama büyütüyordu. İtişme, tehdit, çiğneme ve yarıçaplı hedef seçimi her gövde için bütün savaşçı listesini tarıyordu (O(n²)). Saftaki her asker de birliğin canlı sayısını her adımda baştan sayıyordu (birlik başına O(üye²)). Bu taramalar artık fizik adımında bir kez kurulan yakınlık ızgarasını ve geçersizlenen bir canlı sayısı önbelleğini kullanıyor. Aday sırası değişmediği için oynanış izleri birebir aynı.
