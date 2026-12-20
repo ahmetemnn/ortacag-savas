@@ -1,5 +1,13 @@
 # Devam noktası
 
+**0.40 hazırlığı · codex/0.40-yakin-dovus · son tamamlanan 0.39.0**
+
+- Sorumlu Codex. Taban codex/0.39-performans @ a1197e8596edaa96ebe86c39a90449027f6838f6. Son değişiklik kod/dovus/savasci.gd ve araclar/erisim_test.*. Kapalı hat, basamak, seviye farkı ve tekme menzili için 12 kontrol geçti.
+- Etkin OC-0033. Kaynak codex/0.40-yakin-dovus @ a1197e8596edaa96ebe86c39a90449027f6838f6. Claude aktarımı 50649705066 başarılı. Ayrı claude/oc-0033-silah-dengesi dalı, kod/dovus/silah_dengesi.gd ve araclar/silah_dengesi_test.* Claude'a ayrıldı. Görevi tekrar gönderme. Taslak PR, SHA ve test sonuçlarını kontrol et.
+- Codex için açık işler kod/dovus/asker.gd, kod/dovus/savasci.gd ve kod/oyuncu/oyuncu.gd üzerinde sınıf, hareket, mesafe ve hasar bütünleştirmesi. Sonra bölgesel hasar, zırh ve kalkan, savuşturma ve darbe geri bildirimi. Devredilebilir sonraki iş bölgesel hasar senaryoları. Başsız testlerin yanında cihazda büyük savaşta fizik sorgu maliyeti ve kontrol hissini ölçmek gerekiyor.
+
+## Önceki sürüm
+
 **0.39.0 · codex/0.39-performans · geliştirme sürümü**
 
 - Sorumlu Codex. Taban codex/0.39-performans @ 1292cde16361ed10dab3c234cb79a0655bce44bd. OC-0032 tamamlandı. PR #27 dahil, eski görevleri tekrar gönderme.

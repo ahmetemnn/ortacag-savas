@@ -705,3 +705,9 @@ Aynı sütun sırasında tepe RSS (KiB) 317892, 317940, 318128, 317980. Senaryo 
 
 - Diğer testler durduktan sonra yalnız 200 kişilik senaryoda aynı komutla iki ek tekrar yapıldı. Önce medyan / p95 (ms) 22,192 / 28,526 ve 24,675 / 35,066. Sonra 22,910 / 35,241 ve 21,970 / 29,045. Dört iz aynı, p95 değerleri örtüşüyor. Ok oluşturma sayısındaki düşüşü genel FPS artışı sayma.
 - 0.39 geliştirme sürecinde 51 başsız test sahnesi çalıştı. 45 standart sahne, üç planla hücum, ısıtma, ok havuzu, performans, ölüm geçişi ve dayanıklılık başarılı. Son geçiş düzeltmesinden sonra ölüm geçişi, ısıtma, menü, düello, mobil, meydan, kritik, profil ve dayanıklılık ayrıca tekrarlandı. Görsel inceleme araçları at, manzara ve poz bu sayıya dahil değil. Yayın yapılmadı.
+
+## 0.40 hazırlığı · Yakın dövüşte erişim
+
+Yatay yön seçimi korunuyor. İki gövdenin temas yüksekliği arasındaki üç boyutlu mesafe, silah veya tekme erişimiyle karşılaştırılıyor. Yalnızca isabet anında, daha iyi adaylar için fizik dünyasının birinci katmanında ışın sorgusu yapılıyor. Aradaki karakterler sorgudan çıkarılıyor. Duvar arkasındaki hedefi eledikten sonra erişilebilir diğer adaylar değerlendiriliyor. Bu kontrol silahın tüm savurma yayını modellemiyor.
+
+İlk 10 erişim denetiminden altısı hatalıydı. Godot 4.8 başsız düzeltme sonrası genişletilmiş erişim 12/12, düello 25/25, talim 10/10, hedef, kritik 2045/2045, meydan 774/774 ve garnizon 114/114 geçti. 0.40 henüz tamamlanmadı. OC-0033 teslimi ve cihaz ölçümü bekliyor.

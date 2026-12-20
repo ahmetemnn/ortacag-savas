@@ -425,8 +425,6 @@ func _isabet_coz() -> void:
 	if tekmeliyor:
 		var ara := hedef.govde.global_position - govde.global_position
 		ara.y = 0
-		if ara.length() > 1.6 + (hedef.govde_yaricap - 0.32) or hedef.govde is Atli:
-			return
 		Ses.cal("darbe", hedef._ses_noktasi(1.0), -4.0, 0.8)
 		hedef.darbe_al(self, 6.0, 1.0)
 		isabet_etti.emit(hedef, 6.0)
@@ -513,25 +511,56 @@ func _hedef_bul() -> Savasci:
 	var en_iyi: Savasci = null
 	var en_iyi_puan := INF
 	var konum := govde.global_position
+	var cikis := konum + Vector3.UP * lerpf(govde_alt, govde_ust, 0.65)
 	var ileri := -govde.global_transform.basis.z
 	ileri.y = 0
 	ileri = ileri.normalized()
 	for s in rakipler():
 		if not s.canli():
 			continue
-		var ara := s.govde.global_position - konum
+		var hedef := s.govde.global_position
+		var ara := hedef - konum
 		ara.y = 0
 		var mesafe := ara.length()
-		if mesafe > menzil + 0.35 + (s.govde_yaricap - 0.32):
+		var erisim := (1.6 if tekmeliyor else menzil + 0.35) + (s.govde_yaricap - 0.32)
+		if mesafe > erisim or (tekmeliyor and s.govde is Atli):
 			continue
 		var aci := 0.0 if mesafe < 0.01 else rad_to_deg(ileri.angle_to(ara))
 		if aci > isabet_acisi * 0.5:
 			continue
-		var puan := mesafe + aci * 0.02
-		if puan < en_iyi_puan:
+		# Silahın erişimi üç boyutlu, yön seçimi yatay kalır.
+		var temas := hedef + Vector3.UP * lerpf(s.govde_alt, s.govde_ust, 0.65)
+		var uzaklik := cikis.distance_squared_to(temas)
+		if uzaklik > erisim * erisim:
+			continue
+		var puan := sqrt(uzaklik) + aci * 0.02
+		if puan < en_iyi_puan and _vurus_yolu_acik(cikis, temas, s.govde):
 			en_iyi_puan = puan
 			en_iyi = s
 	return en_iyi
+
+## Yalnız isabet anında ve daha iyi aday için sorgula. Birlikler arasındaki
+## hedef tercihi korunur, taş duvar ve kapılar darbenin geçmesini engeller.
+func _vurus_yolu_acik(bas: Vector3, son: Vector3, hedef: Node3D) -> bool:
+	if bas.is_equal_approx(son):
+		return true
+	var haric: Array[RID] = []
+	if govde is CollisionObject3D:
+		haric.append(govde.get_rid())
+	if hedef is CollisionObject3D:
+		haric.append(hedef.get_rid())
+	var sorgu := PhysicsRayQueryParameters3D.create(bas, son, 1, haric)
+	sorgu.hit_from_inside = true
+	var uzay := govde.get_world_3d().direct_space_state
+	while true:
+		var temas := uzay.intersect_ray(sorgu)
+		if temas.is_empty():
+			return true
+		if not (temas.collider is CharacterBody3D) or haric.has(temas.rid):
+			return false
+		haric.append(temas.rid)
+		sorgu.exclude = haric
+	return false
 
 ## Hareket kodu her karede hızı yeniden kurar. Darbe hızını ayrıca sönümle.
 func itme_hizi(delta: float) -> Vector3:
