@@ -1,5 +1,11 @@
 # Devam noktası
 
+**0.39 hazırlığı · codex/0.39-performans · oyun sürümü 0.38.0**
+
+Güncel sıra PLAN_1_0.md içinde. PR #25 (1812065, #22 ve #24 dahil) üzerine #23 eklendi. Godot 4.8 başsız sancak testi 23/23 geçti. OC-0031 animasyon aktarımı 50635536363 başarılı. Teslimi ve testleri ayrıca doğrula. Sıradaki iş sur muhafızlarının erişilebilirliği ve kuşatma testi. Fiziksel cihaz ve yayın yok.
+
+## Önceki teslimler
+
 **OC-0030 · `claude/oc-0030-takilma` (taban `claude/oc-0029-fizik` 17a1cf3, PR #24) · Kalabalıkta takılma**
 
 Sabit tohumlu yeni `takilma_test` sorunu gösterdi. Açık arazide kesişen 48'er kişilik iki birlikte takılan asker yok. Kale kapısından avluya ilerleme emri alan 24 kişilik birlikte yan sıralar kapı kulesine ve sura dayanıp kalıyordu. Kapı ekseninden gelen birlikte 8/24, 9 m yandan gelende 12/24, 21 m yandan gelende 21/24 asker ilerleyemiyordu ve birlik hiç geçemiyordu. Doğrulanan neden: Hedefsiz asker yuvasına (`_yuvaya_git`) düz çizgide yürüyor, yuva surun ardındayken kapı yolunu kullanmıyordu. 21 m senaryosunda ek iki neden de görüldü. Asker, içi boş rampanın altına girip alçalan tavana sıkışıyordu. Rampadan çıkan asker de siper boyunca kayıp mazgal köşesine takılıyordu (rampa koridoru ±1,2 m, mazgal çarpışma aralığı ±1,1 m). Düzeltme yalnız `asker.gd` içinde. Yuvası surun öbür yanındaki yerdeki asker açık kapı veya gedik yolunu izliyor ve kule cebinden önce dışarı çıkıyor. Rampanın altındaki asker yana çıkıyor. Rampadaki asker mazgal aralığına ortalanarak çıkıyor. Düzeltmeden sonra üç geçit senaryosunda da ilerleyemeyen asker sayısı 0/24 oldu. Geçiş süreleri 25,5, 27,2 ve 32,5 sn. Işınlama, çarpışmayı kapatma, kapsül küçültme ve geometri değişikliği yok. Sur muhafızları, kapalı kapı ve açık arazi eski davranışta kalıyor.

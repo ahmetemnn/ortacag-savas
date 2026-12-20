@@ -643,3 +643,7 @@ Godot 4.8.stable, Linux başsız mod, 4 sanal çekirdekli bulut sunucusu, `--fix
 - Sonuçlar sunucu CPU'sunda başsız ölçümdür. GPU ve telefon FPS ölçülmedi. Fiziksel cihaz sonucu yoktur.
 - Açık arazide kesişen dost birliklerde takılma bu tohumlarla görülmedi. Dar ağaç kümeleri ve engebeli arazi denenmedi.
 - Hücum planı 0'daki `hud.gd:704` triangulation hatası tabanda da var. HUD işi PR #23'te.
+
+## 0.39 hazırlığı · Sancak ve plan
+
+PR #23 (102a171) kamera düzlemine yakın, ekran dışındaki sancak çokgenini çizimden önce eliyor. 23/23 denetim geçti. PLAN_1_0.md yeni geliştirme sırasını belirler.

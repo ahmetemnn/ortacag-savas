@@ -700,6 +700,11 @@ func _sancaklar(s: Savas, u: float) -> void:
 			var k := clampf(1.4 - uz / 90.0, 0.55, 1.0)
 			var w := u * 0.5 * k
 			var h := u * 0.36 * k
+			# Kamera düzlemine çok yakın, görüş alanının dışındaki noktada unproject_position
+			# milyonlarca piksellik koordinat döndürür; float hassasiyeti çokgeni bozar ve
+			# "triangulation failed" hatası verir. Ekran dışındaki sancak zaten görünmez: atla.
+			if not sancak_ekranda(e, w, h, get_viewport_rect().size):
+				continue
 			draw_line(e + Vector2(-w * 0.5, 0), e + Vector2(-w * 0.5, h * 1.9), Color(0.15, 0.1, 0.05, 0.9), maxf(1.5, u * 0.03))
 			draw_colored_polygon(PackedVector2Array([e + Vector2(-w * 0.5, 0), e + Vector2(w * 0.5, 0), e + Vector2(w * 0.5, h), e + Vector2(0, h * 1.25), e + Vector2(-w * 0.5, h)]), Color(renk, 0.92))
 			var harf: String = {"piyade": "P", "okcu": "O", "suvari": "A"}.get(bl.tur, "P")
@@ -707,6 +712,12 @@ func _sancaklar(s: Savas, u: float) -> void:
 				harf = Kampanya.TURNUVA_RENK_ADLARI[bl.takim].left(1)
 			_yazi(harf, e + Vector2(-w * 0.5, h * 0.78), int(u * 0.22 * k), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, w)
 			_yazi(str(n), e + Vector2(-w, -u * 0.06), int(u * 0.17 * k), Color(1, 1, 1, 0.9), HORIZONTAL_ALIGNMENT_CENTER, w * 2.0)
+
+## Sancağın (direk ve yazı payıyla) ekran sınırları içinde, sonlu bir konumda olup olmadığı.
+static func sancak_ekranda(e: Vector2, w: float, h: float, ekran: Vector2) -> bool:
+	if not e.is_finite():
+		return false
+	return Rect2(Vector2(-w, -h * 2.0), ekran + Vector2(w * 2.0, h * 4.0)).has_point(e)
 
 ## Yakındaki yaralı müttefiklerin başında can çubuğu.
 func _can_cubuklari(s: Savas, u: float) -> void:
