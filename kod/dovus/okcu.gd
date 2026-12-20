@@ -200,6 +200,7 @@ func _ok_at() -> void:
 		var v := hedef_govde.velocity
 		v.y = 0
 		hedef_nokta += v * sure * randf_range(0.6, 1.1)
+	hedef_nokta -= Ok.ruzgar(get_parent()) * (0.5 * sure * sure * clampf(isabet, 0.0, 1.0))
 	var ilk := Okcu.balistik_hiz(cikis, hedef_nokta, OK_HIZI)
 	# Beceriye bağlı sapma
 	var sapma := lerpf(3.5, 0.9, isabet)

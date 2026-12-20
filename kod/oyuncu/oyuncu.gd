@@ -26,6 +26,9 @@ var ok_sayisi := 30
 var ok_azami := 30
 const YAY_CEKME := 0.7
 const YAY_HIZ := 50.0
+const NEFES_SINIRI := 2.0
+var nefes_suresi := 0.0
+var nefes_tutuyor := false
 ## At: yanındaki boş ata binilir; binince joystick ileri = hızlan, geri = yavaşla,
 ## at bakış yönüne doğru (hıza göre geniş yay çizerek) döner.
 const AT_AZAMI := 10.0
@@ -451,8 +454,7 @@ func _nisan_yardimi(delta: float) -> float:
 
 func yay_kus(acik: bool) -> void:
 	yay_elde = acik
-	evre = Okcu.Evre.HAZIR
-	evre_suresi = 0.0
+	_yay_evre(Okcu.Evre.HAZIR)
 	if savasci.durum == Savasci.Durum.BLOK:
 		savasci.blok_birak()
 	gorsel.yay_kus(acik)
@@ -467,8 +469,22 @@ func gerginlik() -> float:
 	return 0.0
 
 func _yay_evre(e: int) -> void:
+	nefes_tutuyor = false
+	nefes_suresi = 0.0
 	evre = e
 	evre_suresi = 0.0
+
+## Her gerişte toplam iki saniye. Düğmeyi bırakıp basmak süreyi yenilemez.
+func _nefes(tut: bool, delta: float) -> void:
+	nefes_tutuyor = false
+	if not tut or evre != Okcu.Evre.NISAN or savasci.yorgun() or delta <= 0.0:
+		return
+	var sure := minf(delta, NEFES_SINIRI - nefes_suresi)
+	if sure <= 0.0:
+		return
+	nefes_suresi += sure
+	savasci.harca(12.0 * sure)
+	nefes_tutuyor = not savasci.yorgun() and nefes_suresi < NEFES_SINIRI
 
 func _yay_dovus(g: Dokunmatik, delta: float) -> void:
 	evre_suresi += delta
@@ -488,6 +504,7 @@ func _yay_dovus(g: Dokunmatik, delta: float) -> void:
 			elif evre_suresi >= YAY_CEKME:
 				_yay_evre(Okcu.Evre.NISAN)
 		Okcu.Evre.NISAN:
+			_nefes(g.blok_tutuluyor, delta)
 			if g.saldiri_birakildi or not g.saldiri_tutuluyor:
 				_yay_at()
 				_yay_evre(Okcu.Evre.AT)
@@ -525,7 +542,7 @@ func _ok_nisan_noktasi(s: Savasci, cikis: Vector3) -> Vector3:
 		v = (s.govde as CharacterBody3D).velocity
 		v.y = 0
 	p += v * t
-	return p + Vector3.UP * 0.5 * Ok.YERCEKIMI * t * t
+	return p + (Vector3.UP * Ok.YERCEKIMI - Ok.ruzgar(get_parent())) * (0.5 * t * t)
 
 ## Gerilirken nişangâh hedefe doğru yavaşça kayar.
 func _ok_nisan_yardimi(delta: float) -> void:
@@ -555,11 +572,13 @@ func _yay_at() -> void:
 		var dogru := (_ok_nisan_noktasi(hs, cikis) - cikis).normalized()
 		yon = yon.slerp(dogru, 0.7 if Ayarlar.kolay_kontrol else 0.4).normalized()
 		var sapma := (1.3 if Ayarlar.kolay_kontrol else 1.0) * float(gelisim.get("sapma", 1.0))
+		if nefes_tutuyor:
+			sapma *= 0.45
 		var sag := yon.cross(Vector3.UP).normalized()
 		yon = yon.rotated(Vector3.UP, deg_to_rad(randfn(0.0, sapma))).rotated(sag, deg_to_rad(randfn(0.0, sapma * 0.8))).normalized()
 	# Uzun süre gergin tutulursa el titrer
 	var titreme := clampf((evre_suresi - 3.0) * 0.6, 0.0, 2.0)
-	if titreme > 0.0:
+	if titreme > 0.0 and not nefes_tutuyor:
 		yon = yon.rotated(Vector3.UP, deg_to_rad(randfn(0.0, titreme)))
 	Ok.at(get_parent(), cikis, yon * YAY_HIZ, savasci, 42.0 * float(gelisim.get("ok", 1.0)))
 	Ses.cal("yay", cikis)

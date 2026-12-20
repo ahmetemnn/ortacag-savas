@@ -411,6 +411,7 @@ func _ok_at() -> void:
 	# Atın hızı oka eklenir: telafi et
 	var benim := velocity
 	benim.y = 0
+	hedef_nokta -= Ok.ruzgar(get_parent()) * (0.5 * sure * sure * clampf(isabet, 0.0, 1.0))
 	var ilk := Okcu.balistik_hiz(cikis, hedef_nokta, Okcu.OK_HIZI) - benim * 0.8
 	var sapma := lerpf(4.5, 1.4, isabet) + hiz * 0.15
 	ilk = ilk.rotated(Vector3.UP, deg_to_rad(randfn(0.0, sapma)))

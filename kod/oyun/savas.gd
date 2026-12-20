@@ -64,6 +64,7 @@ var duyuru_suresi := 0.0
 
 var mevzi: RefCounted
 var _kok: Node3D
+var ok_ruzgari := Vector3.ZERO
 
 func mevzi_onayla() -> void:
 	if mevzi == null:
@@ -97,6 +98,7 @@ func baslat() -> void:
 		_kok.queue_free()
 	_kok = Node3D.new()
 	_kok.name = "Ordular"
+	_kok.set_meta(&"ok_ruzgari", ok_ruzgari)
 	add_child(_kok)
 	Efekt.kok = _kok
 	turnuva_gecen.clear()

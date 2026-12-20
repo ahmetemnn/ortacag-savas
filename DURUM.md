@@ -1,16 +1,21 @@
 # Devam noktası
 
-**0.40.0 · codex/0.40-yakin-dovus · geliştirme sürümü**
+**0.41 hazırlığı · codex/0.41-menzilli · son tamamlanan 0.40.0**
 
-- Sorumlu Codex. Kaynak codex/0.40-yakin-dovus @ 7210dc2da51d90c77b458074a3a6109dc0edd81b. OC-0033 (#28) bütünleştirildi, etkin OC yok.
-- Son test edilen değişiklik ayarlanabilir kan, kıvılcım ve kamera yönüne göre hasar işareti. Godot 4.8 başsız darbe 18/18, düello 44/44, süvari 14/14, meydan 774/774 ve garnizon 114/114. Eski ayarlar korundu. Cihaz, görsel kalite ve titreşim doğrulaması bekliyor. Yayın yapılmadı.
-- Sıradaki iş doğrulanmış 0.40.0 ucundan codex/0.41-menzilli açmak. Köprü ve PR durumunu denetle. Claude'a bağımsız menzilli silah profilleri ve testleri, Codex'e ok fiziği, rüzgâr, nişan, dost ateşi ve mühimmat. Açık dosyalar kod/dovus/ok.gd, kod/dovus/okcu.gd, kod/dovus/atli.gd, kod/oyuncu/oyuncu.gd ve kod/oyun/{ana,savas,hud}.gd.
+- Sorumlu Codex. Kaynak codex/0.41-menzilli @ 6f4f98231cdfc45e358f1a0688e48ce4791c285b, doğrulanmış codex/0.40-yakin-dovus ucundan açıldı.
+- Etkin OC-0034. Aktarım ef98d6db1f3897a6f731e09292efe979fc575467, push 50671449225 başarılı. Bu yalnızca aktarım. claude/oc-0034-menzil-dengesi ve taslak PR'ı kontrol et. Görevi tekrarlama. kod/dovus/menzil_dengesi.gd ve araclar/menzil_dengesi_test.* Claude'a ayrıldı.
+- Son test edilen değişiklik kampanyada rüzgâr, ok düşüşü, nişan telafisi ve nefes. Godot 4.8 başsız rüzgâr 330/330, nefes 9/9, ok sahası 4/4 geçti. Cihazda nişan hissi ve HUD okunabilirliği doğrulanmadı.
+- Devredilebilir sonraki iş dost ateşi seçeneği ve en yakın temasa göre ok isabeti. Açık dosyalar kod/dovus/ok.gd, kod/ayarlar.gd ve kod/oyun/ayar_menusu.gd. Dost ateşini varsayılan kapalı tut, atıcıyı dışla, sur ve kalkanı sınayıp mühimmat toplama ekle. Claude tesliminden sonra dokuz silah profilini incele, oyuncu, atlı, okçu, yapay zekâ ve arayüze bağla. Silah ve mühimmat seçimini kayıtta doğrula. 0.41 henüz tamamlanmadı.
 
 ### Görev paylaşımı
 
 Codex ana kod, birleştirme ve regresyondan sorumlu. Claude her sürümde ayrı modül ve test üstlenir. Gemini yalnız ihtiyaç doğduğunda genel kurgu, diyalog, görev veya eğitim metni taslağı hazırlar. Depo içeriği gönderilmez. Model seçimi destekleniyorsa karmaşık işlerde GPT-6.3 Astra ve Claude Opus 5.5, rutin işlerde GPT-6.2 Sol ve Claude Sonnet 5.5 tercih edilir. Uzun kurgu için Gemini 4 Argon tercih edilir. Otomatik içerik köprüsü Gemini 4 Hydrogen kullanacak şekilde ayarlandı. Bunlar tercihtir. İş akışını değiştirme veya ücretli kullanım açma.
 
-## Önceki sürüm
+## Önceki sürümler
+
+**0.40.0 · codex/0.40-yakin-dovus**
+
+Yakın dövüş, zırh, süvari ve darbe ayarları 18 sahnede 6615 kontrolle sınandı. Ayrıntılar NOTLAR.md içinde.
 
 **0.39.0 · codex/0.39-performans · geliştirme sürümü**
 

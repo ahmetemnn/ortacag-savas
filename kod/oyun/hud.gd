@@ -334,6 +334,10 @@ func _draw() -> void:
 		_darbe_yayi(s.oyuncu, c, u)
 	if s.oyuncu.yay_elde:
 		var gr := s.oyuncu.gerginlik()
+		if not s.ok_ruzgari.is_zero_approx():
+			var yan_itki := s.ok_ruzgari.dot(s.oyuncu.kamera.global_transform.basis.x)
+			var isaret := "←" if yan_itki < -0.05 else ("→" if yan_itki > 0.05 else "·")
+			_yazi("Yan rüzgâr %s %.1f m/sn²" % [isaret, absf(yan_itki)], c + Vector2(-u * 1.7, u * 0.84), int(u * 0.2), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, u * 3.4)
 		var ac := lerpf(u * 0.35, u * 0.08, gr)
 		var renk := Color(1, 1, 1, 0.8) if gr < 0.99 else Color(1, 0.85, 0.3, 0.95)
 		for k in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
@@ -466,10 +470,16 @@ func _kontroller(g: Dokunmatik, u: float, o: Savasci) -> void:
 	_isaretler(sa.get_center(), sa.size.x * 0.42, u)
 
 	var ba := g.blok_alani()
-	var bl := o.durum == Savasci.Durum.BLOK
+	var okcu := Savas.ornek.oyuncu
+	var bl := okcu.nefes_tutuyor if okcu.yay_elde else o.durum == Savasci.Durum.BLOK
 	_yuvarlak(ba.get_center(), ba.size.x * 0.5, bl, Color(0.55, 0.66, 0.8))
-	_yazi("BLOK", ba.get_center() + Vector2(-u, u * 0.08), int(u * 0.22), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, u * 2.0)
-	_isaretler(ba.get_center(), ba.size.x * 0.42, u)
+	_yazi("NEFES" if okcu.yay_elde else "BLOK", ba.get_center() + Vector2(-u, u * 0.08), int(u * 0.22), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, u * 2.0)
+	if not okcu.yay_elde:
+		_isaretler(ba.get_center(), ba.size.x * 0.42, u)
+	elif okcu.evre == Okcu.Evre.NISAN and not o.yorgun():
+		var kalan := 1.0 - okcu.nefes_suresi / Oyuncu.NEFES_SINIRI
+		if kalan > 0.0:
+			draw_arc(ba.get_center(), ba.size.x * 0.43, -PI / 2, TAU * kalan - PI / 2, 36, Color(0.55, 0.95, 1.0), u * 0.04, true)
 
 	if not Savas.ornek.oyuncu.atta and not Savas.ornek.oyuncu.yay_elde:
 		var te := g.tekme_alani()

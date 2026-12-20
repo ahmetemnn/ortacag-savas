@@ -95,6 +95,7 @@ func _ready() -> void:
 	add_child(girdi)
 	_savas = Savas.new()
 	if kampanya_savasi:
+		_savas.ok_ruzgari = Ok.cephe_ruzgari(Kampanya.saat, Dunya.biyom)
 		_savas.kurulum = Kampanya.bekleyen_savas["kurulum"]
 	elif mod == "egitim":
 		_savas.kurulum = {"ozel": true, "egitim": true, "muttefik": {}, "dusman": {"piyade": 1},

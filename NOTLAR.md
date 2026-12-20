@@ -751,3 +751,13 @@ Ayarlar menüsünde kan, kıvılcım ve hasarın geldiği yön ayrı kapatılabi
 İlk testte ön ve arka yönler ters çıktığı için 17 kontrolden 4'ü başarısız oldu. Düzeltme ve çeyrek dönüş senaryosu sonrası 18/18 geçti. Godot 4.8 başsız ortamda 60 sabit adım kullanıldı. Bu sonuçlar telefon performansı, titreşim veya ekrandaki görünüm hakkında ölçüm sağlamaz.
 
 Tekrarlar hariç 18 sahnede 6615 denetim geçti. Darbe, profil, düello, süvari, silah teması, zırh, talim, meydan, garnizon, erişim, kritik, silah dengesi, mobil, joystick, menü, ses dengesi, ses havuzu ve ok havuzu sınandı. Havuz açık ve kapalı iken 200 katılımcılı iki savaşın izleri eşleşti. 12000 atışta havuz 7072 oku yeniden kullandı.
+
+## 0.41 hazırlığı · Ok uçuşu ve nefes
+
+Kampanya savaşının başında biyom ve altı saatlik hava dilimine göre yatay ivme seçiliyor. Hızlı savaş sakin kalıyor. Okun konumu adım ortası hızıyla hesaplanıyor. Oyuncunun nişan yardımı ve yaya veya atlı okçuların beceriye bağlı telafisi rüzgârı hesaba katıyor. HUD yan ivmeyi gösteriyor. Havuzdan çekilen ok yeni savaşın ivmesini alıyor.
+
+Yay tam gerildiğinde NEFES düğmesini basılı tutmak nişan yardımındaki sapmayı %55 azaltıyor ve uzun bekleme titremesini bastırıyor. Saniyede 12 dayanıklılık harcıyor. Her gerişte toplam iki saniye kullanılabiliyor. Yorgun savaşçı nefes tutamıyor. Erken bırakma veya dokunuş iptali ok harcamıyor.
+
+Godot 4.8 başsız rüzgâr 330, nefes 9 ve gerçek savaş sahnesinde ok atışı 4 kontrol geçti. 30, 60 ve 120 fizik adımında bir saniyelik sentetik uçuşta 50 m ileri, 1 m yana ve 4,9 m aşağı hareket doğrulandı. Mobil, joystick, menü, hedef, talim, darbe ve meydan regresyonları geçti. Cihaz testi yapılmadı.
+
+Ok havuzu 101/101 geçti. İki 200 katılımcılı savaşta toplam 521 atışın 229 tanesi havuzdan kullanıldı, havuz açık ve kapalı savaş izleri eşleşti. Başsız koşuda medyan/p95 süreleri kapalı 19,595/32,211 ms, açık 19,141/29,958 ms. Bu tek karşılaştırma telefonda performans garantisi vermez.

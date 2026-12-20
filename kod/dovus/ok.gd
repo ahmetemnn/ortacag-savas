@@ -14,7 +14,23 @@ const SAPLI_OMUR := 10.0
 const HAVUZ_SINIRI := 128
 const _HAVUZ_META := &"_ok_havuzu"
 
+const Hava := preload("res://kod/oyun/hava.gd")
 var hiz := Vector3.ZERO
+var ivme := Vector3.DOWN * YERCEKIMI
+
+## Yatay sapma ivmesi (m/sn²). Altı saatlik kampanya dilimi boyunca sabit.
+static func cephe_ruzgari(saat: float, biyom: String) -> Vector3:
+	if not is_finite(saat) or saat < 0.0 or saat >= Hava.AZAMI_SAAT or not Hava.AGIRLIK.has(biyom):
+		return Vector3.ZERO
+	var hava := Hava.durum(saat, biyom)
+	var dilim := int(saat / Hava.DILIM_SAAT)
+	var aci := float((dilim * 37 + Hava.BIYOMLAR.find(biyom) * 71) % 360) * PI / 180.0
+	return Vector3(cos(aci), 0, sin(aci)) * (0.4 + 1.6 * float(hava.yogunluk))
+
+static func ruzgar(kok: Node) -> Vector3:
+	if not is_instance_valid(kok):
+		return Vector3.ZERO
+	return kok.get_meta(&"ok_ruzgari", Vector3.ZERO)
 var atan: Savasci
 var hasar := 30.0
 var _saplandi := false
@@ -69,6 +85,7 @@ static func at(kok: Node, konum: Vector3, ilk_hiz: Vector3, atan_savasci: Savasc
 		if havuz != null:
 			o._havuz = weakref(havuz)
 	o.hiz = ilk_hiz
+	o.ivme = Vector3.DOWN * YERCEKIMI + ruzgar(kok)
 	o.atan = atan_savasci
 	o.hasar = hasar_degeri
 	kok.add_child(o)
@@ -144,8 +161,9 @@ func _physics_process(delta: float) -> void:
 	if _saplandi:
 		return
 	var p0 := global_position
-	hiz.y -= YERCEKIMI * delta
-	var p1 := p0 + hiz * delta
+	# Sabit ivme için adım ortasındaki hız, fizik sıklığından bağımsız konum verir.
+	var p1 := p0 + (hiz + ivme * (0.5 * delta)) * delta
+	hiz += ivme * delta
 	# Uç noktası, okun ön ucu
 	var yon := hiz.normalized()
 
