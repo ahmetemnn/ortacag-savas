@@ -700,7 +700,7 @@ func _surlar() -> void:
 	# Mazgallar (ön kenar) ve arka korkuluk
 	var x := -uzun
 	while x < uzun:
-		if absf(x + 0.5 - GEDIK) < 2:
+		if absf(x + 0.5 - GEDIK) < 2 or absf(absf(x + 0.5) - 13.0) < 1.5:
 			x += 2.0
 			continue
 		HaritaSahne.kutu(st, Vector3(x + 0.5, SUR_H + 0.6, SUR_Z + d * 0.5 - 0.3), Vector3(1.0, 1.2, 0.6), tas * r.randf_range(0.9, 1.0))
@@ -736,6 +736,11 @@ func _surlar() -> void:
 	var boy := sqrt(SUR_H * SUR_H + MERDIVEN_L * MERDIVEN_L)
 	var on_yuz := SUR_Z + d * 0.5
 	for lx: float in MERDIVENLER:
+		if absf(lx) == 13.0:
+			var kule := preload("res://kod/oyun/kusatma_kulesi.gd").kur()
+			kule.position = Vector3(lx, 0, on_yuz)
+			add_child(kule)
+			continue
 		var orta := Vector3(lx, SUR_H * 0.5, on_yuz + MERDIVEN_L * 0.5)
 		var rampa := CollisionShape3D.new()
 		var bs := BoxShape3D.new()

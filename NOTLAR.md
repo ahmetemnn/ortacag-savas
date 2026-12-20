@@ -484,3 +484,9 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Mancınık her beş saniyede bir sağ sura taş atar. Üç isabette dört metrelik gedik açılır. Koçbaşı ve kapı ayrı çalışır.
 - Sağ kanattaki askerler açılan gedikten avluya yönelir. Kapı sağlamken iç garnizon gediği savunur ve avluya girenlere karşı hücum eder.
 - Başsız fizik testinde 30, 60 ve 120 simülasyon adımı/saniye ile çevre duvarların ve kapının sağlam kaldığı doğrulandı. 15 gedik ve 53 garnizon denetimi geçti.
+
+## 0.37.0 — Kuşatma kuleleri
+
+- İki iç merdivenin yerini yan siperli ahşap kuleler aldı. Dış kanatlarda merdivenler duruyor. Sur geçişlerinde mazgallar kaldırıldı.
+- Godot 4.8 başsız fizik testinde kapsül 4,47 saniyede 5 m yüksekliğe çıktı. Kule 47, gedik 21, garnizon 53 ve koçbaşı 15 denetim geçti.
+- Kule eklenmeden önce f118ec1 üzerinde 0.28 koduyla oluşturulan kayıt yüklendi, 30 gün ilerletilip yeniden kaydedildi ve açıldı. Aynı dalda başsız açık alan ölçümü (10010 tohumu, 120 ısınma, 360 örnek) 100/150/200 katılımcıda sırasıyla medyan 11,741/22,239/19,489 ms, p95 21,379/39,781/48,649 ms verdi. Sunucu CPU ölçümüdür.

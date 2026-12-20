@@ -20,6 +20,10 @@ func _ready() -> void:
 		await get_tree().physics_frame
 		await get_tree().physics_frame
 		denetle(_engel(d, 18) and not Dunya.gedik, "Sağlam duvar")
+		for x in [-13, 13]:
+			var q := PhysicsRayQueryParameters3D.create(Vector3(x, 8, -21.75), Vector3(x, 0, -21.75))
+			var iz := d.get_world_3d().direct_space_state.intersect_ray(q)
+			denetle(not iz.is_empty() and absf(iz.position.y - 2.5) < 0.02, "Kule rampası haritada")
 		var m := Dunya.batarya
 		for i in 14 * fps:
 			m.ilerle(1.0 / fps)
