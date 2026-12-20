@@ -368,3 +368,8 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Sahibi olduğun şehirleri yerleşim menüsünden veya Klan → Topraklar → Yönet üzerinden yönetebilirsin. Düşük vergi geliri %25 azaltıp günlük refah artışına 0,5 yüzde puanı ekler. Yüksek vergi geliri %25 artırıp günlük refah artışını 1 yüzde puanı azaltır.
 - Refah ve vergi gelirleri klan, ansiklopedi, altın dökümü ve günlük ödemede aynı hesapla gösterilir. Şehir el değiştirince vergi dengeliye döner. Eski kayıtlarda varsayılan vergi dengelidir.
 - `godot --headless araclar/sehir_test.tscn` ile yönetim düğmeleri, gelir, refah, kayıt ve fetih denenir.
+
+## 0.27.0 — Şehir inşaatı
+- Her şehirde aynı anda bir proje yürütülür. Toplam ücret başlangıçta alınır. Günlük ilerleme kayıtla korunur. Fetihte süren proje iptal olur, tamamlanan yapılar kalır.
+- Her seviye pazar için %10 vergi geliri, ambar için günlük 0,1 yüzde puanı refah artışı, kışla için dört garnizon kapasitesi ekler. Her bina üç seviyelidir.
+- Godot 4.8 ile `godot --headless araclar/insaat_test.tscn` ve `godot --headless araclar/sehir_test.tscn` çalıştırılır.

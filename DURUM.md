@@ -1,13 +1,13 @@
 # Devam noktası
 
-**0.27.0 geliştirmesi · Godot 4.8 · `codex/0.27-sehir`**
+**0.27.0 · Godot 4.8 · `codex/0.27-sehir`**
 
-0.26.0 tabanı `5d07ffd`. Şehir ve klan ekranından vergi ayarı, refah, dinamik gelir, bina etkileri ve fetihte yönetim değişimi eklendi. Menüde tamamlanan son sürüm 0.26.0 görünüyor.
+OC-0015 şehir yönetimine bağlandı. Vergiler, üç seviyeli pazar, ambar ve kışla, günlük inşaat ve fetihte proje iptali çalışıyor.
 
 ## Sıradaki iş
 
-OC-0015 inşaat hesabı için köprü kaydı `08dd066`, GitHub Actions 50565407038 başarılı. Aynı görevi tekrar gönderme. Claude'un insaat.gd ve testini incele. Teklif, altın, günlük ilerleme, kayıt ve şehir arayüzünü bağla. İnşaatın fetihte iptalini, tamamlanan yapıların kalmasını ve sınırları test et. 0.27.0 tamamlanınca 0.28.0 hanedan sistemine geç.
+`codex/0.28-hanedan` dalında evlilik, hanedan ve miras sistemini geliştir. Köprüde OC-0016 varsa tekrarlama.
 
 ## Doğrulananlar
 
-Şehir 13, lord hedefi 193, ekonomi 7.560 ve ittifak 25 kontrol geçti. Fiziksel cihaz doğrulaması yapılmadı. Ana dal ve canlı yayın değişmedi.
+İnşaat 122, şehir 20, ekonomi 7.560, lord hedefi 198, ittifak 25 ve meydan 774 kontrol geçti. Ana dal ve yayın değişmedi. Fiziksel cihaz doğrulaması yapılmadı.

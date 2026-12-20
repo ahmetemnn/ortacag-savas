@@ -1122,6 +1122,33 @@ func gunluk_maas() -> int:
 func gunluk_yemek() -> float:
 	return maxf(0.5, (toplam(oyuncu()["birlik"]) + 1) / 10.0 * (1.0 - perk("yemek")))
 
+const Insaat := preload("res://kod/kampanya/insaat.gd")
+
+func insaat_baslat(y: Dictionary, tur: String) -> String:
+	if not sehir_yonetilir(y):
+		return "Bu şehir sana ait değil."
+	var t := Insaat.teklif(y, tur)
+	if t.hata != "":
+		return t.hata
+	if altin < t.altin:
+		return "%d altın daha gerekiyor." % (t.altin - altin)
+	altin -= int(t.altin)
+	y.insaat = {"tur": tur, "kalan": t.gun}
+	return ""
+
+func _insaat_gunu() -> void:
+	for y in yerlesimler:
+		if not y.has("insaat") or not sehir_yonetilir(y):
+			continue
+		var r := Insaat.ilerlet(y)
+		y.binalar = r.binalar
+		if r.insaat.is_empty():
+			y.erase("insaat")
+		else:
+			y.insaat = r.insaat
+		if r.tamamlanan != "":
+			haber("Gün %d · %s · %s %d. seviyeye ulaştı." % [_son_gun, y.ad, Insaat.BINALAR[r.tamamlanan][0], y.binalar[r.tamamlanan]])
+
 const VERGI_AD := ["Düşük", "Dengeli", "Yüksek"]
 const VERGI_CARPAN := [0.75, 1.0, 1.25]
 const VERGI_REFAH := [0.005, 0.0, -0.010]
@@ -1263,6 +1290,7 @@ func _gun_gecti() -> void:
 		yetenek_kazan("hekimlik", 3.0)
 	_turnuva_gunu()
 	_gorev_gunu()
+	_insaat_gunu()
 	_refah_gunu()
 	_pazar_gunu()
 	_diplomasi_gunu()

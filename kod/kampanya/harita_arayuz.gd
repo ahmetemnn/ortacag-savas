@@ -572,6 +572,20 @@ func _sehir_yonet(y: Dictionary, klandan := false) -> void:
 			if hata != "":
 				kisa_mesaj(hata)
 			_sehir_yonet(y, klandan)])
+	var proje := K.Insaat._proje(y, K.Insaat._binalar(y))
+	var etkiler := {"pazar": "+%10 vergi geliri", "ambar": "+0,1 puan günlük refah", "kisla": "+4 garnizon kapasitesi"}
+	for tur in K.Insaat.TURLER:
+		var t := K.Insaat.teklif(y, tur)
+		var seviye := K.bina_seviye(y, tur)
+		metin += "\n%s %d/3 · Seviye başına %s" % [t.ad, seviye, etkiler[tur]]
+		if t.hata == "":
+			secimler.append(["%s %d · %d altın · %d gün" % [t.ad, seviye + 1, t.altin, t.gun], func():
+				var hata := K.insaat_baslat(y, tur)
+				if hata != "":
+					kisa_mesaj(hata)
+				_sehir_yonet(y, klandan)])
+	if not proje.is_empty():
+		metin += "\nİnşaat sürüyor · %s · %d gün kaldı" % [K.Insaat.BINALAR[proje.tur][0], proje.kalan]
 	if klandan:
 		secimler.append(["Topraklara dön", func(): Klan.ac(self, "topraklar")])
 	else:

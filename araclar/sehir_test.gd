@@ -53,8 +53,26 @@ func _ready() -> void:
 	kontrol(K.kaydet() and K.yukle(), "Kayıt")
 	y = K.yerlesim_bul(ad)
 	kontrol(K.vergi_kademesi(y) == 2 and K.bina_seviye(y, "pazar") == 2, "Yüklenen yönetim")
+	K.altin = 100
+	kontrol(K.insaat_baslat(y, "pazar") != "" and K.altin == 100, "Yetersiz altın")
+	K.altin = 2000
+	ui._sehir_yonet(y)
+	for b in ui._pencere.find_children("*", "Button", true, false):
+		if b.text.begins_with("Ambar 2"):
+			b.pressed.emit()
+			break
+	kontrol(K.altin == 1400 and y.get("insaat", {}).get("kalan") == 5, "Panelden ambar")
+	kontrol(K.insaat_baslat(y, "pazar") != "" and K.altin == 1400, "İkinci proje engeli")
+	K.saat_ekle(48)
+	kontrol(K.kaydet() and K.yukle(), "İnşaat kaydı")
+	y = K.yerlesim_bul(ad)
+	kontrol(y.get("insaat", {}).get("kalan") == 3, "Kayıttan devam")
+	K.saat_ekle(72)
+	kontrol(not y.has("insaat") and K.bina_seviye(y, "ambar") == 2, "Günlük tamamlama")
+	K.altin = 2000
+	kontrol(K.insaat_baslat(y, "kisla") != "" and K.insaat_baslat(y, "pazar") == "", "Seviye sınırı")
 	K.yz_ele_gecir({"krallik": 1, "ad": "Test"}, y)
-	kontrol(not K.sehir_yonetilir(y) and K.vergi_kademesi(y) == 1 and K.bina_seviye(y, "pazar") == 2, "Fetihte yapı kalır, vergi sıfırlanır")
+	kontrol(not y.has("insaat") and not K.sehir_yonetilir(y) and K.vergi_kademesi(y) == 1 and K.bina_seviye(y, "pazar") == 2, "Fetihte yapı kalır, vergi sıfırlanır")
 	ui.free()
 	K.kayit_sil(YUVA)
 	print("ŞEHİR · %d denetim · %d hata" % [sayi, hata])
