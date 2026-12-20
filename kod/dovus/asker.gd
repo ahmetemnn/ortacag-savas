@@ -24,6 +24,10 @@ var birlik: Birlik
 var yuva := 0
 
 var durt_tercihi := 0.0
+## OC-0030 · Yol düzeltmesi (testler kapatıp eski davranışla karşılaştırır).
+static var yol_duzeltme := true
+## Kapı açıklığı ±3,2 m. Kapsül (0,35 m) ve pay düşülünce askerin kapıya girdiği şerit.
+const GECIT_SERIDI := 2.6
 var _ceset: CesetUyku  # OC-0029: ölü gövdenin fizik uykusu
 
 ## Silah sınıfının dövüş değerleri (yapay zekâ ve oyuncu ortak kullanır).
@@ -139,6 +143,10 @@ func _physics_process(delta: float) -> void:
 				_hedef_sayac = randf_range(0.3, 0.7)
 			if _hedef == null:
 				yon = _yuvaya_git(yuva_k, delta)
+				var gecit := _sur_yolu(yuva_k)
+				if gecit != Vector3.ZERO:
+					yon = gecit
+					_yuz(yon, delta)
 				h = _yuva_hizi(yuva_k) * birlik.hiz_carpani()
 				# Kalkan duvarı: yerindeki asker kalkanını kaldırır (önden gelen okları tutar)
 				if birlik.duzen == Birlik.Duzen.KALKAN_DUVARI and savasci.kalkan:
@@ -182,6 +190,68 @@ func _yuvaya_git(yuva_k: Vector3, delta: float) -> Vector3:
 	else:
 		_yuz(birlik.ileri(), delta)
 	return ara / m * clampf(m, 0.0, 1.0)
+
+## OC-0030 · Yuva surun öbür yanındaysa `_yuvaya_git` düz çizgisi kapı kulesine veya
+## sura dayanır ve asker orada takılı kalır (ilerleme emrinde kapıdan geçemeyen yan
+## sıralar). Yerdeki asker hedefle dövüşte kullanılan açık kapı veya gedik yolunu izler.
+## Sur üstündeki muhafızlar, kapalı geçit ve merdiven yolları eski davranışta kalır.
+##
+## Merdiven ve kuşatma kulesi rampalarının altı boştur (çarpışma yalnız rampa levhası
+## ve siperler). Düz yürüyen asker rampanın altına girip alçalan tavana sıkışıyordu:
+## rampanın altındaki asker yana çıkar. Rampaya çıkmış ve yuvası surun ardında olan
+## asker kapıya dönüp sipere dayanmak yerine mazgal aralığına ortalanarak çıkar
+## (rampa koridoru ±1,2 m, mazgal aralığı ±1,1 m; siper boyunca kayan asker köşeye
+## takılıyordu).
+func _sur_yolu(yuva_k: Vector3) -> Vector3:
+	if not yol_duzeltme or Dunya.kusatma == "":
+		return Vector3.ZERO
+	var p := global_position
+	var y := Vector3(yuva_k.x, 0.0, yuva_k.z)
+	var on_yuz := Dunya.SUR_Z + 2.0
+	var acik := Dunya.kapi_kirik or Dunya.gedik
+	if p.z > on_yuz - 1.0 and p.z < on_yuz + Dunya.MERDIVEN_L:
+		for lx: float in Dunya.MERDIVENLER:
+			if absf(p.x - lx) >= 1.55:
+				continue
+			if p.y > 0.4:
+				if acik and Dunya.taraf(y) == 2:
+					return Vector3(clampf((lx - p.x) * 2.0, -0.4, 0.4), 0, -1).normalized()
+			elif p.z < on_yuz + 5.2 and not (absf(y.x - lx) < 1.55 and y.z > on_yuz and y.z < on_yuz + 5.2):
+				return Vector3(1.0 if p.x >= lx else -1.0, 0, 0)
+			break
+	if not acik:
+		return Vector3.ZERO
+	var tp := Dunya.taraf(p)
+	if tp == 1 or Dunya.taraf(y) == tp:
+		return Vector3.ZERO
+	if tp == 2 and not Dunya.kapi_kirik:
+		return Vector3.ZERO
+	var gedikten := Dunya.gedik and p.x > 7.5 and p.x < 22.0
+	if tp == 0 and not Dunya.kapi_kirik and not gedikten:
+		return Vector3.ZERO  # yalnız merdiven kalır: eski davranış
+	if tp == 2 or gedikten:
+		return Dunya.kusatma_yolu(p, y)
+	# Dışarıdan kapıya: kapı kuleleri surun önüne 2,4 m taşar. Kulenin yanındaki
+	# cebe düşen asker önce kule hizasının önüne çıkar, sonra kapı ağzına ve şeride girer.
+	# Merdiven ve kuşatma kulesinin (x = ±13, rampa ayağı z = -18,5) dışındaki asker
+	# önce rampa ayaklarının önüne çıkar, oradan kapı ağzına yürür.
+	var on := Dunya.SUR_Z + 4.4  # kapı kulesi ön yüzü (z = -22,6)
+	var dis := Dunya.SUR_Z + 2.0 + Dunya.MERDIVEN_L + 2.0  # rampa ayaklarının önü (z = -16,5)
+	var sx := signf(p.x)
+	var a: Vector3
+	if absf(p.x) <= GECIT_SERIDI:
+		a = Vector3(clampf(p.x, -GECIT_SERIDI + 0.4, GECIT_SERIDI - 0.4), 0, Dunya.SUR_Z - 4.0) - p
+	elif absf(p.x) < 9.5:
+		if p.z < on + 0.9:
+			a = Vector3(-sx * 0.3, 0, 1)
+		else:
+			a = Vector3(sx * (GECIT_SERIDI - 0.6), 0, on + 1.6) - p
+	elif p.z < dis - 0.3:
+		a = Vector3(-sx * 0.3, 0, 1)
+	else:
+		a = Vector3(sx * 8.5, 0, dis) - p
+	a.y = 0
+	return a.normalized() if a.length_squared() > 0.0001 else Vector3.ZERO
 
 func _yuva_hizi(yuva_k: Vector3) -> float:
 	var m := global_position.distance_to(yuva_k)
