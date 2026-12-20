@@ -354,3 +354,8 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Hükümdar barıştaki saraylara elçi gönderebilir. Görüşme düğmesi altın bedelini ve kazanılacak ilişkiyi gösterir. Ün fiyatı düşürür. İlişki 100 ile sınırlıdır.
 - Ziyaretler arasında krallık başına yedi gün beklenir. Yetersiz altın, savaş ve bekleme durumunda ücret kesilmez. Eski kayıtlarda her saray ilk ziyarete açıktır.
 - Testler için `godot --headless araclar/elci_test.tscn` ve `godot --headless araclar/ittifak_test.tscn` çalıştırılır.
+
+## 0.26.0 geliştirmesi — Lord emirleri
+- Oyuncuyu takip eden lordlar oyuncunun 10 birim, devriyeler korudukları yerin 14 birim çevresinde hedef arar. Kaybedilen bir yerleşimin koruma emri kalkar.
+- Güçlü tehditler güç ve mesafeye göre değerlendirilir. Zayıf hedefler kuşatmayı bozmaz. Barışta eski kuşatma rotası ve hazırlık süresi temizlenir.
+- Başsız test için `godot --headless araclar/lord_emir_test.tscn` çalıştırılır.

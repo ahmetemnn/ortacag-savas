@@ -954,7 +954,7 @@ func _yz(d: Dictionary, dt_h: float, karar: bool) -> void:
 	var v: float = K.hiz(d)
 	if d["durum"] == "kovala":
 		var h: Dictionary = K.ordu_bul(d["takip"])
-		if h.is_empty() or h.get("durum", "") == "yenik" or (h["tur"] == "oyuncu" and h["kacis"] > K.saat):
+		if h.is_empty() or h.get("durum", "") == "yenik" or h.get("esir", false) or not K.dusman_mi(d, h) or (h["tur"] == "oyuncu" and h["kacis"] > K.saat):
 			d["durum"] = "bekle"
 			d["yol"] = PackedVector2Array()
 		elif d["yol"].is_empty() or (d["yol"][d["yol"].size() - 1] as Vector2).distance_to(h["konum"]) > 4.0:
@@ -971,6 +971,8 @@ func _yz(d: Dictionary, dt_h: float, karar: bool) -> void:
 func _yz_kusatma(d: Dictionary, dt_h: float) -> void:
 	var y: Dictionary = K.yerlesim_bul(d.get("hedef_yer", ""))
 	if y.is_empty() or not K.savasta(d["krallik"], y["krallik"]):
+		d["kusat_sure"] = 0.0
+		d["yol"] = PackedVector2Array()
 		d["durum"] = "bekle"
 		return
 	if (d["konum"] as Vector2).distance_to(y["konum"]) > 5.0:
@@ -1017,16 +1019,18 @@ func _yeni_gezinti(d: Dictionary) -> void:
 		return
 	if emir.begins_with("koru:"):
 		var y: Dictionary = K.yerlesim_bul(emir.substr(5))
-		if not y.is_empty():
+		if not y.is_empty() and y.krallik == d.krallik:
 			d["durum"] = "gez"
 			d["bekle"] = randf_range(2.0, 6.0)
 			d["yol"] = K.yol_bul(d["konum"], y["konum"] + Vector2(randf_range(-7, 7), randf_range(-7, 7)))
 			return
+		d["emir"] = "serbest"
 	if emir.begins_with("kusat:"):
 		var y: Dictionary = K.yerlesim_bul(emir.substr(6))
 		d["emir"] = "serbest"
 		if not y.is_empty() and K.savasta(d["krallik"], y["krallik"]):
 			d["durum"] = "kusat"
+			d["kusat_sure"] = 0.0
 			d["hedef_yer"] = y["ad"]
 			d["yol"] = K.yol_bul(d["konum"], y["konum"] + Vector2(0, 5))
 			return
@@ -1034,6 +1038,7 @@ func _yeni_gezinti(d: Dictionary) -> void:
 		var y := _kusatma_hedefi(d)
 		if not y.is_empty():
 			d["durum"] = "kusat"
+			d["kusat_sure"] = 0.0
 			d["hedef_yer"] = y["ad"]
 			d["yol"] = K.yol_bul(d["konum"], y["konum"] + Vector2(0, 5))
 			return
@@ -1054,8 +1059,24 @@ func _yz_karar(d: Dictionary) -> void:
 	var en_iyi := {}
 	var en_d := 30.0
 	var tehdit := {}
+	var risk := 0.0
+	var emir: String = d.get("emir", "serbest")
+	var merkez: Vector2 = d.konum
+	var sinir := INF
+	if emir == "takip":
+		merkez = K.oyuncu().konum
+		sinir = 10.0
+	elif emir.begins_with("koru:"):
+		var yer: Dictionary = K.yerlesim_bul(emir.substr(5))
+		if yer.is_empty() or yer.krallik != d.krallik:
+			d.emir = "serbest"
+			d.yol = PackedVector2Array()
+			d.bekle = 0.0
+		else:
+			merkez = yer.konum
+			sinir = 14.0
 	for e in K.ordular:
-		if e == d or e.get("durum", "") == "yenik" or not K.dusman_mi(d, e):
+		if e == d or e.get("durum", "") == "yenik" or e.get("esir", false) or not K.dusman_mi(d, e):
 			continue
 		var dist: float = (e["konum"] as Vector2).distance_to(d["konum"])
 		if dist > 30.0:
@@ -1069,11 +1090,15 @@ func _yz_karar(d: Dictionary) -> void:
 			cesaret += clampf(float(K.yuk_degeri(e)) / 4000.0, 0.0, 0.5)
 		if d["tur"] == "kervan":
 			cesaret = 0.0  # kervan kimseyi kovalamaz
-		if ge < g * cesaret and dist < en_d:
+		# Kuşatmayı ve oyuncu görevini uzaktaki zayıf hedefler için terk etme.
+		if ge < g * cesaret and dist < en_d and d.durum != "kusat" and not emir.begins_with("kusat:") and merkez.distance_to(e.konum) <= sinir:
 			en_d = dist
 			en_iyi = e
 		elif ge > g * 1.25 and dist < 16.0:
-			tehdit = e
+			var puan := ge / maxf(1.0, dist)
+			if puan > risk or (puan == risk and e.id < tehdit.id):
+				tehdit = e
+				risk = puan
 	if not tehdit.is_empty():
 		var kac: Vector2 = d["konum"] + ((d["konum"] as Vector2) - tehdit["konum"]).normalized() * 25.0
 		d["durum"] = "kac"
@@ -1082,6 +1107,7 @@ func _yz_karar(d: Dictionary) -> void:
 		d["durum"] = "kovala"
 		d["takip"] = en_iyi["id"]
 	elif d["durum"] == "kovala" or d["durum"] == "kac":
+		d["yol"] = PackedVector2Array()
 		d["durum"] = "bekle"
 		d["bekle"] = 0.0
 

@@ -1981,7 +1981,9 @@ func baris_yap(a: int, b: int) -> void:
 	for o in ordular:
 		if o["tur"] == "lord" and o["durum"] == "kusat":
 			var y := yerlesim_bul(o.get("hedef_yer", ""))
-			if not y.is_empty() and not savasta(o["krallik"], y["krallik"]):
+			if y.is_empty() or not savasta(o["krallik"], y["krallik"]):
+				o["kusat_sure"] = 0.0
+				o["yol"] = PackedVector2Array()
 				o["durum"] = "bekle"
 
 func _merkez_uzaklik(a: int, b: int) -> float:
