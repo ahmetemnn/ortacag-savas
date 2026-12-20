@@ -647,3 +647,10 @@ Godot 4.8.stable, Linux başsız mod, 4 sanal çekirdekli bulut sunucusu, `--fix
 ## 0.39 hazırlığı · Sancak ve plan
 
 PR #23 (102a171) kamera düzlemine yakın, ekran dışındaki sancak çokgenini çizimden önce eliyor. 23/23 denetim geçti. PLAN_1_0.md yeni geliştirme sırasını belirler.
+
+## 0.39 hazırlığı · Sur mevzileri ve rampa seçimi
+
+- Kapı kemeri, kule gövdeleri ve gedik dışında sıra başına 36 sabit mevzi var. Kayıplar farklı sur parçaları arasında kaymaya yol açmaz. Fazla piyade ve okçular avluda kalır.
+- İlk 75 garnizon denetiminden 21'i eski yerleşim ve rotada başarısızdı. Yerleşim ve merdiven düzeltmesiyle tümü geçti. Bu aşamada ızgara 13.837, ceset 25, sancak 23 ve takılma 41 denetimi geçti. Üç geçitte ilerleyemeyenler 8, 12 ve 21 kişiden sıfıra indi.
+- İkinci aşamada ayrık sur hedeflerinin puanına yol maliyeti eklendi. Piyade önce kendi rampasına iner, çıkarken mazgalda ortalanır. Godot 4.8 başsız, sabit 60 adımlı çalıştırmada genişletilen garnizon 114, gedik 21, kuşatma kulesi 47, koçbaşı 15, mobil 19, meydan 774 denetimi ve hedef testi geçti.
+- Aynı 10030 tohumlu tek tanı koşusu için `godot --headless --fixed-fps 60 araclar/takilma_test.tscn -- --meydan=50 --kusatma` kullanıldı. Gerçek başlangıç sayısı 46. İlk düzenlemede 1800 fizik adımında eşzamanlı takılan asker ortalaması 4,84, tepe 11. İkinci düzenlemede savaş 1501 adımda sona erdi, ortalama 0,28, tepe 8. Süreler farklı. Geçici yığılmalar bitmedi. Birden fazla tohum ve daha büyük garnizonlarla yeniden incele. Bunlar cihaz FPS ölçümleri değildir.

@@ -122,6 +122,26 @@ func _kusatma_denetimleri() -> void:
 	denetle(g != null and sur != null and ok != null, "Garnizon, sur muhafızı ve okçu birlikleri")
 	if g == null or sur == null or ok == null:
 		return
+	for b in [sur, ok]:
+		for u in b.uyeler:
+			var p: Vector3 = u.global_position
+			denetle(absf(p.x) > 6.75 and absf(p.x) < 20.3, "Muhafız kapı kemeri ve kule dışında")
+			denetle(p.distance_to(b.yuva_konumu(u.yuva) + Vector3.UP * (Dunya.SUR_H + 0.3)) < 0.01, "Başlangıç yuvası")
+	for x in [-13.0, 13.0, -33.0, 33.0]:
+		var yon := Dunya.kusatma_yolu(Vector3(-x, 0, 0), Vector3(x, Dunya.SUR_H, Dunya.SUR_Z))
+		denetle(yon.x * x > 0.0, "Hedefin bulunduğu sura çıkan rampayı seç")
+	var yerler := {}
+	for i in Birlik.SUR_KAPASITE:
+		var x := Birlik.sur_x(i)
+		denetle(not yerler.has(x) and (absf(x) < 16.0 or absf(x) > 27.6) and absf(x) > 6.75 and absf(x) < 42.0, "Çakışmayan ve gedikten uzak yuva")
+		yerler[x] = true
+	var sag := Vector3(13, Dunya.SUR_H, Dunya.SUR_Z)
+	var sol := Vector3(-13, Dunya.SUR_H, Dunya.SUR_Z)
+	denetle(Dunya.sur_gecisi(sag, sol) and Dunya.kusatma_yolu(sag, sol).z > 0.9, "Ayrı kuleye doğru önce in")
+	denetle(not Dunya.sur_gecisi(sag, sag + Vector3.RIGHT), "Aynı surda doğrudan dövüş")
+	var rampa := Vector3(12.2, 4.8, Dunya.SUR_Z + 2.2)
+	var cikis := Dunya.kusatma_yolu(rampa, sag)
+	denetle(cikis.x > 0.0 and cikis.z < -0.8, "Rampada mazgal ortasına yönel")
 	var sur_merkez := sur.merkez
 	var ok_merkez := ok.merkez
 	var oyuncu := s.oyuncu.savasci

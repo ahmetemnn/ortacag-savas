@@ -157,7 +157,8 @@ func _physics_process(delta: float) -> void:
 		if _hedef != null:
 			yon = _dovus(delta)
 			# Kuşatma: hedef surun üstünde ya da ardındaysa merdivene/kapıya yönel
-			if Dunya.kusatma != "" and Dunya.taraf(global_position) != Dunya.taraf(_hedef.govde.global_position):
+			if Dunya.kusatma != "" and (Dunya.taraf(global_position) != Dunya.taraf(_hedef.govde.global_position) \
+					or Dunya.sur_gecisi(global_position, _hedef.govde.global_position)):
 				yon = Dunya.kusatma_yolu(global_position, _hedef.govde.global_position)
 				_yuz(yon, delta)
 
@@ -386,6 +387,9 @@ func _hedef_sec(yaricap: float, merkez: Vector3) -> Savasci:
 		var puan := global_position.distance_to(s.govde.global_position) + randf_range(0.0, 2.0)
 		if Dunya.kusatma != "" and Dunya.taraf(global_position) != Dunya.taraf(s.govde.global_position):
 			puan += 25.0
+		elif Dunya.kusatma != "" and Dunya.taraf(global_position) == 1 and Dunya.sur_merdiveni(global_position.x) != Dunya.sur_merdiveni(s.govde.global_position.x):
+			# Karşı kule çok yakın görünse de önce inip yeniden tırmanmak gerekir.
+			puan += 45.0
 		if s.kaciyor:
 			puan += 4.0
 		if puan < en_iyi_puan:

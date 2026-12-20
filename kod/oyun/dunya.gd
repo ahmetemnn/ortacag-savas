@@ -931,10 +931,24 @@ static func taraf(p: Vector3) -> int:
 		return 1
 	return 0 if p.z > SUR_Z else 2
 
+## Kuleler suru dört bağımsız bölüme ayırır.
+static func sur_merdiveni(x: float) -> float:
+	return signf(x if x != 0.0 else 1.0) * (13.0 if absf(x) < 24.0 else 33.0)
+
+static func sur_gecisi(p: Vector3, hedef: Vector3) -> bool:
+	return taraf(hedef) == 1 and p.y > 0.4 and (sur_merdiveni(p.x) != sur_merdiveni(hedef.x) or p.z > SUR_Z + 1.0)
+
 static func kusatma_yolu(p: Vector3, hedef: Vector3) -> Vector3:
 	var on_yuz := SUR_Z + 2.0
 	var tp := taraf(p)
 	var th := taraf(hedef)
+	if sur_gecisi(p, hedef):
+		# Üst yarıda taraf() zaten 1. Mazgaldan geçmeden yana kırma.
+		var lx := sur_merdiveni(p.x)
+		var inis := lx != sur_merdiveni(hedef.x)
+		if inis and p.z <= on_yuz - 1.0 and absf(lx - p.x) > 0.4:
+			return Vector3(lx - p.x, 0, SUR_Z - p.z).normalized()
+		return Vector3(clampf((lx - p.x) * 2.0, -0.4, 0.4), 0, 1 if inis else -1).normalized()
 	if tp == 2:
 		# İçeriden dışarı yalnız kırık kapıdan
 		if th == 0 and kapi_kirik:
@@ -962,7 +976,7 @@ static func kusatma_yolu(p: Vector3, hedef: Vector3) -> Vector3:
 	if gedik and th == 2 and p.x > 7.5 and p.x < 22.0:
 		var nokta := Vector3(GEDIK, p.y, SUR_Z - 4.0 if absf(p.x - GEDIK) < 1.2 else SUR_Z + 4.0)
 		return (nokta - p).normalized()
-	if kapi_kirik and (hedef.y < 2.5 or absf(hedef.x) < 8.0):
+	if kapi_kirik and th != 1 and (hedef.y < 2.5 or absf(hedef.x) < 8.0):
 		# Kapıdan geç
 		var kapi_on := Vector3(0, 0, on_yuz + 2.0)
 		if absf(p.x) > 1.6 and p.z < on_yuz + 4.0 and p.z > on_yuz - 0.5:
@@ -976,7 +990,8 @@ static func kusatma_yolu(p: Vector3, hedef: Vector3) -> Vector3:
 	var en := 0.0
 	var en_d := INF
 	for lx: float in MERDIVENLER:
-		var dd := absf(lx - p.x) + absf(lx - hedef.x) * 0.5
+		# Sur parçaları kulelerle ayrılır. Hedefin merdivenini kullan.
+		var dd := absf(lx - hedef.x) if th == 1 else absf(lx - p.x) + absf(lx - hedef.x) * 0.5
 		if dd < en_d:
 			en_d = dd
 			en = lx

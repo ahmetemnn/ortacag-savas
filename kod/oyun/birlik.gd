@@ -100,8 +100,20 @@ func kur(liste: Array, merkez_: Vector3, yon_: float) -> void:
 func ileri() -> Vector3:
 	return Vector3(-sin(yon), 0, -cos(yon))
 
+## Bir sırada iki iç ve iki dış sur parçası. Kapı kuleleri, gedik
+## (x=16..20) ve yan kulelerin gövdeleri yuva olarak kullanılamaz.
+const SUR_KAPASITE := 36
+var sur_hatti := false
+
+static func sur_x(i: int) -> float:
+	var sira := i >> 1
+	var x := 8.0 + sira if sira < 8 else 28.0 + (sira - 8)
+	return x if i % 2 == 0 else -x
+
 ## i. askerin saftaki yeri (canlı üyelere göre sıkışır ki saf boş kalmasın).
 func yuva_konumu(i: int) -> Vector3:
+	if sur_hatti:
+		return Vector3(sur_x(i), merkez.y, merkez.z)
 	var sag := ileri().cross(Vector3.UP)
 	var toplam := _canli_sayisi()
 	if duzen == Duzen.KAMA:
@@ -148,6 +160,9 @@ func uyeler_degisti() -> void:
 
 ## Ölen / kaçanların yerini doldurmak için yuvaları yeniden dağıt.
 func yuvalari_sik() -> void:
+	# Kayıp sonrası başka bir kuleye yürüyerek geçilemez.
+	if sur_hatti:
+		return
 	var i := 0
 	for u in uyeler:
 		if is_instance_valid(u) and u.savasci.canli() and not u.savasci.kaciyor:

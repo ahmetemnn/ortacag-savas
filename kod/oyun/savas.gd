@@ -166,13 +166,14 @@ func baslat() -> void:
 	var kusatma: bool = kurulum.get("kusatma", false)
 	if kusatma:
 		# Garnizon: yarısı sur tepesinde, yarısı kapının ardında
-		var ust := int(ceil(d["piyade"] * 0.5))
+		var ust := mini(Birlik.SUR_KAPASITE, ceili(d["piyade"] * 0.5))
 		var sp := _piyade(1, ust, Vector3(0, 0, Dunya.SUR_Z + 0.8), PI, d_model, d_renk, d_ad + " sur", d_beceri)
 		if sp != null:
 			sp.sutun = maxi(1, ust)
 			sp.aralik = 2.4
 			sp.kur(sp.uyeler, sp.merkez, PI)
 			sp.set_meta("sur", true)
+			sp.sur_hatti = true
 			for a in sp.uyeler:
 				a.global_position = sp.yuva_konumu(a.yuva) + Vector3(0, Dunya.SUR_H + 0.3, 0)
 		_birlik_ekle(dusman_birlikleri, sp)
@@ -192,13 +193,19 @@ func baslat() -> void:
 		if dp != null:
 			dp.emir = Birlik.Emir.SALDIR if turnuva else Birlik.Emir.ILERLE
 		_birlik_ekle(dusman_birlikleri, dp)
-	var dok := _okcular(1, d["okcu"], Vector3(0, 0, Dunya.SUR_Z - 0.6 if kusatma else -21.0), PI, d_renk, d_ad + " okçu", d_beceri + 0.1)
+	var sayi: int = mini(d["okcu"], Birlik.SUR_KAPASITE) if kusatma else d["okcu"]
+	var dok := _okcular(1, sayi, Vector3(0, 0, Dunya.SUR_Z - 0.6 if kusatma else -21.0), PI, d_renk, d_ad + " okçu", d_beceri + 0.1)
 	if dok != null and kusatma:
-		# Okçular surların üstünde: yuvaları duvar tepesine kaldır
-		for o in Savasci.hepsi:
-			if o.takim == 1 and o.govde is Okcu:
-				o.govde.global_position.y = Dunya.SUR_H + 0.3
+		dok.sur_hatti = true
+		for o in dok.uyeler:
+			o.global_position = dok.yuva_konumu(o.yuva) + Vector3.UP * (Dunya.SUR_H + 0.3)
 	_birlik_ekle(dusman_birlikleri, dok)
+	if kusatma and d["okcu"] > sayi:
+		var yedek := _okcular(1, d["okcu"] - sayi, Vector3(0, 0, Dunya.SUR_Z - 13.0), PI, d_renk, d_ad + " yedek okçu", d_beceri + 0.1)
+		yedek.sutun = 16
+		for o in yedek.uyeler:
+			o.global_position = yedek.yuva_konumu(o.yuva) + Vector3.UP * 0.1
+		_birlik_ekle(dusman_birlikleri, yedek)
 	# Süvari kanatları
 	_birlik_ekle(muttefik_birlikleri, _atlilar(0, m["suvari"], Vector3(16, 0, 17), 0.0, m_model, m_renk, "Müttefik süvari", m_beceri + 0.05, Atli.Tur.HUCUM))
 	_birlik_ekle(muttefik_birlikleri, _atlilar(0, m["atli_okcu"], Vector3(-16, 0, 18), 0.0, m_model, m_renk, "Müttefik atlı okçu", m_beceri + 0.05, Atli.Tur.OKCU))

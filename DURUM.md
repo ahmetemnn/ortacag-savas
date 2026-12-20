@@ -2,7 +2,9 @@
 
 **0.39 hazırlığı · codex/0.39-performans · oyun sürümü 0.38.0**
 
-Güncel sıra PLAN_1_0.md içinde. PR #25 (1812065, #22 ve #24 dahil) üzerine #23 eklendi. Godot 4.8 başsız sancak testi 23/23 geçti. OC-0031 animasyon aktarımı 50635536363 başarılı. Teslimi ve testleri ayrıca doğrula. Sıradaki iş sur muhafızlarının erişilebilirliği ve kuşatma testi. Fiziksel cihaz ve yayın yok.
+PLAN_1_0.md geçerli. PR #25 (1812065, #22 ve #24 dahil) ve #23 bütünleştirildi. Muhafızlar erişilebilir hatlara yerleşiyor. İkinci düzeltmede piyadeler hedefin sur bölümüne uygun rampa seçiyor. Godot 4.8 başsız garnizon 114/114, gedik 21/21, kule 47/47 ve koç 15/15 geçti. 46 kişilik tek tanı savaşında geçici takılmalar sürüyor. Sürüm açık.
+
+OC-0031 animasyon aktarımı 50635536363 başarılı. Tekrar gönderme. Sırada teslimin incelenmesi, mobil profiller ve tam regresyon var. Fiziksel cihaz ve yayın yok.
 
 ## Önceki teslimler
 
