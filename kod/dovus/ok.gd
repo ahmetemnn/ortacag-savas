@@ -8,16 +8,66 @@ const YERCEKIMI := 9.8
 const GOVDE_YARICAP := 0.32
 const KAFA_YUKSEKLIK := 1.5
 
+const UCUS_OMRU := 6.0
+const SAPLI_OMUR := 10.0
+## OC-0032: Bir savaş kökünde bekletilen en çok boş ok. Fazlası eskisi gibi silinir.
+const HAVUZ_SINIRI := 128
+const _HAVUZ_META := &"_ok_havuzu"
+
 var hiz := Vector3.ZERO
 var atan: Savasci
 var hasar := 30.0
 var _saplandi := false
-var _omur := 6.0
+var _omur := UCUS_OMRU
 var _vizildadi := false
 
+## OC-0032 · Ok havuzu. Ömrü biten ok silinmek yerine atıldığı savaş kökünün (Ok.at'a
+## verilen `kok`) havuzuna döner ve sahne ağacından çıkarılır; aynı kökten bir sonraki
+## atış onu sıfırlayıp yeniden kullanır. Havuz kökün meta verisinde tutulur: kök
+## (savaşın "Ordular" düğümü) silinince havuz ve içindeki boş oklar da silinir, böylece
+## art arda savaşlar ve sahne geçişleri arasında hiçbir ok taşınmaz. Okun yaşamı, hasar,
+## rastgelelik ve işlem sırası değişmez: yeni ya da geri dönen ok kökün sonuna eklenir.
+static var havuz_acik := true
+## Ölçüm sayaçları (yalnız artar; test ve performans karşılaştırması içindir).
+static var olusturulan := 0
+static var yeniden_kullanilan := 0
+static var havuza_donen := 0
+static var silinen := 0
+
+## Bir savaş kökünün boş okları. Oklar havuzu zayıf başvuruyla tanır (döngü yok);
+## kök silinince bu nesne serbest kalır ve ağaç dışındaki boş okları siler.
+class Havuz extends RefCounted:
+	var bos: Array[Ok] = []
+
+	func al() -> Ok:
+		while not bos.is_empty():
+			var o: Ok = bos.pop_back()
+			if is_instance_valid(o):
+				return o
+		return null
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_PREDELETE:
+			for o in bos:
+				if is_instance_valid(o) and not o.is_inside_tree():
+					o.free()
+			bos.clear()
+
+var _havuz: WeakRef
+var _bosta := false
+
 static func at(kok: Node, konum: Vector3, ilk_hiz: Vector3, atan_savasci: Savasci, hasar_degeri: float) -> Ok:
-	var o := Ok.new()
-	o.add_child(Silahlar.ok())
+	var havuz: Havuz = _havuz_bul(kok) if havuz_acik else null
+	var o: Ok = havuz.al() if havuz != null else null
+	if o != null:
+		yeniden_kullanilan += 1
+		o._sifirla()
+	else:
+		o = Ok.new()
+		o.add_child(Silahlar.ok())
+		olusturulan += 1
+		if havuz != null:
+			o._havuz = weakref(havuz)
 	o.hiz = ilk_hiz
 	o.atan = atan_savasci
 	o.hasar = hasar_degeri
@@ -26,6 +76,60 @@ static func at(kok: Node, konum: Vector3, ilk_hiz: Vector3, atan_savasci: Savasc
 	o._yonel()
 	return o
 
+static func _havuz_bul(kok: Node) -> Havuz:
+	if kok == null:
+		return null
+	var h = kok.get_meta(_HAVUZ_META) if kok.has_meta(_HAVUZ_META) else null
+	if h is Havuz:
+		return h
+	var yeni := Havuz.new()
+	kok.set_meta(_HAVUZ_META, yeni)
+	return yeni
+
+## Havuzdan alınan oku yeni atılmış hale getirir (konum, görünürlük, hasar, ömür,
+## ses, atıcı ve fizik durumu). Ağaç dışındadır; at() hızı, atıcıyı ve hasarı yazar.
+func _sifirla() -> void:
+	_bosta = false
+	_saplandi = false
+	_omur = UCUS_OMRU
+	_vizildadi = false
+	hiz = Vector3.ZERO
+	atan = null
+	hasar = 30.0
+	transform = Transform3D.IDENTITY
+	visible = true
+	set_physics_process(true)
+
+## Eski queue_free() yerine: ok bu karede durur ve gizlenir, kare sonunda (queue_free
+## ile aynı anda) ağaçtan çıkıp havuza döner. Havuz yoksa, kapalıysa ya da doluysa silinir.
+func _birak() -> void:
+	if _bosta:
+		return
+	_bosta = true
+	atan = null
+	var havuz: Havuz = _havuz.get_ref() if _havuz != null else null
+	if not havuz_acik or havuz == null or havuz.bos.size() >= HAVUZ_SINIRI:
+		silinen += 1
+		queue_free()
+		return
+	set_physics_process(false)
+	visible = false
+	_havuza_don.call_deferred()
+
+func _havuza_don() -> void:
+	if is_queued_for_deletion():
+		return
+	var havuz: Havuz = _havuz.get_ref() if _havuz != null else null
+	if havuz == null or havuz.bos.size() >= HAVUZ_SINIRI:
+		silinen += 1
+		queue_free()
+		return
+	var ebeveyn := get_parent()
+	if ebeveyn != null:
+		ebeveyn.remove_child(self)
+	havuza_donen += 1
+	havuz.bos.append(self)
+
 func _yonel() -> void:
 	if hiz.length_squared() > 0.01:
 		look_at(global_position + hiz, Vector3.UP if absf(hiz.normalized().y) < 0.99 else Vector3.RIGHT)
@@ -33,7 +137,7 @@ func _yonel() -> void:
 func _physics_process(delta: float) -> void:
 	_omur -= delta
 	if _omur <= 0.0:
-		queue_free()
+		_birak()
 		return
 	if _saplandi:
 		return
@@ -56,7 +160,7 @@ func _physics_process(delta: float) -> void:
 
 func _carpisma(p0: Vector3, p1: Vector3) -> bool:
 	if not is_instance_valid(atan):
-		queue_free()
+		_birak()
 		return true
 	for s in atan.rakipler():
 		if not s.canli():
@@ -133,11 +237,11 @@ func _kalkanla_bloklandi(s: Savasci) -> bool:
 
 func _saplan(hedef: Node3D, ses: String) -> void:
 	_saplandi = true
-	_omur = 10.0
+	_omur = SAPLI_OMUR
 	if ses != "":
 		Ses.cal(ses, global_position)
 	if hedef is Oyuncu:
-		queue_free()  # oyuncuya saplanan ok birinci şahısta görüşü kapatmasın
+		_birak()  # oyuncuya saplanan ok birinci şahısta görüşü kapatmasın
 	elif hedef != null and is_instance_valid(hedef):
 		reparent.call_deferred(hedef, true)
 
