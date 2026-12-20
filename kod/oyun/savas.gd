@@ -24,6 +24,23 @@ var muttefik_becerisi := 0.45
 
 ## Kampanyadan gelen savaş: ordular, renkler, modeller (boşsa hızlı savaş).
 var kurulum := {}
+var ders := 0
+var ders_baslangic := Vector3.ZERO
+
+func ders_metni() -> String:
+	return ["1/4 · İki metre yürü", "2/4 · Blok tuşunu basılı tut", "3/4 · Saldırı tuşunu tutup bırak", "4/4 · Rakibe isabet ettir", "Talim tamam · Düelloyu kazan"][ders]
+
+func _ders_ilerle() -> void:
+	if not savasiyor() or ders >= 4:
+		return
+	ders += 1
+	Ses.cal_2d("celik", -12.0)
+	if ders == 3:
+		for b in dusman_birlikleri:
+			b.emir_ver(Birlik.Emir.SALDIR)
+			for a in b.uyeler:
+				a.set_physics_process(true)
+
 ## Sahaya çıkan asker sayıları [müttefik, düşman] (oyuncu hariç)
 var uretilen := [0, 0]
 
@@ -102,7 +119,9 @@ func baslat() -> void:
 	var d_renk: Color = kurulum.get("d_renk", KIRMIZI)
 	var turnuva: bool = kurulum.get("turnuva", false)
 	var eski_silah := Ayarlar.oyuncu_silah
-	if turnuva and kurulum.has("t_set"):
+	if kurulum.get("egitim", false):
+		Ayarlar.oyuncu_silah = Ayarlar.SILAH_SINIFLARI.find("kilic")
+	elif turnuva and kurulum.has("t_set"):
 		Ayarlar.oyuncu_silah = maxi(0, Ayarlar.SILAH_SINIFLARI.find(kurulum["t_set"]))  # turun silah seti
 	oyuncu = Oyuncu.olustur(0, m_renk)
 	Ayarlar.oyuncu_silah = eski_silah
@@ -192,6 +211,21 @@ func baslat() -> void:
 		dao.emir = Birlik.Emir.SALDIR
 	_birlik_ekle(dusman_birlikleri, dao)
 	_plan_sec()
+	if kurulum.get("egitim", false):
+		ders = 0
+		ders_baslangic = oyuncu.global_position
+		oyuncu.savasci.azami_can *= 1.5
+		oyuncu.savasci.can = oyuncu.savasci.azami_can
+		oyuncu.savasci.durum_degisti.connect(func(d):
+			if (ders == 1 and d == Savasci.Durum.BLOK) or (ders == 2 and d == Savasci.Durum.VURUS):
+				_ders_ilerle())
+		oyuncu.savasci.isabet_etti.connect(func(_hedef, _miktar):
+			if ders == 3:
+				_ders_ilerle())
+		for b in dusman_birlikleri:
+			b.emir_ver(Birlik.Emir.TUT)
+			for a in b.uyeler:
+				a.set_physics_process(false)
 	_kok.call_deferred("reset_physics_interpolation")
 	emir = Birlik.Emir.TUT
 
@@ -619,6 +653,8 @@ func plan_adi() -> String:
 
 ## Yarım saniyede bir: düşman birliklerine durum gereği emir ver.
 func _dusman_komutani() -> void:
+	if kurulum.get("egitim", false):
+		return
 	if kurulum.has("t_takimlar"):
 		return  # turnuvada herkes kendi başına saldırır
 	var piyadeler := _dusman_grubu("piyade")
@@ -942,7 +978,7 @@ func _moral_tik() -> void:
 		_duyur("Askerlerimiz kaçıyor!")
 
 func _process(delta: float) -> void:
-	if mevzi != null:
+	if oyuncu == null or mevzi != null:
 		return
 	for k in olumler:
 		k[4] -= delta
@@ -984,9 +1020,14 @@ func _process(delta: float) -> void:
 			if evre_suresi >= 3.0:
 				evre = Evre.SAVAS
 				evre_suresi = 0.0
-				_duyur(plan_adi(), 2.5)
+				if not kurulum.get("egitim", false):
+					_duyur(plan_adi(), 2.5)
 				Ses.savas_ugultusu(true)
 		Evre.SAVAS:
+			if kurulum.get("egitim", false) and ders == 0:
+				var fark := oyuncu.global_position - ders_baslangic
+				if Vector2(fark.x, fark.z).length() >= 2.0:
+					_ders_ilerle()
 			_say()
 			if kurulum.get("kusatma", false) and is_instance_valid(Dunya.batarya) and Dunya.batarya.ilerle(delta):
 				Dunya.gedik = true

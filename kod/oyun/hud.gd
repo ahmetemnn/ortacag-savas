@@ -365,7 +365,11 @@ func _draw() -> void:
 		# Karşı saldırı penceresi: nişangâhın etrafında daralan altın halka
 		draw_arc(c, u * (0.2 + 0.25 * o.karsi_firsat), 0.0, TAU, 32, Color(1, 0.85, 0.3, 0.9), maxf(2.0, u * 0.04))
 
-	if s.duyuru_suresi > 0.0 and s.duyuru != "":
+	if s.savasiyor() and s.kurulum.get("egitim", false):
+		var bolge := Rect2(b.x * 0.18, b.y * 0.21, b.x * 0.64, u * 0.56)
+		draw_rect(bolge, Color(0.05, 0.04, 0.03, 0.85))
+		_yazi(s.ders_metni(), bolge.position + Vector2(0, u * 0.38), int(u * 0.26), Tema.ALTIN_ACIK, HORIZONTAL_ALIGNMENT_CENTER, bolge.size.x)
+	elif s.duyuru_suresi > 0.0 and s.duyuru != "":
 		var a := clampf(s.duyuru_suresi * 2.0, 0.0, 1.0)
 		_baslik_yazi(s.duyuru, Vector2(0, b.y * 0.27), int(u * 0.3), Color(Tema.ALTIN_ACIK, a), b.x)
 
@@ -387,7 +391,9 @@ func _draw() -> void:
 		var n := ceili(3.0 - s.evre_suresi)
 		_baslik_yazi(str(n) if n > 0 else "Savaş!", Vector2(0, b.y * 0.4), int(u * 0.75), Tema.ALTIN_ACIK, b.x)
 		var ipucu := "Darbe gelmeden hemen önce blok yap. Kusursuz blok, hızlı karşı saldırı fırsatı verir."
-		if s.kurulum.has("t_takimlar"):
+		if s.kurulum.get("egitim", false):
+			ipucu = "Önce yürü ve blok yap. Rakibin ilk saldırıdan sonra harekete geçer."
+		elif s.kurulum.has("t_takimlar"):
 			ipucu = "Mavi takımdasın. " + ("Son iki takım tur atlar." if s.kurulum.t_gecen == 2 else "Finalde son ayakta kalan kazanır.")
 		_yazi(ipucu,
 			Vector2(0, b.y * 0.4 + u * 0.6), int(u * 0.17), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, b.x)
@@ -401,6 +407,8 @@ func _draw() -> void:
 			baslik = ("Şampiyonsun" if s.kurulum.t_gecen == 1 else "Tur atladın") if s.kazandi else "Elendin"
 		_baslik_yazi(baslik, Vector2(0, pr.position.y + u * 0.95), int(u * 0.7), Tema.ALTIN_ACIK if s.kazandi else Color(0.95, 0.45, 0.38), b.x)
 		var alt_m := "Öldürdüğün düşman: %d" % s.oldurulen
+		if s.kurulum.get("egitim", false):
+			alt_m = "Tamamlanan adım %d/4 · Kampanya kaydı değişmedi" % s.ders
 		if s.kurulum.has("t_takimlar"):
 			alt_m = "%s  ·  %s  ·  %d rakip eledin" % [s.kurulum.tur_adi, s.kurulum.t_set_adi, s.oldurulen]
 			if s.kazandi:
@@ -411,7 +419,7 @@ func _draw() -> void:
 		var son := _skor_tablosu(s, Rect2(pr.position.x + u * 0.45, pr.position.y + u * 1.75, pr.size.x - u * 0.9, pr.size.y - u * 3.1), u)
 		_yeniden_alani = Rect2(b.x * 0.5 - u * 1.5, minf(son + u * 0.15, pr.end.y - u * 0.9), u * 3.0, u * 0.7)
 		_kutu(_yeniden_alani, "normal", u)
-		var dugme_yazi := "Haritaya dön" if not s.kurulum.is_empty() and not s.kurulum.get("ozel", false) else "Yeniden Savaş"
+		var dugme_yazi := "Haritaya dön" if not s.kurulum.is_empty() and not s.kurulum.get("ozel", false) else ("Tekrar çalış" if s.kurulum.get("egitim", false) else "Yeniden Savaş")
 		if s.kurulum.get("turnuva", false):
 			dugme_yazi = "Sonraki tur" if s.kazandi and s.kurulum.get("tur_adi", "") != "Final" else "Haritaya dön"
 		_baslik_yazi(dugme_yazi, _yeniden_alani.position + Vector2(0, _yeniden_alani.size.y * 0.64), int(u * 0.26), Tema.ALTIN_ACIK, _yeniden_alani.size.x)

@@ -1,12 +1,17 @@
 # Devam noktası
 
+**0.38.0 · `codex/0.38-egitim` · On sürümlük çalışma tamamlandı**
+
+OC-0026 (PR #21) ses dengesi incelendi ve ses havuzuna bağlandı. Ana menüde kampanya kaydından bağımsız dört adımlı eğitim var. Godot 4.8 başsız modda 40 test grubu geçti. 0.28 kaydı 30 oyun günü ilerletilip yeniden açıldı. İki performans koşusu NOTLAR.md içinde.
+
+0.29–0.38 sırası burada biter. Yeni görev gönderme. Fiziksel cihazda özellikle 200 kişilik savaşların kare süreleri, ses karışımı ve dokunmatik eğitim ekranı doğrulanmadı. Paketleme ve yayın yapılmadı.
+
+
 **0.37.0 · `codex/0.37-kusatma`**
 
 Mancınık, kırılan sur ve avlu savunması eklendi. Godot 4.8 başsız modda gedik 15, garnizon 53, koçbaşı 15, meydan 774, komutan 39, düzen 1.042 ve mobil 19 denetim geçti. Fiziksel cihaz testi, derleme ve yayın yapılmadı.
 
-## Sıradaki iş
-
-OC-0025 (PR #20) incelendi ve iki kuşatma kulesi bağlandı. 47 kule ve 21 gedik denetimi ile önceki altı test geçti. Sırada 0.38 eğitim, ses, arayüz, denge ve son regresyon var.
+OC-0025 (PR #20) incelendi ve iki kuşatma kulesi bağlandı. 47 kule ve 21 gedik denetimi ile önceki altı test geçti.
 
 **0.36.0 · `codex/0.36-karakter`**
 

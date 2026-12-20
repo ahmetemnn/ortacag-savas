@@ -30,6 +30,7 @@ const SEVIYE := {
 	"boru": -4.0, "toynak": -7.0, "zafer": -3.0, "yenilgi": -3.0,
 }
 
+const Denge := preload("res://kod/oyun/ses_dengesi.gd")
 const HAVUZ_3D := 24
 ## Telefonda (web, tek iş parçacığı) ses karıştırma ana döngüde yapılır: aynı anda
 ## daha az ses, süzgeç yok, uzaktaki ve art arda gelen aynı sesler atlanır.
@@ -98,31 +99,37 @@ func _sec(ad: String) -> AudioStream:
 ## Dünyada bir noktada efekt çal.
 func cal(ad: String, konum: Vector3, ek_db := 0.0, perde := 1.0) -> void:
 	if DisplayServer.get_name() == "headless": return
-	var a := _sec(ad)
-	if a == null:
+	_konumlu_cal(ad, konum, ek_db, perde, Time.get_ticks_msec())
+
+func _konumlu_cal(ad: String, konum: Vector3, ek_db: float, perde: float, simdi: int) -> void:
+	if simdi - int(_son_calis.get(ad, -1000)) < Denge.aralik_ms(ad, _telefon):
 		return
-	var simdi := Time.get_ticks_msec()
 	if _telefon:
-		# Aynı efekt 60 ms içinde tekrar çalmasın; 45 m'den uzaktakiler hiç çalmasın.
-		if simdi - int(_son_calis.get(ad, -1000)) < 60:
-			return
 		var kam := get_viewport().get_camera_3d()
 		if kam != null and kam.global_position.distance_squared_to(konum) > 45.0 * 45.0:
 			return
+	var a := _sec(ad)
+	if a == null:
+		return
 	_son_calis[ad] = simdi
+	var aktif := 0
+	var sonraki := 0
 	# Boş oynatıcı ara; yoksa en eskisini kullan.
 	var p: AudioStreamPlayer3D = null
 	for i in _havuz_boy:
 		var aday := _havuz[(_siradaki + i) % _havuz_boy]
-		if not aday.playing:
+		if aday.playing:
+			aktif += 1
+		elif p == null:
 			p = aday
-			_siradaki = (_siradaki + i + 1) % _havuz_boy
-			break
+			sonraki = (_siradaki + i + 1) % _havuz_boy
+	if p != null:
+		_siradaki = sonraki
 	if p == null:
 		p = _havuz[_siradaki]
 		_siradaki = (_siradaki + 1) % _havuz_boy
 	p.stream = a
-	p.volume_db = SEVIYE.get(ad, 0.0) + ek_db
+	p.volume_db = SEVIYE.get(ad, 0.0) + ek_db + Denge.kisma_db(ad, aktif, _havuz_boy)
 	p.pitch_scale = perde * randf_range(0.92, 1.08)
 	p.global_position = konum
 	p.play()

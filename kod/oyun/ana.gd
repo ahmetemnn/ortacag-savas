@@ -4,7 +4,7 @@ extends Node3D
 ## Otomatik test: `godot -- --otomatik=klasor` ile çalıştırılırsa oyuncu kendi kendine
 ## dövüşür ve belirli anlarda ekran görüntüsü kaydedilir.
 
-const SURUM := "0.37.0"
+const SURUM := "0.38.0"
 ## Ana menüden nasıl gelindi: "" (doğrudan), "hizli", "ozel"
 static var mod := ""
 static var ozel_kurulum := {}
@@ -96,6 +96,9 @@ func _ready() -> void:
 	_savas = Savas.new()
 	if kampanya_savasi:
 		_savas.kurulum = Kampanya.bekleyen_savas["kurulum"]
+	elif mod == "egitim":
+		_savas.kurulum = {"ozel": true, "egitim": true, "muttefik": {}, "dusman": {"piyade": 1},
+			"m_boluk": Savas.BOLUK[0], "d_boluk": [["kilic", 1.0]], "d_beceri": 0.15}
 	elif mod == "ozel":
 		_savas.kurulum = ozel_kurulum
 	add_child(_savas)

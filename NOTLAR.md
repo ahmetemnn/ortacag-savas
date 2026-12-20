@@ -490,3 +490,27 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - İki iç merdivenin yerini yan siperli ahşap kuleler aldı. Dış kanatlarda merdivenler duruyor. Sur geçişlerinde mazgallar kaldırıldı.
 - Godot 4.8 başsız fizik testinde kapsül 4,47 saniyede 5 m yüksekliğe çıktı. Kule 47, gedik 21, garnizon 53 ve koçbaşı 15 denetim geçti.
 - Kule eklenmeden önce f118ec1 üzerinde 0.28 koduyla oluşturulan kayıt yüklendi, 30 gün ilerletilip yeniden kaydedildi ve açıldı. Aynı dalda başsız açık alan ölçümü (10010 tohumu, 120 ısınma, 360 örnek) 100/150/200 katılımcıda sırasıyla medyan 11,741/22,239/19,489 ms, p95 21,379/39,781/48,649 ms verdi. Sunucu CPU ölçümüdür.
+
+## 0.38.0 — Eğitim, ses ve son kontroller
+
+- Ana menüde Eğitim ile tek rakipli talim açılır. İki metre yürü, blok yap, saldırıyı basılı tutup bırak ve isabet ettir. Eğitimde kılıç kullanılır, oyuncunun canı %50 artırılır. Rakip ilk saldırıya kadar bekler. Bitiş ekranı adım sayısını gösterir. Tekrar çalış düğmesi dersi sıfırlar.
+- Mobilde çelik ve darbe için tekrar aralığı 35 ms, savurma için 130 ms, toynak için 140 ms. Dolu havuzda toynak sesi 9 dB azalır. Boru ve zafer sesi korunur.
+- Godot 4.8 kararlı sürüm, Linux başsız mod ve sabit 60 simülasyon adımıyla 40 test grubu geçti. Bunların içinde 10 eğitim, 8 menü, 2.941 ses dengesi ve 3 ses havuzu denetimi var. Eğitim testi gerçek saldırı durumlarını ve rakibin can kaybını denetledi. Görsel çekim araçları (at, manzara, poz) sayıya dahil edilmedi.
+- de52ecc ile ayrı bir veri dizininde oluşturulan 0.28 tüccar kaydı 0.38 ile açıldı. Altın, ordu, vergi, varis ve yetenek seçimi korundu. 77 yerleşim 80 oldu. 30 gün ilerletilip kaydedildi ve 34. günde tekrar açıldı.
+
+### Kalabalık savaş ölçümleri
+
+Godot 4.8 başsız sunucu CPU ölçümü. Her koşuda 120 ısınma ve 360 örnek kare kullanıldı. Tohum 10010. Bellek sütunu Godot statik bellek sayacının koşu sonu değeridir.
+
+| Katılımcı | Koşu | Medyan (ms) | p95 (ms) | Bellek (bayt) |
+|---|---|---|---|---|
+| 100 | 1 | 17,106 | 25,738 | 235108885 |
+| 100 | 2 | 12,957 | 26,438 | 235110089 |
+| 150 | 1 | 24,070 | 38,587 | 247417975 |
+| 150 | 2 | 19,856 | 37,874 | 247417979 |
+| 200 | 1 | 28,512 | 70,302 | 262609603 |
+| 200 | 2 | 18,904 | 55,117 | 262609675 |
+
+200 katılımcıda p95 her iki koşuda da f118ec1 örneğinin üzerinde kaldı. Koşular arası değişkenlik yüksek. Fiziksel telefon performansı ve hoparlörde ses dengesi ölçülmedi.
+
+`godot --headless --fixed-fps 60 araclar/performans_test.tscn -- --katilimci=100,150,200 --isinma=120 --olcum=360 --tohum=10010`

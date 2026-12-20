@@ -236,6 +236,9 @@ func _ana_sayfa() -> void:
 	_dugme("Yeni kampanya", "", _yeni_sayfa)
 	_dugme("Kampanya yükle", "", _yukle_sayfa)
 	_dugme("Özel savaş", "", _ozel_sayfa)
+	_dugme("Eğitim", "Hareket, savunma ve saldırı", func():
+		AnaSahne.mod = "egitim"
+		get_tree().change_scene_to_file("res://sahneler/ana.tscn"))
 	_dugme("Hızlı savaş", "", func():
 		AnaSahne.mod = "hizli"
 		get_tree().change_scene_to_file("res://sahneler/ana.tscn"))
