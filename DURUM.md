@@ -1,13 +1,13 @@
 # Devam noktası
 
-**0.28.0 · Godot 4.8 · `codex/0.28-hanedan`**
+**0.29.0 · Godot 4.8 · `codex/0.29-optimizasyon`**
 
-OC-0016 evlilik teklifleri Klan → Üyeler → Hanedan ekranına bağlandı. Düğün, ilişki artışı, 14 gün sonra onaylı miras devri ve kuşak geçmişi kayıtlara işlendi.
+OC-0017 (PR #12) joystick hareketi oyuna bağlandı. Dokunma iptali, odak kaybı, ok çarpışması, silah ağı ve zırh malzemesi paylaşımı, yakınlık ve kalabalık animasyon hesapları güncellendi.
 
 ## Doğrulananlar
 
-Godot 4.8 başsız modda 15 sahne geçti. Evlilik 984, hanedan 23 denetim. Eski v3 kaydı, iptal ve devir sonrası yükleme dahil. Ana dal ve yayın değişmedi.
+Joystikte 51, mobil giriş ve savaşta 19, animasyonda 10 kontrol geçti. Hedef, komutan, meydan, koçbaşı, garnizon, hanedan ve ekonomi testleri de geçti. 100/150/200 kişide iki karşılaştırmada da oynanış izleri aynı. Son statik bellek azaldı. CPU süreleri koşuya göre değişti. Fiziksel cihaz testi, derleme ve yayın yapılmadı.
 
-## Sonraki kontrol
+## Sıradaki iş
 
-0.23–0.28 geliştirme sırası tamamlandı. Yeni sürüm görevi yok. Fiziksel telefonda küçük ekranlarda saray seçimini, devir onayını ve 100/150/200 kişilik savaşlarda kare sürelerini doğrula.
+`codex/0.30-atmosfer` üzerinde kampanya saati, ışık, gölge, hava ve gece-gündüz döngüsünü bağla. Köprüde OC-0018 varsa tekrarlama.

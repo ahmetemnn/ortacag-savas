@@ -324,10 +324,13 @@ func _ayrilma() -> Vector3:
 
 func _ayrilma_hesap() -> Vector3:
 	var it := Vector3.ZERO
+	var merkez := global_position
 	for s in Savasci.hepsi:
 		if s == savasci or not s.canli():
 			continue
-		var d := global_position - s.govde.global_position
+		var d := merkez - s.govde.global_position
+		if absf(d.x) >= 1.1 or absf(d.z) >= 1.1:
+			continue
 		d.y = 0
 		var m := d.length()
 		if m < 1.1 and m > 0.001:

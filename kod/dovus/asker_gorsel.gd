@@ -246,6 +246,9 @@ static func lod_araligi(merkez: Vector3, yaricap: float, yakin_tam := false) -> 
 	if not _kam_var:
 		return 1
 	var yakin := 9.0 if _telefon else 16.0
+	# Çok kalabalıkta yakın dövüşün dışındaki iskeletler iki karede bir ilerler.
+	if _kalabalik >= 120:
+		yakin = 7.0 if _telefon else 10.0
 	var orta := 28.0 if _telefon else 35.0
 	var uzak := 42.0 if _telefon else 55.0
 	if _kalabalik > KALABALIK_ESIK:
@@ -486,7 +489,13 @@ func gorunum_uygula(kultur: int, rutbe: int, renk: Color, renk2: Color, ton_uygu
 		for i in mi.mesh.get_surface_count():
 			var mat = mi.get_active_material(i)
 			if mat is StandardMaterial3D:
-				var d: StandardMaterial3D = mat if mi.get_surface_override_material(i) == mat else mat.duplicate()
+				var paylas := is_instance_valid(Savas.ornek) and mi.get_surface_override_material(i) == null
+				if paylas and Savas.ornek.zirh_tonlari[rutbe].has(mat):
+					mi.set_surface_override_material(i, Savas.ornek.zirh_tonlari[rutbe][mat])
+					continue
+				var d: StandardMaterial3D = mat.duplicate()
+				if paylas:
+					Savas.ornek.zirh_tonlari[rutbe][mat] = d
 				d.albedo_color = Color(d.albedo_color.r * ton.r, d.albedo_color.g * ton.g, d.albedo_color.b * ton.b, d.albedo_color.a)
 				if rutbe == 2:
 					d.metallic = 0.3

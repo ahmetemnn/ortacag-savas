@@ -212,6 +212,11 @@ func tekme() -> void:
 	_birakildi = true
 	_gec(Durum.KALDIR)
 
+# Sistemin iptal ettiği dokunuş vuruş başlatmaz. Başlamış vuruşu geri alma.
+func hazirligi_iptal_et() -> void:
+	if durum == Durum.KALDIR and not _birakildi:
+		_gec(Durum.BOSTA)
+
 func saldiri_birak() -> void:
 	if durum == Durum.KALDIR:
 		_birakildi = true

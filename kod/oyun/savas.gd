@@ -69,7 +69,12 @@ func savasiyor() -> bool: return evre == Evre.SAVAS
 func geri_sayimda() -> bool: return evre == Evre.GERI_SAYIM
 func bitti() -> bool: return evre == Evre.BITTI
 
+# Aynı kaynak ve rütbedeki askerlerin yüzeyleri savaş boyunca paylaşılır.
+var zirh_tonlari := [{}, {}, {}]
+
 func baslat() -> void:
+	for ton in zirh_tonlari:
+		ton.clear()
 	if _kok != null:
 		remove_child(_kok)
 		_kok.queue_free()

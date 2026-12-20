@@ -9,11 +9,13 @@ extends Node
 ##  - KAMERA: birinci / üçüncü şahıs arası geçiş.
 ## Bilgisayarda: WASD, fare ile bakış, sol tık saldırı, sağ tık blok, V kamera.
 
+const Cubuk := preload("res://kod/oyuncu/joystick.gd")
 static var ornek: Dokunmatik
 
 var hareket := Vector2.ZERO
 var bakis := Vector2.ZERO  # bu karede derece cinsinden
 
+var saldiri_iptal := false
 var saldiri_basildi := false
 var saldiri_tutuluyor := false
 var saldiri_birakildi := false
@@ -150,7 +152,15 @@ func binek_alani() -> Rect2:
 	return Rect2(s.position.x, s.end.y + u * 0.12, s.size.x, s.size.y)
 
 ## Menü açılırken yarım kalan dokunuşları unut (joystick takılı kalmasın).
+func _notification(olay: int) -> void:
+	if olay == NOTIFICATION_APPLICATION_FOCUS_OUT or olay == NOTIFICATION_APPLICATION_PAUSED:
+		sifirla()
+
 func sifirla() -> void:
+	kare_sonu()
+	saldiri_iptal = true
+	saldiri_kaydirma = Vector2.ZERO
+	blok_kaydirma = Vector2.ZERO
 	_joy = -1; _bak = -1; _saldiri = -1; _blok = -1
 	joy_aktif = false; hareket = Vector2.ZERO
 	saldiri_tutuluyor = false; blok_tutuluyor = false
@@ -163,6 +173,7 @@ func dokunmatik_mi() -> bool:
 
 # Kare başına sıfırlananlar oyuncu tarafından okunduktan sonra temizlenir.
 func kare_sonu() -> void:
+	saldiri_iptal = false
 	saldiri_basildi = false
 	saldiri_birakildi = false
 	kamera_degisti = false
@@ -199,7 +210,7 @@ func _input(e: InputEvent) -> void:
 func _dokunus(e: InputEventScreenTouch) -> void:
 	var p := e.position
 	var b := get_viewport().get_visible_rect().size
-	if e.pressed:
+	if e.pressed and not e.canceled:
 		var emir_dugmesi := -1
 		var emirsiz: bool = Savas.ornek != null and Savas.ornek.kurulum.get("turnuva", false)
 		var panel := komut_acik and not emirsiz
@@ -254,7 +265,13 @@ func _dokunus(e: InputEventScreenTouch) -> void:
 			_bak = e.index; _bak_son = p
 	else:
 		if e.index == _saldiri:
-			_saldiri = -1; saldiri_tutuluyor = false; saldiri_birakildi = true
+			_saldiri = -1
+			saldiri_tutuluyor = false
+			saldiri_birakildi = not e.canceled
+			if e.canceled:
+				saldiri_iptal = true
+				saldiri_basildi = false
+				saldiri_kaydirma = Vector2.ZERO
 		elif e.index == _blok:
 			_blok = -1; blok_tutuluyor = false
 		elif e.index == _joy:
@@ -269,10 +286,10 @@ func _surukleme(e: InputEventScreenDrag) -> void:
 	elif e.index == _blok:
 		blok_kaydirma = p - _blok_bas
 	elif e.index == _joy:
-		var d := (p - joy_merkez).limit_length(joy_yaricap())
-		joy_topuz = joy_merkez + d
-		var m := d / joy_yaricap()
-		hareket = Vector2.ZERO if m.length() < 0.12 else m
+		var r := joy_yaricap()
+		var fark := p - joy_merkez
+		joy_topuz = joy_merkez + fark.limit_length(r) if fark.is_finite() else joy_merkez
+		hareket = Cubuk.hareket(fark, r)
 	elif e.index == _bak:
 		var olcek := 720.0 / maxf(1.0, get_viewport().get_visible_rect().size.y)
 		var dd := (p - _bak_son) * hassasiyet * Ayarlar.hassasiyet * olcek

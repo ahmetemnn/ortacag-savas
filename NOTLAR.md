@@ -380,3 +380,25 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Düğünden 14 oyun günü sonra emekliliği onaylarsan yetişkin kuzenin klanı devralır. Ünün beşte biri yukarı yuvarlanarak düşülür. Hazine, ordu, topraklar ve ittifaklar korunur. Savaş ve turnuvada devir engellenir.
 - Eş, varis ve geçmiş devirler kaydedilir. Önceki v3 kayıtları ilk kuşaktan başlar.
 - OC-0016 ve entegrasyon için evlilik ve hanedan sahnelerinde 984 ve 23 denetim geçti. Şehir, inşaat, ittifak, elçi, lord emir ve hedefleri, ekonomi, meydan, komutan, koçbaşı, animasyon, hedef ve garnizon testleri de geçti. Fiziksel cihaz testi yapılmadı.
+
+## 0.29.0 — Mobil giriş ve savaş maliyeti
+
+- OC-0017 ile hareket çubuğunda ilk %12 boşluk, ardından doğrusal hız var. İptal edilen dokunuş kılıcı veya oku bırakmaz. Odak kaybında giriş temizlenir.
+- Önceden üretilen silah ağları tekrar kullanılır. Aynı rütbedeki ortak yüzeyler savaş boyunca paylaşılır. Oklar yalnız rakipleri tarar. 120 ve üzeri görselde yakın dövüş dışındaki iskelet güncellemeleri seyrelir.
+- Godot 4.8, Linux başsız mod, `--fixed-fps 60 araclar/performans_test.tscn -- --katilimci=100,150,200 --isinma=90 --olcum=360 --iz`, tohum 10010. Her sütun de52ecc → 0.29.0. Bellek OS.get_static_memory_usage() ile ölçüm sonunda okundu. İlk koşuda başka testlerle kısmi çakışma oldu.
+
+| Katılımcı | Medyan (ms) | p95 (ms) | İskelet ilerletme/kare | Son statik bellek (MiB) |
+|---|---|---|---|---|
+| 100 | 14.444 → 16.692 | 29.233 → 31.601 | 64.3 → 64.3 | 223.73 → 222.63 |
+| 150 | 21.241 → 21.887 | 33.691 → 35.217 | 87.7 → 77.1 | 237.44 → 235.91 |
+| 200 | 29.942 → 30.970 | 49.309 → 48.106 | 107.6 → 93.4 | 252.05 → 249.66 |
+
+İkinci karşılaştırma, iki süreç de 0–2 işlemcilerine sabitlendi.
+
+| Katılımcı | Medyan (ms) | p95 (ms) | İskelet ilerletme/kare | Son statik bellek (MiB) |
+|---|---|---|---|---|
+| 100 | 13.961 → 13.142 | 26.573 → 22.284 | 64.3 → 64.3 | 223.73 → 222.63 |
+| 150 | 21.436 → 17.626 | 31.581 → 32.563 | 87.7 → 77.1 | 237.44 → 235.91 |
+| 200 | 24.707 → 23.917 | 48.857 → 46.113 | 107.6 → 93.4 | 252.06 → 249.66 |
+
+İki karşılaştırmada da can, konum, durum ve kayıp izleri aynı kaldı. Bellek her ölçekte azaldı. Medyan ilk seride yükseldi, sabit çekirdeklerde düştü. 150 kişide p95 her iki seride yükseldi. Tekrarlı fiziksel cihaz ölçümü olmadan genel hızlanma çıkarımı yapılamaz. GPU ve telefon FPS ölçülmedi.

@@ -55,6 +55,9 @@ static func _birlestir(n: Node3D, anahtar: String) -> Node3D:
 			am.surface_set_material(am.get_surface_count() - 1, _birlesik(g == 1, puruz / gruplar[g].size()))
 		_aglar[anahtar] = am
 	n.free()
+	return _ornek(ad, anahtar)
+
+static func _ornek(ad: StringName, anahtar: String) -> Node3D:
 	var yeni := Node3D.new()
 	yeni.name = ad
 	var tek := MeshInstance3D.new()
@@ -94,6 +97,9 @@ static func _parca(mesh: Mesh, m: Material, konum := Vector3.ZERO, aci := Vector
 	return mi
 
 static func kilic(iki_elli := false) -> Node3D:
+	var anahtar := "kilic_%s" % iki_elli
+	if _aglar.has(anahtar):
+		return _ornek("Kilic", anahtar)
 	var n := Node3D.new()
 	n.name = "Kilic"
 	var boy := 1.15 if iki_elli else 0.82
@@ -111,9 +117,12 @@ static func kilic(iki_elli := false) -> Node3D:
 	n.add_child(_parca(kabza, malzeme(Color("3a2616")), Vector3(0, -0.07 if iki_elli else 0.0, 0)))
 	var topuz := SphereMesh.new(); topuz.radius = 0.028; topuz.height = 0.056
 	n.add_child(_parca(topuz, pirinc, Vector3(0, -0.23 if iki_elli else -0.09, 0)))
-	return _birlestir(n, "kilic_%s" % iki_elli)
+	return _birlestir(n, anahtar)
 
 static func kalkan(renk: Color, arma_rengi := Color("e8dcc0"), uzun := false) -> Node3D:
+	var anahtar := "kalkan_%s_%s_%s" % [renk.to_html(), arma_rengi.to_html(), uzun]
+	if _aglar.has(anahtar):
+		return _ornek("Kalkan", anahtar)
 	var n := Node3D.new()
 	n.name = "Kalkan"
 	if uzun:
@@ -126,9 +135,12 @@ static func kalkan(renk: Color, arma_rengi := Color("e8dcc0"), uzun := false) ->
 	n.add_child(_parca(gobek, malzeme(Color("a59a82"), 0.35, 0.85), Vector3(0, 0, 0.02)))
 	var serit := BoxMesh.new(); serit.size = Vector3(0.12, 0.68, 0.01)
 	n.add_child(_parca(serit, malzeme(arma_rengi, 0.8), Vector3(0, 0, 0.019), Vector3(0, 0, 35)))
-	return _birlestir(n, "kalkan_%s_%s_%s" % [renk.to_html(), arma_rengi.to_html(), uzun])
+	return _birlestir(n, anahtar)
 
 static func yay() -> Node3D:
+	var anahtar := "yay"
+	if _aglar.has(anahtar):
+		return _ornek("Yay", anahtar)
 	var n := Node3D.new()
 	n.name = "Yay"
 	var agac := malzeme(Color("6b4a2b"), 0.6)
@@ -145,10 +157,13 @@ static func yay() -> Node3D:
 		n.add_child(mi)
 	var kiris := CylinderMesh.new(); kiris.top_radius = 0.003; kiris.bottom_radius = 0.003; kiris.height = boy
 	n.add_child(_parca(kiris, malzeme(Color("ddd6c4"))))
-	return _birlestir(n, "yay")
+	return _birlestir(n, anahtar)
 
 ## Ok: -Z yönüne bakar, ucu (0,0,-0.4)'te.
 static func ok() -> Node3D:
+	var anahtar := "ok"
+	if _aglar.has(anahtar):
+		return _ornek("Ok", anahtar)
 	var n := Node3D.new()
 	n.name = "Ok"
 	var sap := CylinderMesh.new(); sap.top_radius = 0.006; sap.bottom_radius = 0.006; sap.height = 0.8; sap.radial_segments = 5; sap.rings = 1
@@ -159,10 +174,13 @@ static func ok() -> Node3D:
 	var beyaz := malzeme(Color("e8e2d4"), 0.9)
 	n.add_child(_parca(tuy, beyaz, Vector3(0, 0, 0.33)))
 	n.add_child(_parca(tuy, beyaz, Vector3(0, 0, 0.33), Vector3(0, 0, 90)))
-	return _birlestir(n, "ok")
+	return _birlestir(n, anahtar)
 
 ## Savaş baltası: kısa sap, tek ağızlı demir baş. +Y sap boyunca.
 static func balta() -> Node3D:
+	var anahtar := "balta"
+	if _aglar.has(anahtar):
+		return _ornek("Balta", anahtar)
 	var n := Node3D.new()
 	n.name = "Balta"
 	var sap := CylinderMesh.new(); sap.top_radius = 0.018; sap.bottom_radius = 0.022; sap.height = 0.85; sap.radial_segments = 6; sap.rings = 1
@@ -191,10 +209,13 @@ static func balta() -> Node3D:
 	n.add_child(_parca(st.commit(), demir, Vector3(0, 0.6, 0)))
 	var halka := CylinderMesh.new(); halka.top_radius = 0.03; halka.bottom_radius = 0.03; halka.height = 0.09; halka.radial_segments = 8; halka.rings = 1
 	n.add_child(_parca(halka, demir, Vector3(0, 0.6, 0)))
-	return _birlestir(n, "balta")
+	return _birlestir(n, anahtar)
 
 ## Mızrak: uzun sap, yaprak biçimli uç. Elden öne doğru uzar.
 static func mizrak() -> Node3D:
+	var anahtar := "mizrak"
+	if _aglar.has(anahtar):
+		return _ornek("Mizrak", anahtar)
 	var n := Node3D.new()
 	n.name = "Mizrak"
 	var boy := 2.3
@@ -202,4 +223,4 @@ static func mizrak() -> Node3D:
 	n.add_child(_parca(sap, malzeme(Color("6b4a2b"), 0.8), Vector3(0, boy * 0.5 - 0.7, 0)))
 	var uc := CylinderMesh.new(); uc.top_radius = 0.0; uc.bottom_radius = 0.035; uc.height = 0.28; uc.radial_segments = 4; uc.rings = 1
 	n.add_child(_parca(uc, malzeme(Color("9aa0a8"), 0.3, 0.9), Vector3(0, boy - 0.7 + 0.14, 0)))
-	return _birlestir(n, "mizrak")
+	return _birlestir(n, anahtar)

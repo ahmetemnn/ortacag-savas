@@ -214,12 +214,20 @@ func kamera_modu(ucuncu: bool) -> void:
 	for mi: MeshInstance3D in gorsel.model.find_children("*Helmet*", "MeshInstance3D", true, false):
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ucuncu else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 
+func _girdi_iptal() -> void:
+	_bekleyen = false
+	savasci.hazirligi_iptal_et()
+	if evre == Okcu.Evre.CEK or evre == Okcu.Evre.NISAN:
+		_yay_evre(Okcu.Evre.HAZIR)
+
 func _physics_process(delta: float) -> void:
 	bildirim_suresi = maxf(0.0, bildirim_suresi - delta)
 	isabet_isareti = maxf(0.0, isabet_isareti - delta)
 	var g := Dokunmatik.ornek
 	if g == null:
 		return
+	if g.saldiri_iptal:
+		_girdi_iptal()
 
 	if not is_on_floor():
 		velocity.y -= 20.0 * delta

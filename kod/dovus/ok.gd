@@ -55,17 +55,20 @@ func _physics_process(delta: float) -> void:
 	_vizilti_kontrol()
 
 func _carpisma(p0: Vector3, p1: Vector3) -> bool:
-	for s in Savasci.hepsi:
-		if not s.canli() or s.takim == atan.takim:
+	if not is_instance_valid(atan):
+		queue_free()
+		return true
+	for s in atan.rakipler():
+		if not s.canli():
 			continue
 		var g := s.govde.global_position
-		var a := g + Vector3.UP * s.govde_alt
-		var b := g + Vector3.UP * s.govde_ust
 		# Hızlı eleme
 		if absf(p0.x - g.x) > 3.0 and absf(p1.x - g.x) > 3.0 and signf(p0.x - g.x) == signf(p1.x - g.x):
 			continue
 		if absf(p0.z - g.z) > 3.0 and absf(p1.z - g.z) > 3.0 and signf(p0.z - g.z) == signf(p1.z - g.z):
 			continue
+		var a := g + Vector3.UP * s.govde_alt
+		var b := g + Vector3.UP * s.govde_ust
 		if s.binek_canli():
 			# Atlı: binici (eyerden yukarısı) ve at gövdesi ayrı ayrı denenir.
 			a = g + Vector3.UP * 1.6

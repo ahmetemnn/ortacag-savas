@@ -139,6 +139,7 @@ func _senaryo(s: Savas, carpan: float, hedef := 0) -> Dictionary:
 	var katilimci := _katilimci()
 	var en_az := katilimci
 	var sureler := PackedFloat64Array()
+	var bellek_ilk := OS.get_static_memory_usage()
 	var sabit := true
 	var delta_ilk := get_process_delta_time()
 	await get_tree().process_frame
@@ -159,6 +160,7 @@ func _senaryo(s: Savas, carpan: float, hedef := 0) -> Dictionary:
 	var son := _katilimci()
 	if iz:
 		_iz_yaz(("hedef=%d" % hedef) if hedef > 0 else ("çarpan=%.2f" % carpan), sureler.size())
+	print("BELLEK hedef=%d başlangıç=%d son=%d bayt" % [hedef, bellek_ilk, OS.get_static_memory_usage()])
 	var sirali := sureler.duplicate()
 	sirali.sort()
 	var toplam := 0.0

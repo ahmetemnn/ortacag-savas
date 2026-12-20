@@ -22,6 +22,13 @@ func _ready() -> void:
 	AskerGorsel._kalabalik = 200
 	denetle(AskerGorsel.lod_araligi(mesafe, 1) > normal, "Kalabalık savaş")
 	denetle(AskerGorsel.lod_araligi(Vector3.FORWARD * 5, 1) == 1, "Kalabalıkta yakın asker")
+	AskerGorsel._telefon = true
+	denetle(AskerGorsel.lod_araligi(Vector3.FORWARD * 7, 1) == 1, "Mobil yakın dövüş")
+	denetle(AskerGorsel.lod_araligi(Vector3.FORWARD * 8, 1) == 2, "Mobil kalabalıkta orta mesafe")
+	AskerGorsel._kalabalik = 119
+	denetle(AskerGorsel.lod_araligi(Vector3.FORWARD * 8, 1) == 1, "Küçük savaşta tam hız")
+	AskerGorsel._kalabalik = 200
+	AskerGorsel._telefon = Ayarlar.telefon()
 	var at := AtModeli.olustur(Color.WHITE)
 	add_child(at)
 	at.position = Vector3.BACK * 70
