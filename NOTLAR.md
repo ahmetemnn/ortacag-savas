@@ -666,3 +666,17 @@ PR #23 (102a171) kamera düzlemine yakın, ekran dışındaki sancak çokgenini 
 Odak kaybı veya uygulamanın askıya alınması işlenmemiş taktik, grup, emir, düzen, asker devralma, nara ve panel isteklerini temizler. Geçici kare sınırı 15 olur. Dinamik ölçek örneklemesi durur. Her iki durum da sona erdiğinde güncel oyuncu tercihi geri gelir ve iki saniye beklenerek ölçüm yeniden başlar. Oyuncunun ayar dosyasına geçici sınır yazılmaz.
 
 Yeni bildirim testleri önce mobilde 6 ve profilde 3 hata verdi. Düzeltmeden sonra Godot 4.8 başsız kipte mobil 25/25, profil 55/55, joystick 51/51, menü 8/8, talim 10/10. Gerçek telefon pil tüketimi ve ısı ölçülmedi.
+
+## 0.39 hazırlığı · OC-0031 öncesi ve sonrası
+
+Godot 4.8 Linux başsız kipte aynı sunucuda sırasıyla 562d905, 072dd0d, 072dd0d, 562d905 çalıştırıldı. Her birinde 50, 100, 150, 200 ve deneysel 250 katılımcı. Komut `godot --headless --fixed-fps 60 araclar/performans_test.tscn -- --katilimci=50,100,150,200,250 --isinma=120 --olcum=360 --tohum=10010 --iz`. Her boyutta 360 örnek ve dört koşuda aynı son oynanış izi. Aşağıdaki her hücre medyan / p95 CPU kare süresi (ms).
+
+| Katılımcı | Önce 1 | Önce 2 | Sonra 1 | Sonra 2 |
+|---|---|---|---|---|
+| 50 | 7.556 / 14.354 | 8.019 / 14.145 | 6.473 / 11.273 | 7.989 / 18.605 |
+| 100 | 13.525 / 32.229 | 17.452 / 31.224 | 11.292 / 19.342 | 11.997 / 21.581 |
+| 150 | 19.133 / 36.493 | 28.807 / 61.143 | 24.847 / 43.592 | 18.147 / 44.924 |
+| 200 | 20.399 / 39.009 | 29.533 / 65.557 | 22.292 / 39.547 | 26.350 / 69.170 |
+| 250 | 30.420 / 66.623 | 33.398 / 47.740 | 30.729 / 65.310 | 34.607 / 65.813 |
+
+Aynı sütun sırasında süreç tepe RSS (KiB) 317592, 317544, 317904, 318116. Senaryo sonlarında okunan en yüksek Godot statik belleği (MiB) 262.99, 262.99, 263.39, 263.39. Sunucudaki yük değişti, ikinci yeni sürüm koşusu kısmen diğer testlerle çakıştı. İki tekrarla hızlanma veya yavaşlamanın nedenini ayırmak mümkün değil. 150 ve 200 için uzun kareleri yalıtılmış tekrarlarla yeniden incele. Bu ölçüm arka plan düzenlemesi ve ok havuzu öncesine ait. Telefon, GPU ve uzun süreli bellek sonucu değildir.
