@@ -1418,6 +1418,7 @@ func karakter_penceresi() -> void:
 	sb.add_theme_constant_override("h_separation", int(u * 0.15))
 	sb.add_theme_constant_override("v_separation", int(u * 0.1))
 	sag.add_child(sb)
+	_dugme(sb, "Kimlik", func(): _kimlik())
 	for i in Ayarlar.SILAH_SINIFLARI.size():
 		var no := i
 		var b := _dugme(sb, SILAH_ADI[Ayarlar.SILAH_SINIFLARI[i]], func():
@@ -2175,3 +2176,34 @@ func _konsey(sonuc := "") -> void:
 		m += "\n" + sonuc
 	d.append(["Hanedana dön", func(): _hanedan()])
 	_pencere_ac("Krallık konseyi", m, d, 13.0)
+
+func _kimlik(i := 0, j := 0) -> void:
+	var K := Kampanya
+	var d := []
+	var m: String = K.Meslek.ADLAR.keys()[i] if K.meslek.is_empty() else K.meslek
+	var t: String = K.MIZAC.keys()[j] if K.mizac.is_empty() else K.mizac
+	var metin := "%s · %s\n" % [K.Meslek.ADLAR[m], K.MIZAC[t]]
+	for y in K.Meslek.beceriler(m):
+		var ad: String = y
+		metin += "\n%s %d · öğrenme ×%.2f" % [K.YETENEKLER[y][0], K.yetenek_al(y), K.Meslek.carpan(m, y, K.yetenek_al(y))]
+		if K.meslek != "" and K.ustalik == "" and K.yetenek_al(y) >= 25:
+			d.append(["Uzmanlaş · " + K.YETENEKLER[y][0], func():
+				K.ustalik_sec(ad)
+				_kimlik()])
+	if K.meslek.is_empty():
+		metin += "\nMeslek ve kişilik bu kuşak için kalıcıdır."
+		d.append(["Mesleği değiştir", func(): _kimlik((i + 1) % K.Meslek.ADLAR.size(), j)])
+		d.append(["Kişiliği değiştir", func(): _kimlik(i, (j + 1) % K.MIZAC.size())])
+		d.append(["Seçimleri onayla", func():
+			K.kimlik_sec(m, t)
+			_kimlik()])
+	elif K.ustalik == "":
+		metin += "\n25. düzeyde tek dal seçebilirsin. Öğrenme sınırı +15."
+	else:
+		metin += "\nUzmanlık · %s (öğrenme sınırı +15)" % K.YETENEKLER[K.ustalik][0]
+	var renk := clampi(int(K.oyuncu_gorunus.get("sac", 1)), 0, 4)
+	d.append(["Saç rengi · " + ["Siyah", "Kahve", "Kızıl", "Sarı", "Kır"][renk], func():
+		K.oyuncu_gorunus.sac = (renk + 1) % 5
+		_kimlik(i, j)])
+	d.append(["Karaktere dön", karakter_penceresi])
+	_pencere_ac("Kimlik", metin, d, 13.0)

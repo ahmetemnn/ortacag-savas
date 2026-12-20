@@ -64,6 +64,7 @@ static func ac(a) -> void:
 	sag.add_theme_constant_override("separation", int(u * 0.08))
 	sk2.add_child(sag)
 	_yetenek_sayfasi(a, sag, secili)
+	a._dugme(sag, "Kimlik ve uzmanlık", func(): a._kimlik())
 
 static func _cubuk_stil(c: ProgressBar, u: float, renk: Color) -> void:
 	var arka := StyleBoxFlat.new()

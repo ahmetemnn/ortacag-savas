@@ -472,3 +472,9 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Halk fermanı vergi gelirini %15 azaltıp desteği günde 3 artırır. Sefer düzeni maaşı %15, desteği günde 1 azaltır. Hazine payı vergiyi %20 artırırken günlük 3 destek götürür. Şehir vergileri de desteği etkiler.
 - Destek 25 veya altına inince mülk yakınında taht iddiacısı çıkar. Vergi geliri yarıya iner ve devir durur. Rakiple savaşılabilir veya 500 altına uzlaşılabilir. Miras devri 15 destek götürür.
 - Godot 4.8 başsız modda 272 oylama ve 17 konsey denetimi geçti.
+
+## 0.36.0 — Kimlik ve uzmanlık
+
+- Karakter veya Gelişim ekranından saç rengini değiştir, kuşak başına bir meslek ve kişilik seç. Muhafız, izci, tacir ve tabip iki beceriyi daha hızlı öğrenir. Öğrenme bonusu 25 ve 50. düzeylerde azalır.
+- Meslek becerilerinden biri 25 olunca tek dalda uzmanlaşarak öğrenme sınırını 15 artırabilirsin. Tutumlu daha az erzak harcar, atılgan daha hızlı yürür, önder dört ek asker alabilir.
+- Kayıtlardaki eksik veya geçersiz yetenek seçimleri ayıklanır. Godot 4.8 başsız modda 249 meslek ve 15 kimlik denetimi geçti.

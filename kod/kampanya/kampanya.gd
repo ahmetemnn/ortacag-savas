@@ -406,6 +406,7 @@ func yeni_oyun(bas: String, krallik := -1, hemen_kaydet := true) -> void:
 	yikik = []
 	oyuncu_krallik_adi = ""
 	yoldaslar = []
+	_kimlik_yukle({})
 	soy = []
 	yasa = ""
 	destek = 60
@@ -665,6 +666,8 @@ func hiz(o: Dictionary) -> float:
 		v += 0.3
 	if o["tur"] == "oyuncu":
 		v += 0.4
+		if mizac == "atılgan":
+			v *= 1.05
 		v *= yuk_carpani(o) * (1.0 + perk("harita_hiz") + ozellik_al("kurnazlik") * 0.01)
 	var b := biyom(o["konum"].x, o["konum"].y)
 	if b == "orman" or b == "kar":
@@ -775,7 +778,8 @@ func yenildi(o: Dictionary) -> void:
 # ---------------------------------------------------------------- kayıt
 
 func _kayit_verisi() -> Dictionary:
-	return {"yasa": yasa, "destek": destek, "oylama_gunu": oylama_gunu, "soy": soy, "es": es, "oyuncu_adi": oyuncu_adi, "oyuncu_model": oyuncu_model, "oyuncu_renk": oyuncu_renk, "oyuncu_renk2": oyuncu_renk2, "oyuncu_simge": oyuncu_simge,
+	return {"meslek": meslek, "mizac": mizac, "ustalik": ustalik,
+		"yasa": yasa, "destek": destek, "oylama_gunu": oylama_gunu, "soy": soy, "es": es, "oyuncu_adi": oyuncu_adi, "oyuncu_model": oyuncu_model, "oyuncu_renk": oyuncu_renk, "oyuncu_renk2": oyuncu_renk2, "oyuncu_simge": oyuncu_simge,
 		"oyuncu_gorunus": oyuncu_gorunus, "oyuncu_hikaye": oyuncu_hikaye, "oyuncu_koken": oyuncu_koken, "gorevler": gorevler,
 		"ozet": {"ad": oyuncu_adi, "gun": gun(), "altin": altin, "asker": toplam(oyuncu()["birlik"]) if not ordular.is_empty() else 0, "baslangic": baslangic, "seviye": seviye},
 		"elci_gunleri": elci_gunleri, "muttefik": muttefik, "ittifak_sonu": ittifak_sonu,
@@ -967,6 +971,7 @@ func yukle(y := -1) -> bool:
 	yoldaslar = d.get("yoldaslar", [])
 	can_yuzde = d.get("can_yuzde", 100.0)
 	yetenek = d.get("yetenek", {})
+	_kimlik_yukle(d)
 	yetenek_xp = d.get("yetenek_xp", {})
 	seviye = d.get("seviye", 1)
 	tecrube = d.get("tecrube", 0.0)
@@ -975,7 +980,17 @@ func yukle(y := -1) -> bool:
 	odak = d.get("odak", {})
 	ozellik_puan = d.get("ozellik_puan", 0)
 	odak_puan = d.get("odak_puan", 0)
-	perk_secim = d.get("perk_secim", {})
+	perk_secim = {}
+	if d.get("perk_secim") is Dictionary:
+		for ad in PERKLER:
+			var eski = d.perk_secim.get(ad)
+			if not eski is Array:
+				continue
+			var secimler := [-1, -1, -1, -1]
+			for i in mini(eski.size(), secimler.size()):
+				if eski[i] is int and eski[i] in [0, 1]:
+					secimler[i] = eski[i]
+			perk_secim[ad] = secimler
 	if ozellik.is_empty():
 		_ozellik_baslat(baslangic)
 	ekipman = d.get("ekipman", {"silah": 0, "zirh": 0, "migfer": 0, "at": 0})
@@ -1174,7 +1189,7 @@ func yakin_kendi_yerlesim() -> Dictionary:
 	return {}
 
 func ordu_siniri() -> int:
-	return 25 + (20 if baslangic == "lord" else 0) + un / 5 + yetenek_al("liderlik") / 4 + ozellik_al("karizma") + int(perk("ordu_siniri"))
+	return 25 + (4 if mizac == "önder" else 0) + (20 if baslangic == "lord" else 0) + un / 5 + yetenek_al("liderlik") / 4 + ozellik_al("karizma") + int(perk("ordu_siniri"))
 
 ## Ortalama kademe (0..2): savaşta askerlerin becerisi
 func ortalama_kademe(o: Dictionary) -> float:
@@ -1201,7 +1216,7 @@ func gunluk_maas() -> int:
 	return int(ceil(m * (1.0 - yetenek_al("liderlik") * 0.002) * (1.0 - perk("maas"))))
 
 func gunluk_yemek() -> float:
-	return maxf(0.5, (toplam(oyuncu()["birlik"]) + 1) / 10.0 * (1.0 - perk("yemek")))
+	return maxf(0.5, (toplam(oyuncu()["birlik"]) + 1) / 10.0 * (1.0 - perk("yemek")) * (0.9 if mizac == "tutumlu" else 1.0))
 
 const Insaat := preload("res://kod/kampanya/insaat.gd")
 
@@ -2746,10 +2761,11 @@ func odak_al(y: String) -> int:
 
 ## Öğrenme sınırı: bu seviyeden sonra yetenek çok yavaş gelişir.
 func ogrenme_siniri(y: String) -> int:
-	return mini(YETENEK_SINIRI, 20 + ozellik_al(yetenek_ozelligi(y)) * 10 + odak_al(y) * 25)
+	return mini(YETENEK_SINIRI, 20 + (15 if y == ustalik and y != "" else 0) + ozellik_al(yetenek_ozelligi(y)) * 10 + odak_al(y) * 25)
 
 func ogrenme_hizi(y: String) -> float:
 	var h := 0.55 + ozellik_al(yetenek_ozelligi(y)) * 0.12 + odak_al(y) * 0.35
+	h *= Meslek.carpan(meslek, y, yetenek_al(y))
 	if yetenek_al(y) >= ogrenme_siniri(y):
 		h *= 0.1
 	return h
@@ -2769,6 +2785,8 @@ func perk_secimi(y: String, basamak: int) -> int:
 	return int(a[basamak])
 
 func perk_sec(y: String, basamak: int, secim: int) -> void:
+	if not PERKLER.has(y) or basamak < 0 or basamak >= PERK_ESIKLERI.size() or secim not in [0, 1]:
+		return
 	if yetenek_al(y) < PERK_ESIKLERI[basamak] or perk_secimi(y, basamak) >= 0:
 		return
 	var a: Array = perk_secim.get(y, [-1, -1, -1, -1]).duplicate()
@@ -3348,6 +3366,7 @@ func miras_devret() -> String:
 	if engel != "":
 		return engel
 	soy.append("%s ve %s · %d. gün" % [oyuncu_adi, es.ad, gun()])
+	_kimlik_yukle({})
 	oyuncu_adi = es.varis
 	if statu == "kral":
 		destek = maxi(0, destek - 15)
@@ -3438,3 +3457,30 @@ func sofra_kur() -> String:
 	altin -= 250
 	destek = mini(100, destek + 10)
 	return "Halk sofrası kuruldu."
+
+const Meslek := preload("res://kod/kampanya/meslek.gd")
+const MIZAC := {"tutumlu": "Tutumlu · %10 az erzak", "atılgan": "Atılgan · %5 hızlı yürüyüş", "önder": "Önder · +4 asker sınırı"}
+var meslek := ""
+var mizac := ""
+var ustalik := ""
+
+func kimlik_sec(m: String, t: String) -> bool:
+	if not meslek.is_empty() or not Meslek.ADLAR.has(m) or not MIZAC.has(t):
+		return false
+	meslek = m
+	mizac = t
+	return true
+
+func ustalik_sec(y: String) -> bool:
+	if ustalik != "" or not Meslek.beceriler(meslek).has(y) or yetenek_al(y) < 25:
+		return false
+	ustalik = y
+	return true
+
+func _kimlik_yukle(d: Dictionary) -> void:
+	meslek = ""
+	mizac = ""
+	ustalik = ""
+	if d.get("meslek") is String and d.get("mizac") is String and kimlik_sec(d.meslek, d.mizac):
+		if d.get("ustalik") is String:
+			ustalik_sec(d.ustalik)

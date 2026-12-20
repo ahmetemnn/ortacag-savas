@@ -1,12 +1,16 @@
 # Devam noktası
 
-**0.35.0 · `codex/0.35-konsey`**
+**0.36.0 · `codex/0.36-karakter`**
 
-OC-0023 (PR #18) oy eşikleri incelendi. Konsey, vergi ve maaş yasaları, isyan ve taht mücadelesi hanedana bağlandı. Godot 4.8 başsız modda oylama 272, konsey 17, hanedan 23, şehir 20, ittifak 25, ekonomi 7.560, ticaret 103, atölye 8, keşif 34, meydan 774 ve lord hedefi 205 denetim geçti. Fiziksel cihaz testi, derleme ve yayın yapılmadı.
+OC-0024 (PR #19) incelendi. Kimlik, kişilik ve uzmanlık gelişime bağlandı. Godot 4.8 başsız modda meslek 249, kimlik 15, konsey 17, hanedan 23, ekonomi 7.560, ticaret 103, terfi 17, meydan 774, düello 25 ve mobil 19 denetim geçti. Fiziksel cihaz testi, derleme ve yayın yapılmadı.
 
 ## Sıradaki iş
 
-0.36 için mevcut görünüm ve gelişim ağacını incele. Meslek ve kişiliği hanedan devriyle birlikte ele al.
+0.37 için surlarda gedik, mancınık, kuşatma kuleleri ve iç savunmayı ekle.
+
+**0.35.0 · `codex/0.35-konsey`**
+
+OC-0023 (PR #18) oy eşikleri incelendi. Konsey, vergi ve maaş yasaları, isyan ve taht mücadelesi hanedana bağlandı. Godot 4.8 başsız modda oylama 272, konsey 17, hanedan 23, şehir 20, ittifak 25, ekonomi 7.560, ticaret 103, atölye 8, keşif 34, meydan 774 ve lord hedefi 205 denetim geçti. Fiziksel cihaz testi, derleme ve yayın yapılmadı.
 
 **0.34.0 · `codex/0.34-ekonomi`**
 
