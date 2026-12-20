@@ -1,5 +1,13 @@
 # Devam noktası
 
+**OC-0027 · `claude/oc-0027-performans` (taban `codex/0.38-egitim` 8fa2b6d) · Kalabalık savaş fizik adımı**
+
+200 kişilik savaşta kare sıçramaları profillendi. 30 Hz fizik adımı 60 karede iki karede bir çalışıyor ve sıçramalar bu karelerde. Adımın betik maliyetini iki tarama büyütüyordu. İtişme, tehdit, çiğneme ve yarıçaplı hedef seçimi her gövde için bütün savaşçı listesini tarıyordu (O(n²)). Saftaki her asker de birliğin canlı sayısını her adımda baştan sayıyordu (birlik başına O(üye²)). Bu taramalar artık fizik adımında bir kez kurulan yakınlık ızgarasını ve geçersizlenen bir canlı sayısı önbelleğini kullanıyor. Aday sırası değişmediği için oynanış izleri birebir aynı.
+
+Godot 4.8 başsız modda, aynı makinede, 4 dönüşümlü tekrarın medyanı, 200 katılımcı: genel p95 29,884 → 24,141 ms, fizik adımlı kare medyanı 25,682 → 21,267 ms. 150 katılımcıda p95 19,169 → 16,806 ms. 100 katılımcıda fark gürültü içinde. Statik bellek yaklaşık 0,25 MB arttı. Ayrıntılar NOTLAR.md içinde. Yeni `izgara_test` 13.837 denetimle geçti. Düzen, kama, meydan, komutan, garnizon, gedik, kuşatma kulesi, koçbaşı, hedef, animasyon, mobil, düello, talim, terfi, kritik, joystick ve üç hücum planı da geçti. Sonuçlar sunucu CPU ölçümüdür. Fiziksel cihaz, GPU ve telefon FPS ölçülmedi. Derleme ve yayın yapılmadı.
+
+Sıradaki adım: Fiziksel Android cihazda 200 kişilik hızlı savaşta kare süresi ölçülmeli. Kalan en büyük fizik adımı maliyeti `move_and_slide` (200 kişide adım başına yaklaşık 5–6 ms). Oynanışı değiştirmeden azaltılması ayrı bir iş.
+
 **0.38.0 · `codex/0.38-egitim` · On sürümlük çalışma tamamlandı**
 
 OC-0026 (PR #21) ses dengesi incelendi ve ses havuzuna bağlandı. Ana menüde kampanya kaydından bağımsız dört adımlı eğitim var. Godot 4.8 başsız modda 40 test grubu geçti. 0.28 kaydı 30 oyun günü ilerletilip yeniden açıldı. İki performans koşusu NOTLAR.md içinde.

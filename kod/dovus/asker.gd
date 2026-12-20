@@ -294,8 +294,11 @@ func _hedef_sec(yaricap: float, merkez: Vector3) -> Savasci:
 	var en_iyi: Savasci = null
 	var en_iyi_puan := INF
 	var ic := _ic_garnizon()
-	for s in savasci.rakipler():
-		if not s.canli():
+	# Yarıçaplı seçimde ızgara aynı sırayla üst küme verir (rastgele sayı yalnız
+	# yarıçap içindekiler için çekildiğinden sıra korunur).
+	var adaylar := savasci.rakipler() if yaricap == INF else Savasci.yakindakiler(merkez, yaricap)
+	for s in adaylar:
+		if s.takim == savasci.takim or not s.canli():
 			continue
 		if ic and (s.kaciyor or Dunya.taraf(s.govde.global_position) != 2):
 			continue
@@ -325,7 +328,7 @@ func _ayrilma() -> Vector3:
 func _ayrilma_hesap() -> Vector3:
 	var it := Vector3.ZERO
 	var merkez := global_position
-	for s in Savasci.hepsi:
+	for s in Savasci.yakindakiler(merkez, 1.1):
 		if s == savasci or not s.canli():
 			continue
 		var d := merkez - s.govde.global_position

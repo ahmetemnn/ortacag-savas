@@ -87,6 +87,7 @@ var hucum_mesafesi := 14.0
 
 func kur(liste: Array, merkez_: Vector3, yon_: float) -> void:
 	uyeler = liste
+	_canli_onbellek = -1
 	merkez = merkez_
 	yon = yon_
 	for i in uyeler.size():
@@ -120,12 +121,30 @@ func yuva_konumu(i: int) -> Vector3:
 		x += -0.25 if kayma == 0 else 0.25
 	return merkez + sag * x * aralik - ileri() * r * sira_araligi
 
+## OC-0027: Saftaki her asker her fizik adımında yuva_konumu() üzerinden bunu çağırır.
+## Önceden her çağrı bütün üyeleri sayıyordu (birlik başına O(üye²)). Sonuç artık
+## önbellekte. Ölüm, diriliş, kaçış, savaşçı ekleme/çıkarma veya üye listesinin
+## değişmesi önbelleği geçersizler, böylece değer her çağrıda tam sayımla aynıdır.
+var _canli_onbellek := -1
+var _canli_anahtar := PackedInt64Array([-1, -1, -1])
+
 func _canli_sayisi() -> int:
+	if _canli_onbellek >= 0 and _canli_anahtar[0] == Savasci.canlilik_surumu \
+			and _canli_anahtar[1] == Savasci._surum and _canli_anahtar[2] == uyeler.size():
+		return _canli_onbellek
 	var n := 0
 	for u in uyeler:
 		if is_instance_valid(u) and u.savasci.canli() and not u.savasci.kaciyor:
 			n += 1
+	_canli_onbellek = n
+	_canli_anahtar[0] = Savasci.canlilik_surumu
+	_canli_anahtar[1] = Savasci._surum
+	_canli_anahtar[2] = uyeler.size()
 	return n
+
+## Üye listesi yerinde değiştiğinde (ör. atı ölen atlının yaya hâli) önbelleği bırak.
+func uyeler_degisti() -> void:
+	_canli_onbellek = -1
 
 ## Ölen / kaçanların yerini doldurmak için yuvaları yeniden dağıt.
 func yuvalari_sik() -> void:

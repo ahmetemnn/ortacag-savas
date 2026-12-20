@@ -139,6 +139,7 @@ func _at_oldu() -> void:
 		var i := birlik.uyeler.find(self)
 		if i >= 0:
 			birlik.uyeler[i] = yeni
+			birlik.uyeler_degisti()
 		yeni.birlik = birlik
 		yeni.yuva = yuva
 		ys.bozguna_ugradi.connect(birlik.yuvalari_sik)
@@ -303,8 +304,8 @@ static func hucum_darbesi(binici: Savasci, ileri: Vector3, surat: float, bekleme
 	var en := INF
 	var yan := ileri.cross(Vector3.UP)
 	var yanal := 0.0
-	for s in binici.rakipler():
-		if not s.canli() or s.govde is Atli or (s.govde is Oyuncu and s.govde.atta) or bekleme.has(s):
+	for s in Savasci.yakindakiler(binici.govde.global_position, 1.9):
+		if s.takim == binici.takim or not s.canli() or s.govde is Atli or (s.govde is Oyuncu and s.govde.atta) or bekleme.has(s):
 			continue
 		var ara := s.govde.global_position - binici.govde.global_position
 		if absf(ara.y) > 1.25:
@@ -422,8 +423,11 @@ func _at_animasyonu() -> void:
 func _hedef_sec(yaricap: float, merkez: Vector3) -> Savasci:
 	var en_iyi: Savasci = null
 	var en_iyi_puan := INF
-	for s in savasci.rakipler():
-		if not s.savasiyor():
+	# Yarıçaplı seçimde ızgara aynı sırayla üst küme verir (rastgele sayı yalnız
+	# yarıçap içindekiler için çekildiğinden sıra korunur).
+	var adaylar := savasci.rakipler() if yaricap == INF else Savasci.yakindakiler(merkez, yaricap)
+	for s in adaylar:
+		if s.takim == savasci.takim or not s.savasiyor():
 			continue
 		var d := s.govde.global_position.distance_to(merkez)
 		if d > yaricap:
@@ -499,7 +503,7 @@ func _ayrilma() -> Vector3:
 func _ayrilma_hesap() -> Vector3:
 	var it := Vector3.ZERO
 	var merkez := global_position
-	for s in Savasci.hepsi:
+	for s in Savasci.yakindakiler(merkez, 3.0):
 		if s == savasci or not s.canli() or not (s.govde is Atli) or s.takim != savasci.takim:
 			continue
 		var d := merkez - s.govde.global_position

@@ -36,6 +36,80 @@ signal savunma_coktu(saldiran: Savasci)
 ## Sıra hepsi ile aynıdır, böylece eşit puanlar ve rastgele seçim sırası korunur.
 static var _rakipler := {}
 
+## OC-0027 · Yakınlık ızgarası. 0.38'de 30 Hz fizik adımı 60 kare hızında her iki
+## karede bir çalışır ve her yapay zekâ gövdesi itişme, tehdit ve çiğneme için bütün
+## `hepsi` listesini tarar (O(n²)). 200 katılımcıda bu taramalar fizik karesini
+## sıçratır. Izgara fizik adımı başına en çok bir kez, ilk sorguda kurulur.
+## Sorgu, yarıçap + pay içindeki hücrelerdeki savaşçıları `hepsi` sırasıyla döndürür.
+## Liste gerçek komşuların üst kümesidir, çağıran kod mesafe ve durum filtrelerini
+## anlık konumla aynen uygular. Böylece toplama sırası, eşit puanlar ve rastgele sayı
+## sırası tam tarama ile aynı kalır. Adım içindeki hareket (en hızlı at 9,5 m/sn,
+## 1/30 sn'de 0,32 m) IZGARA_PAY ile karşılanır. Fizik adımı dışındaki ve küçük
+## savaşlardaki sorgular doğrudan `hepsi` listesini kullanır.
+const IZGARA_HUCRE := 4.0
+const IZGARA_PAY := 2.0
+## Bu sayının altında tam tarama zaten ucuzdur (düello, eğitim, küçük çatışma).
+const IZGARA_ESIK := 48
+## Daha büyük (veya INF/NaN) yarıçapta hücre taraması tam taramadan pahalıdır.
+const IZGARA_AZAMI_YARICAP := 40.0
+## Testler tam taramayla karşılaştırmak için kapatabilir (ayar dosyasına yazılmaz).
+static var izgara_acik := true
+static var _surum := 0
+static var _izgara := {}
+static var _izgara_liste: Array[Savasci] = []
+static var _izgara_her_yer := PackedInt32Array()
+static var _izgara_adim := -1
+static var _izgara_surum := -1
+static var izgara_kurulum := 0
+
+static func _izgara_kur(adim: int) -> void:
+	_izgara.clear()
+	_izgara_liste = hepsi.duplicate()
+	_izgara_her_yer.clear()
+	for i in _izgara_liste.size():
+		var g := _izgara_liste[i].govde as Node3D
+		if g == null or not g.is_inside_tree():
+			_izgara_her_yer.append(i)  # konumu bilinmeyen her sorguya eklenir
+			continue
+		var p := g.global_position
+		var k := _hucre(floori(p.x / IZGARA_HUCRE), floori(p.z / IZGARA_HUCRE))
+		var h: PackedInt32Array = _izgara.get(k, PackedInt32Array())
+		h.append(i)
+		_izgara[k] = h
+	_izgara_adim = adim
+	_izgara_surum = _surum
+	izgara_kurulum += 1
+
+static func _hucre(x: int, z: int) -> int:
+	return (x + 32768) * 65536 + (z + 32768)
+
+## `p` çevresinde `yaricap` içindeki savaşçıların üst kümesi, `hepsi` sırasıyla.
+## Dönen dizi değiştirilmemelidir (küçük savaşta doğrudan `hepsi` döner).
+static func yakindakiler(p: Vector3, yaricap: float) -> Array[Savasci]:
+	if not izgara_acik or hepsi.size() < IZGARA_ESIK or not Engine.is_in_physics_frame() \
+			or not (yaricap <= IZGARA_AZAMI_YARICAP):
+		return hepsi
+	var adim := Engine.get_physics_frames()
+	if adim != _izgara_adim or _surum != _izgara_surum:
+		_izgara_kur(adim)
+	var r := yaricap + IZGARA_PAY
+	var x0 := floori((p.x - r) / IZGARA_HUCRE)
+	var x1 := floori((p.x + r) / IZGARA_HUCRE)
+	var z0 := floori((p.z - r) / IZGARA_HUCRE)
+	var z1 := floori((p.z + r) / IZGARA_HUCRE)
+	var sira := _izgara_her_yer.duplicate()
+	for x in range(x0, x1 + 1):
+		for z in range(z0, z1 + 1):
+			var h = _izgara.get(_hucre(x, z))
+			if h != null:
+				sira.append_array(h)
+	sira.sort()
+	var sonuc: Array[Savasci] = []
+	sonuc.resize(sira.size())
+	for i in sira.size():
+		sonuc[i] = _izgara_liste[sira[i]]
+	return sonuc
+
 func rakipler() -> Array[Savasci]:
 	if not _rakipler.has(takim):
 		var liste: Array[Savasci] = []
@@ -57,13 +131,24 @@ var tur_adi := "Piyade"
 @export var blok_sersem_suresi := 0.65
 
 var can := 100.0
-var durum := Durum.BOSTA
+## OC-0027: ölüm/diriliş ve kaçış değişince `canlilik_surumu` artar. Birlik canlı
+## sayısı önbelleği bu sayaçla geçersizlenir.
+static var canlilik_surumu := 0
+var durum := Durum.BOSTA:
+	set(d):
+		if (d == Durum.OLU) != (durum == Durum.OLU):
+			canlilik_surumu += 1
+		durum = d
 var yon := Yon.TEPE
 var durum_suresi := 0.0  # bu durumda geçen süre
 var guc := 1.0
 ## Moral 0..100; düşünce asker bozguna uğrar ve kaçar (oyuncu hariç).
 var moral := 80.0
-var kaciyor := false
+var kaciyor := false:
+	set(k):
+		if k != kaciyor:
+			canlilik_surumu += 1
+		kaciyor = k
 ## Sınıf özellikleri: animasyon kümesi ("" ya da "ik_"), kalkanı var mı (okları tutar),
 ## blok kırıcı mı (balta: bloklansa bile savunanı sarsar), seçilen saldırı animasyonu.
 var kume := ""
@@ -124,10 +209,12 @@ func _ready() -> void:
 
 func _enter_tree() -> void:
 	hepsi.append(self)
+	_surum += 1
 	_rakipler.clear()
 
 func _exit_tree() -> void:
 	hepsi.erase(self)
+	_surum += 1
 	_rakipler.clear()
 
 ## Oyuncu ölünce bir askerinin yerine geçer: savaşçı yeniden ayağa kalkar.
@@ -150,6 +237,7 @@ func binek_canli() -> bool:
 func sessiz_cik() -> void:
 	durum = Durum.OLU
 	hepsi.erase(self)
+	_surum += 1
 	_rakipler.clear()
 
 ## Bu saldırının hedefin atına gelme olasılığı.
@@ -460,8 +548,8 @@ func sersemle(sure: float) -> void:
 func tehdit_bul(azami: float) -> Savasci:
 	var en_iyi: Savasci = null
 	var en_yakin := azami
-	for s in rakipler():
-		if not s.canli():
+	for s in yakindakiler(govde.global_position, azami):
+		if s.takim == takim or not s.canli():
 			continue
 		if s.durum != Durum.KALDIR and s.durum != Durum.VURUS:
 			continue

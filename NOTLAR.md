@@ -514,3 +514,33 @@ Godot 4.8 başsız sunucu CPU ölçümü. Her koşuda 120 ısınma ve 360 örnek
 200 katılımcıda p95 her iki koşuda da f118ec1 örneğinin üzerinde kaldı. Koşular arası değişkenlik yüksek. Fiziksel telefon performansı ve hoparlörde ses dengesi ölçülmedi.
 
 `godot --headless --fixed-fps 60 araclar/performans_test.tscn -- --katilimci=100,150,200 --isinma=120 --olcum=360 --tohum=10010`
+
+## OC-0027 — Kalabalık savaşta fizik adımı
+
+- Taban `codex/0.38-egitim` 8fa2b6d. Profil 200 katılımcıda yapıldı. `physics_ticks_per_second=30` olduğu için fizik adımı 60 karede iki karede bir çalışır. Kare süresi bu karelerde yaklaşık 25 ms, aradaki karelerde 6–8 ms. Sıçramalar fizik adımındaki betik işinden geliyor. Geçici süre sayaçlarına göre adım başına yaklaşık 16 ms betik vardı. Asker 7,7 ms, atlı 5,6 ms, okçu 2,7 ms, ok 0,4 ms tutuyordu. Jolt adımı ve geri kalan motor işi fark yöntemiyle yaklaşık 2 ms tahmin edildi.
+- Darboğaz 1: itişme (asker 1,1 m, okçu 1,2 m, atlı 3 m), tehdit taraması, atlı çiğneme ve yarıçaplı hedef seçimi her gövdede bütün `Savasci.hepsi` listesini tarıyordu. `Savasci.yakindakiler()` artık 4 m hücreli bir ızgara kullanıyor. Izgara her fizik adımında ilk sorguda bir kez kurulur. Yarıçapa 2 m pay eklenir, çünkü en hızlı at bir adımda 0,32 m ilerler. Sonuç `hepsi` sırasında bir üst kümedir. Çağıran kod eski mesafe, takım ve durum filtrelerini anlık konumla uygular. Bu yüzden toplama sırası, eşitlikte seçim ve `randf` sırası korunur. Izgara fizik adımı dışında, 48 savaşçının altında ve 40 m'den büyük yarıçapta tam listeye döner.
+- Darboğaz 2: Saftaki her asker her adımda `Birlik.yuva_konumu()` çağırıyordu. Bu çağrı `_canli_sayisi()` ile bütün üyeleri sayıyordu. Sayı artık önbellekte tutulur. Ölüm, diriliş, kaçış (`durum` ve `kaciyor` ayarlayıcıları), savaşçı ekleme/çıkarma, üye sayısı değişimi ve `uyeler_degisti()` önbelleği geçersizler. Bu sonuncusu atı ölen atlının yaya hâlinde çağrılır.
+- Okçunun en yakın düşman araması 12 m ızgara ile denendi. Savaş başında düşman uzakta olduğu için çift taramaya düştü ve yavaşladı, bu değişiklik geri alındı.
+- Regresyon testi: `godot --headless --fixed-fps 60 araclar/izgara_test.tscn`. Sentetik 200 gövdede sorgu sonucu tam taramayı kapsıyor ve sıra korunuyor. Adım içinde 0,5 m kayma, hücre sınırları, sonsuz yarıçap, fizik dışı sorgu ve küçük savaş denetleniyor. Canlı sayısı ölüm, kaçış, diriliş, sessiz çıkış, silinme ve üye değişiminden sonra tam sayımla karşılaştırılıyor. Gerçek 200 kişilik savaş ızgara açık ve kapalı olarak iki ayrı süreçte koşuyor. İzler aynı olmalı ve açık koşuda beş adımda bir üst küme ile canlı sayısı denetleniyor. Toplam 13.837 denetim yapılıyor. `IZGARA_PAY=0` ve önbellekte canlılık sayacının atlanması mutasyonları testte yakalandı.
+- Ayrı süreç kullanılmasının nedeni: Aynı süreçte arka arkaya başlatılan savaşlarda önceki savaşın 0,75/1,3 sn gecikmeli ölüm efektleri (`Efekt.kan_golu` içinde `randf_range`) sonraki savaşın rastgele sırasını kaydırıyor. Bu durum ızgaradan bağımsız ve 0.38'de de var. `performans_test` senaryoları da aynı sırayla çalıştığı için sürümler arası karşılaştırma geçerli kalıyor.
+- `performans_test` artık her senaryoda bir FİZİK satırı yazıyor. Satırda fizik adımlı ve adımsız karelerin medyan ve p95 değerleri ayrı veriliyor.
+
+### Önce/sonra ölçümü
+
+Godot 4.8.stable, Linux başsız mod, 4 sanal çekirdekli bulut sunucusu, `--fixed-fps 60 araclar/performans_test.tscn -- --katilimci=100,150,200 --isinma=120 --olcum=360 --tohum=10010 --iz`. 8fa2b6d (önce) ve bu dal (sonra) aynı makinede dönüşümlü dört kez koşuldu. Aynı ölçüm aracı iki tarafa da kopyalandı. Süre değerleri dört koşunun medyanıdır. Bellek sütununda koşuların en küçük ve en büyük değeri var. Bellek, OS.get_static_memory_usage() ile ölçüm sonunda alındı.
+
+| Katılımcı | Medyan (ms) | p95 (ms) | Ortalama (ms) | Fizik adımlı kare medyan / p95 (ms) | Adımsız kare medyan (ms) | Son statik bellek (bayt) |
+|---|---|---|---|---|---|---|
+| 100 | 5,724 → 6,897 | 11,666 → 11,652 | 7,114 → 7,277 | 10,272 / 11,948 → 10,267 / 12,239 | 3,727 → 4,047 | 235104720–235108320 → 235348665–235349865 |
+| 150 | 9,125 → 9,294 | 19,169 → 16,806 | 11,433 → 10,312 | 17,034 / 19,975 → 15,089 / 18,203 | 5,500 → 5,316 | 248160466 → 248408191 |
+| 200 | 13,667 → 12,107 | 29,884 → 24,141 | 17,164 → 14,462 | 25,682 / 30,544 → 21,267 / 25,331 | 7,741 → 7,274 | 262613118–262613218 → 262863755–262863811 |
+
+- Dört koşunun hepsinde 100, 150 ve 200 katılımcının oynanış izi (canlı, ölü, kaçan, toplam can, durum ve konum sağlaması) önce ve sonra aynı. 200 kişide son katılımcı 184, savaş bitmedi.
+- Fizik adımlı karelerin p95 değeri 200 kişide yüzde 17, 150 kişide yüzde 9 düştü. 100 kişide genel kare medyanı iki kipli dağılımın sınırında olduğu için koşudan koşuya 5,4–8,8 ms arasında oynuyor. Bu ölçekte değişiklik gürültüden ayrılmıyor. Izgara ve önbellek yaklaşık 250 KB statik bellek ekliyor.
+- Aynı gün yapılan üç tekrarlı ilk seride de 200 kişide p95 31,297 → 27,587 ms oldu. 150 ve 100 kişide fark yoktu. Sunucudaki gürültü yüksek, tek koşudan sonuç çıkarılmamalı.
+
+### Sınırlamalar
+
+- Sonuçlar sunucu CPU'sunda başsız ölçümdür. GPU, gölge, çözünürlük ve telefon FPS ölçülmedi. Fiziksel cihaz sonucu yoktur.
+- Kalan en büyük fizik adımı maliyeti `move_and_slide`. 200 kişide adım başına yaklaşık 5–6 ms sürüyor ve atlıların çok şekilli gövdesi yaya gövdesinin iki katı tutuyor. Ölü gövdeler de her adımda kaymaya devam ediyor. Bunları azaltmak cesetlerin itilmesini ve gövde etkileşimini değiştirir. Oynanış kararı gerektirdiği için dokunulmadı.
+- Hücum planı 0 testinde HUD sancak çokgeni (`hud.gd:704`) bir "triangulation failed" hatası yazıyor. Aynı hata 8fa2b6d'de de var ve bu işin kapsamı dışında.

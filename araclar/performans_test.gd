@@ -13,6 +13,9 @@ extends Node
 ##                         ayarlanır; oyuncu dahil başlangıç toplamı tam bu sayıdır.
 ##                         Yalnız bu verilirse çarpan senaryoları çalışmaz; ikisi de
 ##                         istenirse --carpanlar açıkça yazılmalıdır.
+##   (OC-0027) Her senaryoda ayrıca FİZİK satırı yazılır: 30 Hz fizik adımı 60 karede
+##                         iki karede bir çalışır, sıçramalar fizik adımı olan karelerdedir.
+##                         Bu kareler ile adımsız kareler ayrı medyan/p95 olarak verilir.
 ##   --iz                  her senaryonun sonunda oynanış özeti (canlı/ölü sayısı, toplam
 ##                         can, konum sağlaması) yazar: animasyon değişikliklerinin hedef
 ##                         seçimi, zamanlama ve hasarı değiştirmediğini sürümler arasında
@@ -139,17 +142,27 @@ func _senaryo(s: Savas, carpan: float, hedef := 0) -> Dictionary:
 	var katilimci := _katilimci()
 	var en_az := katilimci
 	var sureler := PackedFloat64Array()
+	var fizikli := PackedFloat64Array()
+	var fiziksiz := PackedFloat64Array()
 	var bellek_ilk := OS.get_static_memory_usage()
 	var sabit := true
 	var delta_ilk := get_process_delta_time()
 	await get_tree().process_frame
 	var ilerletme_ilk := AskerGorsel.ilerletme_sayaci
 	var onceki := Time.get_ticks_usec()
+	var fizik_onceki := Engine.get_physics_frames()
 	while sureler.size() < olcum and not s.bitti():
 		await get_tree().process_frame
 		var simdi := Time.get_ticks_usec()
-		sureler.append((simdi - onceki) / 1000.0)
+		var sure := (simdi - onceki) / 1000.0
+		sureler.append(sure)
 		onceki = simdi
+		var fizik := Engine.get_physics_frames()
+		if fizik != fizik_onceki:
+			fizikli.append(sure)
+		else:
+			fiziksiz.append(sure)
+		fizik_onceki = fizik
 		sabit = sabit and is_equal_approx(get_process_delta_time(), delta_ilk)
 		if sureler.size() % 30 == 0:
 			en_az = mini(en_az, _katilimci())
@@ -160,6 +173,12 @@ func _senaryo(s: Savas, carpan: float, hedef := 0) -> Dictionary:
 	var son := _katilimci()
 	if iz:
 		_iz_yaz(("hedef=%d" % hedef) if hedef > 0 else ("çarpan=%.2f" % carpan), sureler.size())
+	fizikli.sort()
+	fiziksiz.sort()
+	if not fizikli.is_empty() and not fiziksiz.is_empty():
+		print("FİZİK hedef=%d fizik_adımlı_kare=%d medyan=%.3f ms p95=%.3f ms · adımsız_kare=%d medyan=%.3f ms p95=%.3f ms" % [
+			hedef, fizikli.size(), _yuzdelik(fizikli, 0.5), _yuzdelik(fizikli, 0.95),
+			fiziksiz.size(), _yuzdelik(fiziksiz, 0.5), _yuzdelik(fiziksiz, 0.95)])
 	print("BELLEK hedef=%d başlangıç=%d son=%d bayt" % [hedef, bellek_ilk, OS.get_static_memory_usage()])
 	var sirali := sureler.duplicate()
 	sirali.sort()

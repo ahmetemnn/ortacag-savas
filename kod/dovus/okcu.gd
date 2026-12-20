@@ -303,7 +303,7 @@ func _ayrilma() -> Vector3:
 func _ayrilma_hesap() -> Vector3:
 	var it := Vector3.ZERO
 	var merkez := global_position
-	for s in Savasci.hepsi:
+	for s in Savasci.yakindakiler(merkez, 1.2):
 		if s == savasci or not s.canli():
 			continue
 		var d := merkez - s.govde.global_position
