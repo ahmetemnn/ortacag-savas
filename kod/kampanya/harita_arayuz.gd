@@ -1191,6 +1191,11 @@ func _krallik_gorusme(k: int, lord: Dictionary) -> void:
 				dugmeler.append(["Barış yap" + (" (%d altın)" % h if h > 0 else ""), func(): islem.call(K.baris_teklif(k, true), "Barış sağlandı.")])
 			else:
 				var b2: String = K.vasal_olabilir(k)
+				var teklif: Dictionary = K.elci_teklifi(k)
+				if teklif.kazanc > 0:
+					dugmeler.append(["Elçi gönder (%d altın, +%d ilişki)" % [teklif.altin, teklif.kazanc], func(): islem.call(K.elci_gonder(k), "Elçi gönderildi.")])
+				else:
+					metin += "\n" + str(teklif.aciklama)
 				if K.ittifak_kalan() > 0 and k == K.muttefik:
 					metin += "\nKarşılıklı savunma ittifakı · %d gün kaldı. Mevcut savaşlar ayrı barış gerektirir." % K.ittifak_kalan()
 					dugmeler.append(["İttifakı bitir (−10 ilişki)", func(): islem.call(K.ittifak_boz(k), "İttifak sona erdi.")])

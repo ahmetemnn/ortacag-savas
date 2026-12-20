@@ -349,3 +349,8 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Hükümdar, barışta olduğu ve en az 20 ilişkiye sahip olduğu bir krallıkla 30 günlüğüne karşılıklı savunma anlaşması yapabilir. Tek etkin ittifak vardır. Erken fesih 10 ilişki kaybettirir.
 - Taraflardan birine yeni savaş açılırsa diğeri de savunmaya girer. Önceki savaşlar ve tarafların kendi saldırıları kapsam dışıdır. İttifak sona erince savaşlar kendiliğinden bitmez.
 - Krallıklar ekranı müttefiki ve kalan süreyi gösterir. Eski v3 kayıtları ittifaksız yüklenir. `godot --headless araclar/ittifak_test.tscn` ile görüşme seçenekleri, savaşlar, süre ve kayıt geçişi denenir.
+
+## 0.25.0 — Diplomatik elçiler
+- Hükümdar barıştaki saraylara elçi gönderebilir. Görüşme düğmesi altın bedelini ve kazanılacak ilişkiyi gösterir. Ün fiyatı düşürür. İlişki 100 ile sınırlıdır.
+- Ziyaretler arasında krallık başına yedi gün beklenir. Yetersiz altın, savaş ve bekleme durumunda ücret kesilmez. Eski kayıtlarda her saray ilk ziyarete açıktır.
+- Testler için `godot --headless araclar/elci_test.tscn` ve `godot --headless araclar/ittifak_test.tscn` çalıştırılır.

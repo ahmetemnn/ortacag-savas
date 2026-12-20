@@ -115,6 +115,8 @@ var olaylar: Array = []  # son olaylar (haber akışı)
 ## Savaş sahnesine giderken: {dusman_id, kurulum}
 var bekleyen_savas := {}
 # Diplomasi
+const Elci := preload("res://kod/kampanya/elci.gd")
+var elci_gunleri := {}
 var muttefik := -1
 var ittifak_sonu := 0
 var savaslar: Array = []  # [a, b, başlangıç günü, a'nın yorgunluğu, b'nin yorgunluğu]
@@ -387,6 +389,7 @@ func yeni_oyun(bas: String, krallik := -1, hemen_kaydet := true) -> void:
 	baslangic = bas
 	oyuncu_krallik = krallik if bas == "lord" else -1
 	statu = {"lord": "vasal", "haydut": "haydut"}.get(bas, "bagimsiz")
+	elci_gunleri.clear()
 	_ittifak_sil()
 	savaslar = []
 	for s in SAVASLAR:
@@ -712,7 +715,7 @@ func _kayit_verisi() -> Dictionary:
 	return {"oyuncu_adi": oyuncu_adi, "oyuncu_model": oyuncu_model, "oyuncu_renk": oyuncu_renk, "oyuncu_renk2": oyuncu_renk2, "oyuncu_simge": oyuncu_simge,
 		"oyuncu_gorunus": oyuncu_gorunus, "oyuncu_hikaye": oyuncu_hikaye, "oyuncu_koken": oyuncu_koken, "gorevler": gorevler,
 		"ozet": {"ad": oyuncu_adi, "gun": gun(), "altin": altin, "asker": toplam(oyuncu()["birlik"]) if not ordular.is_empty() else 0, "baslangic": baslangic, "seviye": seviye},
-		"muttefik": muttefik, "ittifak_sonu": ittifak_sonu,
+		"elci_gunleri": elci_gunleri, "muttefik": muttefik, "ittifak_sonu": ittifak_sonu,
 		"savaslar": savaslar, "iliski": iliski, "statu": statu, "kisisel_dusman": kisisel_dusman, "yikik": yikik, "oyuncu_krallik_adi": oyuncu_krallik_adi, "yoldaslar": yoldaslar,
 		"surum": 3, "can_yuzde": can_yuzde, "yetenek": yetenek, "yetenek_xp": yetenek_xp, "ozellik": ozellik, "odak": odak, "ozellik_puan": ozellik_puan, "odak_puan": odak_puan, "perk_secim": perk_secim, "seviye": seviye, "tecrube": tecrube, "bos_puan": bos_puan, "ekipman": ekipman, "envanter": envanter, "kusanilan": kusanilan, "turnuvalar": turnuvalar, "turnuva": turnuva, "yiyecek": yiyecek, "moral": moral, "un": un, "son_gun": _son_gun, "baslangic": baslangic, "oyuncu_krallik": oyuncu_krallik, "altin": altin, "saat": saat,
 		"yerlesimler": yerlesimler, "ordular": ordular, "sonraki_id": sonraki_id, "olaylar": olaylar, "gunluk": gunluk, "bekleyen_savas": bekleyen_savas}
@@ -874,6 +877,12 @@ func yukle(y := -1) -> bool:
 	iliski = d.get("iliski", [0, 0, 0, 0, 0, 0, 0, 0, 0])
 	kisisel_dusman = d.get("kisisel_dusman", [])
 	yikik = d.get("yikik", [])
+	elci_gunleri = {}
+	var ziyaretler = d.get("elci_gunleri", {})
+	if ziyaretler is Dictionary:
+		for k in KRALLIKLAR.size():
+			if ziyaretler.get(k) is int:
+				elci_gunleri[k] = clampi(ziyaretler[k], -1, gun())
 	muttefik = int(d.get("muttefik", -1))
 	ittifak_sonu = int(d.get("ittifak_sonu", 0))
 	if ittifak_kalan() == 0:
@@ -1891,6 +1900,23 @@ func krallik_gucu(k: int) -> float:
 
 func savas_sayisi(k: int) -> int:
 	return savaslar.filter(func(s): return s[0] == k or s[1] == k).size()
+
+func elci_teklifi(k: int) -> Dictionary:
+	if statu != "kral" or oyuncu_krallik != OYUNCU_K or k < 0 or k >= KRALLIKLAR.size() or not yasiyor(k) or oyuncuya_dusman(k):
+		return {"altin": 0, "kazanc": 0, "bekleme": 0, "aciklama": "Yalnız barışta olduğun bir krallığa hükümdar olarak elçi gönderebilirsin."}
+	return Elci.teklif(iliski[k], un, gun(), elci_gunleri.get(k, -1))
+
+func elci_gonder(k: int) -> String:
+	var teklif := elci_teklifi(k)
+	if teklif.kazanc <= 0:
+		return teklif.aciklama
+	if altin < teklif.altin:
+		return "Elçi için %d altın daha gerekiyor." % (teklif.altin - altin)
+	altin -= int(teklif.altin)
+	iliski_degistir(k, teklif.kazanc)
+	elci_gunleri[k] = gun()
+	haber("Gün %d: Elçin %s ile ilişkini %d puan artırdı. Hediye bedeli %d altın." % [gun(), kr(k).ad, teklif.kazanc, teklif.altin])
+	return ""
 
 const ITTIFAK_GUN := 30
 const ITTIFAK_ILISKI := 20
