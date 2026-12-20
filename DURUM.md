@@ -2,9 +2,9 @@
 
 **0.40 hazırlığı · codex/0.40-yakin-dovus · son tamamlanan 0.39.0**
 
-- Sorumlu Codex. Kaynak codex/0.40-yakin-dovus @ 947d002468244f91fcc793bf7e40cce606e88345. OC-0033 (#28) tamamlandı, etkin OC yok. Tekrar gönderme.
-- Son test edilen değişiklik topuz seçimi, bölgesel zırh ve kalkan yükü. Godot 4.8 başsız 12 sahne, 1449 kontrol geçti. Ayrıntılar NOTLAR.md sonunda.
-- Devredilebilir sonraki iş süvari ve mızrak temasında çift hasarı, yorgun gardın kırılmasını ve karşılık süresini denetlemek. Açık dosyalar kod/dovus/atli.gd, kod/oyuncu/oyuncu.gd, kod/dovus/savasci.gd ve araclar/duello_test.gd. Önce mevcut binek ve savuşturma akışlarını testle, ardından darbe yönü ve ayarlanabilir efektleri tamamla. Hasar katsayıları ve dar ekran yerleşimi telefonda doğrulanmadı.
+- Sorumlu Codex. Kaynak codex/0.40-yakin-dovus @ 0d80561bc135b474b1182337245ad471cbd1c060. OC-0033 (#28) tamamlandı, etkin OC yok. Tekrar gönderme.
+- Son test edilen değişiklik kargının tek teması, hücum hattı, mızrak savunması ve sersemlemede karşılık hakkının sona ermesi. Godot 4.8 başsız süvari 14/14, düello 44/44. Diğer testler NOTLAR.md sonunda.
+- Devredilebilir sonraki iş ayarlanabilir kan, kıvılcım ve hasar yönü göstergesi. Açık dosyalar kod/dovus/efekt.gd, kod/oyun/hud.gd, kod/oyuncu/oyuncu.gd, kod/ayarlar.gd ve kod/oyun/ayar_menusu.gd. Mevcut ses, titreşim ve kamera ayarlarını koru. Eski ayar kaydını, kapalı efektleri, yön dönüşümünü, düello ve toplu savaşı test et. Fiziksel cihazda kontrol hissi ve performans ölçülmedi.
 
 ### Görev paylaşımı
 

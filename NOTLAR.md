@@ -735,3 +735,11 @@ Topuz beşinci yakın dövüş seçeneği oldu. Önceki dört kayıt indisi ayn�
 Yaya savaşında eski can bonusu korundu. Takılı zırhın kademesine göre ek koruma gövdede en fazla %14, başta %12, kolda %8, bacakta %9. Şövalye modelindeki piyadeye sabit koruma verildi. Topuz bu ek korumanın %75’ini, mızrak dürtüşü %25’ini aşıyor. Doğru yöndeki blokta topuzun dayanıklılık ve kalkan yükü normalin 1,3 katı, baltanın 1,4 katı. Bunlar ilk denge değerleri.
 
 Godot 4.8 başsız testleri, sabit 60 adım. Zırh 16, profil 57, erişim 14, talim 10, mobil 25, silah dengesi 383, düello 33, silah teması 12, menü 8, kimlik 15, meydan 774 ve garnizon 114. Toplam 1449 kontrol geçti. İlk zırh testinde model silinirken başsız sürücü iki boş malzeme hatası verdi. Test sahnesi malzemeleri silme tamamlanana kadar tutunca temiz geçti. Telefonda görüntü ve denge doğrulanmadı.
+
+## 0.40 hazırlığı · Kargı, mızrak savunması ve karşılık
+
+Kargı basılı tutulan saldırıda en yakın erişilebilir düşmana saplanıyor. Aynı kaldırışla ikinci düşmana vurulamıyor ve animasyon isabet karesinde yeniden hasar vermiyor. Parmak bırakıldığında normal saldırı korunuyor. Çiğneme ve kargı için engel denetimi eklendi. Mızrak savunmasında zırhlı at ve binici hasarı ayrı sınandı. Gardın yedi birimlik yükü karşılayabildiği eşik, 15 dayanıklılıkta zamanlı savuşturma ve 1,1 saniyelik karşılık süresi denetlendi. Sersemleme kalan karşılık fırsatını iptal ediyor.
+
+İlk 11 süvari kontrolünde 6 hata, genişletilmiş düelloda 1 hata bulundu. Godot 4.8 başsız düzeltme sonrası süvari 14, düello 44, silah teması 12, zırh 16, erişim 14, talim 10, meydan 774, garnizon 114, mobil 25 ve joystick 51 kontrolü ile hedef taraması geçti. Telefon testi yapılmadı.
+
+Süvarinin kanat hücumu senaryosunda (--plan=2) 902 karede temas görüldü. Konum, savrulma, dayanıklılık, kalkan ve karşılık süresi kontrolleri geçti.

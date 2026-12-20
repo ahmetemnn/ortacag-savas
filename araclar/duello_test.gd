@@ -89,6 +89,7 @@ func _ready() -> void:
 	a._isabet_coz()
 	denetle(kritik_sayisi == 1 and b.can == 100, "Savunmayı aşmayan darbe kritik değil")
 	_bolgeler(a, b)
+	_gard(a, b)
 	print("DÜELLO · %d denetim · %d hata" % [sayi, hata])
 	get_tree().quit(1 if hata else 0)
 
@@ -112,3 +113,27 @@ func _bolgeler(a: Savasci, b: Savasci) -> void:
 		a.guc = 1.0
 		a._isabet_coz()
 		denetle(is_equal_approx(100.0 - b.can, a.hasar * ornek[3]), "Bölgesel hasar %s" % [ornek])
+
+func _gard(a: Savasci, b: Savasci) -> void:
+	b.govde.position.y = 0.0
+	b.govde.rotation.y = PI
+	for guc in [6.99, 7.0, 14.99, 15.0]:
+		a.dirilt(100)
+		b.dirilt(100)
+		a.saldiri_baslat(Savasci.Yon.DURT)
+		a.guc = 1.0
+		b.blok_baslat(Savasci.Yon.DURT)
+		b.dayaniklilik = guc
+		a._isabet_coz()
+		denetle((b.durum == Savasci.Durum.SERSEM) == (guc < 7.0), "Gard sınırı %s" % guc)
+		denetle((b.karsi_firsat > 0.0) == (guc >= 15.0), "Savuşturma sınırı %s" % guc)
+	denetle(is_equal_approx(b.karsi_firsat, 1.1), "Karşılık süresi")
+	b._process(1.11)
+	b.saldiri_baslat(Savasci.Yon.SAG)
+	denetle(not b._karsi_atak, "Süresi geçen karşılık indirim sağlamaz")
+	b.dirilt(100)
+	b.karsi_firsat = 1.1
+	b.darbe_al(a, 8.0, 0.3)
+	b._process(0.31)
+	b.saldiri_baslat(Savasci.Yon.SAG)
+	denetle(not b._karsi_atak, "Darbe yiyen önceki karşılık hakkını kaybeder")

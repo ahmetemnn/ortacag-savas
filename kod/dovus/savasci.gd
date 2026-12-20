@@ -356,6 +356,14 @@ func hazirligi_iptal_et() -> void:
 	if durum == Durum.KALDIR and not _birakildi:
 		_gec(Durum.BOSTA)
 
+func kargi_hazir() -> bool:
+	return durum == Durum.KALDIR and not tekmeliyor and not _birakildi and not _isabet_cozuldu
+
+## Animasyon devam eder, temas bu saldırının tek isabeti olarak sayılır.
+func kargi_vurdu() -> void:
+	_isabet_cozuldu = true
+	saldiri_birak()
+
 func saldiri_birak() -> void:
 	if durum == Durum.KALDIR:
 		_birakildi = true
@@ -395,7 +403,6 @@ func _process(delta: float) -> void:
 				guc = 1.0 if _karsi_atak else lerpf(0.6, 1.0, clampf(durum_suresi / tam, 0.0, 1.0))
 				if yorgun():
 					guc *= 0.7
-				_isabet_cozuldu = false
 				_gec(Durum.VURUS)
 		Durum.VURUS:
 			if not _isabet_cozuldu and durum_suresi >= _zaman.vurus - _zaman.tepe:
@@ -413,6 +420,8 @@ func _process(delta: float) -> void:
 func _gec(d: int) -> void:
 	durum = d
 	durum_suresi = 0.0
+	if d == Durum.KALDIR:
+		_isabet_cozuldu = false
 	if d == Durum.VURUS:
 		Ses.cal("savur", _ses_noktasi(), lerpf(-4.0, 0.0, guc))
 	durum_degisti.emit(d)
@@ -682,6 +691,7 @@ func _olum_efekti_gecerli(kok: Node3D) -> bool:
 		and govde.is_inside_tree() and kok == Efekt.kok
 
 func sersemle(sure: float) -> void:
+	karsi_firsat = 0.0
 	_sersem = sure
 	_birakildi = false
 	_gec(Durum.SERSEM)

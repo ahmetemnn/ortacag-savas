@@ -314,6 +314,8 @@ static func hucum_darbesi(binici: Savasci, ileri: Vector3, surat: float, bekleme
 		var d := ara.length_squared()
 		if d > 1.9 * 1.9 or d >= en or ara.dot(ileri) < 0.2 or absf(ara.dot(yan)) > 1.0:
 			continue
+		if not binici._vurus_yolu_acik(binici._ses_noktasi(1.0), s._ses_noktasi(1.0), s.govde):
+			continue
 		hedef = s
 		en = d
 		yanal = ara.dot(yan)

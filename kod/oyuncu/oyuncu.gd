@@ -696,41 +696,48 @@ func _at_sur(g: Dokunmatik, delta: float, savasiyor: bool) -> void:
 	# Hızlı giderken vuruş daha ağır, çarptığın yaya devrilir
 	savasci.hasar = _temel_hasar + maxf(0.0, at_hiz - 3.0) * 3.0
 	_cigne(delta, ileri)
-	_kargi(ileri)
+	_kargi(ileri, g.saldiri_tutuluyor)
 
 ## Kargı hücumu: mızraklı oyuncu dörtnala giderken SALDIR'ı basılı tutarsa
 ## önüne gelen düşmana atın hızıyla saplanır.
-func _kargi(ileri: Vector3) -> void:
+func _kargi(ileri: Vector3, basili: bool) -> void:
 	if sinif != "mizrak" or yay_elde or at_hiz < 6.5:
 		return
 	if not _kargi_ipucu:
 		_kargi_ipucu = true
 		bildir("Dörtnalda SALDIR'ı basılı tut: kargı hücumu", Color(0.9, 0.9, 1.0))
-	if savasci.durum != Savasci.Durum.KALDIR:
+	if not basili or not savasci.kargi_hazir():
 		return
-	for s in Savasci.hepsi:
-		if s.takim == savasci.takim or not s.canli() or _cignenen.has(s):
+	var s: Savasci
+	var en := INF
+	var bas := savasci._ses_noktasi(1.65)
+	for aday in Savasci.yakindakiler(global_position, 5.0):
+		if aday.takim == savasci.takim or not aday.canli() or _cignenen.has(aday):
 			continue
-		var ara := s.govde.global_position - global_position
+		var ara := aday.govde.global_position - global_position
 		if absf(ara.y) > 1.6:
 			continue
 		ara.y = 0
 		var m := ara.length()
-		if m > 3.6 + s.govde_yaricap or m < 0.3 or ara.normalized().dot(ileri) < cos(deg_to_rad(22.0)):
+		if m >= en or m > 3.6 + aday.govde_yaricap or m < 0.3 or ara.dot(ileri) < m * cos(deg_to_rad(22.0)):
 			continue
-		_cignenen[s] = 1.5
-		var miktar := 40.0 + at_hiz * 5.0
-		Ses.cal("darbe", s._ses_noktasi(1.2), 3.0, 0.8)
-		Efekt.kan(s._ses_noktasi(1.25), ileri)
-		s.darbe_al(savasci, miktar, 1.2)
-		savasci.isabet_etti.emit(s, miktar)
-		if s.govde is CharacterBody3D:
-			s.savrulma = ileri * 6.0 if not s.govde is Atli else Vector3.ZERO
-		savasci.saldiri_birak()
-		at_hiz *= 0.85
-		bildir("Kargı darbesi!", Color(1.0, 0.85, 0.35))
-		_sars(0.6)
+		if savasci._vurus_yolu_acik(bas, aday._ses_noktasi(1.25), aday.govde):
+			en = m
+			s = aday
+	if s == null:
 		return
+	savasci.kargi_vurdu()
+	_cignenen[s] = 1.5
+	var miktar := 40.0 + at_hiz * 5.0
+	Ses.cal("darbe", s._ses_noktasi(1.2), 3.0, 0.8)
+	Efekt.kan(s._ses_noktasi(1.25), ileri)
+	s.darbe_al(savasci, miktar, 1.2)
+	savasci.isabet_etti.emit(s, miktar)
+	if s.govde is CharacterBody3D:
+		s.savrulma = ileri * 6.0 if not s.govde is Atli else Vector3.ZERO
+	at_hiz *= 0.85
+	bildir("Kargı darbesi!", Color(1.0, 0.85, 0.35))
+	_sars(0.6)
 
 func _cigne(delta: float, ileri: Vector3) -> void:
 	var once := at_hiz
