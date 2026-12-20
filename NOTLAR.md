@@ -465,3 +465,10 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Silahçı demir ve alet, zırhçı demir ve kumaş tüketir. Atölye ekranı girdileri, stokla yapılabilecek üretimi ve beklenen günlük kârı gösterir.
 - Eksik malzeme üretimi sınırlar. Kullanılmayan kesirli stok korunur. Kapalı veya girdisiz kalan işletmenin günlük kazancı sıfırlanır. Malzeme gerektirmeyen çömlekçi üretime devam eder.
 - Godot 4.8 başsız modda 108 üretim, 8 atölye, 103 ticaret ve 7.560 ekonomi denetimi geçti.
+
+## 0.35.0 — Konsey ve taht
+
+- Kral, Klan → Hanedan → Krallık konseyi üzerinden üç yasadan birini oylatır. Üç üyeden ikisinin onayı gerekir. Savaş ve varis oyları etkiler. Kabulden sonra beş gün beklenir.
+- Halk fermanı vergi gelirini %15 azaltıp desteği günde 3 artırır. Sefer düzeni maaşı %15, desteği günde 1 azaltır. Hazine payı vergiyi %20 artırırken günlük 3 destek götürür. Şehir vergileri de desteği etkiler.
+- Destek 25 veya altına inince mülk yakınında taht iddiacısı çıkar. Vergi geliri yarıya iner ve devir durur. Rakiple savaşılabilir veya 500 altına uzlaşılabilir. Miras devri 15 destek götürür.
+- Godot 4.8 başsız modda 272 oylama ve 17 konsey denetimi geçti.

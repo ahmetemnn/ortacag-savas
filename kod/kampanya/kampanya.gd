@@ -407,6 +407,9 @@ func yeni_oyun(bas: String, krallik := -1, hemen_kaydet := true) -> void:
 	oyuncu_krallik_adi = ""
 	yoldaslar = []
 	soy = []
+	yasa = ""
+	destek = 60
+	oylama_gunu = -10
 	es = {}
 	gorevler = []
 	altin = BASLANGICLAR[bas]["altin"]
@@ -756,6 +759,9 @@ func yenildi(o: Dictionary) -> void:
 			o["konum"] = _bos_kara(o["konum"], 25.0)
 			o["yol"] = PackedVector2Array()
 			return
+		if o.get("taht", false):
+			destek = 50
+			haber("İsyan bastırıldı. Vergi gelirlerin normale döndü.")
 		if o.has("kamp_koyu"):
 			var koy := yerlesim_bul(o.kamp_koyu)
 			if not koy.is_empty() and koy.get("kamp_var", false):
@@ -769,7 +775,7 @@ func yenildi(o: Dictionary) -> void:
 # ---------------------------------------------------------------- kayıt
 
 func _kayit_verisi() -> Dictionary:
-	return {"soy": soy, "es": es, "oyuncu_adi": oyuncu_adi, "oyuncu_model": oyuncu_model, "oyuncu_renk": oyuncu_renk, "oyuncu_renk2": oyuncu_renk2, "oyuncu_simge": oyuncu_simge,
+	return {"yasa": yasa, "destek": destek, "oylama_gunu": oylama_gunu, "soy": soy, "es": es, "oyuncu_adi": oyuncu_adi, "oyuncu_model": oyuncu_model, "oyuncu_renk": oyuncu_renk, "oyuncu_renk2": oyuncu_renk2, "oyuncu_simge": oyuncu_simge,
 		"oyuncu_gorunus": oyuncu_gorunus, "oyuncu_hikaye": oyuncu_hikaye, "oyuncu_koken": oyuncu_koken, "gorevler": gorevler,
 		"ozet": {"ad": oyuncu_adi, "gun": gun(), "altin": altin, "asker": toplam(oyuncu()["birlik"]) if not ordular.is_empty() else 0, "baslangic": baslangic, "seviye": seviye},
 		"elci_gunleri": elci_gunleri, "muttefik": muttefik, "ittifak_sonu": ittifak_sonu,
@@ -933,6 +939,9 @@ func yukle(y := -1) -> bool:
 	oyuncu_krallik = d["oyuncu_krallik"]
 	altin = d["altin"]
 	saat = d["saat"]
+	yasa = d.yasa if d.get("yasa") is String and YASALAR.has(d.yasa) else ""
+	destek = clampi(d.destek, 0, 100) if d.get("destek") is int else 60
+	oylama_gunu = clampi(d.oylama_gunu, -10, gun()) if d.get("oylama_gunu") is int else -10
 	yerlesimler = d["yerlesimler"]
 	ordular = d["ordular"]
 	sonraki_id = d["sonraki_id"]
@@ -1187,6 +1196,8 @@ func gunluk_maas() -> int:
 	for k in o["kademe"]:
 		for i in 3:
 			m += o["kademe"][k][i] * MAAS[k] * KADEME_MAAS[i]
+	if statu == "kral" and yasa == "sefer":
+		m *= 0.85
 	return int(ceil(m * (1.0 - yetenek_al("liderlik") * 0.002) * (1.0 - perk("maas"))))
 
 func gunluk_yemek() -> float:
@@ -1255,6 +1266,10 @@ func gunluk_gelir() -> int:
 	for y in yerlesimler:
 		if y["sahip"] == "Sen":
 			g += vergi_geliri(y)
+	if statu == "kral":
+		g = roundi(g * float({"halk": 0.85, "hazine": 1.2}.get(yasa, 1.0)))
+		if not isyanci().is_empty():
+			g = floori(g * 0.5)
 	if statu == "parali":
 		g += parali_ucret()
 	return g
@@ -1383,6 +1398,7 @@ func _gun_gecti() -> void:
 	_gorev_gunu()
 	_insaat_gunu()
 	_refah_gunu()
+	konsey_gunu()
 	_pazar_gunu()
 	_diplomasi_gunu()
 	_lord_gunu()
@@ -3318,6 +3334,8 @@ func evlen(k: int) -> String:
 	return ""
 
 func miras_engeli() -> String:
+	if statu == "kral" and not isyanci().is_empty():
+		return "Önce taht mücadelesini sonuçlandır."
 	if es.is_empty():
 		return "Önce bir evlilik bağı kur."
 	if not bekleyen_savas.is_empty() or not turnuva.is_empty():
@@ -3331,7 +3349,92 @@ func miras_devret() -> String:
 		return engel
 	soy.append("%s ve %s · %d. gün" % [oyuncu_adi, es.ad, gun()])
 	oyuncu_adi = es.varis
+	if statu == "kral":
+		destek = maxi(0, destek - 15)
+		_taht_kontrol()
 	un -= ceili(un * 0.2)
 	es = {}
 	haber("%s klan reisliğini ve tüm mülkleri devraldı." % oyuncu_adi)
 	return ""
+
+# Konsey ve taht
+const Oylama := preload("res://kod/kampanya/oylama.gd")
+const YASALAR := {"halk": "Halk fermanı", "sefer": "Sefer düzeni", "hazine": "Hazine payı"}
+var yasa := ""
+var destek := 60
+var oylama_gunu := -10
+
+func isyanci() -> Dictionary:
+	for o in ordular:
+		if o.get("taht", false):
+			return o
+	return {}
+
+func konsey_gunu() -> void:
+	if statu != "kral" or not isyanci().is_empty():
+		return
+	var degisim := int({"halk": 3, "hazine": -3, "sefer": -1}.get(yasa, 0))
+	var vergiler := 0
+	for y in yerlesimler:
+		if y.tur == "sehir" and y.sahip == "Sen":
+			vergiler += 1 - vergi_kademesi(y)
+	destek = clampi(destek + degisim + clampi(vergiler, -3, 3), 0, 100)
+	_taht_kontrol()
+
+func _taht_kontrol() -> void:
+	if statu != "kral" or destek > 25 or not isyanci().is_empty():
+		return
+	for y in yerlesimler:
+		if y.sahip != "Sen":
+			continue
+		var p: Vector2 = y.konum
+		for yon in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+			var aday: Vector2 = p + yon * 10.0
+			if gecilir_mi(aday) and not yol_bul(p, aday).is_empty():
+				p = aday
+				break
+		var rakip := _ordu("haydut", "Taht iddiacısı · " + y.ad, -1, p,
+			{"piyade": 16 + mini(soy.size(), 6), "okcu": 6, "suvari": 3, "atli_okcu": 0})
+		rakip["taht"] = true
+		ordular.append(rakip)
+		haber("%s yakınında isyan çıktı. Vergi gelirlerin yarıya indi. Hanedan ekranından rakibinle yüzleş." % y.ad)
+		return
+
+func uzlas() -> String:
+	var rakip := isyanci()
+	if statu != "kral" or rakip.is_empty() or not bekleyen_savas.is_empty():
+		return "Şu anda uzlaşamazsın."
+	if altin < 500:
+		return "Uzlaşma için 500 altın gerekli."
+	altin -= 500
+	ordular.erase(rakip)
+	destek = 55
+	yasa = "halk"
+	oylama_gunu = gun()
+	haber("Taht iddiacısı çekildi. Halk fermanı yürürlüğe girdi.")
+	return ""
+
+func konsey_oylari(tur: String) -> Array:
+	return Oylama.oylar(tur, destek, krallik_savasta(OYUNCU_K), not es.is_empty())
+
+func yasa_sec(tur: String) -> String:
+	if statu != "kral" or not YASALAR.has(tur) or not isyanci().is_empty():
+		return "Konsey şu anda bu kararı alamaz."
+	if tur == yasa or gun() < oylama_gunu + 5:
+		return "Bu yasa şu anda oylanamaz."
+	if konsey_oylari(tur).count(true) < 2:
+		return "Çoğunluk sağlanamadı. Düşük vergiyle halk desteğini artırabilirsin."
+	yasa = tur
+	oylama_gunu = gun()
+	var mesaj := "%s yürürlüğe girdi." % str(YASALAR[tur])
+	haber(mesaj)
+	return mesaj
+
+func sofra_kur() -> String:
+	if statu != "kral" or not isyanci().is_empty() or destek >= 100:
+		return "Şimdi sofra kurulamaz."
+	if altin < 250:
+		return "Sofra için 250 altın gerekli."
+	altin -= 250
+	destek = mini(100, destek + 10)
+	return "Halk sofrası kuruldu."

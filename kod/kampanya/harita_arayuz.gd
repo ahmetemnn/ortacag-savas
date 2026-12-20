@@ -2112,6 +2112,12 @@ func _hanedan(k := 0, onay := false, sonuc := "") -> void:
 	var K := Kampanya
 	var d := []
 	var m := "%s · %d. kuşak · %d altın" % [K.oyuncu_adi, K.soy.size() + 1, K.altin]
+	if K.statu == "kral":
+		d.append(["Krallık konseyi · %d/100" % K.destek, func(): _konsey()])
+		if not K.isyanci().is_empty():
+			m += "\nTaht mücadelesi sürüyor."
+		elif onay:
+			m += "\nDevir desteği 15 azaltır." + (" İsyan çıkacak!" if K.destek <= 40 else "")
 	if K.es.is_empty():
 		var t := K.evlilik_teklifi(k)
 		m += "\n%s · %s (%d yaşında)\nDüğün %d altın · İlişki +10" % [K.kr(k).ad, t.ad, t.yas, t.altin]
@@ -2138,3 +2144,34 @@ func _hanedan(k := 0, onay := false, sonuc := "") -> void:
 		m += "\nSon devir · " + K.soy.back()
 	d.append(["Klana dön", func(): Klan.ac(self, "uyeler")])
 	_pencere_ac("Hanedan", m, d)
+
+func _konsey(sonuc := "") -> void:
+	var K := Kampanya
+	var m := "Halk desteği %d/100 · %s\n25 ve altında isyan çıkar. Devir desteği 15 azaltır." % [K.destek, K.YASALAR.get(K.yasa, "Yasa yok")]
+	var d := []
+	var rakip := K.isyanci()
+	if not rakip.is_empty():
+		m += "\n%s · %d asker. Vergi geliri yarıya indi. Uzlaşma halk fermanını yürürlüğe koyar." % [rakip.ad, K.toplam(rakip.birlik)]
+		d.append(["Uzlaş (500 altın)", func(): _konsey(K.uzlas())])
+		d.append(["Rakibin üzerine yürü", func():
+			_pencere_kapat()
+			HaritaSahne.ornek.ordu_kovala(rakip)])
+	else:
+		m += "\nHalk temsilcisi, komutan ve hazinedardan iki oy gerekir."
+		m += "\nHalk · vergi −%15, destek +3\nSefer · maaş −%15, destek −1\nHazine · vergi +%20, destek −3"
+		m += "\nDestek günlük değişir. Yüksek şehir vergileri desteği azaltır."
+		if K.destek < 100:
+			d.append(["Halk sofrası (250 altın, +10 destek)", func(): _konsey(K.sofra_kur())])
+		var kalan := K.oylama_gunu + 5 - K.gun()
+		if kalan > 0:
+			m += "\nSonraki oylamaya %d gün var." % kalan
+		else:
+			for t in K.YASALAR:
+				if t == K.yasa:
+					continue
+				var ad: String = t
+				d.append(["%s (%d/3)" % [K.YASALAR[t], K.konsey_oylari(t).count(true)], func(): _konsey(K.yasa_sec(ad))])
+	if sonuc != "":
+		m += "\n" + sonuc
+	d.append(["Hanedana dön", func(): _hanedan()])
+	_pencere_ac("Krallık konseyi", m, d, 13.0)
