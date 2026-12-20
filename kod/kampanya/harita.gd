@@ -106,6 +106,17 @@ func _v3(p: Vector2) -> Vector3:
 
 # ---------------------------------------------------------------- yapım
 
+const GunIsigi := preload("res://kod/oyun/gun_isigi.gd")
+var _isik: GunIsigi
+var _son_dilim := -1
+
+func _saati_uygula() -> void:
+	var dilim := floori(K.saat * 12.0)
+	if dilim == _son_dilim:
+		return
+	_son_dilim = dilim
+	_isik.uygula(K.saat, {"tur": "acik", "yogunluk": 0.0}, Ayarlar.golgeler)
+
 func _ortam() -> void:
 	var we := WorldEnvironment.new()
 	var e := Environment.new()
@@ -146,13 +157,15 @@ func _ortam() -> void:
 	g.shadow_bias = 0.05
 	g.shadow_normal_bias = 1.5
 	_gunes = g
+	_isik = GunIsigi.new(e, g)
 	_harita_grafik(e)
 	Ayarlar.degisti.connect(_harita_grafik.bind(e))
 
 func _harita_grafik(e: Environment) -> void:
 	var k: int = Ayarlar.kalite
 	e.glow_enabled = k == 2
-	_gunes.shadow_enabled = Ayarlar.golgeler
+	_son_dilim = -1
+	_saati_uygula()
 	_gunes.directional_shadow_mode = [DirectionalLight3D.SHADOW_ORTHOGONAL, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS][k]
 	_gunes.directional_shadow_blend_splits = k == 2
 	_gunes.shadow_blur = 1.3 if k == 2 else 1.0
@@ -867,6 +880,7 @@ func _process(delta: float) -> void:
 		if _kayit_sayac > 8.0:
 			_kayit_sayac = 0.0
 			K.kaydet()
+	_saati_uygula()
 	# Görünüm
 	if takip_et:
 		odak = odak.lerp(_v3(o["konum"]), minf(1.0, delta * 4.0))

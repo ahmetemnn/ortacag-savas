@@ -1,0 +1,55 @@
+extends Node
+const Isik := preload("res://kod/oyun/gun_isigi.gd")
+var hata := 0
+var sayi := 0
+
+func denetle(ok: bool, ad: String) -> void:
+	sayi += 1
+	if not ok:
+		hata += 1
+		printerr("BAŞARISIZ · ", ad)
+
+func _ready() -> void:
+	var e := Environment.new()
+	e.fog_density = 0.002
+	var g := DirectionalLight3D.new()
+	add_child(g)
+	g.rotation_degrees = Vector3(-45, -35, 0)
+	var gun := Isik.new(e, g)
+	var acik := {"tur": "acik", "yogunluk": 0.0}
+	gun.uygula(12, acik, true)
+	var ogle := g.light_energy
+	denetle(g.shadow_enabled, "Öğle gölgeleri")
+	gun.uygula(0, acik, true)
+	denetle(not g.shadow_enabled and g.light_energy < ogle and g.light_energy > 0, "Gece görüşü")
+	var gece := g.light_color
+	gun.uygula(24, acik, true)
+	denetle(g.light_color.is_equal_approx(gece), "Gece yarısı")
+	gun.uygula(12, {"tur": "sis", "yogunluk": 1.0}, true)
+	denetle(not g.shadow_enabled and e.fog_density > 0.006, "Yoğun sis")
+	gun.uygula(36, acik, false)
+	denetle(not g.shadow_enabled and is_equal_approx(ogle, g.light_energy) and is_equal_approx(e.fog_density, 0.002), "Ayar ve başlangıç değerleri")
+	for saat in 24:
+		gun.uygula(saat, acik, true)
+		denetle(g.rotation.is_finite() and g.light_energy > 0 and e.background_energy_multiplier > 0, "Saat %d" % saat)
+	var h := HaritaSahne.new()
+	h.K = Kampanya
+	h._ortam()
+	Kampanya.saat = 0
+	h._saati_uygula()
+	var karanlik := h._gunes.light_energy
+	Kampanya.saat = 12
+	h._saati_uygula()
+	denetle(h._gunes.light_energy > karanlik, "Harita saati")
+	h.free()
+	var d := Dunya.new()
+	add_child(d)
+	d._ortam()
+	d.kampanya_isigi(0)
+	d._ayarlar_uygula()
+	denetle(not d.gunes.shadow_enabled and d.gunes.light_energy < 0.5, "Savaş gecesi ayar değişimi")
+	d.kampanya_isigi(12)
+	denetle(d.gunes.light_energy > 1.0, "Savaş öğlesi")
+	d.free()
+	print("IŞIK · %d denetim · %d hata" % [sayi, hata])
+	get_tree().quit(1 if hata else 0)

@@ -402,3 +402,8 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 | 200 | 24.707 → 23.917 | 48.857 → 46.113 | 107.6 → 93.4 | 252.06 → 249.66 |
 
 İki karşılaştırmada da can, konum, durum ve kayıp izleri aynı kaldı. Bellek her ölçekte azaldı. Medyan ilk seride yükseldi, sabit çekirdeklerde düştü. 150 kişide p95 her iki seride yükseldi. Tekrarlı fiziksel cihaz ölçümü olmadan genel hızlanma çıkarımı yapılamaz. GPU ve telefon FPS ölçülmedi.
+
+## 0.30.0 geliştirmesi — Gün ışığı
+
+- Harita ışığı ve gölge yönü kampanya saatini izler. Sabah ve akşam sıcak tonlar, geceleri düşük aydınlatma kullanılır. Gölgeler gece kapanır ve gündüz oyuncunun tercihine göre açılır. Savaş başlangıç saatini korur.
+- 32 ışık denetimi, harita açılışı ve meydan, komutan, animasyon testleri Godot 4.8 başsız modda geçti. Hava entegrasyonu ve cihazda görsel doğrulama bekliyor.

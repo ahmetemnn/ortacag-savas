@@ -85,6 +85,8 @@ func _ready() -> void:
 	var dunya := Dunya.new()
 	add_child(dunya)
 	dunya.kur(7)
+	if kampanya_savasi:
+		dunya.kampanya_isigi(Kampanya.saat)
 
 	var girdi := Dokunmatik.new()
 	girdi.disaridan_surulur = _otomatik != ""

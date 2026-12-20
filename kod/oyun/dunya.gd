@@ -191,6 +191,16 @@ func _coklu(mesh: Mesh, donusumler: Array[Transform3D], m: Material = null, golg
 	add_child(mmi)
 	return mmi
 
+const GunIsigi := preload("res://kod/oyun/gun_isigi.gd")
+var _isik: GunIsigi
+var _savas_saati := 12.0
+
+func kampanya_isigi(saat: float) -> void:
+	_savas_saati = saat
+	if _isik == null:
+		_isik = GunIsigi.new(ortam, gunes)
+	_isik.uygula(saat, {"tur": "acik", "yogunluk": 0.0}, Ayarlar.golgeler)
+
 func _ayarlar_uygula() -> void:
 	if _vitrin and Ayarlar.kalite == 2:
 		_vitrin_uygula()
@@ -213,6 +223,9 @@ func _ayarlar_uygula() -> void:
 		p.multimesh.visible_instance_count = mini(tam, int(tam * yog / 1.4))
 		p.visible = yog > 0.01 and BOLGE[biyom][2] != null
 	ortam.glow_enabled = k > 0 and not Ayarlar.telefon()  # tam ekran efekt: telefonda pahalı
+
+	if _isik != null:
+		kampanya_isigi(_savas_saati)
 
 # ---------------------------------------------------------------- gökyüzü ve ışık
 
