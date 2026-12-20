@@ -660,3 +660,9 @@ PR #23 (102a171) kamera düzlemine yakın, ekran dışındaki sancak çokgenini 
 - OC-0031, PR #26. Görsel ilerleme savaşçının evre süresini izliyor. Basılı kılıç tepeyi aşmıyor. Darbe ve toparlanma testlerine 45 FPS zaman adımı eklendi. 30/45/60 zaman adımlarında 585 saldırı döngüsü, kaçırılan temas karesi yok. Binicinin görüş dışı aralığı 8 yerine 4 olduğundan tekrar görünürken üç kare bekleyebiliyordu. Ek testte düzeltme sonrası en uzun bekleme sıfır kare.
 - Ayarlar → Grafik profili ile Pil tasarrufu, Dengeli, Akıcı ve Ultra seçiliyor. Sınırlar sırasıyla 30/45/60/60. Bunlar hedeflerdir. İlk üçünde dinamik çözünürlük var. Elle ayar değiştirince eşleşmeyen profil Özel olur. Eski kayıtlarda 2 değeri 60 FPS olarak korundu. Ordu büyüklüğü, ses ve kontroller değişmez.
 - Godot 4.8 başsız, ayrı veri dizinleriyle temas_animasyon, animasyon, duello, mobil, meydan, profil, menu, joystick, kritik ve talim testleri. Fiziksel cihazda ısı, pil ve kare süresi ölçülmedi.
+
+## 0.39 hazırlığı · Arka plana geçiş
+
+Odak kaybı veya uygulamanın askıya alınması işlenmemiş taktik, grup, emir, düzen, asker devralma, nara ve panel isteklerini temizler. Geçici kare sınırı 15 olur. Dinamik ölçek örneklemesi durur. Her iki durum da sona erdiğinde güncel oyuncu tercihi geri gelir ve iki saniye beklenerek ölçüm yeniden başlar. Oyuncunun ayar dosyasına geçici sınır yazılmaz.
+
+Yeni bildirim testleri önce mobilde 6 ve profilde 3 hata verdi. Düzeltmeden sonra Godot 4.8 başsız kipte mobil 25/25, profil 55/55, joystick 51/51, menü 8/8, talim 10/10. Gerçek telefon pil tüketimi ve ısı ölçülmedi.

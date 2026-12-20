@@ -113,17 +113,40 @@ func vitrin_alani(vp: Viewport) -> void:
 	vp.scaling_3d_scale = cozunurluk
 	vp.positional_shadow_atlas_size = 2048 if golgeler and kalite == 2 else 0
 
-func uygula() -> void:
-	kalite = clampi(kalite, 0, 2)
-	cozunurluk = clampf(cozunurluk, 0.5, 1.0)
-	kare_siniri = clampi(kare_siniri, 0, KARE_HIZLARI.size() - 1)
-	Engine.max_fps = KARE_HIZLARI[kare_siniri]
-	_olcek = cozunurluk
+# İşletim sistemi bu iki bildirimi farklı sırayla gönderebilir.
+var _odak_disinda := false
+var _askida := false
+
+func _notification(olay: int) -> void:
+	match olay:
+		NOTIFICATION_APPLICATION_FOCUS_OUT:
+			_odak_disinda = true
+		NOTIFICATION_APPLICATION_FOCUS_IN:
+			_odak_disinda = false
+		NOTIFICATION_APPLICATION_PAUSED:
+			_askida = true
+		NOTIFICATION_APPLICATION_RESUMED:
+			_askida = false
+		_:
+			return
+	if is_node_ready():
+		_kare_ayarla()
+
+func _kare_ayarla() -> void:
+	var arka := _odak_disinda or _askida
+	Engine.max_fps = 15 if arka else KARE_HIZLARI[kare_siniri]
 	_sure = 0.0
 	_kare = 0
 	_iyi_sure = 0.0
 	_bekle = 2.0
-	set_process(otomatik_olcek and not vitrin_acik and cozunurluk > 0.5)
+	set_process(not arka and otomatik_olcek and not vitrin_acik and cozunurluk > 0.5)
+
+func uygula() -> void:
+	kalite = clampi(kalite, 0, 2)
+	cozunurluk = clampf(cozunurluk, 0.5, 1.0)
+	kare_siniri = clampi(kare_siniri, 0, KARE_HIZLARI.size() - 1)
+	_olcek = cozunurluk
+	_kare_ayarla()
 	var vp := get_viewport()
 	vp.scaling_3d_scale = _olcek
 	var yuksek := vitrin_acik and kalite == 2

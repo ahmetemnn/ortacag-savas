@@ -43,6 +43,19 @@ func _ready() -> void:
 	g.bakis = Vector2.ONE
 	g.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
 	denetle(not g.joy_aktif and g.hareket == Vector2.ZERO and g.bakis == Vector2.ZERO and not g.saldiri_birakildi, "Odak kaybı")
+	for olay in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
+		g.emir_secimi = 2
+		g.grup_secimi = 1
+		g.taktik = 0
+		g.duzen_istendi = true
+		g.devral_istendi = true
+		g.nara_istendi = true
+		g.ayar_istendi = true
+		g.komut_acik = true
+		g.notification(olay)
+		denetle(g.emir_secimi == -1 and g.grup_secimi == -1 and g.taktik == -1, "Arka planda bekleyen emirler silindi")
+		denetle(not g.duzen_istendi and not g.devral_istendi and not g.nara_istendi, "Eski savaş eylemi kalmadı")
+		denetle(not g.ayar_istendi and not g.komut_acik and g.saldiri_iptal, "Panel ve parmak iptali")
 	var o := Oyuncu.new()
 	o.savasci = Savasci.new()
 	o.add_child(o.savasci)

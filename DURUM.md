@@ -4,13 +4,17 @@
 
 PLAN_1_0.md geçerli. PR #25 (1812065, #22 ve #24 dahil) ve #23 bütünleştirildi. Muhafızlar erişilebilir hatlara yerleşiyor. İkinci düzeltmede piyadeler hedefin sur bölümüne uygun rampa seçiyor. Godot 4.8 başsız garnizon 114/114, gedik 21/21, kule 47/47 ve koç 15/15 geçti. 46 kişilik tek tanı savaşında geçici takılmalar sürüyor. Sürüm açık.
 
-### 0.39 · Animasyon ve grafik profilleri
+### 0.39 · Kesinti sonrası denetimler
+
+- Sorumlu Codex. Kaynak codex/0.39-performans @ 072dd0d09732a36bfebdd0db215abcb4040e006a. Son test edilen iş arka plan sınırı ve bekleyen emirlerin iptali. Godot 4.8 başsız mobil 25, profil 55, joystick 51, menü 8, talim 10 denetimi geçti.
+- Etkin OC-0032. Aynı tabanla Claude'a ok havuzu görevi aktarıldı (50643475555 başarılı, teslim ayrıca doğrulanacak). Açık dosyaları kod/dovus/ok.gd ve araclar/ok_havuzu_test.*. Tekrar gönderme. Taslak PR ve dal ucunu incele.
+- Codex için açık iş araclar/performans_test.gd ile karşılaştırma, ardından on savaş ve 30 dakika dayanıklılık, başlangıç takılmalarını inceleme ve tam regresyon. Devredilebilir iş sahne kapanışında nesne sayısını izleyen dayanıklılık testi. Fiziksel pil, ısı ve dokunma doğrulaması yok.
+
+### Önceki aşama · Animasyon ve grafik profilleri
 
 - Sorumlu Codex. Etkin aşama OC-0031, PR #26 incelendi ve bütünleştirildi. Açık Claude işi yok. Aynı görevi gönderme.
 - Kaynak codex/0.39-performans @ 562d90540bc19dc0c31ca043d6b405db8aaeb3ce. Claude teslimi claude/oc-0031-animasyon @ b6c8ad956016d043831c52e323899cfd6bd9cbe9.
 - Son test edilen değişiklikler asker_gorsel.gd, ayarlar.gd, ayar_menusu.gd ve temas_animasyon ile profil testleri. 585 saldırı döngüsü, binici dahil görüşe dönüşte sıfır kare bekleme, 50 profil denetimi.
-- Sıradaki işler ve açık dosyalar. araclar/performans_test.gd ile 50–250 katılımcı ölçümleri, on savaş ve 30 dakika dayanıklılık. Devredilebilir iş kod/dovus/ok.gd içinde ok yaşam döngüsü ve havuzlama maliyetini ölçüp testle iyileştirmek. Codex arka plan, pil, ısınma ve tam regresyonu takip eder. Fiziksel cihaz doğrulaması bekliyor.
-
 ## Önceki teslimler
 
 **OC-0030 · `claude/oc-0030-takilma` (taban `claude/oc-0029-fizik` 17a1cf3, PR #24) · Kalabalıkta takılma**

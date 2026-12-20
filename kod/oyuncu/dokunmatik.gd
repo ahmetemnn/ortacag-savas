@@ -155,6 +155,16 @@ func binek_alani() -> Rect2:
 func _notification(olay: int) -> void:
 	if olay == NOTIFICATION_APPLICATION_FOCUS_OUT or olay == NOTIFICATION_APPLICATION_PAUSED:
 		sifirla()
+		# Bu istekler kare_sonu yerine tüketen sistemde temizlenir.
+		# Kesinti sırasında okunmazlarsa dönüşte eski bir emir verilmesin.
+		emir_secimi = -1
+		grup_secimi = -1
+		taktik = -1
+		duzen_istendi = false
+		devral_istendi = false
+		nara_istendi = false
+		ayar_istendi = false
+		komut_acik = false
 
 func sifirla() -> void:
 	kare_sonu()
