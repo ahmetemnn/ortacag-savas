@@ -4,7 +4,12 @@
 
 PLAN_1_0.md geçerli. PR #25 (1812065, #22 ve #24 dahil) ve #23 bütünleştirildi. Muhafızlar erişilebilir hatlara yerleşiyor. İkinci düzeltmede piyadeler hedefin sur bölümüne uygun rampa seçiyor. Godot 4.8 başsız garnizon 114/114, gedik 21/21, kule 47/47 ve koç 15/15 geçti. 46 kişilik tek tanı savaşında geçici takılmalar sürüyor. Sürüm açık.
 
-OC-0031 animasyon aktarımı 50635536363 başarılı. Tekrar gönderme. Sırada teslimin incelenmesi, mobil profiller ve tam regresyon var. Fiziksel cihaz ve yayın yok.
+### 0.39 · Animasyon ve grafik profilleri
+
+- Sorumlu Codex. Etkin aşama OC-0031, PR #26 incelendi ve bütünleştirildi. Açık Claude işi yok. Aynı görevi gönderme.
+- Kaynak codex/0.39-performans @ 562d90540bc19dc0c31ca043d6b405db8aaeb3ce. Claude teslimi claude/oc-0031-animasyon @ b6c8ad956016d043831c52e323899cfd6bd9cbe9.
+- Son test edilen değişiklikler asker_gorsel.gd, ayarlar.gd, ayar_menusu.gd ve temas_animasyon ile profil testleri. 585 saldırı döngüsü, binici dahil görüşe dönüşte sıfır kare bekleme, 50 profil denetimi.
+- Sıradaki işler ve açık dosyalar. araclar/performans_test.gd ile 50–250 katılımcı ölçümleri, on savaş ve 30 dakika dayanıklılık. Devredilebilir iş kod/dovus/ok.gd içinde ok yaşam döngüsü ve havuzlama maliyetini ölçüp testle iyileştirmek. Codex arka plan, pil, ısınma ve tam regresyonu takip eder. Fiziksel cihaz doğrulaması bekliyor.
 
 ## Önceki teslimler
 

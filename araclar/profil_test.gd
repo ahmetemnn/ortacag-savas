@@ -1,0 +1,54 @@
+extends Node
+## Ayrı XDG_DATA_HOME ile çalıştır. Mevcut ayar dosyasını her durumda koru.
+var hata := 0
+var sayi := 0
+var bildirim := 0
+
+func denetle(ok: bool, ad: String) -> void:
+	sayi += 1
+	if not ok:
+		hata += 1
+		printerr("BAŞARISIZ · ", ad)
+
+func _ready() -> void:
+	if FileAccess.file_exists(Ayarlar.DOSYA):
+		printerr("Boş bir test veri dizini kullanın.")
+		get_tree().quit(2)
+		return
+	Ayarlar.kare_siniri = 2
+	Ayarlar.uygula()
+	denetle(Engine.max_fps == 60, "Eski 60 FPS kimliği")
+	var ordu := Ayarlar.asker_sayisi
+	var m := AyarMenusu.new()
+	add_child(m)
+	var profil := m.find_child("GrafikProfili", true, false) as OptionButton
+	var sinir := m.find_child("KareSiniri", true, false) as OptionButton
+	Ayarlar.degisti.connect(func(): bildirim += 1)
+	for i in 4:
+		profil.item_selected.emit(i + 1)
+		denetle(Ayarlar.profil_no() == i and profil.selected == i + 1, "Profil %d" % i)
+		denetle(Engine.max_fps == [30, 45, 60, 60][i], "Sınır %d" % i)
+		denetle(sinir.get_selected_id() == Ayarlar.kare_siniri, "Menü eşleşmesi")
+		denetle(bildirim == i + 1 and ordu == Ayarlar.asker_sayisi, "Tek bildirim, ordu sabit")
+		var c := ConfigFile.new()
+		denetle(c.load(Ayarlar.DOSYA) == OK, "Kayıt okunuyor")
+		for alan in Ayarlar.PROFIL_ALANLARI:
+			denetle(c.get_value("ayar", alan) == Ayarlar.get(alan), "Kayıt " + alan)
+	sinir.item_selected.emit(sinir.get_item_index(3))
+	denetle(profil.selected == 0 and Engine.max_fps == 45, "Özel ayar")
+	Ayarlar.profil_uygula(1)
+	Ayarlar._bekle = 0
+	for i in 72:
+		Ayarlar._process(1.0 / 45.0)
+	denetle(is_equal_approx(Ayarlar._olcek, 0.75), "45 FPS hedefine ulaşınca ölçek korunur")
+	for i in 50:
+		Ayarlar._process(1.0 / 30.0)
+	denetle(is_equal_approx(Ayarlar._olcek, 0.70), "Yavaşlayınca ölçek düşer")
+	denetle(is_equal_approx(Ayarlar.cozunurluk, 0.75), "Üst sınır sabit")
+	m._kapat()
+	await get_tree().process_frame
+	Ayarlar.profil_uygula(0)
+	denetle(not get_tree().paused and not AyarMenusu.acik, "Menü kapanışı")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Ayarlar.DOSYA))
+	print("PROFİL · %d denetim · %d hata" % [sayi, hata])
+	get_tree().quit(1 if hata else 0)

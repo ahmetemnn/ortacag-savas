@@ -16,7 +16,16 @@ var golgeler := true
 var ses := 0.8               # ana ses (0 - 1)
 var fps_goster := true
 var kare_siniri := 0
-const KARE_HIZLARI := [0, 30, 60]
+# Kayıtlarda 2 hâlâ 60 FPS. Menüde sıralamayı kimliklerden ayrı tut.
+const KARE_HIZLARI := [0, 30, 60, 45]
+const PROFIL_ADLARI := ["Pil tasarrufu", "Dengeli", "Akıcı", "Ultra"]
+const PROFIL_ALANLARI := ["kalite", "cozunurluk", "cimen", "golgeler", "kare_siniri", "otomatik_olcek"]
+const PROFILLER := [
+	[0, 0.60, 0.0, false, 1, true],
+	[1, 0.75, 0.5, false, 3, true],
+	[1, 0.85, 0.7, true, 2, true],
+	[2, 1.00, 1.0, true, 2, false],
+]
 var otomatik_olcek := false
 var _olcek := 1.0
 var _sure := 0.0
@@ -62,8 +71,31 @@ func kaydet() -> void:
 	c.set_value("ayar", "surum", SURUM)
 	c.save(DOSYA)
 
+func profil_no() -> int:
+	for i in PROFILLER.size():
+		var uyuyor := true
+		for j in PROFIL_ALANLARI.size():
+			var deger = get(PROFIL_ALANLARI[j])
+			var hedef = PROFILLER[i][j]
+			if not (is_equal_approx(deger, hedef) if deger is float else deger == hedef):
+				uyuyor = false
+				break
+		if uyuyor:
+			return i
+	return -1
+
+func profil_uygula(i: int) -> void:
+	if i < 0 or i >= PROFILLER.size():
+		return
+	for j in PROFIL_ALANLARI.size():
+		set(PROFIL_ALANLARI[j], PROFILLER[i][j])
+	_degistir()
+
 func ata(alan: String, deger) -> void:
 	set(alan, deger)
+	_degistir()
+
+func _degistir() -> void:
 	uygula()
 	kaydet()
 	degisti.emit()
@@ -132,7 +164,7 @@ func _process(delta: float) -> void:
 	_sure += delta
 	if _sure < 1.5:
 		return
-	var hedef := 30.0 if Engine.max_fps == 30 else 60.0
+	var hedef := float(Engine.max_fps) if Engine.max_fps > 0 else 60.0
 	var yeni := olcek_hesapla(_kare / _sure, hedef, _sure)
 	_sure = 0.0
 	_kare = 0

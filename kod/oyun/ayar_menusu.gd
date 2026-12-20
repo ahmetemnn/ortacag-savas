@@ -3,6 +3,8 @@ extends Control
 ## Ayarlar menüsü: oyun duraklatılır, değişiklikler anında uygulanır ve kaydedilir.
 ## Kontrol, Grafik, Ses ve Oyun bölümleri; dokunmatik ekranda parmakla kaydırılır.
 
+signal grafik_degisti
+
 static var acik := false
 
 var _panel: PanelContainer
@@ -20,11 +22,9 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var b := get_viewport().get_visible_rect().size
-	position = Vector2.ZERO
-	size = b
 	_u = maxf(60.0, minf(b.x, b.y) / 6.5)
 	var yazi := int(_u * 0.2)
 
@@ -92,11 +92,30 @@ func _ready() -> void:
 	_kaydirici("Kamera sarsıntısı", "kamera_sarsinti", 0.0, 1.5, 0.1, "%.1fx")
 	_secim("Titreşim", "titresim")
 	_bolum("Grafik")
+	var profil := OptionButton.new()
+	profil.name = "GrafikProfili"
+	profil.add_item("Özel")
+	profil.set_item_disabled(0, true)
+	for ad in Ayarlar.PROFIL_ADLARI:
+		profil.add_item(ad)
+	profil.select(Ayarlar.profil_no() + 1)
+	profil.custom_minimum_size = Vector2(_u * 2.4, _u * 0.55)
+	_satir("Grafik profili").add_child(profil)
+	profil.item_selected.connect(func(i: int): Ayarlar.profil_uygula(i - 1))
+	Ayarlar.degisti.connect(_profil_goster.bind(profil))
 	_kademe("Kalite", "kalite", Ayarlar.KALITELER)
 	_kaydirici("Çözünürlük", "cozunurluk", 0.5, 1.0, 0.05, "%d%%", 100.0)
 	_kaydirici("Çimen yoğunluğu", "cimen", 0.0, 1.5, 0.1, "%d%%", 100.0)
 	_secim("Gölgeler", "golgeler")
-	_kademe("Kare sınırı", "kare_siniri", ["Serbest", "30 FPS", "60 FPS"])
+	var sinir := OptionButton.new()
+	sinir.name = "KareSiniri"
+	for i in [0, 1, 3, 2]:
+		sinir.add_item("Serbest" if i == 0 else "%d FPS" % Ayarlar.KARE_HIZLARI[i], i)
+	sinir.custom_minimum_size = Vector2(_u * 1.8, _u * 0.55)
+	_satir("Kare sınırı").add_child(sinir)
+	sinir.select(sinir.get_item_index(Ayarlar.kare_siniri))
+	sinir.item_selected.connect(func(i: int): Ayarlar.ata("kare_siniri", sinir.get_item_id(i)))
+	Ayarlar.degisti.connect(_sinir_goster.bind(sinir))
 	_secim("Savaşta otomatik çözünürlük", "otomatik_olcek")
 	_secim("FPS göster", "fps_goster")
 	_bolum("Ses")
@@ -159,6 +178,13 @@ func _satir(ad: String) -> HBoxContainer:
 	_kutu.add_child(h)
 	return h
 
+func _profil_goster(profil: OptionButton) -> void:
+	grafik_degisti.emit()
+	profil.select(Ayarlar.profil_no() + 1)
+
+func _sinir_goster(sinir: OptionButton) -> void:
+	sinir.select(sinir.get_item_index(Ayarlar.kare_siniri))
+
 func _kaydirici(ad: String, alan: String, en_az: float, en_cok: float, adim: float, bicim: String, carpan := 1.0) -> void:
 	var h := _satir(ad)
 	var s := HSlider.new()
@@ -192,6 +218,10 @@ func _kaydirici(ad: String, alan: String, en_az: float, en_cok: float, adim: flo
 		else:
 			deger.text = bicim % (v * carpan)
 	yaz.call(s.value)
+	if alan in Ayarlar.PROFIL_ALANLARI:
+		grafik_degisti.connect(func():
+			s.set_value_no_signal(Ayarlar.get(alan))
+			yaz.call(s.value))
 	s.value_changed.connect(func(v: float):
 		yaz.call(v)
 		Ayarlar.ata(alan, v))
@@ -207,6 +237,10 @@ func _secim(ad: String, alan: String) -> void:
 	d.button_pressed = Ayarlar.get(alan)
 	d.text = "Açık" if d.button_pressed else "Kapalı"
 	d.custom_minimum_size = Vector2(_u * 1.4, _u * 0.5)
+	if alan in Ayarlar.PROFIL_ALANLARI:
+		grafik_degisti.connect(func():
+			d.set_pressed_no_signal(Ayarlar.get(alan))
+			d.text = "Açık" if d.button_pressed else "Kapalı")
 	d.toggled.connect(func(v: bool):
 		d.text = "Açık" if v else "Kapalı"
 		Ayarlar.ata(alan, v))
@@ -222,6 +256,8 @@ func _kademe(ad: String, alan: String, adlar: Array) -> void:
 		d.text = adlar[i]
 		d.button_pressed = Ayarlar.get(alan) == i
 		d.custom_minimum_size = Vector2(_u * 1.2, _u * 0.5)
+		if alan in Ayarlar.PROFIL_ALANLARI:
+			grafik_degisti.connect(func(): d.button_pressed = Ayarlar.get(alan) == i)
 		d.pressed.connect(func(): Ayarlar.ata(alan, i))
 		h.add_child(d)
 
