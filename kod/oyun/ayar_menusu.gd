@@ -124,6 +124,7 @@ func _ready() -> void:
 	_bolum("Ses")
 	_kaydirici("Ana ses", "ses", 0.0, 1.0, 0.05, "%d%%", 100.0)
 	_bolum("Oyun")
+	_secim("Dost ateşi (oklar)", "dost_atesi")
 	var silah := OptionButton.new()
 	silah.name = "SilahSecimi"
 	for ad in Ayarlar.SILAHLAR:

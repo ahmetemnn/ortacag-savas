@@ -2,10 +2,10 @@
 
 **0.41 hazırlığı · codex/0.41-menzilli · son tamamlanan 0.40.0**
 
-- Sorumlu Codex. Kaynak codex/0.41-menzilli @ 6f4f98231cdfc45e358f1a0688e48ce4791c285b, doğrulanmış codex/0.40-yakin-dovus ucundan açıldı.
-- Etkin OC-0034. Aktarım ef98d6db1f3897a6f731e09292efe979fc575467, push 50671449225 başarılı. Bu yalnızca aktarım. claude/oc-0034-menzil-dengesi ve taslak PR'ı kontrol et. Görevi tekrarlama. kod/dovus/menzil_dengesi.gd ve araclar/menzil_dengesi_test.* Claude'a ayrıldı.
-- Son test edilen değişiklik kampanyada rüzgâr, ok düşüşü, nişan telafisi ve nefes. Godot 4.8 başsız rüzgâr 330/330, nefes 9/9, ok sahası 4/4 geçti. Cihazda nişan hissi ve HUD okunabilirliği doğrulanmadı.
-- Devredilebilir sonraki iş dost ateşi seçeneği ve en yakın temasa göre ok isabeti. Açık dosyalar kod/dovus/ok.gd, kod/ayarlar.gd ve kod/oyun/ayar_menusu.gd. Dost ateşini varsayılan kapalı tut, atıcıyı dışla, sur ve kalkanı sınayıp mühimmat toplama ekle. Claude tesliminden sonra dokuz silah profilini incele, oyuncu, atlı, okçu, yapay zekâ ve arayüze bağla. Silah ve mühimmat seçimini kayıtta doğrula. 0.41 henüz tamamlanmadı.
+- Sorumlu Codex. Kaynak codex/0.41-menzilli @ 948f5e746e3d4b88da3b1d619a2fba3c6f6fc314.
+- OC-0034 teslimi claude/oc-0034-menzil-dengesi @ 5bcde7b858ae8f01ce8a97d8117f1d2206136305 (#29) incelendi ve bu aşamaya alındı. Etkin görev kalmadı.
+- Son test edilen değişiklik ilk temas, kalkan ve duvar engeli, varsayılan kapalı dost ateşi, yaya mühimmat toplama ve dokuz silah profili. Godot 4.8 başsız atış hattı 19/19 ve menzil dengesi 382/382 geçti.
+- Sıradaki iş kod/oyuncu/oyuncu.gd, kod/dovus/ok.gd, kod/ayarlar.gd ve kod/oyun içindeki ayar menüsü ve HUD üzerinden profilleri oynanışa bağlamak. Seçimi, atlı kısıtlarını ve mühimmat türlerini test et. Ardından okçu önceliği ve ateş hattını incele. 0.41 açık, cihaz testi yapılmadı.
 
 ### Görev paylaşımı
 

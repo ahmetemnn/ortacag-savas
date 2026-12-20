@@ -761,3 +761,9 @@ Yay tam gerildiğinde NEFES düğmesini basılı tutmak nişan yardımındaki sa
 Godot 4.8 başsız rüzgâr 330, nefes 9 ve gerçek savaş sahnesinde ok atışı 4 kontrol geçti. 30, 60 ve 120 fizik adımında bir saniyelik sentetik uçuşta 50 m ileri, 1 m yana ve 4,9 m aşağı hareket doğrulandı. Mobil, joystick, menü, hedef, talim, darbe ve meydan regresyonları geçti. Cihaz testi yapılmadı.
 
 Ok havuzu 101/101 geçti. İki 200 katılımcılı savaşta toplam 521 atışın 229 tanesi havuzdan kullanıldı, havuz açık ve kapalı savaş izleri eşleşti. Başsız koşuda medyan/p95 süreleri kapalı 19,595/32,211 ms, açık 19,141/29,958 ms. Bu tek karşılaştırma telefonda performans garantisi vermez.
+
+### 0.41 hazırlığı · Atış hattı ve OC-0034
+
+Okun önce değdiği asker, kalkan veya duvar hesaba katılıyor. Dost ateşi isteğe bağlı ve eski kayıtlarda kapalı. Yayalar erişebildikleri mühimmatı kapasiteye kadar topluyor. #29 ile dokuz menzilli silahın denge verileri eklendi.
+
+Godot 4.8 başsız ilk dört senaryonun üçünde hata tekrarlandı. Düzeltme sonrası atış hattı 19, menzil dengesi 382, silah dengesi 383, ok sahası 4, rüzgâr 330, nefes 9, erişim 14, süvari 14, düello 44, talim 10, meydan 774 ve garnizon 114 kontrolde hata yok. Telefon ölçümü yapılmadı.

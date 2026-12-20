@@ -336,6 +336,7 @@ func _zemin() -> void:
 	_zemin_mat = sm
 
 	var zemin := StaticBody3D.new()
+	zemin.add_to_group(&"ok_zemini")
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	mi.material_override = sm

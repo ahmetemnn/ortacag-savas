@@ -24,6 +24,7 @@ var evre := Okcu.Evre.HAZIR
 var evre_suresi := 0.0
 var ok_sayisi := 30
 var ok_azami := 30
+var _toplama_bekle := 0.0
 const YAY_CEKME := 0.7
 const YAY_HIZ := 50.0
 const NEFES_SINIRI := 2.0
@@ -299,6 +300,10 @@ func _physics_process(delta: float) -> void:
 		_yuru(g, savasiyor, delta)
 
 	if Savas.ornek == null or Savas.ornek.savasiyor():
+		_toplama_bekle -= delta
+		if _toplama_bekle <= 0:
+			_toplama_bekle = 0.25
+			_ok_topla()
 		if yay_elde:
 			_yay_dovus(g, delta)
 		else:
@@ -451,6 +456,23 @@ func _nisan_yardimi(delta: float) -> float:
 		hiz = 420.0 if kolay else 150.0  # saldırıda hedefe kilitlen
 	var azami := deg_to_rad(hiz) * delta
 	return clampf(isaretli, -azami, azami)
+
+## Yalnız yaya ve aynı savaş kökünde. Gövde, kalkan ve duvar okları toplanamaz.
+func _ok_topla() -> void:
+	if atta or ok_sayisi >= ok_azami or not savasci.canli():
+		return
+	for ok: Ok in get_tree().get_nodes_in_group(&"yerdeki_ok"):
+		if ok.get_parent() != get_parent() or ok.is_queued_for_deletion():
+			continue
+		if global_position.distance_squared_to(ok.global_position) > 2.25:
+			continue
+		if not savasci._vurus_yolu_acik(global_position + Vector3.UP, ok.global_position + Vector3.UP * 0.2, ok):
+			continue
+		ok._birak()
+		ok_sayisi += 1
+		if bildirim_suresi <= 0:
+			bildir("Ok toplandı · %d/%d" % [ok_sayisi, ok_azami])
+		return
 
 func yay_kus(acik: bool) -> void:
 	yay_elde = acik
