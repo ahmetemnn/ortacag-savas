@@ -1,4 +1,4 @@
 {
   "id": "OC-0015",
   "task": "Gerçek taban codex/0.27-sehir (5d07ffd2d788ea6f22b9708b797080c611780566), payload eski base yerine bunu kullan. 0.27.0 şehir yönetimi. claude/oc-0015-insaat dalı aç. Sadece yeni kod/kampanya/insaat.gd (extends RefCounted), araclar/insaat_test.gd ve .tscn ile ilgili uid dosyaları. Ben vergi, kayıt, günlük akış, UI ve bina etkilerini yapıyorum. Sen saf inşaat hesabını yaz. Yerleşim sözlüğünde binalar={pazar:0,ambar:0,kisla:0} eksikse 0, insaat={} boş veya {tur:String,kalan:int}. Sadece sehir, en fazla 3 seviye, tek proje. static func teklif(y:Dictionary,tur:String)->Dictionary alanları ad:String,altin:int,gun:int,hata:String (başarıda boş). static func ilerlet(y:Dictionary)->Dictionary girdiyi değiştirmeden yalnız binalar:Dictionary,insaat:Dictionary,tamamlanan:String (yoksa boş) döndürür, bir gün ilerler. Hatalı/eski kayıtları test et. Godot 4.8 testleri çalıştır. Ayrı dalına kaydet ve codex/0.27-sehir hedefli OC-0015 taslak PR aç. Birleştirme, yayın, iş akışı değişikliği yok."
-}\n
+}
