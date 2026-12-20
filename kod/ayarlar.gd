@@ -34,6 +34,9 @@ var _iyi_sure := 0.0
 var _bekle := 2.0
 var asker_sayisi := 1.0      # ordu büyüklüğü çarpanı (0.5 - 1.5)
 var titresim := true
+var kan_efekti := true
+var kivilcim := true
+var hasar_yonu := true
 var kamera_sarsinti := 1.0
 ## Kolay kontrol: blok yönü otomatik, kaydırmadan saldırınca açık taraf seçilir, güçlü nişan yardımı.
 var kolay_kontrol := true
@@ -47,7 +50,8 @@ func silah_indisi() -> int:
 
 
 const ALANLAR := ["hassasiyet", "dikey_ters", "kalite", "cozunurluk", "cimen", "golgeler", "ses",
-	"fps_goster", "kare_siniri", "otomatik_olcek", "asker_sayisi", "titresim", "kamera_sarsinti", "kolay_kontrol", "oyuncu_silah"]
+	"fps_goster", "kare_siniri", "otomatik_olcek", "asker_sayisi", "titresim", "kamera_sarsinti", "kolay_kontrol", "oyuncu_silah",
+	"kan_efekti", "kivilcim", "hasar_yonu"]
 
 func _ready() -> void:
 	var c := ConfigFile.new()
@@ -97,6 +101,10 @@ func profil_uygula(i: int) -> void:
 
 func ata(alan: String, deger) -> void:
 	set(alan, deger)
+	if alan in ["kan_efekti", "kivilcim"] and not deger:
+		for etki in get_tree().get_nodes_in_group("darbe_" + alan):
+			etki.hide()
+			etki.queue_free()
 	_degistir()
 
 func _degistir() -> void:

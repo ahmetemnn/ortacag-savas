@@ -163,6 +163,28 @@ static func yon_kaymasi(y: int) -> Vector2:
 		Savasci.Yon.SAG: return Vector2(1, 0)
 	return Vector2(0, 1)
 
+static func darbe_yonu(kaynak: Vector3, bakis: Basis) -> Vector2:
+	var sag := Vector2(bakis.x.x, bakis.x.z).normalized()
+	var yon := Vector2(kaynak.x, kaynak.z)
+	return Vector2(yon.dot(sag), yon.dot(Vector2(-sag.y, sag.x))).normalized()
+
+func _darbe_yayi(oyuncu: Oyuncu, merkez: Vector2, u: float) -> void:
+	var kam := get_viewport().get_camera_3d()
+	if kam == null:
+		return
+	var yon := darbe_yonu(oyuncu.hasar_kaynagi, kam.global_transform.basis)
+	if yon.is_zero_approx():
+		return
+	var oran := oyuncu.hasar_suresi / Oyuncu.HASAR_SURESI
+	var aci := yon.angle()
+	var r := u * (1.85 + oran * 0.15)
+	var renk := Color(1.0, 0.28, 0.12, minf(1.0, oran * 2.0))
+	draw_arc(merkez, r, aci - 0.34, aci + 0.34, 18, Color(0.12, 0.03, 0.01, oran), u * 0.13, true)
+	draw_arc(merkez, r, aci - 0.32, aci + 0.32, 18, renk, u * 0.07, true)
+	var dip := merkez + yon * r
+	var yan := yon.orthogonal() * u * 0.13
+	draw_colored_polygon(PackedVector2Array([dip - yan, dip + yon * u * 0.19, dip + yan]), renk)
+
 func _draw() -> void:
 	var s := Savas.ornek
 	var g := Dokunmatik.ornek
@@ -308,6 +330,8 @@ func _draw() -> void:
 
 	# Nişangâh
 	var c := b * 0.5
+	if Ayarlar.hasar_yonu and o.canli() and s.oyuncu.hasar_suresi > 0.0:
+		_darbe_yayi(s.oyuncu, c, u)
 	if s.oyuncu.yay_elde:
 		var gr := s.oyuncu.gerginlik()
 		var ac := lerpf(u * 0.35, u * 0.08, gr)

@@ -91,6 +91,9 @@ func _ready() -> void:
 	_secim("Dikey bakışı ters çevir", "dikey_ters")
 	_kaydirici("Kamera sarsıntısı", "kamera_sarsinti", 0.0, 1.5, 0.1, "%.1fx")
 	_secim("Titreşim", "titresim")
+	_secim("Hasarın geldiği yön", "hasar_yonu")
+	_secim("Kan sıçraması ve izleri", "kan_efekti")
+	_secim("Darbe kıvılcımları", "kivilcim")
 	_bolum("Grafik")
 	var profil := OptionButton.new()
 	profil.name = "GrafikProfili"

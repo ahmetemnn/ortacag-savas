@@ -1,14 +1,14 @@
 # Devam noktası
 
-**0.40 hazırlığı · codex/0.40-yakin-dovus · son tamamlanan 0.39.0**
+**0.40.0 · codex/0.40-yakin-dovus · geliştirme sürümü**
 
-- Sorumlu Codex. Kaynak codex/0.40-yakin-dovus @ 0d80561bc135b474b1182337245ad471cbd1c060. OC-0033 (#28) tamamlandı, etkin OC yok. Tekrar gönderme.
-- Son test edilen değişiklik kargının tek teması, hücum hattı, mızrak savunması ve sersemlemede karşılık hakkının sona ermesi. Godot 4.8 başsız süvari 14/14, düello 44/44. Diğer testler NOTLAR.md sonunda.
-- Devredilebilir sonraki iş ayarlanabilir kan, kıvılcım ve hasar yönü göstergesi. Açık dosyalar kod/dovus/efekt.gd, kod/oyun/hud.gd, kod/oyuncu/oyuncu.gd, kod/ayarlar.gd ve kod/oyun/ayar_menusu.gd. Mevcut ses, titreşim ve kamera ayarlarını koru. Eski ayar kaydını, kapalı efektleri, yön dönüşümünü, düello ve toplu savaşı test et. Fiziksel cihazda kontrol hissi ve performans ölçülmedi.
+- Sorumlu Codex. Kaynak codex/0.40-yakin-dovus @ 7210dc2da51d90c77b458074a3a6109dc0edd81b. OC-0033 (#28) bütünleştirildi, etkin OC yok.
+- Son test edilen değişiklik ayarlanabilir kan, kıvılcım ve kamera yönüne göre hasar işareti. Godot 4.8 başsız darbe 18/18, düello 44/44, süvari 14/14, meydan 774/774 ve garnizon 114/114. Eski ayarlar korundu. Cihaz, görsel kalite ve titreşim doğrulaması bekliyor. Yayın yapılmadı.
+- Sıradaki iş doğrulanmış 0.40.0 ucundan codex/0.41-menzilli açmak. Köprü ve PR durumunu denetle. Claude'a bağımsız menzilli silah profilleri ve testleri, Codex'e ok fiziği, rüzgâr, nişan, dost ateşi ve mühimmat. Açık dosyalar kod/dovus/ok.gd, kod/dovus/okcu.gd, kod/dovus/atli.gd, kod/oyuncu/oyuncu.gd ve kod/oyun/{ana,savas,hud}.gd.
 
 ### Görev paylaşımı
 
-Codex ana kod, birleştirme ve regresyondan sorumlu. Claude her sürümde ayrı modül ve test üstlenir. Gemini yalnız ihtiyaç doğduğunda genel kurgu, diyalog, görev veya eğitim metni taslağı hazırlar. Depo içeriği gönderilmez. Model seçimi destekleniyorsa karmaşık işlerde GPT-6.3 Astra ve Claude Opus 5.5, rutin işlerde GPT-6.2 Sol ve Claude Sonnet 5.5 tercih edilir. Uzun kurgu için Gemini 4 Argon tercih edilir. Otomatik içerik köprüsü Flash-Lite kullanıyor. Bunlar tercihtir. İş akışını değiştirme veya ücretli kullanım açma.
+Codex ana kod, birleştirme ve regresyondan sorumlu. Claude her sürümde ayrı modül ve test üstlenir. Gemini yalnız ihtiyaç doğduğunda genel kurgu, diyalog, görev veya eğitim metni taslağı hazırlar. Depo içeriği gönderilmez. Model seçimi destekleniyorsa karmaşık işlerde GPT-6.3 Astra ve Claude Opus 5.5, rutin işlerde GPT-6.2 Sol ve Claude Sonnet 5.5 tercih edilir. Uzun kurgu için Gemini 4 Argon tercih edilir. Otomatik içerik köprüsü Gemini 4 Hydrogen kullanacak şekilde ayarlandı. Bunlar tercihtir. İş akışını değiştirme veya ücretli kullanım açma.
 
 ## Önceki sürüm
 

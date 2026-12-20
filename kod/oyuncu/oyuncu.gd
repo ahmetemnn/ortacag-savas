@@ -48,6 +48,9 @@ var bildirim := ""
 var bildirim_rengi := Color.WHITE
 var bildirim_suresi := 0.0
 ## Vuruş işareti (nişangâhta kısa çarpı): isabetin hissedilmesi için.
+const HASAR_SURESI := 0.85
+var hasar_suresi := 0.0
+var hasar_kaynagi := Vector3.ZERO
 var isabet_isareti := 0.0
 var isabet_oldurdu := false
 var isabet_sayisi := 0
@@ -122,7 +125,7 @@ static func olustur(takim: int, renk: Color) -> Oyuncu:
 	o.kamera.position = Vector3(0, 0, -0.1)  # gözler kaskın önünde
 	o.kamera.current = true
 
-	o.savasci.hasar_aldi.connect(func(_a, _m): o._sars(0.7); Ayarlar.titret(60))
+	o.savasci.hasar_aldi.connect(o._darbe_aldi)
 	o.savasci.blokladi.connect(func(_a): o._sars(0.3); Ayarlar.titret(25))
 	o.savasci.kalkan_kur(o.gorsel, 70.0)
 	o.savasci.kalkan_kirildi.connect(func():
@@ -197,6 +200,21 @@ func devral(a: Asker) -> void:
 	gorsel._onceki_durum = -1
 	bildir("Bir askerinin yerine geçtin", Color(0.6, 0.85, 1.0))
 
+func _darbe_aldi(saldiran: Savasci, miktar: float) -> void:
+	_sars(0.7)
+	Ayarlar.titret(60)
+	hasar_suresi = 0.0
+	if not Ayarlar.hasar_yonu or miktar <= 0 or not is_instance_valid(saldiran):
+		return
+	if not is_instance_valid(saldiran.govde) or not saldiran.govde.is_inside_tree():
+		return
+	# Saldırganı izleme. Darbe anındaki doğrultuyu kamera döndükçe yeniden yansıt.
+	var fark := saldiran.govde.global_position - global_position
+	fark.y = 0.0
+	if fark.is_finite() and fark.length_squared() > 0.0001:
+		hasar_kaynagi = fark.normalized()
+		hasar_suresi = HASAR_SURESI
+
 func _sars(g: float) -> void:
 	_sarsinti = maxf(_sarsinti, g * Ayarlar.kamera_sarsinti)
 
@@ -225,6 +243,7 @@ func _girdi_iptal() -> void:
 func _physics_process(delta: float) -> void:
 	bildirim_suresi = maxf(0.0, bildirim_suresi - delta)
 	isabet_isareti = maxf(0.0, isabet_isareti - delta)
+	hasar_suresi = maxf(0.0, hasar_suresi - delta) if Ayarlar.hasar_yonu else 0.0
 	var g := Dokunmatik.ornek
 	if g == null:
 		return

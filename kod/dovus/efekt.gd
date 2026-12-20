@@ -77,11 +77,13 @@ static func _parcacik(konum: Vector3, sayi: int, mesh: Mesh, omur: float) -> CPU
 
 ## İsabette kan sıçraması; yon = darbenin geliş yönü.
 static func kan(konum: Vector3, yon: Vector3, olcek := 1.0) -> void:
+	if not Ayarlar.kan_efekti or olcek <= 0.0:
+		return
 	if _kan_mesh == null:
 		_kan_mesh = QuadMesh.new()
 		_kan_mesh.size = Vector2(0.06, 0.06)
 		_kan_mesh.material = _malzeme(Color(0.45, 0.02, 0.02, 0.95))
-	var p := _parcacik(konum, int(18 * olcek), _kan_mesh, 0.7)
+	var p := _parcacik(konum, maxi(1, int(18 * olcek)), _kan_mesh, 0.7)
 	if p == null:
 		return
 	var d := yon
@@ -98,15 +100,18 @@ static func kan(konum: Vector3, yon: Vector3, olcek := 1.0) -> void:
 	g.set_color(0, Color(0.55, 0.03, 0.03, 1.0))
 	g.set_color(1, Color(0.3, 0.0, 0.0, 0.0))
 	p.color_ramp = g
+	p.add_to_group("darbe_kan_efekti")
 	p.emitting = true
 
 ## Çelik çeliğe / kalkana çarpınca kıvılcım.
 static func kivilcim(konum: Vector3, olcek := 1.0) -> void:
+	if not Ayarlar.kivilcim or olcek <= 0.0:
+		return
 	if _kivilcim_mesh == null:
 		_kivilcim_mesh = QuadMesh.new()
 		_kivilcim_mesh.size = Vector2(0.03, 0.03)
 		_kivilcim_mesh.material = _malzeme(Color(1.0, 0.85, 0.45), true)
-	var p := _parcacik(konum, int(16 * olcek), _kivilcim_mesh, 0.35)
+	var p := _parcacik(konum, maxi(1, int(16 * olcek)), _kivilcim_mesh, 0.35)
 	if p == null:
 		return
 	p.direction = Vector3.UP
@@ -120,6 +125,7 @@ static func kivilcim(konum: Vector3, olcek := 1.0) -> void:
 	g.set_color(0, Color(1.0, 0.95, 0.7, 1.0))
 	g.set_color(1, Color(1.0, 0.45, 0.1, 0.0))
 	p.color_ramp = g
+	p.add_to_group("darbe_kivilcim")
 	p.emitting = true
 
 ## Sürekli yanan kamp ateşi: alev, duman ve titreyen ışık.
@@ -247,7 +253,7 @@ static func _gol_dokusu() -> ImageTexture:
 
 ## Ölen askerin altında yavaşça yayılan kan gölü.
 static func kan_golu(konum: Vector3) -> void:
-	if kok == null or Ayarlar.kalite == 0:
+	if not Ayarlar.kan_efekti or not is_instance_valid(kok) or Ayarlar.kalite == 0:
 		return
 	if _gol_mesh == null:
 		_gol_malzeme = StandardMaterial3D.new()
@@ -264,6 +270,7 @@ static func kan_golu(konum: Vector3) -> void:
 	mi.mesh = _gol_mesh
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	kok.add_child(mi)
+	mi.add_to_group("darbe_kan_efekti")
 	mi.global_position = Vector3(konum.x, 0.025 + randf() * 0.01, konum.z)
 	mi.rotation.y = randf() * TAU
 	var son := randf_range(0.7, 1.2)

@@ -743,3 +743,11 @@ Kargı basılı tutulan saldırıda en yakın erişilebilir düşmana saplanıyo
 İlk 11 süvari kontrolünde 6 hata, genişletilmiş düelloda 1 hata bulundu. Godot 4.8 başsız düzeltme sonrası süvari 14, düello 44, silah teması 12, zırh 16, erişim 14, talim 10, meydan 774, garnizon 114, mobil 25 ve joystick 51 kontrolü ile hedef taraması geçti. Telefon testi yapılmadı.
 
 Süvarinin kanat hücumu senaryosunda (--plan=2) 902 karede temas görüldü. Konum, savrulma, dayanıklılık, kalkan ve karşılık süresi kontrolleri geçti.
+
+## 0.40.0 · Yakın dövüş ve darbe göstergeleri
+
+Ayarlar menüsünde kan, kıvılcım ve hasarın geldiği yön ayrı kapatılabiliyor. Kan ve kıvılcım kapatılınca mevcut parçacıklar ve ilgili izler temizleniyor. Önceki ayarlar korunuyor, yeni seçenekler varsayılan olarak açık. Titreşim, ses ve kamera sarsıntısı bağımsız kalıyor. Son darbenin geldiği yön 0,85 saniye boyunca nişangâh çevresinde turuncu bir yay ve okla işaretleniyor. İşaret kamera dönüşünü izliyor. Düşme gibi kaynaksız hasarda görünmüyor.
+
+İlk testte ön ve arka yönler ters çıktığı için 17 kontrolden 4'ü başarısız oldu. Düzeltme ve çeyrek dönüş senaryosu sonrası 18/18 geçti. Godot 4.8 başsız ortamda 60 sabit adım kullanıldı. Bu sonuçlar telefon performansı, titreşim veya ekrandaki görünüm hakkında ölçüm sağlamaz.
+
+Tekrarlar hariç 18 sahnede 6615 denetim geçti. Darbe, profil, düello, süvari, silah teması, zırh, talim, meydan, garnizon, erişim, kritik, silah dengesi, mobil, joystick, menü, ses dengesi, ses havuzu ve ok havuzu sınandı. Havuz açık ve kapalı iken 200 katılımcılı iki savaşın izleri eşleşti. 12000 atışta havuz 7072 oku yeniden kullandı.
