@@ -1,4 +1,5 @@
 extends Node
+const Hava := preload("res://kod/oyun/hava.gd")
 const Isik := preload("res://kod/oyun/gun_isigi.gd")
 var hata := 0
 var sayi := 0
@@ -41,7 +42,7 @@ func _ready() -> void:
 	Kampanya.saat = 12
 	h._saati_uygula()
 	denetle(h._gunes.light_energy > karanlik, "Harita saati")
-	h.free()
+
 	var d := Dunya.new()
 	add_child(d)
 	d._ortam()
@@ -49,7 +50,33 @@ func _ready() -> void:
 	d._ayarlar_uygula()
 	denetle(not d.gunes.shadow_enabled and d.gunes.light_energy < 0.5, "Savaş gecesi ayar değişimi")
 	d.kampanya_isigi(12)
-	denetle(d.gunes.light_energy > 1.0, "Savaş öğlesi")
+	denetle(d.gunes.light_energy > 0.5, "Kapalı havada savaş öğlesi")
+	var gorulen := {}
+	for i in 120:
+		var saat := i * 6
+		var hava := Hava.durum(saat, "ova")
+		Kampanya.saat = saat
+		h._saati_uygula()
+		d.kampanya_isigi(saat)
+		gorulen[hava.tur] = true
+		denetle(h._yagis.tur == hava.tur and d._yagis.tur == hava.tur, "Harita ve savaş uyumu")
+		denetle(d._yagis.is_processing() == (hava.tur == "yagmur"), "Yağış işlemi")
+		denetle(h._yagis.adet <= d._yagis.adet and d._yagis.adet <= 96, "Yağış bütçesi")
+		if hava.tur == "sis":
+			denetle(d.ortam.fog_density > d._isik.ilk_sis, "Sis yoğunluğu")
+		if hava.tur == "acik" and saat % 24 == 12:
+			denetle(is_equal_approx(d.gunes.light_energy, d._isik.ilk_enerji), "Açık öğle")
+		if hava.tur == "acik" and saat % 24 == 0:
+			denetle(d.gunes.light_energy < d._isik.ilk_enerji * 0.3, "Açık gece")
+	denetle(gorulen.has_all(["acik", "yagmur", "sis"]), "Ova hava çeşitleri")
+	Dunya.biyom = "kar"
+	for i in 120:
+		d.kampanya_isigi(i * 6)
+		if d._yagis.tur == "kar":
+			break
+	denetle(d._yagis.visible and d._yagis.tur == "kar", "Kar yağışı")
+	Dunya.biyom = "ova"
+	h.free()
 	d.free()
 	print("IŞIK · %d denetim · %d hata" % [sayi, hata])
 	get_tree().quit(1 if hata else 0)

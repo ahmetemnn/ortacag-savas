@@ -89,6 +89,8 @@ func _ready() -> void:
 	_kamera_guncelle()
 
 func _dunyayi_kur() -> void:
+	_son_dilim = -1
+	_saati_uygula()
 	_yerlesimler()
 	odak = _v3(K.oyuncu()["konum"])
 	_figurleri_esle()
@@ -108,6 +110,8 @@ func _v3(p: Vector2) -> Vector3:
 
 const GunIsigi := preload("res://kod/oyun/gun_isigi.gd")
 var _isik: GunIsigi
+const Yagis := preload("res://kod/oyun/yagis.gd")
+var _yagis: Yagis
 var _son_dilim := -1
 
 func _saati_uygula() -> void:
@@ -115,7 +119,11 @@ func _saati_uygula() -> void:
 	if dilim == _son_dilim:
 		return
 	_son_dilim = dilim
-	_isik.uygula(K.saat, {"tur": "acik", "yogunluk": 0.0}, Ayarlar.golgeler)
+	var bolge := "ova"
+	if not K.ordular.is_empty():
+		var p: Vector2 = K.oyuncu().konum
+		bolge = K.biyom(p.x, p.y)
+	_yagis.uygula(_isik, K.saat, bolge, true)
 
 func _ortam() -> void:
 	var we := WorldEnvironment.new()
@@ -157,6 +165,8 @@ func _ortam() -> void:
 	g.shadow_bias = 0.05
 	g.shadow_normal_bias = 1.5
 	_gunes = g
+	_yagis = Yagis.new()
+	add_child(_yagis)
 	_isik = GunIsigi.new(e, g)
 	_harita_grafik(e)
 	Ayarlar.degisti.connect(_harita_grafik.bind(e))

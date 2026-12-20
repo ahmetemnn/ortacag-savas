@@ -193,13 +193,17 @@ func _coklu(mesh: Mesh, donusumler: Array[Transform3D], m: Material = null, golg
 
 const GunIsigi := preload("res://kod/oyun/gun_isigi.gd")
 var _isik: GunIsigi
+const Yagis := preload("res://kod/oyun/yagis.gd")
+var _yagis: Yagis
 var _savas_saati := 12.0
 
 func kampanya_isigi(saat: float) -> void:
 	_savas_saati = saat
 	if _isik == null:
 		_isik = GunIsigi.new(ortam, gunes)
-	_isik.uygula(saat, {"tur": "acik", "yogunluk": 0.0}, Ayarlar.golgeler)
+		_yagis = Yagis.new()
+		add_child(_yagis)
+	_yagis.uygula(_isik, saat, biyom)
 
 func _ayarlar_uygula() -> void:
 	if _vitrin and Ayarlar.kalite == 2:

@@ -407,3 +407,9 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 
 - Harita ışığı ve gölge yönü kampanya saatini izler. Sabah ve akşam sıcak tonlar, geceleri düşük aydınlatma kullanılır. Gölgeler gece kapanır ve gündüz oyuncunun tercihine göre açılır. Savaş başlangıç saatini korur.
 - 32 ışık denetimi, harita açılışı ve meydan, komutan, animasyon testleri Godot 4.8 başsız modda geçti. Hava entegrasyonu ve cihazda görsel doğrulama bekliyor.
+
+## 0.30.0 — Kampanya havası
+
+- Sekiz biyomun hava durumu altı oyun saatinde bir hesaplanır. Aynı saat ve biyom kayıt yüklendiğinde aynı sonucu verir. Hava hesabı savaşın rastgele sayı dizisini değiştirmez.
+- Haritada ve kampanya savaşlarında sis görüşü, yağış ise ışığı ve gökyüzünü etkiler. Yağmur ve kar için kaliteye göre en çok 32, 64 veya 96 parçacık çizilir. Haritada sınır yarıya iner. Açık ve sisli havada yağış işlemi durur.
+- OC-0018 hava testinde 19.432, ışık ve entegrasyon testinde 451 kontrol geçti. Başsız testler fiziksel cihazdaki çizim kalitesini ve FPS değerini ölçmez.
