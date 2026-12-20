@@ -1,0 +1,64 @@
+name: Gemini içerik taslağı
+on:
+  push:
+    branches: [codex/gemini-bridge]
+    paths: ['.gemini-bridge/task.json']
+permissions:
+  contents: read
+concurrency:
+  group: gemini-icerik
+  cancel-in-progress: false
+jobs:
+  taslak:
+    if: github.repository == 'ahmetemnn/ortacag-savas' && github.actor == 'ahmetemnn' && github.triggering_actor == 'ahmetemnn' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Yalnızca onaylı konudan kısa Türkçe taslak üret
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import http.client, json, os, re, sys
+
+          def request(host, path, headers, body=None):
+              conn = http.client.HTTPSConnection(host, timeout=35)
+              try:
+                  conn.request("POST" if body else "GET", path, body, headers)
+                  response = conn.getresponse()
+                  if response.status != 200:
+                      sys.exit(f"{host} HTTP {response.status}")
+                  return json.loads(response.read(65536))
+              except Exception as exc:
+                  sys.exit(f"{host} {type(exc).__name__}")
+              finally:
+                  conn.close()
+
+          key = os.environ.pop("GEMINI_API_KEY", "").strip()
+          if not key:
+              sys.exit("GEMINI_API_KEY eksik")
+          task = request("api.github.com",
+              "/repos/ahmetemnn/ortacag-savas/contents/.gemini-bridge/task.json?ref=" + os.environ["GITHUB_SHA"],
+              {"Authorization": "Bearer " + os.environ.pop("GH_TOKEN"),
+               "User-Agent": "ortacag-gemini", "Accept": "application/vnd.github.raw+json"})
+          kinds = {"diyalog": "iki satırlık diyalog", "gorev": "iki seçenekli görev özeti",
+                   "hikaye": "kısa hikâye", "egitim": "tek cümlelik eğitim ipucu"}
+          if (not isinstance(task, dict) or set(task) != {"id", "tur", "konu"}
+              or not re.fullmatch(r"GM-[0-9]{4,8}", str(task["id"]))
+              or task["tur"] not in kinds or not isinstance(task["konu"], str)
+              or not re.fullmatch(r"[A-Za-zÇĞİÖŞÜçğıöşü0-9 ,.!?’'-]{5,200}", task["konu"])):
+              sys.exit("Geçersiz görev")
+          prompt = ("Özgün bir ortaçağ oyunu için sade Türkçeyle " + kinds[task["tur"]]
+                    + " yaz. Yalnızca oyun metni ver. En fazla 65 kelime. Konu " + task["konu"])
+          payload = {"contents": [{"parts": [{"text": prompt}]}],
+                     "generationConfig": {"maxOutputTokens": 512, "thinkingConfig": {"thinkingLevel": "minimal"}}}
+          result = request("generativelanguage.googleapis.com",
+              "/v1beta/models/gemini-3.1-flash-lite:generateContent",
+              {"x-goog-api-key": key, "Content-Type": "application/json"}, json.dumps(payload).encode())
+          candidate = (result.get("candidates") or [{}])[0]
+          text = " ".join(p.get("text", "") for p in candidate.get("content", {}).get("parts", [])
+                          if not p.get("thought")).strip()
+          if candidate.get("finishReason") != "STOP" or not 5 <= len(text) <= 1200:
+              sys.exit("Geçerli taslak alınamadı")
+          print("GEMINI_TASLAK " + json.dumps({"id": task["id"], "metin": text}, ensure_ascii=True))
