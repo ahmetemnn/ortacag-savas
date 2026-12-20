@@ -2627,7 +2627,7 @@ const YETENEKLER := {
 	"hekimlik": ["Hekimlik", "Daha hızlı iyileşme, daha az asker kaybı"],
 }
 const YETENEK_SINIRI := 150
-const SILAH_YETENEGI := {"kilic": "tek_el", "balta": "tek_el", "mizrak": "mizrak", "iki_elli": "iki_el"}
+const SILAH_YETENEGI := {"topuz": "tek_el", "kilic": "tek_el", "balta": "tek_el", "mizrak": "mizrak", "iki_elli": "iki_el"}
 
 func _gelisim_baslat(bas: String) -> void:
 	yetenek = {}
@@ -2848,9 +2848,12 @@ func hekim_carpani() -> float:
 
 ## Savaşta oyuncunun gücü: silah, zırh, yetenekler.
 func oyuncu_gelisimi(arena_silahi := "") -> Dictionary:
-	var sinif: String = arena_silahi if not arena_silahi.is_empty() else Ayarlar.SILAH_SINIFLARI[clampi(Ayarlar.oyuncu_silah, 0, 3)]
+	var sinif: String = arena_silahi if not arena_silahi.is_empty() else Ayarlar.SILAH_SINIFLARI[Ayarlar.silah_indisi()]
 	var sy: String = SILAH_YETENEGI[sinif]
-	var istenen: String = {"kilic": "tek_el", "balta": "tek_el", "mizrak": "mizrak", "iki_elli": "iki_el"}[sinif]
+	var koruma := {}
+	# Mevcut can katkısından ayrı, yalnızca isabet alan bölgeye küçük bir indirim.
+	const TAVAN := {"govde": 0.14, "bas": 0.12, "eldiven": 0.08, "bacak": 0.09}
+	var istenen := sy
 	var hasar := 0.9
 	var zirh := 0.0
 	var kalkan := 0.0
@@ -2866,7 +2869,10 @@ func oyuncu_gelisimi(arena_silahi := "") -> Dictionary:
 		var t := Esyalar.tur(id)
 		var dg := Esyalar.deger(id)
 		match t:
-			"bas", "govde", "eldiven", "bacak", "pelerin": zirh += dg
+			"bas", "govde", "eldiven", "bacak", "pelerin":
+				zirh += dg
+				if TAVAN.has(t):
+					koruma[t] = TAVAN[t] * clampf(Esyalar.kademe(id) / (3.0 if t in ["eldiven", "bacak"] else 4.0), 0.0, 1.0)
 			"kalkan": kalkan = maxf(kalkan, dg)
 			"yay": yay = maxf(yay, dg)
 			"ok": ok = maxi(ok, int(dg))
@@ -2881,6 +2887,7 @@ func oyuncu_gelisimi(arena_silahi := "") -> Dictionary:
 	var bas: String = kusanilan.get("bas", "")
 	return {
 		"hasar": hasar * (1.0 + yetenek_al(sy) * 0.004) * (1.0 + perk(sy + "_hasar") + ozellik_al("kuvvet") * 0.015),
+		"koruma": koruma,
 		"can": zirh + kalkan * 0.1 + perk("can") + ozellik_al("dayaniklilik") * 4.0,
 		"at": at * (1.0 + yetenek_al("binicilik") * 0.0015) * (1.0 + perk("at_hiz")),
 		"ok": yay * (1.0 + yetenek_al("okculuk") * 0.005) * (1.0 + perk("ok_hasar")),

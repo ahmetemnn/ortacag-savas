@@ -4,7 +4,7 @@ extends RefCounted
 ## Kullanım: const SilahDengesi := preload("res://kod/dovus/silah_dengesi.gd")
 ##   var h := SilahDengesi.hareket_carpani("balta")          # 0.5 yürüme katsayısına ek
 ##   var d := SilahDengesi.hasar_carpani("mizrak", mesafe, menzil, yaklasma_hizi, true)
-## Sınıflar: kilic, balta, mizrak, iki_elli. Bilinmeyen sınıf veya geçersiz girdi → 1.0.
+## Sınıflar: kilic, balta, mizrak, iki_elli, topuz. Bilinmeyen sınıf veya geçersiz girdi → 1.0.
 ## Kapsam dışı: savunma, atlı, tekme, dayanıklılık ve kritik hesabı (çarpanla birleştirilir).
 ##
 ## hasar_carpani = clamp(yakin × yaklasma, 0.65, 1.15)
@@ -32,6 +32,8 @@ const GERI_CEZA := 0.1
 ## kontrollu: en iyi yaklaşma hızı (m/sn).
 ## bonus_kes / bonus_durt: kontrollü yaklaşmada en çok ek pay.
 const SINIFLAR := {
+	"topuz": {"hareket": 0.88, "esik": 0.28, "en_az_kes": 0.9, "en_az_durt": 0.8,
+		"kontrollu": 1.1, "bonus_kes": 0.07, "bonus_durt": 0.03},
 	"kilic": {"hareket": 1.1, "esik": 0.3, "en_az_kes": 0.9, "en_az_durt": 0.92,
 		"kontrollu": 1.4, "bonus_kes": 0.05, "bonus_durt": 0.06},
 	"balta": {"hareket": 0.9, "esik": 0.35, "en_az_kes": 0.85, "en_az_durt": 0.8,

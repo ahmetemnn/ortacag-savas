@@ -39,8 +39,12 @@ var kamera_sarsinti := 1.0
 var kolay_kontrol := true
 ## Oyuncunun yakın dövüş silahı (yeni savaşta geçerli).
 var oyuncu_silah := 0
-const SILAHLAR := ["Kılıç", "Balta", "Mızrak", "İki elli"]
-const SILAH_SINIFLARI := ["kilic", "balta", "mizrak", "iki_elli"]
+const SILAHLAR := ["Kılıç", "Balta", "Mızrak", "İki elli", "Topuz"]
+const SILAH_SINIFLARI := ["kilic", "balta", "mizrak", "iki_elli", "topuz"]
+
+func silah_indisi() -> int:
+	return oyuncu_silah if oyuncu_silah >= 0 and oyuncu_silah < SILAH_SINIFLARI.size() else 0
+
 
 const ALANLAR := ["hassasiyet", "dikey_ters", "kalite", "cozunurluk", "cimen", "golgeler", "ses",
 	"fps_goster", "kare_siniri", "otomatik_olcek", "asker_sayisi", "titresim", "kamera_sarsinti", "kolay_kontrol", "oyuncu_silah"]

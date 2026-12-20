@@ -21,6 +21,13 @@ func _ready() -> void:
 	var ordu := Ayarlar.asker_sayisi
 	var m := AyarMenusu.new()
 	add_child(m)
+	var silah := m.find_child("SilahSecimi", true, false) as OptionButton
+	var eski_silah := Ayarlar.oyuncu_silah
+	denetle(silah.item_count == 5 and silah.get_item_text(4) == "Topuz", "Beşinci silah")
+	silah.item_selected.emit(4)
+	var ayar := ConfigFile.new()
+	denetle(ayar.load(Ayarlar.DOSYA) == OK and ayar.get_value("ayar", "oyuncu_silah") == 4, "Topuz seçimi kaydedildi")
+	silah.item_selected.emit(eski_silah)
 	var profil := m.find_child("GrafikProfili", true, false) as OptionButton
 	var sinir := m.find_child("KareSiniri", true, false) as OptionButton
 	Ayarlar.degisti.connect(func(): bildirim += 1)

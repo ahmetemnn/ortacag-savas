@@ -96,6 +96,31 @@ static func _parca(mesh: Mesh, m: Material, konum := Vector3.ZERO, aci := Vector
 	mi.rotation_degrees = aci
 	return mi
 
+static func topuz() -> Node3D:
+	if _aglar.has("topuz"):
+		return _ornek("Topuz", "topuz")
+	var n := Node3D.new()
+	n.name = "Topuz"
+	var celik := malzeme(Color("8995a0"), 0.32, 0.85)
+	var sap := CylinderMesh.new()
+	sap.top_radius = 0.024
+	sap.bottom_radius = 0.021
+	sap.height = 0.76
+	sap.radial_segments = 10
+	n.add_child(_parca(sap, malzeme(Color("583724")), Vector3.UP * 0.26))
+	var kanat := BoxMesh.new()
+	kanat.size = Vector3(0.17, 0.15, 0.024)
+	for i in 3:
+		n.add_child(_parca(kanat, celik, Vector3.UP * 0.56, Vector3(0, i * 60, 0)))
+	var halka := CylinderMesh.new()
+	halka.top_radius = 0.044
+	halka.bottom_radius = 0.035
+	halka.height = 0.025
+	halka.radial_segments = 12
+	for y in [-0.11, 0.47, 0.64]:
+		n.add_child(_parca(halka, malzeme(Color("bf9554"), 0.4, 0.8), Vector3.UP * y))
+	return _birlestir(n, "topuz")
+
 static func kilic(iki_elli := false) -> Node3D:
 	var anahtar := "kilic_%s" % iki_elli
 	if _aglar.has(anahtar):

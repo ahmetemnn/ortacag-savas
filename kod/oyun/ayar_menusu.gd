@@ -121,7 +121,14 @@ func _ready() -> void:
 	_bolum("Ses")
 	_kaydirici("Ana ses", "ses", 0.0, 1.0, 0.05, "%d%%", 100.0)
 	_bolum("Oyun")
-	_kademe("Silahın (yeni savaşta)", "oyuncu_silah", Ayarlar.SILAHLAR)
+	var silah := OptionButton.new()
+	silah.name = "SilahSecimi"
+	for ad in Ayarlar.SILAHLAR:
+		silah.add_item(ad)
+	silah.custom_minimum_size = Vector2(_u * 2.4, _u * 0.55)
+	_satir("Silahın (yeni savaşta)").add_child(silah)
+	silah.select(Ayarlar.silah_indisi())
+	silah.item_selected.connect(func(i: int): Ayarlar.ata("oyuncu_silah", i))
 	_kaydirici("Ordu büyüklüğü (yeni savaşta)", "asker_sayisi", 0.5, 2.0, 0.1, "%d%%", 100.0)
 	var sahne := get_tree().current_scene.scene_file_path if get_tree().current_scene else ""
 	var savasta := sahne.ends_with("ana.tscn") and Savas.ornek != null and is_instance_valid(Savas.ornek)

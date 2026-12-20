@@ -2,9 +2,9 @@
 
 **0.40 hazırlığı · codex/0.40-yakin-dovus · son tamamlanan 0.39.0**
 
-- Sorumlu Codex. Kaynak codex/0.40-yakin-dovus @ d9957448d3864b4c8ab619d2184fe988facb00b1. OC-0033 (#28) bütünleştirildi, etkin OC yok. Tekrar gönderme.
-- Son test edilen değişiklik yaya saldırılarında bölgesel hasar ve darbe hattı. Godot 4.8 başsız düello 33/33, erişim 14/14. Diğer sonuçlar NOTLAR.md sonunda.
-- Devredilebilir sonraki iş zırhı darbe bölgesi ve silah türüyle birlikte hesaplamak. Açık dosyalar kod/dovus/savasci.gd, kod/dovus/asker.gd ve araclar/duello_test.gd. Önce kalkanın yönünü, balta ve mızrak ayrımını ve topuz desteğini sınayan testler ekle. Ardından süvari, gard kırılması, karşılık ve ayarlanabilir darbe geri bildirimini denetle. Cihaz testi bekliyor.
+- Sorumlu Codex. Kaynak codex/0.40-yakin-dovus @ 947d002468244f91fcc793bf7e40cce606e88345. OC-0033 (#28) tamamlandı, etkin OC yok. Tekrar gönderme.
+- Son test edilen değişiklik topuz seçimi, bölgesel zırh ve kalkan yükü. Godot 4.8 başsız 12 sahne, 1449 kontrol geçti. Ayrıntılar NOTLAR.md sonunda.
+- Devredilebilir sonraki iş süvari ve mızrak temasında çift hasarı, yorgun gardın kırılmasını ve karşılık süresini denetlemek. Açık dosyalar kod/dovus/atli.gd, kod/oyuncu/oyuncu.gd, kod/dovus/savasci.gd ve araclar/duello_test.gd. Önce mevcut binek ve savuşturma akışlarını testle, ardından darbe yönü ve ayarlanabilir efektleri tamamla. Hasar katsayıları ve dar ekran yerleşimi telefonda doğrulanmadı.
 
 ### Görev paylaşımı
 

@@ -439,6 +439,18 @@ func _silah_carpani(hedef: Savasci) -> float:
 	return SilahDengesi.hasar_carpani(silah_sinifi, mesafe, menzil, hiz, yon == Yon.DURT)
 
 enum Bolge { GOVDE, BAS, KOL, BACAK }
+const ZIRH_YUVASI := ["govde", "bas", "eldiven", "bacak"]
+var koruma := {}
+
+func _zirh_carpani(hedef: Savasci, bolge: Bolge) -> float:
+	var oran := clampf(float(hedef.koruma.get(ZIRH_YUVASI[bolge], 0.0)), 0.0, 0.15)
+	if silah_sinifi == "topuz":
+		oran *= 0.25
+	elif silah_sinifi == "mizrak" and yon == Yon.DURT:
+		oran *= 0.75
+	return 1.0 - oran
+
+
 const BOLGE_HASARI := [1.0, 1.15, 0.90, 0.80]
 
 ## Yaya silahı kot farkının yarısını takip eder. Işın ve kan aynı noktayı kullanır.
@@ -489,6 +501,7 @@ func _isabet_coz() -> void:
 		Efekt.kivilcim(hedef._ses_noktasi(1.35) - hedef.govde.global_transform.basis.z * 0.45)
 		var bedel := 7.0 * guc
 		if blok_kirici or kume == "ik_": bedel *= 1.4
+		elif silah_sinifi == "topuz": bedel *= 1.3
 		if not hedef.kalkan: bedel *= 1.2
 		elif hedef.kalkan_can >= 0.0: hedef.kalkan_yipran(bedel * 1.3)
 		var tam_blok := hedef.savusturabilir()
@@ -524,7 +537,8 @@ func _isabet_coz() -> void:
 		if yon == Yon.TEPE:
 			miktar *= 1.15
 	else:
-		miktar *= BOLGE_HASARI[_bolge(oran, arkadan)]
+		var bolge := _bolge(oran, arkadan)
+		miktar *= BOLGE_HASARI[bolge] * _zirh_carpani(hedef, bolge)
 	if yon == Yon.DURT:
 		miktar *= 0.9
 	if _karsi_atak: miktar *= 1.25

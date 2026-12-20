@@ -3,7 +3,7 @@ extends Node
 ## Silah dengesi: sınırlar, nötr değer, geçersiz girdi, mesafe ve hız monotonluğu,
 ## sınıf sıralaması, belirlenimcilik ve global RNG'nin korunması.
 const SD := preload("res://kod/dovus/silah_dengesi.gd")
-const SINIFLAR := ["kilic", "balta", "mizrak", "iki_elli"]
+const SINIFLAR := ["kilic", "balta", "mizrak", "iki_elli", "topuz"]
 const EPS := 1e-9
 var sayac := 0
 var hata := 0

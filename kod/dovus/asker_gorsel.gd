@@ -93,6 +93,7 @@ func kur(model_adi: String, takim_rengi: Color, boya := 0.3, kafa_gizle := false
 	if model_adi != "okcu":
 		var silah: Node3D
 		match sinif:
+			"topuz": silah = Silahlar.topuz()
 			"balta": silah = Silahlar.balta()
 			"mizrak": silah = Silahlar.mizrak()
 			"iki_elli": silah = Silahlar.kilic(true)

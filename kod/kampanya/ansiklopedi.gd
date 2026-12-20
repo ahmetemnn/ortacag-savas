@@ -14,7 +14,8 @@ const TUR_TARIF := {
 	"suvari": "Ağır atlı. Hızlı gelir, hücumda piyadeyi dağıtır. Mızrak hattına ve okçu yağmuruna karşı dikkatli kullanılmalı.",
 	"atli_okcu": "Bozkırın hafif atlısı. Düşmanın çevresinde dolaşıp at üstünden ok atar, yakalanmadan geri çekilir.",
 }
-const SILAH := {"kilic": ["Kılıç ve kalkan", "Dengeli; kalkanıyla okları ve darbeleri tutar."],
+const SILAH := {"topuz": ["Topuz ve kalkan", "Kısa menzilli. Zırhın bölgesel korumasının çoğunu aşar ve savunmayı yorar."],
+	"kilic": ["Kılıç ve kalkan", "Dengeli; kalkanıyla okları ve darbeleri tutar."],
 	"mizrak": ["Mızrak", "Uzun menzil; süvariye karşı en iyisi."],
 	"balta": ["Balta", "Kalkan ve blok kırar, ağır vurur."],
 	"iki_elli": ["İki elli kılıç", "Kalkansız ama en sert vuran silah."]}
@@ -474,4 +475,4 @@ static func _asker_sayfasi(a, sayfa: VBoxContainer, t: String) -> void:
 	if t == "piyade":
 		_bolum(a, sayfa, "Piyade silahları")
 		for s in SILAH:
-			_satir(a, sayfa, {"kilic": "kilic", "mizrak": "mizrak", "balta": "e_balta", "iki_elli": "ikiel"}[s], SILAH[s][0], SILAH[s][1])
+			_satir(a, sayfa, {"kilic": "kilic", "mizrak": "mizrak", "balta": "e_balta", "iki_elli": "ikiel", "topuz": "kalkan"}[s], SILAH[s][0], SILAH[s][1])

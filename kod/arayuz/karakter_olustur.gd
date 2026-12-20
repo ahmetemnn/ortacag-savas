@@ -108,7 +108,7 @@ func _ready() -> void:
 	var b := get_viewport().get_visible_rect().size
 	_u = b.y / 10.0
 	theme = Tema.olustur(_u)
-	_silah = clampi(Ayarlar.oyuncu_silah, 0, 3)
+	_silah = Ayarlar.silah_indisi()
 	for o in K.OZELLIKLER:
 		_ek[o] = 0
 	_ad = _rastgele_ad()
@@ -313,7 +313,7 @@ func _poz() -> Array:
 ## Önizlemede eldeki silah sınıfı: hikâye adımında seçeneğe göre, Beden adımında seçilen silah.
 func _onizleme_sinifi() -> String:
 	var pz := _poz()
-	if not pz.is_empty() and pz[1] in ["kilic", "balta", "mizrak", "iki_elli"]:
+	if not pz.is_empty() and pz[1] in Ayarlar.SILAH_SINIFLARI:
 		return pz[1]
 	return Ayarlar.SILAH_SINIFLARI[_silah]
 

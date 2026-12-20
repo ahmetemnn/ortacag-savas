@@ -34,6 +34,9 @@ var _ceset: CesetUyku  # OC-0029: ölü gövdenin fizik uykusu
 static func sinif_uygula(s: Savasci, sinif: String) -> void:
 	s.silah_sinifi = sinif
 	match sinif:
+		"topuz":
+			s.hasar = 36.0
+			s.menzil = 1.65
 		"balta":
 			s.hasar = 42.0
 			s.menzil = 1.8
@@ -61,8 +64,10 @@ static func olustur(model_adi: String, takim: int, renk: Color, ad: String, bece
 	a.savasci = Savasci.new()
 	a.savasci.takim = takim
 	a.savasci.ad = ad
-	a.savasci.tur_adi = {"balta": "Baltalı", "mizrak": "Mızraklı", "iki_elli": "İki elli kılıçlı"}.get(sinif, "Kılıçlı")
+	a.savasci.tur_adi = {"topuz": "Topuzlu", "balta": "Baltalı", "mizrak": "Mızraklı", "iki_elli": "İki elli kılıçlı"}.get(sinif, "Kılıçlı")
 	sinif_uygula(a.savasci, sinif)
+	if model_adi == "sovalye":
+		a.savasci.koruma = {"govde": 0.105, "bas": 0.09, "eldiven": 0.05, "bacak": 0.06}
 	if sinif == "mizrak":
 		a.durt_tercihi = 0.65
 	a.savasci.hasar *= randf_range(0.9, 1.1)

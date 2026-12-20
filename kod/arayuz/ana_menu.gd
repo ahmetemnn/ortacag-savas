@@ -322,7 +322,7 @@ func _kampanya_ac(y: int) -> void:
 func _ozel_sayfa() -> void:
 	_temizle()
 	if _ozel["silah"] < 0:
-		_ozel["silah"] = clampi(Ayarlar.oyuncu_silah, 0, 3)
+		_ozel["silah"] = Ayarlar.silah_indisi()
 	_aciklama("Tarafları, ordu büyüklüğünü ve araziyi seç.")
 	_dugme("Savaşı başlat", "", _ozel_basla)
 	_dugme("Geri", "", _ana_sayfa)

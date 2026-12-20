@@ -727,3 +727,11 @@ Yaya dövüşünde baş, gövde, kol ve bacak çarpanları sırasıyla 1,15, 1,0
 Yeni sekiz düello senaryosunun beşi önceki kodda başarısızdı. Değişiklik sonrası 1,30 m duvar gövdeye dürtüşü keserken tepe darbesi başa ulaştı. Fiziksel cihazda denenmedi.
 
 Godot 4.8 başsız testlerinde düello 33, genişletilmiş erişim 14, silah teması 12, kritik 2045, talim 10, meydan 774 ve garnizon 114 kontrolü geçti. Toplam 3002 kontrol, sıfır hata.
+
+## 0.40 hazırlığı · Topuz, kalkan ve bölgesel zırh
+
+Topuz beşinci yakın dövüş seçeneği oldu. Önceki dört kayıt indisi aynı kaldı. Kampanyada tek el becerisi ve mevcut tek el ekipmanı kullanılıyor. Seçim yeni bir envanter eşyası oluşturmuyor. Altı kanatlı model tek ağda birleştiriliyor. Ayarlarda beş düğme yerine açılır liste kullanılıyor.
+
+Yaya savaşında eski can bonusu korundu. Takılı zırhın kademesine göre ek koruma gövdede en fazla %14, başta %12, kolda %8, bacakta %9. Şövalye modelindeki piyadeye sabit koruma verildi. Topuz bu ek korumanın %75’ini, mızrak dürtüşü %25’ini aşıyor. Doğru yöndeki blokta topuzun dayanıklılık ve kalkan yükü normalin 1,3 katı, baltanın 1,4 katı. Bunlar ilk denge değerleri.
+
+Godot 4.8 başsız testleri, sabit 60 adım. Zırh 16, profil 57, erişim 14, talim 10, mobil 25, silah dengesi 383, düello 33, silah teması 12, menü 8, kimlik 15, meydan 774 ve garnizon 114. Toplam 1449 kontrol geçti. İlk zırh testinde model silinirken başsız sürücü iki boş malzeme hatası verdi. Test sahnesi malzemeleri silme tamamlanana kadar tutunca temiz geçti. Telefonda görüntü ve denge doğrulanmadı.

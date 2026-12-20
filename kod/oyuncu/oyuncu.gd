@@ -61,6 +61,7 @@ func _kazan(ad: String, xp: float) -> void:
 ## Kampanya gelişimini uygula: hasar, can, görünüm.
 func gelisim_uygula(g: Dictionary) -> void:
 	gelisim = g
+	savasci.koruma = g.get("koruma", {})
 	savasci.hasar *= float(g.get("hasar", 1.0))
 	savasci.azami_can += float(g.get("can", 0.0))
 	ok_sayisi = int(g.get("ok_sayisi", ok_sayisi))
@@ -92,7 +93,7 @@ static func olustur(takim: int, renk: Color) -> Oyuncu:
 	o.savasci.ad = "Sen"
 	o.savasci.tur_adi = "Sen"
 	o.savasci.oyuncu_mu = true
-	var sinif: String = Ayarlar.SILAH_SINIFLARI[clampi(Ayarlar.oyuncu_silah, 0, 3)]
+	var sinif: String = Ayarlar.SILAH_SINIFLARI[Ayarlar.silah_indisi()]
 	Asker.sinif_uygula(o.savasci, sinif)
 	o.savasci.hasar = 40.0 if sinif == "kilic" else o.savasci.hasar * 1.15
 	o.savasci.azami_can = 145.0 if sinif == "iki_elli" else 130.0

@@ -1348,7 +1348,7 @@ func _krallik_sec() -> void:
 
 # ---------------------------------------------------------------- karakter ekranı
 
-const SILAH_ADI := {"kilic": "Kılıç ve kalkan", "balta": "Balta ve kalkan", "mizrak": "Mızrak ve kalkan", "iki_elli": "İki elli kılıç"}
+const SILAH_ADI := {"kilic": "Kılıç ve kalkan", "balta": "Balta ve kalkan", "mizrak": "Mızrak ve kalkan", "iki_elli": "İki elli kılıç", "topuz": "Topuz ve kalkan"}
 
 ## Kendi karakterin: dönen 3D model, durum değerleri ve silah seçimi.
 func karakter_penceresi() -> void:
@@ -1411,7 +1411,7 @@ func karakter_penceresi() -> void:
 	ek.add_theme_font_size_override("font_size", int(u * 0.28))
 	sag.add_child(ek)
 	var sl := Label.new()
-	sl.text = "Silahın: %s" % SILAH_ADI[Ayarlar.SILAH_SINIFLARI[clampi(Ayarlar.oyuncu_silah, 0, 3)]]
+	sl.text = "Silahın: %s" % SILAH_ADI[Ayarlar.SILAH_SINIFLARI[Ayarlar.silah_indisi()]]
 	sl.modulate = Color(1, 0.85, 0.55)
 	sag.add_child(sl)
 	var sb := HFlowContainer.new()
@@ -1490,7 +1490,7 @@ func _model_kutusu(ebeveyn: Control, boyut: Vector2) -> void:
 	vp.add_child(zemin)
 	var doner := Node3D.new()
 	vp.add_child(doner)
-	var sinif: String = Ayarlar.SILAH_SINIFLARI[clampi(Ayarlar.oyuncu_silah, 0, 3)]
+	var sinif: String = Ayarlar.SILAH_SINIFLARI[Ayarlar.silah_indisi()]
 	var g := AskerGorsel.new()
 	doner.add_child(g)
 	g.kur(K.oyuncu_model, K.renk(o), 0.15, false, sinif)
