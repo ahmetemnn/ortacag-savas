@@ -1,12 +1,16 @@
 # Devam noktası
 
-**0.36.0 · `codex/0.36-karakter`**
+**0.37.0 geliştirmesi · `codex/0.37-kusatma`**
 
-OC-0024 (PR #19) incelendi. Kimlik, kişilik ve uzmanlık gelişime bağlandı. Godot 4.8 başsız modda meslek 249, kimlik 15, konsey 17, hanedan 23, ekonomi 7.560, ticaret 103, terfi 17, meydan 774, düello 25 ve mobil 19 denetim geçti. Fiziksel cihaz testi, derleme ve yayın yapılmadı.
+Mancınık, kırılan sur ve avlu savunması eklendi. Godot 4.8 başsız modda gedik 15, garnizon 53, koçbaşı 15, meydan 774, komutan 39, düzen 1.042 ve mobil 19 denetim geçti. Fiziksel cihaz testi, derleme ve yayın yapılmadı.
 
 ## Sıradaki iş
 
-0.37 için surlarda gedik, mancınık, kuşatma kuleleri ve iç savunmayı ekle.
+OC-0025 aktarımı başarılı (1e67ee4, çalışma 50607134286). Tekrarlama. Kuşatma kulesinin teslimini incele, iki iç merdivenin yerine bağla ve sınamaları tekrarla. Sürüm sabiti henüz 0.36.0.
+
+**0.36.0 · `codex/0.36-karakter`**
+
+OC-0024 (PR #19) incelendi. Kimlik, kişilik ve uzmanlık gelişime bağlandı. Godot 4.8 başsız modda meslek 249, kimlik 15, konsey 17, hanedan 23, ekonomi 7.560, ticaret 103, terfi 17, meydan 774, düello 25 ve mobil 19 denetim geçti. Fiziksel cihaz testi, derleme ve yayın yapılmadı.
 
 **0.35.0 · `codex/0.35-konsey`**
 

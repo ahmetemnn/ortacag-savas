@@ -44,6 +44,10 @@ const KAPI := 3.2
 const MERDIVENLER := [-13.0, 13.0, -33.0, 33.0]
 const MERDIVEN_L := 6.5
 ## Kapı ve koçbaşı durumu (kuşatma savaşı)
+const Mancinik := preload("res://kod/oyun/mancinik.gd")
+const GEDIK := 18.0
+static var batarya: Mancinik
+static var gedik := false
 const KAPI_AZAMI := 600.0
 const DARBE_SURESI := 2.2
 static var koc_ekibi := 0
@@ -88,6 +92,8 @@ static func engelde(p: Vector3) -> bool:
 	return false
 
 func kur(tohum: int) -> void:
+	batarya = null
+	gedik = false
 	_vitrin = vitrin
 	vitrin = false
 	engeller.clear()
@@ -667,28 +673,51 @@ func _surlar() -> void:
 	var d := 4.0  # sur kalınlığı
 	var uzun := 64.0
 	# Sol ve sağ duvar, kapının üstünde kemer
-	for taraf: float in [-1.0, 1.0]:
-		var orta := taraf * (KAPI + (uzun - KAPI) * 0.5)
-		var b := Vector3(uzun - KAPI, SUR_H, d)
-		HaritaSahne.kutu(st, Vector3(orta, SUR_H * 0.5, SUR_Z), b, tas)
-		carp.call(Vector3(orta, SUR_H * 0.5, SUR_Z), b)
+	gedik = false
+	var parca := StaticBody3D.new()
+	parca.position = Vector3(GEDIK, SUR_H * 0.5, SUR_Z)
+	add_child(parca)
+	var cs := CollisionShape3D.new()
+	var kutu := BoxShape3D.new()
+	kutu.size = Vector3(4, SUR_H, d)
+	cs.shape = kutu
+	parca.add_child(cs)
+	var blok := _kutu(kutu.size, parca.position, _m(tas))
+	blok.reparent(parca)
+	for dx in [-1.5, 0.5]:
+		var dis := _kutu(Vector3(1, 1.2, 0.6), Vector3(GEDIK + dx, SUR_H + 0.6, SUR_Z + 1.7), _m(tas))
+		dis.reparent(parca)
+	batarya = Mancinik.new()
+	add_child(batarya)
+	batarya.kur(parca, _ahsap_malzeme())
+	for sinir in [Vector2(-uzun, -KAPI), Vector2(KAPI, GEDIK - 2), Vector2(GEDIK + 2, uzun)]:
+		var orta := Vector3((sinir.x + sinir.y) * 0.5, SUR_H * 0.5, SUR_Z)
+		var b := Vector3(sinir.y - sinir.x, SUR_H, d)
+		HaritaSahne.kutu(st, orta, b, tas)
+		carp.call(orta, b)
 	HaritaSahne.kutu(st, Vector3(0, SUR_H - 0.75, SUR_Z), Vector3(KAPI * 2, 1.5, d), tas * 0.95)
 	carp.call(Vector3(0, SUR_H - 0.75, SUR_Z), Vector3(KAPI * 2, 1.5, d))
 	# Mazgallar (ön kenar) ve arka korkuluk
 	var x := -uzun
 	while x < uzun:
+		if absf(x + 0.5 - GEDIK) < 2:
+			x += 2.0
+			continue
 		HaritaSahne.kutu(st, Vector3(x + 0.5, SUR_H + 0.6, SUR_Z + d * 0.5 - 0.3), Vector3(1.0, 1.2, 0.6), tas * r.randf_range(0.9, 1.0))
 		x += 2.0
 	# Mazgal çarpışması merdiven başlarında açık
 	var bos: Array = MERDIVENLER.duplicate()
+	bos.append(GEDIK)
 	bos.sort()
 	var bas := -uzun
 	for lx: float in bos:
-		var son := lx - 1.1
+		var yari := 2.0 if lx == GEDIK else 1.1
+		var son := lx - yari
 		carp.call(Vector3((bas + son) * 0.5, SUR_H + 0.6, SUR_Z + d * 0.5 - 0.3), Vector3(son - bas, 1.2, 0.6))
-		bas = lx + 1.1
+		bas = lx + yari
 	carp.call(Vector3((bas + uzun) * 0.5, SUR_H + 0.6, SUR_Z + d * 0.5 - 0.3), Vector3(uzun - bas, 1.2, 0.6))
-	HaritaSahne.kutu(st, Vector3(0, SUR_H + 0.35, SUR_Z - d * 0.5 + 0.15), Vector3(uzun * 2, 0.7, 0.3), tas * 0.85)
+	for aralik in [Vector2(-uzun, GEDIK - 2), Vector2(GEDIK + 2, uzun)]:
+		HaritaSahne.kutu(st, Vector3((aralik.x + aralik.y) * 0.5, SUR_H + 0.35, SUR_Z - 1.85), Vector3(aralik.y - aralik.x, 0.7, 0.3), tas * 0.85)
 	# Kuleler (okçuların dışında)
 	for kx: float in [-24.0, 24.0, -46.0, 46.0]:
 		var b := Vector3(6.5, SUR_H + 4.0, 6.5)
@@ -925,6 +954,9 @@ static func kusatma_yolu(p: Vector3, hedef: Vector3) -> Vector3:
 		var a := hedef - p
 		a.y = 0
 		return a.normalized() if a.length() > 0.01 else Vector3.ZERO
+	if gedik and th == 2 and p.x > 7.5 and p.x < 22.0:
+		var nokta := Vector3(GEDIK, p.y, SUR_Z - 4.0 if absf(p.x - GEDIK) < 1.2 else SUR_Z + 4.0)
+		return (nokta - p).normalized()
 	if kapi_kirik and (hedef.y < 2.5 or absf(hedef.x) < 8.0):
 		# Kapıdan geç
 		var kapi_on := Vector3(0, 0, on_yuz + 2.0)

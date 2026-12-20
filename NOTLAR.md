@@ -478,3 +478,9 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Karakter veya Gelişim ekranından saç rengini değiştir, kuşak başına bir meslek ve kişilik seç. Muhafız, izci, tacir ve tabip iki beceriyi daha hızlı öğrenir. Öğrenme bonusu 25 ve 50. düzeylerde azalır.
 - Meslek becerilerinden biri 25 olunca tek dalda uzmanlaşarak öğrenme sınırını 15 artırabilirsin. Tutumlu daha az erzak harcar, atılgan daha hızlı yürür, önder dört ek asker alabilir.
 - Kayıtlardaki eksik veya geçersiz yetenek seçimleri ayıklanır. Godot 4.8 başsız modda 249 meslek ve 15 kimlik denetimi geçti.
+
+## 0.37.0 geliştirmesi — Mancınık ve iç savunma
+
+- Mancınık her beş saniyede bir sağ sura taş atar. Üç isabette dört metrelik gedik açılır. Koçbaşı ve kapı ayrı çalışır.
+- Sağ kanattaki askerler açılan gedikten avluya yönelir. Kapı sağlamken iç garnizon gediği savunur ve avluya girenlere karşı hücum eder.
+- Başsız fizik testinde 30, 60 ve 120 simülasyon adımı/saniye ile çevre duvarların ve kapının sağlam kaldığı doğrulandı. 15 gedik ve 53 garnizon denetimi geçti.

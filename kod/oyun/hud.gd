@@ -248,7 +248,10 @@ func _draw() -> void:
 		var alan := Rect2(cr.position.x, cr.end.y + u * 0.1, cw, u * 0.32)
 		draw_rect(alan, Color(0.04, 0.03, 0.02, 0.86))
 		draw_rect(Rect2(alan.position, Vector2(cw * Dunya.kapi_can / Dunya.KAPI_AZAMI, alan.size.y)), Color(0.56, 0.29, 0.09, 0.75))
-		_yazi(Dunya.koc_durumu(), alan.position + Vector2(0, u * 0.23), int(u * 0.16), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, cw)
+		var durum := Dunya.koc_durumu()
+		if is_instance_valid(Dunya.batarya):
+			durum += " · Gedik açık" if Dunya.gedik else " · Sur %d/3" % Dunya.batarya.kalan
+		_yazi(durum, alan.position + Vector2(0, u * 0.23), int(u * 0.15), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, cw)
 	elif not s.bitti():
 		_yazi("Skor için dokun" if g.dokunmatik_mi() else "Skor: Tab", Vector2(cr.position.x, cr.end.y + u * 0.27), int(u * 0.14), Color(1, 1, 1, 0.55), HORIZONTAL_ALIGNMENT_CENTER, cr.size.x)
 	var sayac := ("Eleme %d" if s.kurulum.has("t_takimlar") else "Etkisiz %d") % s.oldurulen

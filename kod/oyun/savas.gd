@@ -615,7 +615,7 @@ func plan_adi() -> String:
 		return "%s: %s · %s" % [kurulum.get("tur_adi", "Turnuva"), kurulum["t_aciklama"], kurulum["t_set_adi"]]
 	if kurulum.get("turnuva", false):
 		return "%s: %s karşında!" % [kurulum.get("tur_adi", "Turnuva"), kurulum.get("dusman_adi", "Rakip")]
-	return ["Düşman hücuma geçiyor!", "Düşman kalkan duvarı kurup bekliyor", "Düşman süvarisi geride bekliyor: kanatlara dikkat", "Koçbaşı kapıya ilerliyor! Saldır emriyle askerlerin merdivenlerden tırmanır"][dusman_plani]
+	return ["Düşman hücuma geçiyor!", "Düşman kalkan duvarı kurup bekliyor", "Düşman süvarisi geride bekliyor: kanatlara dikkat", "Mancınık sağ suru dövüyor! Koçbaşını koru veya sura tırman."][dusman_plani]
 
 ## Yarım saniyede bir: düşman birliklerine durum gereği emir ver.
 func _dusman_komutani() -> void:
@@ -677,7 +677,7 @@ func _dusman_komutani() -> void:
 ## İç garnizonun görevi. YEDEK: kapı sağlamken surun ardında bekler, dışarı çıkmaz.
 ## GECIT: kapı kırılınca kapının iç ağzını kalkan duvarıyla tutar.
 ## KARSI_HUCUM: içeri sızan saldırganların üstüne yürür, temizleyince mevziye döner.
-enum Garnizon { YEDEK, GECIT, KARSI_HUCUM }
+enum Garnizon { YEDEK, GECIT, KARSI_HUCUM, GEDIK }
 ## Kapı kapalıyken iç garnizonun bekleme hattı.
 const YEDEK_Z := Dunya.SUR_Z - 7.0
 ## Kalkan duvarının ön safı: surun iç yüzünün (SUR_Z - 2) hemen ardı; yanları kapı kuleleri örter.
@@ -722,6 +722,8 @@ func _garnizon_karari(b: Birlik, tehdit: Array) -> void:
 	if not b.has_meta("garnizon"):
 		b.set_meta("garnizon", durum)
 	var istenen := Garnizon.GECIT if Dunya.kapi_kirik else Garnizon.YEDEK
+	if Dunya.gedik and not Dunya.kapi_kirik:
+		istenen = Garnizon.GEDIK
 	# Tek bir sızan, kapıda baskı sürerken kalkan duvarını bozdurmaz (arka saf ilgilenir).
 	if sizan >= 2 or (sizan >= 1 and (kapida == 0 or not Dunya.kapi_kirik)):
 		istenen = Garnizon.KARSI_HUCUM
@@ -739,6 +741,8 @@ func _garnizon_karari(b: Birlik, tehdit: Array) -> void:
 		return
 	b.emir_ver(Birlik.Emir.TUT)
 	b.merkez = Vector3(0, 0, GECIT_Z if istenen == Garnizon.GECIT else YEDEK_Z)
+	if istenen == Garnizon.GEDIK:
+		b.merkez = Vector3(Dunya.GEDIK, 0, Dunya.SUR_Z - 5.0)
 	b.yon = PI  # kapıya (+z) bakar
 	b.duzen_ver(Birlik.Duzen.KALKAN_DUVARI)
 
@@ -984,6 +988,9 @@ func _process(delta: float) -> void:
 				Ses.savas_ugultusu(true)
 		Evre.SAVAS:
 			_say()
+			if kurulum.get("kusatma", false) and is_instance_valid(Dunya.batarya) and Dunya.batarya.ilerle(delta):
+				Dunya.gedik = true
+				_duyur("Sağ surda gedik açıldı! Avluya ilerle.", 3.0)
 			if Dunya.koc != null and not Dunya.kapi_kirik:
 				var itici := 0
 				for s in Savasci.hepsi:
