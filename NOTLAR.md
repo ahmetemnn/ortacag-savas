@@ -442,3 +442,14 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 
 - Komut panelinde kademeli düzenden sonra Kama seçilir. Piyade ve okçular bir öncüden başlayarak her sırada iki kişi genişler. Eksik son sıra ortalanır.
 - Godot 4.8 başsız modda 169.192 kama ve 1.042 düzen denetimi geçti. Dönüş, bozgun ve sık safa dönüş sınandı. Fiziksel telefon testi yapılmadı.
+
+## 0.33.0 geliştirmesi — Sınır köyleri
+
+- Sazlı Geçit, Yelkonak ve Kırkçeşme eski yerleşimlerin sonuna eklenir. Haritada henüz ziyaret edilmeyen yerlerin başında soru işareti görünür. İlk ziyaret günlüğe kaydedilir.
+- Her yeni köyün yakınında 18 kişilik sabit bir haydut kampı bulunur. Köy ekranından düşman kampına yürünebilir. Kamp köyün refahını düşürür. Dağıtıldığında köye en fazla 50 hane döner ve kayıt yüklenince kamp geri gelmez.
+- Godot 4.8 başsız modda 27 keşif denetimi geçti. Eski kayıt testi, yeni köy ve kamplar çıkarılarak oluşturulan kayıtla yapıldı.
+
+## 0.33.0 — İlk ziyaret olayları
+
+- İlk ziyarette sekiz olaydan biri seçilir. Gün ve yerleşim sırası aynıysa sonuç korunur. Altın ve moral değişimi günlüğe yazılır. Moral 100 ile sınırlıdır.
+- Godot 4.8 başsız modda 91 olay ve 34 keşif denetimi geçti. Kayıt sonrası tekrar ödül, kopya yerleşim ve uzak ziyaret engelleri sınandı.

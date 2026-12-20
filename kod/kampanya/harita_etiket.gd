@@ -54,6 +54,8 @@ func _draw() -> void:
 		var fs := int(u * (0.3 if not koy else 0.22))
 		var f: Font = bf if not koy else gf
 		var ad: String = y["ad"]
+		if not y.has("kesif_gunu"):
+			ad = "? " + ad
 		var gw := f.get_string_size(ad, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var kr_ := u * (0.17 if not koy else 0.12)
 		var top := gw + kr_ * 2.6 + u * 0.2

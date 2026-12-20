@@ -940,6 +940,8 @@ func _oyuncu_yuru(o: Dictionary, dt_h: float) -> void:
 		_arayuz.yerlesim_ac(y)
 
 func _yz(d: Dictionary, dt_h: float, karar: bool) -> void:
+	if d.has("kamp_koyu"):
+		return
 	if d.get("durum", "") == "yenik":
 		if K.saat >= d["dirilis"]:
 			var baskent: Array = K.yerlesimler.filter(func(y): return y["krallik"] == d["krallik"])
@@ -1153,7 +1155,7 @@ func _carpismalar() -> void:
 				K.yenildi(kazanan)
 			return
 	# Haydutlar azaldıysa yenileri çıkar
-	if K.ordular.filter(func(x): return x["tur"] == "haydut").size() < 10 and randf() < 0.02:
+	if K.ordular.filter(func(x): return x["tur"] == "haydut" and not x.has("kamp_koyu")).size() < 10 and randf() < 0.02:
 		K._haydut_cikar()
 
 func _karsilasma(d: Dictionary) -> void:

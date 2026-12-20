@@ -461,6 +461,7 @@ func yeni_oyun(bas: String, krallik := -1, hemen_kaydet := true) -> void:
 		o["yuk"] = {"baharat": 10, "tuz": 10}
 	kademe_esitle(o)
 	ordular.push_front(o)
+	_sinirlari_kur()
 	for i in 3:
 		_turnuva_ac()
 	haber("Gün 1: Yolculuğun başlıyor. " + BASLANGICLAR[bas]["tarif"])
@@ -473,6 +474,51 @@ func _bos_kara(merkez: Vector2, r: float) -> Vector2:
 		if gecilir_mi(p) and yukseklik(p.x, p.y) < 6.0:
 			return p
 	return merkez
+
+const SINIR_KOYLERI := [
+	["Sazlı Geçit", 0, Vector2(-128, -18)],
+	["Yelkonak", 3, Vector2(102, -48)],
+	["Kırkçeşme", 7, Vector2(-2, -44)]
+]
+
+## Eski kayıtların ticaret yolları yerleşim indekslerine bağlı. Yalnız sona ekle.
+func _sinirlari_kur() -> void:
+	for veri in SINIR_KOYLERI:
+		if not yerlesim_bul(veri[0]).is_empty():
+			continue
+		var merkez := yerlesim_bul(YER_ADLARI[veri[1]][0])
+		if merkez.is_empty():
+			continue
+		var y := {"ad": veri[0], "tur": "koy", "krallik": merkez.krallik,
+			"konum": veri[2], "sahip": merkez.sahip, "kamp_var": true}
+		_gonullu_yenile(y, true)
+		yerlesimler.append(y)
+		var kamp := _ordu("haydut", y.ad + " haydut kampı", -1, y.konum + Vector2(12, 12),
+			{"piyade": 12, "okcu": 6, "suvari": 0, "atli_okcu": 0})
+		kamp["kamp_koyu"] = y.ad
+		ordular.append(kamp)
+
+const KesifOlayi := preload("res://kod/kampanya/kesif_olayi.gd")
+
+func kesfet(y: Dictionary) -> String:
+	if y.has("kesif_gunu") or (oyuncu().konum as Vector2).distance_to(y.konum) > 6.0:
+		return ""
+	var sira := yerlesimler.find(y)
+	if sira < 0 or not is_same(yerlesimler[sira], y):
+		return ""
+	y["kesif_gunu"] = gun()
+	var olay := KesifOlayi.sec(gun(), sira)
+	var once := moral
+	altin += olay.altin
+	moral = minf(100.0, moral + olay.moral)
+	var adet := 0
+	for yer in yerlesimler:
+		if yer.has("kesif_gunu"):
+			adet += 1
+	var sonuc := "%s keşfedildi (%d/%d)." % [y.ad, adet, yerlesimler.size()]
+	sonuc += " %s (+%d altın, +%.1f moral)" % [olay.metin, olay.altin, moral - once]
+	haber(sonuc)
+	return sonuc
 
 func _yerlesimleri_kur() -> void:
 	var r := RandomNumberGenerator.new()
@@ -710,6 +756,12 @@ func yenildi(o: Dictionary) -> void:
 			o["konum"] = _bos_kara(o["konum"], 25.0)
 			o["yol"] = PackedVector2Array()
 			return
+		if o.has("kamp_koyu"):
+			var koy := yerlesim_bul(o.kamp_koyu)
+			if not koy.is_empty() and koy.get("kamp_var", false):
+				koy["kamp_var"] = false
+				koy["refah"] = minf(608.0, refah(koy) + 50.0)
+				haber("%s dağıtıldı. Halk köye geri dönüyor." % o.ad)
 		if o["tur"] == "kervan":
 			haber("Gün %d: %s yağmalandı!" % [gun(), o["ad"]])
 		ordular.erase(o)
@@ -924,6 +976,7 @@ func yukle(y := -1) -> bool:
 		_esya_gecis()
 	turnuvalar = d.get("turnuvalar", {})
 	turnuva = d.get("turnuva", {})
+	_sinirlari_kur()
 	if kaynak.kurtarildi:
 		haber("Gün %d: Kayıt yedekten kurtarıldı." % gun())
 	if not turnuva.is_empty() and not _turnuva_gecerli():
@@ -1411,6 +1464,8 @@ func _refah_gunu() -> void:
 	for y in yerlesimler:
 		var taban: float = {"sehir": 4000.0, "kale": 1400.0, "koy": 380.0}[y["tur"]]
 		var deg := 0.004 if not krallik_savasta(y["krallik"]) else -0.002
+		if y.get("kamp_var", false):
+			deg -= 0.006
 		if y.tur == "sehir":
 			deg += VERGI_REFAH[vergi_kademesi(y)] + 0.001 * bina_seviye(y, "ambar")
 		y["refah"] = clampf(refah(y) * (1.0 + deg), taban * 0.3, taban * 1.6)

@@ -1,14 +1,20 @@
 # Devam noktası
 
+**0.33.0 · `codex/0.33-kesif`**
+
+Üç yeni köy, sabit kamplar, ilk ziyaret günlüğü ve eski kayıt geçişi eklendi. Godot 4.8 başsız modda keşif 34, olay 91 denetim geçti. Ekonomi, hanedan, ittifak, şehir, lord hedefi, lord emri, terfi ve meydan da geçti. Fiziksel cihaz testi, paketleme ve yayın yapılmadı.
+
+## Sıradaki iş
+
+OC-0021 (PR #16) incelendi ve ilk ziyarete bağlandı. Sırada 0.34 fiyatlar, kervanlar ve atölyeler var. Öncelik, girdi yokken atölyenin üretim yapmasını ve kervanın zararına yük almasını önlemek.
+
 **0.32.0 · `codex/0.32-ordu`**
 
 Ordu kartında ikinci kademeden elit yaya veya özel atlı birliğe terfi seçiliyor. Terfi 17, hanedan 23, ekonomi 7.560, meydan 774, komutan 39 ve düello 25 denetim geçti.
 
 Kademeli düzen ve bozgun sonrası boşalan yerlerin kapanması eklendi. Piyade kalmadığında tüm grup göstergesi okçulara geçiyor. Düzen testinde 1–200 kişilik örnekler dahil 531 denetim geçti. Terfi, meydan, komutan, mobil, düello, hedef, garnizon ve hücum testleri de geçti. Fiziksel cihaz, derleme ve yayın yapılmadı.
 
-## Sıradaki iş
-
-OC-0020 (PR #15) incelendi ve kama düzeni komutlara bağlandı. Godot 4.8 başsız modda 169.192 kama ve 1.042 düzen denetimi ile terfi, meydan, komutan, mobil, düello, hedef, garnizon ve hücum testleri geçti. Sırada 0.33 keşif, yeni yerleşimler, rastgele olaylar ve haydut kampları var.
+OC-0020 (PR #15) incelendi ve kama düzeni komutlara bağlandı. Godot 4.8 başsız modda 169.192 kama ve 1.042 düzen denetimi ile terfi, meydan, komutan, mobil, düello, hedef, garnizon ve hücum testleri geçti.
 
 **0.31.0 · Godot 4.8 · `codex/0.31-dovus`**
 

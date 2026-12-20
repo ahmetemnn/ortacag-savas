@@ -499,8 +499,19 @@ func yerlesim_ac(y: Dictionary) -> void:
 	var kr: Dictionary = K.kr(y["krallik"])
 	var tur: String = {"sehir": "Şehir", "kale": "Kale", "koy": "Köy"}[y["tur"]]
 	var metin: String = "%s · %s krallığı · Sahibi: %s\n%s" % [tur, kr["ad"], y["sahip"], kr["tarif"]]
+	var kesif: String = K.kesfet(y)
+	if not kesif.is_empty():
+		metin += "\n" + kesif
 	var dusman: bool = K.oyuncuya_dusman(y["krallik"])
 	var dugmeler := []
+	if y.get("kamp_var", false):
+		metin += "\nYakındaki haydut kampı köyü yoksullaştırıyor."
+		for kamp in K.ordular:
+			if kamp.get("kamp_koyu") == y.ad and K.dusman_mi(K.oyuncu(), kamp):
+				dugmeler.append(["Kampa yürü (%d asker)" % Kampanya.toplam(kamp.birlik), func():
+					_pencere_kapat()
+					HaritaSahne.ornek.ordu_kovala(kamp), "asker"])
+				break
 	var bg: Dictionary = K.gorev("borc")
 	if not bg.is_empty() and bg["hedef"] == y["ad"]:
 		metin += "\n\nTefeci seni bekliyor: %d altın borcun var (%d. güne kadar)." % [K.BORC_TUTARI, int(bg["bitis"])]
