@@ -1,12 +1,18 @@
 # Devam noktası
 
+**0.34.0 geliştirmesi · `codex/0.34-ekonomi`**
+
+Kervan alışları ve tahmini brüt kâr ekranı eklendi. Godot 4.8 başsız modda ticaret 103, ekonomi 7.560, keşif 34, şehir 20, hanedan 23 ve ittifak 25 denetim geçti. Fiziksel cihaz testi, derleme ve yayın yapılmadı.
+
+## Sıradaki iş
+
+OC-0022 aktarımı başarılı (63e6b61, çalışma 50605939876). Tekrarlama. Üretim reçetelerini incele ve günlük üretimi stokla sınırla. Sürüm sabiti henüz 0.33.0.
+
 **0.33.0 · `codex/0.33-kesif`**
 
 Üç yeni köy, sabit kamplar, ilk ziyaret günlüğü ve eski kayıt geçişi eklendi. Godot 4.8 başsız modda keşif 34, olay 91 denetim geçti. Ekonomi, hanedan, ittifak, şehir, lord hedefi, lord emri, terfi ve meydan da geçti. Fiziksel cihaz testi, paketleme ve yayın yapılmadı.
 
-## Sıradaki iş
-
-OC-0021 (PR #16) incelendi ve ilk ziyarete bağlandı. Sırada 0.34 fiyatlar, kervanlar ve atölyeler var. Öncelik, girdi yokken atölyenin üretim yapmasını ve kervanın zararına yük almasını önlemek.
+OC-0021 (PR #16) incelendi ve ilk ziyarete bağlandı.
 
 **0.32.0 · `codex/0.32-ordu`**
 

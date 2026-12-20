@@ -453,3 +453,9 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 
 - İlk ziyarette sekiz olaydan biri seçilir. Gün ve yerleşim sırası aynıysa sonuç korunur. Altın ve moral değişimi günlüğe yazılır. Moral 100 ile sınırlıdır.
 - Godot 4.8 başsız modda 91 olay ve 34 keşif denetimi geçti. Kayıt sonrası tekrar ödül, kopya yerleşim ve uzak ziyaret engelleri sınandı.
+
+## 0.34.0 geliştirmesi — Kervan yükleri
+
+- Kervan bir sonraki birimin maliyetini ve varış pazarında satılacağı tahmini fiyatı karşılaştırır. Stok, kapasite ve sermaye sınırlarında durur. Kârlı yükleri yol mesafesine göre sıralar. Rota bulmadan mal almaz.
+- Kervan ekranında çıkıştaki tahmini brüt kâr gösterilir. Varıştaki fiyat ve oyuncu payı değişebilir.
+- Godot 4.8 başsız modda 20 mal için teklif ve gerçekleşen birim fiyatlarını kapsayan 103 ticaret denetimi geçti.

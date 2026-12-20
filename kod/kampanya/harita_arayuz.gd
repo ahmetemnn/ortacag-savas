@@ -476,8 +476,8 @@ func ordu_bilgisi(d: Dictionary) -> void:
 		kim = K.kr(d["krallik"])["ad"]
 	if d["tur"] == "kervan":
 		var hedef: String = d.get("hedef_yer", "?")
-		_pencere_ac(d["ad"], "Senin kervanın · %d koruma\nSermaye: %d altın · Yük değeri: ~%d altın\nŞimdiye kadar getirdiği kâr: %d altın\nHedef: %s" % [
-			Kampanya.toplam(d["birlik"]), int(d["sermaye"]), K.yuk_degeri(d), int(d.get("kar", 0)), hedef], [["Tamam", _pencere_kapat]])
+		_pencere_ac(d["ad"], "Senin kervanın · %d koruma\nSermaye: %d altın · Yük değeri: ~%d altın\nŞimdiye kadar getirdiği kâr: %d altın\nHedef: %s\nÇıkış fiyatlarıyla tahmini brüt kâr: %d altın" % [
+			Kampanya.toplam(d["birlik"]), int(d["sermaye"]), K.yuk_degeri(d), int(d.get("kar", 0)), hedef, int(d.get("tahmin", 0))], [["Tamam", _pencere_kapat]])
 		return
 	var dugmeler := [["Tamam", _pencere_kapat]]
 	var ek := ""

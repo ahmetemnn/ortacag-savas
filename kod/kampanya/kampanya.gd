@@ -1962,44 +1962,64 @@ func kervan_ticaret(k: Dictionary) -> void:
 			k["sermaye"] = 1000
 			if kar >= 40:
 				haber("Gün %d: %s %s'de %d altın kâr getirdi." % [gun(), k["ad"], y["ad"], kar])
-	# Yeni hedef: 25-140 birim uzaklıktaki şehirlerden, buradan alınacak en kârlı mal
-	var en_iyi := -INF
-	var hedef := {}
-	var mal := ""
+	# Her ek birim kaynakta fiyatı artırır, hedefte düşürür.
+	var secenekler := []
+	var bos := kapasite(k) - yuk_agirligi(k)
 	for s in yerlesimler:
-		if s["tur"] != "sehir" or s == y:
+		if s.tur != "sehir" or s == y or oyuncuya_dusman(s.krallik):
 			continue
-		if oyuncuya_dusman(s["krallik"]):
-			continue
-		var dd: float = (s["konum"] as Vector2).distance_to(k["konum"])
-		if dd > 140.0:
+		var uzaklik := (s.konum as Vector2).distance_to(k.konum)
+		if uzaklik > 140.0:
 			continue
 		pazar_hazirla(s)
-		var skor := randf_range(0.0, 20.0) - dd * 0.4
-		var en_mal := ""
-		if not y.is_empty():
+		var plan := {"adet": 0, "kar": 0, "maliyet": 0, "mal": ""}
+		if not y.is_empty() and not oyuncuya_dusman(y.krallik):
 			for m in MALLAR:
-				if _stok(y, m) < 4.0:
+				if _stok(y, m) < 2.0:
 					continue
-				var fark := float(satis_fiyati(s, m) - alis_fiyati(y, m)) / float(MALLAR[m][2])
-				if fark * 8.0 > skor:
-					skor = fark * 8.0 - dd * 0.4
-					en_mal = m
-		if skor > en_iyi:
-			en_iyi = skor
-			hedef = s
-			mal = en_mal
-	if hedef.is_empty():
+				var teklif := kervan_teklif(y, s, m, k.sermaye, bos)
+				if teklif.kar > plan.kar:
+					plan = teklif
+		plan["hedef"] = s
+		plan["puan"] = float(plan.kar) / maxf(25.0, uzaklik)
+		secenekler.append(plan)
+	secenekler.shuffle()
+	secenekler.sort_custom(func(a, b): return a.puan > b.puan)
+	k["tahmin"] = 0
+	k.erase("hedef_yer")
+	for plan in secenekler:
+		var hedef: Dictionary = plan.hedef
+		var yol := yol_bul(k.konum, hedef.konum + Vector2(-3, 3))
+		if yol.is_empty() or yol[-1].distance_to(hedef.konum) >= 8.0:
+			continue
+		if plan.adet > 0:
+			k.sermaye -= plan.maliyet
+			y.stok[plan.mal] = _stok(y, plan.mal) - plan.adet
+			yuk(k)[plan.mal] = plan.adet
+			k.tahmin = plan.kar
+		k["hedef_yer"] = hedef.ad
+		k.yol = yol
+		k.durum = "gez"
 		return
-	if mal != "":
-		var cap := kapasite(k)
-		while yuk_agirligi(k) + int(MALLAR[mal][2]) <= cap and _stok(y, mal) >= 2.0 and int(k["sermaye"]) >= alis_fiyati(y, mal):
-			k["sermaye"] = int(k["sermaye"]) - alis_fiyati(y, mal)
-			y["stok"][mal] = _stok(y, mal) - 1.0
-			yuk(k)[mal] = int(yuk(k).get(mal, 0)) + 1
-	k["hedef_yer"] = hedef["ad"]
-	k["yol"] = yol_bul(k["konum"], hedef["konum"] + Vector2(-3, 3))
-	k["durum"] = "gez"
+
+func kervan_teklif(y: Dictionary, hedef: Dictionary, m: String, para: int, bos: int) -> Dictionary:
+	var kaynak := _stok(y, m)
+	var varis := _stok(hedef, m)
+	var adet := 0
+	var maliyet := 0
+	var kar := 0
+	var al := alis_carpani()
+	var sat := satis_carpani()
+	var agirlik := int(MALLAR[m][2])
+	while kaynak - adet >= 2.0 and (adet + 1) * agirlik <= bos:
+		var gider := maxi(1, ceili(_stok_fiyati(y, m, kaynak - adet - 1) * al))
+		var gelir := maxi(1, floori(_stok_fiyati(hedef, m, varis + adet + 1) * sat))
+		if gider >= gelir or maliyet + gider > para:
+			break
+		adet += 1
+		maliyet += gider
+		kar += gelir - gider
+	return {"adet": adet, "kar": kar, "maliyet": maliyet, "mal": m}
 
 
 # ---------------------------------------------------------------- diplomasi
