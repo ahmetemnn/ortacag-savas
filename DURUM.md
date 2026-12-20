@@ -4,15 +4,11 @@
 
 PLAN_1_0.md geçerli. PR #25 (1812065, #22 ve #24 dahil) ve #23 bütünleştirildi. Muhafızlar erişilebilir hatlara yerleşiyor. İkinci düzeltmede piyadeler hedefin sur bölümüne uygun rampa seçiyor. Godot 4.8 başsız garnizon 114/114, gedik 21/21, kule 47/47 ve koç 15/15 geçti. 46 kişilik tek tanı savaşında geçici takılmalar sürüyor. Sürüm açık.
 
-### 0.39 · Ölçek ölçümü
+### 0.39 · OC-0032 ok havuzu ve başlangıç
 
-Codex · Kaynak codex/0.39-performans @ a244bdafb7b4af6dd63fb4f82f72d435c9fb6829. 562d905 ile 072dd0d arasındaki 50/100/150/200/250 karşılaştırması NOTLAR.md içinde. 20 senaryo geçti. Her boyutta aynı son oyun izi, değişken CPU p95. Özellikle 200 ve 250 için kararlı hız artışı doğrulanmadı. OC-0032 ve sorumluluklar aşağıda.
-
-### 0.39 · Kesinti sonrası denetimler
-
-- Sorumlu Codex. Kaynak codex/0.39-performans @ 072dd0d09732a36bfebdd0db215abcb4040e006a. Son test edilen iş arka plan sınırı ve bekleyen emirlerin iptali. Godot 4.8 başsız mobil 25, profil 55, joystick 51, menü 8, talim 10 denetimi geçti.
-- Etkin OC-0032. Aynı tabanla Claude'a ok havuzu görevi aktarıldı (50643475555 başarılı, teslim ayrıca doğrulanacak). Açık dosyaları kod/dovus/ok.gd ve araclar/ok_havuzu_test.*. Tekrar gönderme. Taslak PR ve dal ucunu incele.
-- Codex için açık iş araclar/performans_test.gd ile ok havuzu sonrası karşılaştırma, ardından on savaş ve 30 dakika dayanıklılık, başlangıç takılmalarını inceleme ve tam regresyon. Devredilebilir iş sahne kapanışında nesne sayısını izleyen dayanıklılık testi. Fiziksel pil, ısı ve dokunma doğrulaması yok.
+- Sorumlu Codex. Taban codex/0.39-performans @ bce52241cffc77c7f9bcb2347e8b002372ba1c44. Claude teslimi claude/oc-0032-ok-havuzu @ 3ed826fcfc3ba368df8a3aa731a30c50b2eaa933 (PR #27). Aktarım 50643475555 başarılı. İncelendi ve entegre edildi. Bekleyen Claude görevi yok.
+- Son test edilenler kod/dovus/ok.gd, kod/oyun/ana.gd ve ok_havuzu, isitma, talim, menu testleri. Havuzda silinmek üzere olan ok artık seçilmiyor. Hazırlık sırasında aynı karede beş yerine bir asker modeli kuruluyor.
+- Açık dosyalar kod/dovus/savasci.gd, araclar/olum_gecis_test.* ve araclar/dayaniklilik_test.*. İlk uzun koşuda 44. savaştan sonra sahneden çıkmış gövdeye ait efekt hatası bulundu. Geçişi düzelt, uzun testi ve tam regresyonu doğrula, ölçümleri kaydet. Devredilebilir sonraki iş 0.40 silah özellikleri. Fiziksel telefon ölçümü yok.
 
 ### Önceki aşama · Animasyon ve grafik profilleri
 

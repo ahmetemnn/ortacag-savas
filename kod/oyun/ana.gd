@@ -107,8 +107,15 @@ func _ready() -> void:
 	katman.add_child(Hud.new())
 	if mod != "" and _otomatik == "":
 		# Gölgelendiricileri ısıt (ilk çarpışmada takılmasın), sonra başla.
-		_isit()
-		await get_tree().create_timer(0.6).timeout
+		# Model kurulumunu mevcut hazırlık süresine yay.
+		var bekleme := get_tree().create_timer(0.6)
+		await _isit()
+		if not is_inside_tree():
+			return
+		if bekleme.time_left > 0.0:
+			await bekleme.timeout
+		if not is_inside_tree():
+			return
 		if _isitma != null:
 			_isitma.queue_free()
 			_isitma = null
@@ -368,6 +375,9 @@ func _isit() -> void:
 		g.position = merkez + Vector3(i * 1.3 - 2.6, 0, 0)
 		g.rotation.y = 0.35
 		i += 1
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
 	var at := AtModeli.olustur(Savas.MAVI)
 	_isitma.add_child(at)
 	at.position = merkez + Vector3(4.5, 0, -1.5)

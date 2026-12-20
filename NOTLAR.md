@@ -680,3 +680,9 @@ Godot 4.8 Linux başsız kipte aynı sunucuda sırasıyla 562d905, 072dd0d, 072d
 | 250 | 30.420 / 66.623 | 33.398 / 47.740 | 30.729 / 65.310 | 34.607 / 65.813 |
 
 Aynı sütun sırasında süreç tepe RSS (KiB) 317592, 317544, 317904, 318116. Senaryo sonlarında okunan en yüksek Godot statik belleği (MiB) 262.99, 262.99, 263.39, 263.39. Sunucudaki yük değişti, ikinci yeni sürüm koşusu kısmen diğer testlerle çakıştı. İki tekrarla hızlanma veya yavaşlamanın nedenini ayırmak mümkün değil. 150 ve 200 için uzun kareleri yalıtılmış tekrarlarla yeniden incele. Bu ölçüm arka plan düzenlemesi ve ok havuzu öncesine ait. Telefon, GPU ve uzun süreli bellek sonucu değildir.
+
+## 0.39 hazırlığı · OC-0032 ve savaş hazırlığı
+
+- PR #27 sınırlı havuzu savaş kökünde tutar. Codex düzeltmesi silme sırasındaki geçerli düğümün yeniden seçilmesini önledi. Yeniden atışta fiziksel ara konum geçmişi sıfırlanıyor. Godot 4.8 başsız ok_havuzu testi 101/101 geçti.
+- 12.000 atışta yeni ok sayısı 12.000 → 4.928. İki 200 kişilik savaşta 563 → 306, 257 yeniden kullanım, havuz kapalı/açık oyun izleri aynı. Son statik bellek 64.256 → 64.596 KiB. Tek koşuda p95 27,64 → 41,66 ms oldu, önceki koşuda 28,86 → 26,78 ms idi. Sunucuda eşzamanlı testler çalıştığı için güvenilir kare süresi kazanımı gösterilmedi.
+- Başlangıçta beş modeli mevcut bekleme süresine yaydık. 60 sabit zaman adımında hazırlık 37 kare kaldı, tek karede kurulan asker modeli tepe sayısı 5 → 1. isitma, talim (10) ve menu (8) geçti. GPU derleme süresi ve cihaz FPS değeri ölçülmedi.
