@@ -995,19 +995,10 @@ func _yz_kusatma(d: Dictionary, dt_h: float) -> void:
 		if Kampanya.toplam(d["birlik"]) <= 0:
 			K.yenildi(d)
 
-## Güçlü lord yakındaki zayıf bir düşman kalesini/şehrini hedef alır.
+const LordHedef := preload("res://kod/kampanya/lord_hedef.gd")
+
 func _kusatma_hedefi(d: Dictionary) -> Dictionary:
-	if d["tur"] != "lord" or Kampanya.toplam(d["birlik"]) < 30:
-		return {}
-	var g: float = K.guc(d)
-	for y in K.yerlesimler:
-		if y["tur"] == "koy" or not K.savasta(d["krallik"], y["krallik"]):
-			continue
-		if (y["konum"] as Vector2).distance_to(d["konum"]) > 55.0:
-			continue
-		if K.guc(K.garnizon_ordusu(y)) * K.SUR_CARPANI * 1.3 < g:
-			return y
-	return {}
+	return LordHedef.sec(d)
 
 func _yeni_gezinti(d: Dictionary) -> void:
 	# Oyuncunun lordlarına verilen emirler

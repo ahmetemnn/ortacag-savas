@@ -359,3 +359,7 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Oyuncuyu takip eden lordlar oyuncunun 10 birim, devriyeler korudukları yerin 14 birim çevresinde hedef arar. Kaybedilen bir yerleşimin koruma emri kalkar.
 - Güçlü tehditler güç ve mesafeye göre değerlendirilir. Zayıf hedefler kuşatmayı bozmaz. Barışta eski kuşatma rotası ve hazırlık süresi temizlenir.
 - Başsız test için `godot --headless araclar/lord_emir_test.tscn` çalıştırılır.
+
+## 0.26.0 — Bağımsız ordular
+- Harita, serbest lord için ilk uygun kale yerine güç, yakın destek, mesafe, savaş yorgunluğu ve refaha göre puanlanan hedefi seçer. Mevcut kuşatmacı tek başına yeterliyse başka hedef aranır. Esirler ve yenik lordlar hesaba katılmaz.
+- Oyuncunun takip, koruma ve kuşatma emirleri bağımsız seçimden önceliklidir. Testler için `godot --headless araclar/lord_hedef_test.tscn` ve `godot --headless araclar/lord_emir_test.tscn` çalıştırılır.
