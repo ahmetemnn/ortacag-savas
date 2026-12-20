@@ -1,21 +1,23 @@
 # Devam noktası
 
-**0.39 hazırlığı · codex/0.39-performans · oyun sürümü 0.38.0**
+**0.39.0 · codex/0.39-performans · geliştirme sürümü**
 
-PLAN_1_0.md geçerli. PR #25 (1812065, #22 ve #24 dahil) ve #23 bütünleştirildi. Muhafızlar erişilebilir hatlara yerleşiyor. İkinci düzeltmede piyadeler hedefin sur bölümüne uygun rampa seçiyor. Godot 4.8 başsız garnizon 114/114, gedik 21/21, kule 47/47 ve koç 15/15 geçti. 46 kişilik tek tanı savaşında geçici takılmalar sürüyor. Sürüm açık.
+- Sorumlu Codex. Taban codex/0.39-performans @ 1292cde16361ed10dab3c234cb79a0655bce44bd. OC-0032 tamamlandı. PR #27 dahil, eski görevleri tekrar gönderme.
+- Son test edilen değişiklik kod/dovus/savasci.gd içinde sahne geçişinden sonraki ölüm efektlerinin iptali. araclar/olum_gecis_test ve dayaniklilik_test geçti. 49 tam savaş, 1.809,1 saniye simülasyon. 51 başsız test sahnesi, üç hücum planı, beş ölçüm boyutu. Ayrıntılar ve riskler NOTLAR.md içinde.
+- Açık 0.39 kod dosyası yok. Telefon ısısı, pil tüketimi, GPU ve gerçek dokunma doğrulanmadı. Özellikle 200–250 kişide kare sıçramalarını ve ilk savaş yükünü cihazda tekrar ölç. Bu bir mağaza yayını değildir.
+- Sıradaki dal codex/0.40-yakin-dovus. PLAN_1_0.md sırasıyla Codex savaşta engel ve kat denetimi, entegrasyon ve bölgesel hasardan sorumlu. Claude'a ayrılacak bağımsız iş kod/dovus/silah_dengesi.gd ve araclar/silah_dengesi_test.*. Yeni dalı ve köprüyü kontrol et.
+
+## Önceki teslimler
 
 ### 0.39 · OC-0032 ok havuzu ve başlangıç
 
 - Sorumlu Codex. Taban codex/0.39-performans @ bce52241cffc77c7f9bcb2347e8b002372ba1c44. Claude teslimi claude/oc-0032-ok-havuzu @ 3ed826fcfc3ba368df8a3aa731a30c50b2eaa933 (PR #27). Aktarım 50643475555 başarılı. İncelendi ve entegre edildi. Bekleyen Claude görevi yok.
 - Son test edilenler kod/dovus/ok.gd, kod/oyun/ana.gd ve ok_havuzu, isitma, talim, menu testleri. Havuzda silinmek üzere olan ok artık seçilmiyor. Hazırlık sırasında aynı karede beş yerine bir asker modeli kuruluyor.
-- Açık dosyalar kod/dovus/savasci.gd, araclar/olum_gecis_test.* ve araclar/dayaniklilik_test.*. İlk uzun koşuda 44. savaştan sonra sahneden çıkmış gövdeye ait efekt hatası bulundu. Geçişi düzelt, uzun testi ve tam regresyonu doğrula, ölçümleri kaydet. Devredilebilir sonraki iş 0.40 silah özellikleri. Fiziksel telefon ölçümü yok.
-
 ### Önceki aşama · Animasyon ve grafik profilleri
 
 - Sorumlu Codex. Etkin aşama OC-0031, PR #26 incelendi ve bütünleştirildi. Açık Claude işi yok. Aynı görevi gönderme.
 - Kaynak codex/0.39-performans @ 562d90540bc19dc0c31ca043d6b405db8aaeb3ce. Claude teslimi claude/oc-0031-animasyon @ b6c8ad956016d043831c52e323899cfd6bd9cbe9.
 - Son test edilen değişiklikler asker_gorsel.gd, ayarlar.gd, ayar_menusu.gd ve temas_animasyon ile profil testleri. 585 saldırı döngüsü, binici dahil görüşe dönüşte sıfır kare bekleme, 50 profil denetimi.
-## Önceki teslimler
 
 **OC-0030 · `claude/oc-0030-takilma` (taban `claude/oc-0029-fizik` 17a1cf3, PR #24) · Kalabalıkta takılma**
 

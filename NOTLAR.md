@@ -686,3 +686,22 @@ Aynı sütun sırasında süreç tepe RSS (KiB) 317592, 317544, 317904, 318116. 
 - PR #27 sınırlı havuzu savaş kökünde tutar. Codex düzeltmesi silme sırasındaki geçerli düğümün yeniden seçilmesini önledi. Yeniden atışta fiziksel ara konum geçmişi sıfırlanıyor. Godot 4.8 başsız ok_havuzu testi 101/101 geçti.
 - 12.000 atışta yeni ok sayısı 12.000 → 4.928. İki 200 kişilik savaşta 563 → 306, 257 yeniden kullanım, havuz kapalı/açık oyun izleri aynı. Son statik bellek 64.256 → 64.596 KiB. Tek koşuda p95 27,64 → 41,66 ms oldu, önceki koşuda 28,86 → 26,78 ms idi. Sunucuda eşzamanlı testler çalıştığı için güvenilir kare süresi kazanımı gösterilmedi.
 - Başlangıçta beş modeli mevcut bekleme süresine yaydık. 60 sabit zaman adımında hazırlık 37 kare kaldı, tek karede kurulan asker modeli tepe sayısı 5 → 1. isitma, talim (10) ve menu (8) geçti. GPU derleme süresi ve cihaz FPS değeri ölçülmedi.
+
+## 0.39.0 · Dayanıklılık ve savaş geçişi
+
+- İlk uzun koşuda 44. savaş sonrasında iki motor hatası çıktı. Önceki sahneden ayrılmış bir gövdenin gecikmeli kan efekti yeni savaşta çalışabiliyordu. Artık ses ve efekt için ölüm durumu, sahne üyeliği ve efekt kökü doğrulanıyor. Geçiş testinde taşan efekt 1 → 0, normal efekt 1 → 1.
+- Godot 4.8 Linux başsız `--fixed-fps 30 araclar/dayaniklilik_test.tscn -- --uzun` ile 12 katılımcılı art arda 49 savaşın 49'u sonuçlandı. 1.809,1 saniye simülasyon, 0 hata. Tanılama günlüğü de temiz. Statik bellek ilk tur 223.827.642, 20. tur 233.775.598, 49. tur 233.714.796 bayt. Başlangıçtan sonra artış var. Son 30 turda sürekli yükselme görülmedi. En uzun ordu kurulumu 63,377 ms. Ayrı 32 katılımcılı kısa test 10 kez 16 saniye sonra orduyu yeniden başlattı. Her iki testte önceki kökler ve boş oklar temizlendi.
+- Ok havuzunun eklendiği sürüm ile bce5224 aynı sunucuda önce/sonra/sonra/önce sırasıyla çalıştırıldı. Her boyutta 120 ısınma ve 360 ölçüm karesi, tohum 10010, sabit 60, tüm son oyun izleri aynı. Aşağıda medyan / p95 CPU kare süresi (ms). Arka planda başka testler de çalıştı.
+
+| Katılımcı | Önce 1 | Önce 2 | Sonra 1 | Sonra 2 |
+|---|---|---|---|---|
+| 50 | 5.608 / 8.189 | 6.565 / 9.563 | 7.246 / 13.811 | 6.370 / 8.277 |
+| 100 | 10.754 / 14.608 | 9.508 / 16.275 | 13.226 / 23.911 | 11.350 / 15.001 |
+| 150 | 15.817 / 22.788 | 18.874 / 27.142 | 18.011 / 27.569 | 27.348 / 34.670 |
+| 200 | 23.489 / 47.311 | 24.986 / 32.961 | 27.441 / 57.101 | 32.049 / 50.712 |
+| 250 | 31.678 / 53.912 | 31.513 / 42.226 | 26.729 / 69.409 | 31.065 / 40.726 |
+
+Aynı sütun sırasında tepe RSS (KiB) 317892, 317940, 318128, 317980. Senaryo sonlarındaki en yüksek Godot statik belleği (MiB) 263.4, 263.4, 263.52, 263.52. 150 ve 200 katılımcıda yüksek p95 kaldı. Fiziksel telefon, GPU, ısı ve pil ölçümü yok.
+
+- Diğer testler durduktan sonra yalnız 200 kişilik senaryoda aynı komutla iki ek tekrar yapıldı. Önce medyan / p95 (ms) 22,192 / 28,526 ve 24,675 / 35,066. Sonra 22,910 / 35,241 ve 21,970 / 29,045. Dört iz aynı, p95 değerleri örtüşüyor. Ok oluşturma sayısındaki düşüşü genel FPS artışı sayma.
+- 0.39 geliştirme sürecinde 51 başsız test sahnesi çalıştı. 45 standart sahne, üç planla hücum, ısıtma, ok havuzu, performans, ölüm geçişi ve dayanıklılık başarılı. Son geçiş düzeltmesinden sonra ölüm geçişi, ısıtma, menü, düello, mobil, meydan, kritik, profil ve dayanıklılık ayrıca tekrarlandı. Görsel inceleme araçları at, manzara ve poz bu sayıya dahil değil. Yayın yapılmadı.
