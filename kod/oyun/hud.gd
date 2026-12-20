@@ -510,7 +510,7 @@ func _emirler(g: Dokunmatik, u: float, s: Savas) -> void:
 		_yazi(ad, alan.position + Vector2(0, alan.size.y * 0.65), int(u * 0.17), Tema.ALTIN_ACIK, HORIZONTAL_ALIGNMENT_CENTER, alan.size.x)
 	var dz := g.duzen_alani()
 	var gd := s.grup_duzeni(s.secili_grup)
-	_kutu(dz, "normal", u)
+	_kutu(dz, "soluk" if gd < 0 else "normal", u)
 	_yazi(Birlik.duzen_adi(gd) if gd >= 0 else "Düzen —", dz.position + Vector2(0, dz.size.y * 0.66), int(u * 0.15), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, dz.size.x)
 	var nr := g.nara_alani()
 	var hazir := s.nara_bekleme <= 0.0

@@ -431,3 +431,9 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Ordu ekranında asker kademesindeki piyade ve okçu elit yaya olarak kalabilir veya 20 tecrübe, elit terfi bedeli ve atlı sınıfın alım bedeliyle Hassa süvarisine ya da Akıncıya geçebilir. Kartlar indirimli tutarı gösterir.
 - Mevcut elit süvariler de Hassa süvarisi, elit atlı okçular Akıncı sayılır. Meydan savaşında Hassa süvarisi 20 ek can, Akıncı 0,15 ek isabet alır. Küçültülmüş orduda uzman oranı korunur. Kuşatmada atlılar yaya savaşır.
 - Menü, kaynaklar, kayıt ve savaş sahnesi dahil 17 terfi denetimi Godot 4.8 başsız modda geçti.
+
+## 0.32.0 geliştirmesi — Kademeli düzen
+
+- Piyade ve okçular komut panelinden kademeli düzene geçebilir. Sıralar yarım asker aralığıyla kayar. Sıra başına en çok 16 asker yerleştirilir.
+- Bozguna uğrayan askerlerin yerleri anında doldurulur. Piyade kalmazsa tüm grup seçimi okçuların düzenini gösterir ve kalkan duvarını atlar. Süvarinin düzen düğmesi soluk görünür.
+- Godot 4.8 başsız modda 531 düzen kontrolü geçti. Hücum planı 0, 2.102 karede temas ve bütünlük denetimlerini geçti.

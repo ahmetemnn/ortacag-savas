@@ -811,10 +811,18 @@ func grup_gorevi(g: int) -> String:
 	return ["Tut", "İlerle", "Saldır", "Takip"][e] if e >= 0 else ""
 
 func grup_duzeni(g: int) -> int:
+	# Tümü seçiliyken piyade yoksa okçu düzeni gösterilir.
+	var yedek := -1
 	for b in muttefik_birlikleri:
-		if (g == 0 and b.tur == "piyade") or b.tur == GRUPLAR[g]:
+		if b.tur == "suvari" or b._canli_sayisi() == 0:
+			continue
+		if g == 0:
+			if b.tur == "piyade":
+				return b.duzen
+			yedek = b.duzen
+		elif b.tur == GRUPLAR[g]:
 			return b.duzen
-	return -1
+	return yedek
 
 func grup_sec(g: int) -> void:
 	secili_grup = g
@@ -835,13 +843,13 @@ func emir_ver(e: int) -> void:
 
 ## Seçili grubun saf düzenini sırayla değiştir (süvaride düzen yok).
 func duzen_degistir() -> void:
-	var hedef := _secili_birlikler().filter(func(b): return b.tur != "suvari")
+	var hedef := _secili_birlikler().filter(func(b): return b.tur != "suvari" and b._canli_sayisi() > 0)
 	if hedef.is_empty():
-		_duyur("Süvaride saf düzeni yok", 1.2)
+		_duyur("Süvaride saf düzeni yok" if secili_grup == 3 else "Düzen alacak asker yok", 1.2)
 		return
-	var yeni: int = (hedef[0].duzen + 1) % 3
-	if hedef.any(func(b): return b.tur == "okcu") and not hedef.any(func(b): return b.tur == "piyade") and yeni == Birlik.Duzen.KALKAN_DUVARI:
-		yeni = Birlik.Duzen.DAGINIK  # okçuların kalkanı yok
+	var yeni := (grup_duzeni(secili_grup) + 1) % Birlik.Duzen.size()
+	if yeni == Birlik.Duzen.KALKAN_DUVARI and not hedef.any(func(b): return b.tur == "piyade"):
+		yeni = Birlik.Duzen.DAGINIK
 	for b in hedef:
 		var d := yeni
 		if b.tur == "okcu" and d == Birlik.Duzen.KALKAN_DUVARI:

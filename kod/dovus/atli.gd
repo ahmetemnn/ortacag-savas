@@ -141,6 +141,7 @@ func _at_oldu() -> void:
 			birlik.uyeler[i] = yeni
 		yeni.birlik = birlik
 		yeni.yuva = yuva
+		ys.bozguna_ugradi.connect(birlik.yuvalari_sik)
 	Ses.cal("dusme", global_position + Vector3.UP * 0.5, 2.0)
 	savasci.sessiz_cik()
 	gorsel.queue_free()

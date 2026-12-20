@@ -7,7 +7,8 @@ extends Node
 enum Emir { TUT, ILERLE, SALDIR, TAKIP }
 ## Saf düzeni: sık saf, kalkan duvarı (omuz omuza, kalkanlar kalkık; oklara karşı),
 ## dağınık (geniş aralık; ok yağmurunda daha az kayıp, ama tek tek kalırlar).
-enum Duzen { SAF, KALKAN_DUVARI, DAGINIK }
+## Kademeli düzende arka sıra öndekilerin arasından görüş kazanır.
+enum Duzen { SAF, KALKAN_DUVARI, DAGINIK, KADEMELI }
 ## Birliğin türü (emir verirken seçmek için).
 var tur := "piyade"
 var duzen := Duzen.SAF
@@ -90,6 +91,9 @@ func kur(liste: Array, merkez_: Vector3, yon_: float) -> void:
 	for i in uyeler.size():
 		uyeler[i].birlik = self
 		uyeler[i].yuva = i
+		var s: Savasci = uyeler[i].savasci
+		if not s.bozguna_ugradi.is_connected(yuvalari_sik):
+			s.bozguna_ugradi.connect(yuvalari_sik)
 
 func ileri() -> Vector3:
 	return Vector3(-sin(yon), 0, -cos(yon))
@@ -97,10 +101,20 @@ func ileri() -> Vector3:
 ## i. askerin saftaki yeri (canlı üyelere göre sıkışır ki saf boş kalmasın).
 func yuva_konumu(i: int) -> Vector3:
 	var sag := ileri().cross(Vector3.UP)
-	var n := clampi(_canli_sayisi() - (i / sutun) * sutun, 1, sutun)
-	var c := i % sutun
-	var r := i / sutun
-	return merkez + sag * (c - (n - 1) * 0.5) * aralik - ileri() * r * sira_araligi
+	var toplam := _canli_sayisi()
+	var genislik := sutun
+	if duzen == Duzen.KADEMELI:
+		genislik = clampi(ceili(toplam * 0.5), 1, 16)
+	var r := i / genislik
+	var n := clampi(toplam - r * genislik, 1, genislik)
+	var x := i % genislik - (n - 1) * 0.5
+	if duzen == Duzen.KADEMELI and toplam > 1:
+		# Eksik son sıranın sütun sayısı tek/çift değişirse yarım kayma zaten vardır.
+		var kayma := r % 2
+		if (genislik - n) % 2 == 1:
+			kayma = 1 - kayma
+		x += -0.25 if kayma == 0 else 0.25
+	return merkez + sag * x * aralik - ileri() * r * sira_araligi
 
 func _canli_sayisi() -> int:
 	var n := 0
@@ -133,6 +147,9 @@ func duzen_ver(d: int) -> void:
 		Duzen.KALKAN_DUVARI:
 			aralik = _temel_aralik * 0.7
 			sira_araligi = _temel_sira * 0.8
+		Duzen.KADEMELI:
+			aralik = _temel_aralik * 1.3
+			sira_araligi = _temel_sira * 1.4
 		Duzen.DAGINIK:
 			aralik = _temel_aralik * 1.7
 			sira_araligi = _temel_sira * 1.6
@@ -145,7 +162,7 @@ func hiz_carpani() -> float:
 	return 0.6 if duzen == Duzen.KALKAN_DUVARI else 1.0
 
 static func duzen_adi(d: int) -> String:
-	return ["Sık saf", "Kalkan duvarı", "Dağınık"][d]
+	return ["Sık saf", "Kalkan duvarı", "Dağınık", "Kademeli"][d]
 
 static func tur_adi(t: String) -> String:
 	return {"piyade": "Piyade", "okcu": "Okçular", "suvari": "Süvari"}.get(t, t)

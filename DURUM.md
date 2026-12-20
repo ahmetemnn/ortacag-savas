@@ -4,9 +4,11 @@
 
 Ordu kartında ikinci kademeden elit yaya veya özel atlı birliğe terfi seçiliyor. Terfi 17, hanedan 23, ekonomi 7.560, meydan 774, komutan 39 ve düello 25 denetim geçti.
 
+Kademeli düzen ve bozgun sonrası boşalan yerlerin kapanması eklendi. Piyade kalmadığında tüm grup göstergesi okçulara geçiyor. Düzen testinde 1–200 kişilik örnekler dahil 531 denetim geçti. Terfi, meydan, komutan, mobil, düello, hedef, garnizon ve hücum testleri de geçti. Fiziksel cihaz, derleme ve yayın yapılmadı.
+
 ## Sıradaki iş
 
-OC-0020 aktarımı başarılı (4a1fe3f). Tekrarlama. Kama hesabını incele ve Birlik.yuva_konumu, düzen seçimi ve göstergelere bağla. Son tamamlanan sürüm aşağıda.
+OC-0020 aktarımı başarılı (4a1fe3f). Tekrarlama. Kama teslimini kontrol et. Birlik.Duzen sonuna KAMA ekle, yuva_konumu ve duzen_adi ile bağla. Komut paneli enum boyutunu kullanıyor. Kademeli düzenden sonraki geçişi duzen_test içinde güncelle. Son tamamlanan sürüm aşağıda.
 
 **0.31.0 · Godot 4.8 · `codex/0.31-dovus`**
 

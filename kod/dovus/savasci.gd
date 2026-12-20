@@ -16,6 +16,7 @@ signal kalkan_kirildi
 signal saldirisi_bloklandi(savunan: Savasci)
 signal isabet_etti(hedef: Savasci, miktar: float)
 signal oldu(kendisi: Savasci)
+signal bozguna_ugradi
 signal durum_degisti(yeni: int)
 ## Tam zamanında yapılan blok (saldıran uzun sendeler, savunan karşı saldırı fırsatı kazanır).
 signal kusursuz_blok(saldiran: Savasci)
@@ -169,6 +170,7 @@ func moral_degis(miktar: float) -> void:
 	moral = clampf(moral + miktar, 0.0, 100.0)
 	if moral < 18.0 and not kaciyor:
 		kaciyor = true
+		bozguna_ugradi.emit()
 		if durum == Durum.BLOK or durum == Durum.KALDIR:
 			_gec(Durum.BOSTA)
 
