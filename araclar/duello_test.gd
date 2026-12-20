@@ -1,0 +1,69 @@
+extends Node
+var hata := 0
+var sayi := 0
+var savusturma := 0
+
+func denetle(ok: bool, ad: String) -> void:
+	sayi += 1
+	if not ok:
+		hata += 1
+		printerr("BAŞARISIZ · ", ad)
+
+func kur(takim: int) -> Savasci:
+	var govde := Node3D.new()
+	add_child(govde)
+	govde.position.z = -1.3 * takim
+	govde.rotation.y = PI * takim
+	var s := Savasci.new()
+	s.takim = takim
+	govde.add_child(s)
+	return s
+
+func _ready() -> void:
+	var a := kur(0)
+	var b := kur(1)
+	a.savusturuldu.connect(func(): savusturma += 1)
+	a.saldiri_baslat(-1)
+	denetle(a.hareket_edebilir() and a.dayaniklilik == 100, "Geçersiz yön")
+	for yon in 4:
+		a.dirilt(100)
+		b.dirilt(100)
+		a.saldiri_baslat(yon)
+		denetle(a.dayaniklilik == [86, 89, 89, 91][yon], "Yön bedeli")
+		b.blok_baslat(Savasci.dogru_blok(yon))
+		b.durum_suresi = Savasci.KUSURSUZ_PENCERE
+		a._isabet_coz()
+		denetle(b.can == 100 and is_equal_approx(b.dayaniklilik, 97.55), "Savuşturma bedeli")
+		denetle(a.durum == Savasci.Durum.SERSEM and savusturma == yon + 1, "Sendeleme")
+		b.saldiri_baslat(Savasci.Yon.DURT)
+		denetle(is_equal_approx(b.dayaniklilik, 93.05) and b.karsi_firsat == 0, "Karşılık indirimi")
+	a.dirilt(100)
+	b.dirilt(100)
+	a.saldiri_baslat(Savasci.Yon.SOL)
+	b.blok_baslat(Savasci.Yon.SAG)
+	b.durum_suresi = 0.29
+	a._isabet_coz()
+	denetle(b.dayaniklilik == 93 and b.karsi_firsat == 0 and savusturma == 4, "Geç blok")
+	b.dayaniklilik = 3
+	b.durum_suresi = 0.1
+	b.karsi_firsat = 0.5
+	a._isabet_coz()
+	denetle(b.dayaniklilik == 0 and b.karsi_firsat == 0 and b.durum == Savasci.Durum.SERSEM, "Savunma çöküşü")
+	b.dirilt(100)
+	b.blok_baslat(Savasci.Yon.SOL)
+	a._isabet_coz()
+	denetle(b.can < 100 and savusturma == 4, "Yanlış yön")
+	var asker := Asker.new()
+	asker.savasci = b
+	asker.blok_becerisi = 1.0
+	asker._saldiri_bekleme = 1.0
+	asker._tehdit = a
+	a.sersemle(0.8)
+	b.dirilt(100)
+	b.blok_baslat(Savasci.Yon.SOL)
+	b.karsi_firsat = 1.0
+	asker._saldiri(0.0, 1.3)
+	denetle(b.durum == Savasci.Durum.KALDIR and b._karsi_atak, "Becerili asker gecikmeden karşılık verir")
+	asker.free()
+	print("DÜELLO · %d denetim · %d hata" % [sayi, hata])
+	get_tree().quit(1 if hata else 0)

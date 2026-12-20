@@ -212,6 +212,11 @@ func _draw() -> void:
 		hl_etiket += " · At"
 		if at_oran <= 0.3:
 			hl_renk = Color(1.0, 0.55, 0.4)
+	if o.savusturabilir():
+		hl_etiket = "Savuştur · " + Savasci.yon_adi(o.yon)
+		hl_renk = Color("8fddff")
+	elif o.durum == Savasci.Durum.KALDIR and not o.tekmeliyor:
+		hl_etiket = "%s · Güç %d" % [Savasci.yon_adi(o.yon), int(o.dayaniklilik)]
 	_cift_halka(cm, R, oran, can_renk, dor, dr_renk, uc_oran, uc_renk, "%d" % ceili(o.can * 100.0 / o.azami_can), hl_etiket, hl_renk, u, at_oran, at_renk)
 
 	# Dünyadaki işaretler: birlik sancakları ve yaralı müttefiklerin can çubukları

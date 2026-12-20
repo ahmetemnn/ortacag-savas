@@ -413,3 +413,9 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Sekiz biyomun hava durumu altı oyun saatinde bir hesaplanır. Aynı saat ve biyom kayıt yüklendiğinde aynı sonucu verir. Hava hesabı savaşın rastgele sayı dizisini değiştirmez.
 - Haritada ve kampanya savaşlarında sis görüşü, yağış ise ışığı ve gökyüzünü etkiler. Yağmur ve kar için kaliteye göre en çok 32, 64 veya 96 parçacık çizilir. Haritada sınır yarıya iner. Açık ve sisli havada yağış işlemi durur.
 - OC-0018 hava testinde 19.432, ışık ve entegrasyon testinde 451 kontrol geçti. Başsız testler fiziksel cihazdaki çizim kalitesini ve FPS değerini ölçmez.
+
+## 0.31.0 geliştirmesi — Yön ve savuşturma
+
+- Tepeden saldırı temel bedelden 3 fazla, dürtme 2 az dayanıklılık harcar. Yanal saldırı bedeli değişmez. Hazırlık sırasında yön ve kalan güç gösterilir.
+- İlk 0,28 saniyede doğru yöndeki blok için en az 15 dayanıklılık gerekir. Başarılı savuşturma normal blok bedelinin %35'ini harcar. Yorgun savunma çöktüğünde önceki karşılık fırsatı kapanır.
+- Piyadeler tehdit geçince savunmayı bırakmadan önce karşılık fırsatını değerlendirir. Başsız düello testi 21 kontrol geçti. Hücum planı 0, 1.722 karede temas ve bütünlük denetimlerini geçti.

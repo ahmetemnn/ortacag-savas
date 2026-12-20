@@ -19,6 +19,7 @@ signal oldu(kendisi: Savasci)
 signal durum_degisti(yeni: int)
 ## Tam zamanında yapılan blok (saldıran uzun sendeler, savunan karşı saldırı fırsatı kazanır).
 signal kusursuz_blok(saldiran: Savasci)
+signal savusturuldu
 ## Dayanıklılığı bitmişken darbe bloklandı: savunma çöktü.
 signal savunma_coktu(saldiran: Savasci)
 
@@ -105,9 +106,14 @@ func yorgun() -> bool:
 
 ## Silahın ağırlığına göre saldırı bedeli.
 func saldiri_bedeli() -> float:
-	if kume == "ik_": return 16.0
-	if blok_kirici: return 14.0
-	return 11.0
+	var temel := 16.0 if kume == "ik_" else (14.0 if blok_kirici else 11.0)
+	match yon:
+		Yon.TEPE: return temel + 3.0
+		Yon.DURT: return temel - 2.0
+	return temel
+
+func savusturabilir() -> bool:
+	return durum == Durum.BLOK and durum_suresi <= KUSURSUZ_PENCERE and not yorgun()
 
 func _ready() -> void:
 	can = azami_can
@@ -186,7 +192,7 @@ static func yon_adi(y: int) -> String:
 # ------------------------------------------------------------------ girdi
 
 func saldiri_baslat(y: int) -> void:
-	if not hareket_edebilir():
+	if not hareket_edebilir() or y < Yon.TEPE or y > Yon.DURT:
 		return
 	yon = y
 	tekmeliyor = false
@@ -311,21 +317,26 @@ func _isabet_coz() -> void:
 	if hedef.durum == Durum.BLOK and hedef.yon == dogru_blok(yon) and not arkadan:
 		Ses.cal("celik", hedef._ses_noktasi())
 		Efekt.kivilcim(hedef._ses_noktasi(1.35) - hedef.govde.global_transform.basis.z * 0.45)
-		hedef.blokladi.emit(self)
-		saldirisi_bloklandi.emit(hedef)
 		var bedel := 7.0 * guc
 		if blok_kirici or kume == "ik_": bedel *= 1.4
 		if not hedef.kalkan: bedel *= 1.2
 		elif hedef.kalkan_can >= 0.0: hedef.kalkan_yipran(bedel * 1.3)
-		if hedef.durum_suresi <= KUSURSUZ_PENCERE:
-			# Tam zamanında blok: saldıran dengesini kaybeder, savunan karşılık verir.
+		var tam_blok := hedef.savusturabilir()
+		if tam_blok:
+			hedef.harca(bedel * 0.35)
 			hedef.karsi_firsat = 1.1
+		hedef.blokladi.emit(self)
+		saldirisi_bloklandi.emit(hedef)
+		if tam_blok:
+			# Tam zamanında blok: saldıran dengesini kaybeder, savunan karşılık verir.
 			hedef.kusursuz_blok.emit(self)
+			savusturuldu.emit()
 			sersemle(blok_sersem_suresi + 0.45)
 			return
 		if hedef.dayaniklilik < bedel:
 			# Yorgun savunma çöker: kalkan/silah düşer gibi açılır, savunan sendeler.
-			hedef.dayaniklilik = 0.0
+			hedef.harca(bedel)
+			hedef.karsi_firsat = 0.0
 			hedef.savunma_coktu.emit(self)
 			hedef.sersemle(0.6)
 			return

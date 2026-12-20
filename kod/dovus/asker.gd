@@ -259,14 +259,14 @@ func _saldiri(delta: float, mesafe: float) -> void:
 		if _tutma <= 0.0:
 			savasci.saldiri_birak()
 		return
-	# Tehdit geçtiyse bloğu bırak ve karşı saldırıya hazırlan
-	if savasci.durum == Savasci.Durum.BLOK and (_tehdit == null or _tehdit.durum == Savasci.Durum.TOPARLAN or _tehdit.durum == Savasci.Durum.SERSEM):
-		savasci.blok_birak()
-		_saldiri_bekleme = minf(_saldiri_bekleme, randf_range(0.05, 0.3))
 	# Kusursuz bloktan sonra becerili asker hemen karşı saldırır
 	if savasci.karsi_firsat > 0.0 and savasci.durum == Savasci.Durum.BLOK and randf() < blok_becerisi:
 		savasci.blok_birak()
 		_saldiri_bekleme = 0.0
+	# Tehdit geçtiyse bloğu bırak ve karşı saldırıya hazırlan
+	if savasci.durum == Savasci.Durum.BLOK and (_tehdit == null or _tehdit.durum == Savasci.Durum.TOPARLAN or _tehdit.durum == Savasci.Durum.SERSEM):
+		savasci.blok_birak()
+		_saldiri_bekleme = minf(_saldiri_bekleme, randf_range(0.05, 0.3))
 	_saldiri_bekleme -= delta * saldirganlik
 	if _saldiri_bekleme > 0.0 or savasci.durum != Savasci.Durum.BOSTA:
 		return

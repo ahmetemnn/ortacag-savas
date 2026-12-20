@@ -144,9 +144,8 @@ static func olustur(takim: int, renk: Color) -> Oyuncu:
 	o.savasci.savunma_coktu.connect(func(_a):
 		o.bildir("Savunman çöktü: yorgunsun!", Color(1.0, 0.45, 0.35))
 		o._sars(0.8))
-	o.savasci.saldirisi_bloklandi.connect(func(h: Savasci):
-		if h.karsi_firsat > 0.0:
-			o.bildir("Rakip tam zamanında blokladı!", Color(1.0, 0.6, 0.4)))
+	o.savasci.savusturuldu.connect(func():
+		o.bildir("Rakip tam zamanında blokladı!", Color(1.0, 0.6, 0.4)))
 	o.savasci.oldu.connect(func(_s):
 		o._olum = 0.0
 		if o.atta:
