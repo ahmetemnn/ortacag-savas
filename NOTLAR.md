@@ -419,3 +419,4 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Tepeden saldırı temel bedelden 3 fazla, dürtme 2 az dayanıklılık harcar. Yanal saldırı bedeli değişmez. Hazırlık sırasında yön ve kalan güç gösterilir.
 - İlk 0,28 saniyede doğru yöndeki blok için en az 15 dayanıklılık gerekir. Başarılı savuşturma normal blok bedelinin %35'ini harcar. Yorgun savunma çöktüğünde önceki karşılık fırsatı kapanır.
 - Piyadeler tehdit geçince savunmayı bırakmadan önce karşılık fırsatını değerlendirir. Başsız düello testi 21 kontrol geçti. Hücum planı 0, 1.722 karede temas ve bütünlük denetimlerini geçti.
+- Hücum testi artık dayanıklılık ve karşılık süresinin sınırlarını da denetliyor. Tohum 2101, sabit 60 adımda plan 0, 1 ve 2 sırasıyla 1.722, 1.213 ve 932 karede tamamlandı. Üçünde de temas ve bütünlük denetimleri geçti.

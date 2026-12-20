@@ -2,7 +2,7 @@
 
 **0.31.0 geliştirmesi · `codex/0.31-dovus`**
 
-Yön maliyetleri, yorgunluk, savuşturma göstergesi, karşılık bildirimi ve piyadenin karşı saldırı kararı güncellendi. Düello 21, mobil 19, meydan 774, komutan 39 denetim geçti. Hedef ve hücum testi de geçti.
+Yön maliyetleri, yorgunluk, savuşturma göstergesi, karşılık bildirimi ve piyadenin karşı saldırı kararı güncellendi. Düello 21, mobil 19, meydan 774, komutan 39 denetim geçti. Hedef ve üç hücum planında temas, konum, kalkan, dayanıklılık ve karşılık süresi kontrolleri geçti.
 
 ## Sıradaki iş
 

@@ -18,6 +18,8 @@ func _ready() -> void:
 			for a in Savasci.hepsi:
 				temas = temas or a.can < a.azami_can
 				saglam = saglam and a.govde.global_position.is_finite() and a.savrulma.is_finite()
+				saglam = saglam and a.dayaniklilik >= 0.0 and a.dayaniklilik <= Savasci.AZAMI_DAYANIKLILIK
+				saglam = saglam and a.karsi_firsat >= 0.0 and a.karsi_firsat <= 1.1
 				if a.kalkan_azami > 0.0:
 					saglam = saglam and a.kalkan == (a.kalkan_can > 0.0)
 	print("HÜCUM plan=", s.dusman_plani, " kare=", kare, " temas=", temas, " sağlam=", saglam, " kalan=", s.muttefik_canli + s.dusman_canli)
