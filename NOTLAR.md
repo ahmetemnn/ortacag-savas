@@ -420,3 +420,8 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - İlk 0,28 saniyede doğru yöndeki blok için en az 15 dayanıklılık gerekir. Başarılı savuşturma normal blok bedelinin %35'ini harcar. Yorgun savunma çöktüğünde önceki karşılık fırsatı kapanır.
 - Piyadeler tehdit geçince savunmayı bırakmadan önce karşılık fırsatını değerlendirir. Başsız düello testi 21 kontrol geçti. Hücum planı 0, 1.722 karede temas ve bütünlük denetimlerini geçti.
 - Hücum testi artık dayanıklılık ve karşılık süresinin sınırlarını da denetliyor. Tohum 2101, sabit 60 adımda plan 0, 1 ve 2 sırasıyla 1.722, 1.213 ve 932 karede tamamlandı. Üçünde de temas ve bütünlük denetimleri geçti.
+
+## 0.31.0 — Kritik vuruşlar
+
+- Bloklanmayan yakın dövüşte en az 0,9 güç ve 15 kalan dayanıklılıkla karşı saldırı, arkadan vuruş ve açık hedef avantajlarından ikisi %20, üçü %30 ek hasar verir. Sersemleyen veya saldırıya hazırlanan rakip açık hedeftir. Oyuncuya kritik hasar gösterilir.
+- OC-0019 tesliminde 100 üzeri dayanıklılık reddedilecek şekilde kontrol sıkılaştırıldı. Kritik 2.045, düello 25 denetim geçti. Son entegrasyondan sonra hücum testinde plan 0, 1, 2 sırasıyla 2.102, 1.270 ve 902 karede temas ve bütünlük denetimlerini geçti.

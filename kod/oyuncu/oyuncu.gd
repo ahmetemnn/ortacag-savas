@@ -138,6 +138,8 @@ static func olustur(takim: int, renk: Color) -> Oyuncu:
 		o._kazan(yt, float(mk) * 0.08 + (4.0 if not h.canli() else 0.0))
 		if o.atta:
 			o._kazan("binicilik", float(mk) * 0.04))
+	o.savasci.kritik_vurdu.connect(func(_hedef, miktar):
+		o.bildir("Kritik vuruş · %d hasar" % roundi(miktar), Color("ffbc62")))
 	o.savasci.kusursuz_blok.connect(func(_a):
 		o.bildir("Kusursuz blok! Karşı saldır", Color(1.0, 0.85, 0.35))
 		o._vurus_donmasi())

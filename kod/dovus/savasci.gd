@@ -20,6 +20,8 @@ signal durum_degisti(yeni: int)
 ## Tam zamanında yapılan blok (saldıran uzun sendeler, savunan karşı saldırı fırsatı kazanır).
 signal kusursuz_blok(saldiran: Savasci)
 signal savusturuldu
+signal kritik_vurdu(hedef: Savasci, miktar: float)
+const Kritik := preload("res://kod/dovus/kritik.gd")
 ## Dayanıklılığı bitmişken darbe bloklandı: savunma çöktü.
 signal savunma_coktu(saldiran: Savasci)
 
@@ -356,11 +358,17 @@ func _isabet_coz() -> void:
 		miktar *= 1.15
 		hedef.moral_degis(-3.0)
 	# Sendeleyen ya da saldırı kaldırırken yakalanan rakip daha ağır yara alır.
-	if hedef.durum == Durum.SERSEM or hedef.durum == Durum.KALDIR: miktar *= 1.15
+	var acik := hedef.durum == Durum.SERSEM or hedef.durum == Durum.KALDIR
+	if acik:
+		miktar *= 1.15
+	var kritik := Kritik.carpan(guc, dayaniklilik, _karsi_atak, arkadan, acik)
+	miktar *= kritik
 	Ses.cal("darbe", hedef._ses_noktasi(1.2))
 	Efekt.kan(hedef._ses_noktasi(1.25), -govde.global_transform.basis.z)
 	hedef.darbe_al(self, miktar)
 	isabet_etti.emit(hedef, miktar)
+	if kritik > 1.0:
+		kritik_vurdu.emit(hedef, miktar)
 
 ## Saldıran, hedefin önündeki ~140°'lik yayın dışında mı?
 func _arkadan_mi(hedef: Savasci) -> bool:

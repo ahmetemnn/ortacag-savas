@@ -1,5 +1,6 @@
 extends Node
 var hata := 0
+var kritik_sayisi := 0
 var sayi := 0
 var savusturma := 0
 
@@ -65,5 +66,27 @@ func _ready() -> void:
 	asker._saldiri(0.0, 1.3)
 	denetle(b.durum == Savasci.Durum.KALDIR and b._karsi_atak, "Becerili asker gecikmeden karşılık verir")
 	asker.free()
+	a.dirilt(100)
+	b.dirilt(100)
+	b.govde.rotation.y = 0.0
+	b.sersemle(0.5)
+	a.karsi_firsat = 1.0
+	a.saldiri_baslat(Savasci.Yon.SOL)
+	a.guc = 1.0
+	a.kritik_vurdu.connect(func(_hedef, _miktar): kritik_sayisi += 1)
+	a._isabet_coz()
+	denetle(kritik_sayisi == 1, "Üç avantajla kritik isabet")
+	denetle(is_equal_approx(b.can, 100.0 - a.hasar * 1.25 * 1.15 * 1.15 * 1.3), "Kritik çarpan bir kez uygulanır")
+	b.dirilt(100)
+	b.sersemle(0.5)
+	a.dayaniklilik = 14.0
+	a._isabet_coz()
+	denetle(kritik_sayisi == 1, "Yorgunken kritik yok")
+	b.dirilt(100)
+	b.govde.rotation.y = PI
+	b.blok_baslat(Savasci.Yon.SAG)
+	a.dayaniklilik = 90.0
+	a._isabet_coz()
+	denetle(kritik_sayisi == 1 and b.can == 100, "Savunmayı aşmayan darbe kritik değil")
 	print("DÜELLO · %d denetim · %d hata" % [sayi, hata])
 	get_tree().quit(1 if hata else 0)
