@@ -8,7 +8,8 @@ enum Emir { TUT, ILERLE, SALDIR, TAKIP }
 ## Saf düzeni: sık saf, kalkan duvarı (omuz omuza, kalkanlar kalkık; oklara karşı),
 ## dağınık (geniş aralık; ok yağmurunda daha az kayıp, ama tek tek kalırlar).
 ## Kademeli düzende arka sıra öndekilerin arasından görüş kazanır.
-enum Duzen { SAF, KALKAN_DUVARI, DAGINIK, KADEMELI }
+enum Duzen { SAF, KALKAN_DUVARI, DAGINIK, KADEMELI, KAMA }
+const Kama := preload("res://kod/oyun/kama.gd")
 ## Birliğin türü (emir verirken seçmek için).
 var tur := "piyade"
 var duzen := Duzen.SAF
@@ -102,6 +103,9 @@ func ileri() -> Vector3:
 func yuva_konumu(i: int) -> Vector3:
 	var sag := ileri().cross(Vector3.UP)
 	var toplam := _canli_sayisi()
+	if duzen == Duzen.KAMA:
+		var yer := Kama.yuva(i, toplam)
+		return merkez + sag * yer.x * aralik - ileri() * yer.y * sira_araligi
 	var genislik := sutun
 	if duzen == Duzen.KADEMELI:
 		genislik = clampi(ceili(toplam * 0.5), 1, 16)
@@ -162,7 +166,7 @@ func hiz_carpani() -> float:
 	return 0.6 if duzen == Duzen.KALKAN_DUVARI else 1.0
 
 static func duzen_adi(d: int) -> String:
-	return ["Sık saf", "Kalkan duvarı", "Dağınık", "Kademeli"][d]
+	return ["Sık saf", "Kalkan duvarı", "Dağınık", "Kademeli", "Kama"][d]
 
 static func tur_adi(t: String) -> String:
 	return {"piyade": "Piyade", "okcu": "Okçular", "suvari": "Süvari"}.get(t, t)

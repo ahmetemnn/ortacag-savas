@@ -1,6 +1,6 @@
 # Devam noktası
 
-**0.32.0 geliştirmesi · `codex/0.32-ordu`**
+**0.32.0 · `codex/0.32-ordu`**
 
 Ordu kartında ikinci kademeden elit yaya veya özel atlı birliğe terfi seçiliyor. Terfi 17, hanedan 23, ekonomi 7.560, meydan 774, komutan 39 ve düello 25 denetim geçti.
 
@@ -8,7 +8,7 @@ Kademeli düzen ve bozgun sonrası boşalan yerlerin kapanması eklendi. Piyade 
 
 ## Sıradaki iş
 
-OC-0020 aktarımı başarılı (4a1fe3f). Tekrarlama. Kama teslimini kontrol et. Birlik.Duzen sonuna KAMA ekle, yuva_konumu ve duzen_adi ile bağla. Komut paneli enum boyutunu kullanıyor. Kademeli düzenden sonraki geçişi duzen_test içinde güncelle. Son tamamlanan sürüm aşağıda.
+OC-0020 (PR #15) incelendi ve kama düzeni komutlara bağlandı. Godot 4.8 başsız modda 169.192 kama ve 1.042 düzen denetimi ile terfi, meydan, komutan, mobil, düello, hedef, garnizon ve hücum testleri geçti. Sırada 0.33 keşif, yeni yerleşimler, rastgele olaylar ve haydut kampları var.
 
 **0.31.0 · Godot 4.8 · `codex/0.31-dovus`**
 

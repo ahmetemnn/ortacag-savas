@@ -36,6 +36,9 @@ func _ready() -> void:
 		denetle(nokta.is_finite() and not iz.has(nokta), "Tekil konum")
 		iz.append(nokta)
 	s.duzen_degistir()
+	denetle(Birlik.duzen_adi(p.duzen) == "Kama" and p.yuva_konumu(0) == p.merkez, "Kama ucu")
+	denetle(p.yuva_konumu(2).is_equal_approx(p.merkez - p.ileri() * p.sira_araligi), "Kamanın dönen ekseni")
+	s.duzen_degistir()
 	denetle(p.duzen == Birlik.Duzen.SAF and is_equal_approx(p.aralik, aralik), "Saf geri geldi")
 	s.grup_sec(2)
 	s.duzen_degistir()
@@ -54,6 +57,8 @@ func _ready() -> void:
 	s.grup_sec(0)
 	denetle(s.grup_duzeni(0) == o.duzen, "Piyade dağılınca okçu göstergesi")
 	s.duzen_degistir()
+	denetle(o.duzen == Birlik.Duzen.KAMA, "Okçu kama")
+	s.duzen_degistir()
 	s.duzen_degistir()
 	denetle(o.duzen == Birlik.Duzen.DAGINIK and p.duzen == Birlik.Duzen.KADEMELI, "Dağılan grup emri engellemez")
 	var kalabalik := Birlik.new()
@@ -68,10 +73,17 @@ func _ready() -> void:
 	for n in [200, 150, 100, 33, 17, 5, 2, 1]:
 		for i in 200:
 			kalabalik.uyeler[i].savasci.kaciyor = i >= n
+		kalabalik.duzen_ver(Birlik.Duzen.KADEMELI)
 		var noktalar := {}
 		for i in n:
 			var x := kalabalik.yuva_konumu(i)
 			denetle(not noktalar.has(x) and absf(x.x) < 8.0 * kalabalik.aralik, "Genişlik sınırı ve tekil yuvalar")
+			noktalar[x] = true
+		kalabalik.duzen_ver(Birlik.Duzen.KAMA)
+		noktalar.clear()
+		for i in n:
+			var x := kalabalik.yuva_konumu(i)
+			denetle(x.is_finite() and not noktalar.has(x), "Tekil kama yuvası")
 			noktalar[x] = true
 	kalabalik.free()
 	print("DÜZEN · %d denetim · %d hata" % [sayi, hata])

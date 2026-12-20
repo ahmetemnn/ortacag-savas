@@ -437,3 +437,8 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Piyade ve okçular komut panelinden kademeli düzene geçebilir. Sıralar yarım asker aralığıyla kayar. Sıra başına en çok 16 asker yerleştirilir.
 - Bozguna uğrayan askerlerin yerleri anında doldurulur. Piyade kalmazsa tüm grup seçimi okçuların düzenini gösterir ve kalkan duvarını atlar. Süvarinin düzen düğmesi soluk görünür.
 - Godot 4.8 başsız modda 531 düzen kontrolü geçti. Hücum planı 0, 2.102 karede temas ve bütünlük denetimlerini geçti.
+
+## 0.32.0 — Kama düzeni
+
+- Komut panelinde kademeli düzenden sonra Kama seçilir. Piyade ve okçular bir öncüden başlayarak her sırada iki kişi genişler. Eksik son sıra ortalanır.
+- Godot 4.8 başsız modda 169.192 kama ve 1.042 düzen denetimi geçti. Dönüş, bozgun ve sık safa dönüş sınandı. Fiziksel telefon testi yapılmadı.
