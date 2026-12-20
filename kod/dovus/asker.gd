@@ -110,6 +110,9 @@ func _physics_process(delta: float) -> void:
 			yon = a.normalized() * clampf(a.length(), 0.3, 1.0)
 		_yuz(Vector3(0, 0, -1), delta)
 	else:
+		# İç garnizon kapalı kapının önündeki düşmanın peşinden merdivene koşmaz.
+		if _ic_garnizon() and _hedef != null and _hedef.savasiyor() and Dunya.taraf(_hedef.govde.global_position) != 2:
+			_hedef = null
 		var serbest := birlik == null or birlik.emir == Birlik.Emir.SALDIR
 		if serbest:
 			_hedef_sayac -= delta
@@ -284,11 +287,17 @@ func _saldiri(delta: float, mesafe: float) -> void:
 	_saldiri_bekleme = randf_range(1.0, 2.4)
 
 ## merkezden en fazla `yaricap` uzaktaki en yakın (savaşan veya kaçan) düşman.
+func _ic_garnizon() -> bool:
+	return not Dunya.kapi_kirik and birlik != null and birlik.has_meta("garnizon")
+
 func _hedef_sec(yaricap: float, merkez: Vector3) -> Savasci:
 	var en_iyi: Savasci = null
 	var en_iyi_puan := INF
+	var ic := _ic_garnizon()
 	for s in savasci.rakipler():
 		if not s.canli():
+			continue
+		if ic and (s.kaciyor or Dunya.taraf(s.govde.global_position) != 2):
 			continue
 		if yaricap < INF and s.govde.global_position.distance_to(merkez) > yaricap:
 			continue

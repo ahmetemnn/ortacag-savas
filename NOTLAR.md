@@ -339,3 +339,8 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Kuşatmada ordu çubuğunun altında kapı dayanıklılığı, etkin itici sayısı, kalan mesafe ve darbe hazırlığı görünür. Kapı açılınca geçit bilgisi gösterilir.
 - İticiler uzaklaşınca kütük dinlenme konumuna döner. Kalan süre darbeler arasında korunur. Her kuşatma sıfır hazırlıkla başlar. Dayanıklılık sıfırın altına düşmez.
 - `godot --headless araclar/koc_test.tscn` ile surlar, ekip kaybı, darbe zamanlaması, tek kırılma ve farklı kare hızları denenir.
+
+## 0.24.0 — Kale savunması
+- Kapı sağlamken iç garnizon yedekte kalır. İçeri sızanlara karşı çıkar, dışarıdaki hedefleri kovalamaz. Geçit açıldığında kalkan duvarı kurar. Kapıda baskı sürüyorsa tek sızan yüzünden tüm hattı terk etmez.
+- Sur muhafızları ve okçular yerinde kalır. Tehdit geçince garnizon mevzisine döner.
+- Godot 4.8 ile `godot --headless --fixed-fps 60 araclar/garnizon_test.tscn` çalıştır. Test kapıyı koçbaşı hareket ve hasar hesabıyla açar.
