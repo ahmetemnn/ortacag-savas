@@ -811,3 +811,8 @@ OC-0037 (PR #32) saf geometri teslimi oyun içi birlik düzenlerine bağlandı. 
 ### 0.44.0 · Canlı taktik haritası
 
 Savaş sırasında Harita düğmesi veya M ile kuzey-yukarı görünüm açılır. Müttefik birliği işaretinden veya listesinden seç; sürükleme hedefini gösterir, bıraktığında yalnız seçili birlik yerinde tut/mevzi emri alır. Asker ışınlanmaz; merkez için saha ve engel kontrolü yapılır, yuvaların yürüyüşünü mevcut fizik yürütür. Sur birliği, ölü/kaçmış birlik, turnuva ve bitmiş savaş korunur. İptal, ikinci parmak ve geçersiz hedef emri değiştirmez. Harita isteğe bağlı 0,35 zaman ölçeği kullanır; ayar kaydedilir. Darbe yavaşlatmasıyla tek zaman ölçeği sahibi kullanılır; kapanma, odak kaybı, ölüm, yeniden başlatma ve savaş sonu normal hızı geri getirir. Godot 4.8 başsız taktik harita 39, mobil 34, komutan 124, meydan 774, garnizon 114 kontrolde hata yok. Önceki kayıt 20 emir ve 12 düzeni doğruladı. Fiziksel telefon, gerçek dokunma hissi, görsel kalite ve FPS doğrulanmadı; derleme/yayın yapılmadı.
+
+
+### 0.45 hazırlığı · Arazi profili
+
+0.44.0 doğrulanan bfdf48e1c14c610e114e4c662752aea25017a6c1 üzerinden codex/0.45-arazi açıldı. OC-0038 çiftlik/harabe modülü Claude'a iletildi, köprü push 50722106007 başarılı; teslim bekleniyor. Saf AraziProfili modülü altı biyom için tohumlu yan akarsu, yatak, su sınırı, köprü ve patika geometrisi sağlar. Savaş merkezi, turnuva, kale ve vitrin korunur. Godot 4.8 başsız 3.785 denetim geçti. Zemin, fizik, su ve çevreye entegrasyon sonraki açık iş; 0.45 bitmedi. Telefon, derleme ve yayın yok.

@@ -1,17 +1,21 @@
 # Devam noktası
 
-**0.44.0 · codex/0.44-emir-duzen · tamamlandı**
+**0.45 hazırlığı · codex/0.45-arazi · son tamamlanan 0.44.0**
 
-- Sorumlu Codex. Kaynak dal codex/0.44-emir-duzen @ 1542cd7d3eb941c547f5cabbd5859a981872ea2f; 0.43.0 tabanı 1b50c78aedc9177a3d0946c6511781c4157e6fc1.
-- OC-0037 tamamlandı. PR #32 @ d8ecd3e516d043cc26ec0b61947760c4f00f718b entegre edildi. Köprü 72a3e536dfb6e879ebf90ea6411e6a6ae17ae4b1, push 50708570493 başarılı. Görevi tekrarlama.
-- Son test edilen değişiklik canlı taktik haritası, parmak/fare ile birlik mevzi emri, isteğe bağlı yavaşlatma ve darbe ile ortak zaman ölçeği. Godot 4.8 başsız taktik harita 39, mobil 34, komutan 124, meydan 774, garnizon 114 kontrol geçti. Önceki doğrulama 20 emir ve 12 düzen, geometri 74.474 ve düzen 4.618 kontrol.
-- Açık dosya yok. Devredilebilir sıradaki iş 0.45 arazi: bitki, akarsu, köprü, patika, çiftlik, harabe ve mesafeye göre ayrıntı. Bu doğrulanan dal ucundan yeni geliştirme dalını aç. Telefon ve görsel kalite testi, paketleme ve yayın yapılmadı.
+- Sorumlu Codex. Kaynak dal codex/0.45-arazi @ bfdf48e1c14c610e114e4c662752aea25017a6c1 (doğrulanan 0.44.0).
+- Etkin OC-0038. Claude ayrı claude/oc-0038-arazi-susleri dalında çiftlik/harabe görsel modülü ve başsız testlerle görevlendirildi. Köprü d7052a1e336fd7cbf1df8839c3e377487ed00709, push 50722106007 başarılı. Teslim bekleniyor, görevi tekrarlama.
+- Son test edilen değişiklik kod/oyun/arazi_profili.gd: altı biyomda tohumlu yan akarsu profili, sığ yatak, köprü merkezi, patika geometrisi. Kuşatma, turnuva, vitrin ve merkez cephe korunur. Godot 4.8 başsız saf profil 3.785 denetim geçti. Henüz Dunya sahnesine bağlanmadı.
+- Açık dosyalar kod/oyun/dunya.gd, assets/shader/zemin.gdshader, kod/oyun/taktik_harita.gd. Devredilebilir sıradaki iş yatak profilini zemin örgüsü ve fizik yüksekliğine aynı şekilde uygula, su şeridi, zemin seviyesinde çarpışmalı köprü, patika, suyun içindeki bitki dağılımı ve LOD. Claude bağımsız dekor modülünü teslim edince incele, dünya yerleşimine bağla ve ilgili testleri çalıştır. 0.45 henüz tamamlanmadı. Telefon testi/yayın yok.
 
 ### Görev paylaşımı
 
 Codex ana kod, birleştirme ve regresyondan sorumlu. Claude her sürümde ayrı modül ve test üstlenir. Gemini yalnız ihtiyaç doğduğunda genel kurgu, diyalog, görev veya eğitim metni taslağı hazırlar. Depo içeriği gönderilmez. Günlük işlerde GPT-6.2 Sol ve Claude Sonnet 5.5 tercih edilir. Gerçek model seçimi mümkünse zor sorunlarda GPT-6.3 Astra kullan, iş bitince Sol’a dön. Karmaşık Claude görevlerinde Opus 5.5 tercih edilir. Uzun kurgu için Gemini 4 Argon tercih edilir. Otomatik içerik köprüsü Gemini 4 Hydrogen kullanacak şekilde ayarlandı. Bunlar tercihtir. İş akışını değiştirme veya ücretli kullanım açma.
 
 ## Önceki sürümler
+
+**0.44.0 · codex/0.44-emir-duzen @ bfdf48e1c14c610e114e4c662752aea25017a6c1**
+
+20 emir, 12 düzen, canlı taktik haritası ve isteğe bağlı yavaşlatma. OC-0037 PR #32 entegre. Geometri 74.474, düzen 4.618, taktik harita 39, mobil 34, komutan 124, meydan 774, garnizon 114 denetim geçti. Fiziksel telefon/yayın yok.
 
 **0.43.0 · codex/0.43-yapay-zeka @ 1b50c78aedc9177a3d0946c6511781c4157e6fc1**
 
