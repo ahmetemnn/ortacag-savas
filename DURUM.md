@@ -2,7 +2,7 @@
 
 **0.50 hazırlığı · codex/0.50-dunya-haritasi**
 
-- Sorumlu Codex; kaynak 0.50 dalı @ 117c23d65cc64c01eca813d711a65573e2d23348 (doğrulanan 0.49.0). Etkin OC-0043; Claude bağımsız dünya isim kataloğu/testi; köprü 38fc3e5e783a9ff186d94c84635aa736d0d0aa57, push 50762965708 başarılı; teslim bekleniyor. Yeniden gönderme.
+- Sorumlu Codex; kaynak 0.50 dalı @ 117c23d65cc64c01eca813d711a65573e2d23348 (doğrulanan 0.49.0). OC-0043 tamamlandı ve entegre; Claude bağımsız dünya isim kataloğu/testi; köprü 38fc3e5e783a9ff186d94c84635aa736d0d0aa57, push 50762965708 başarılı; teslim alındı. Yeniden gönderme.
 - Son testli değişiklik: harita etiket filtreleri (tümü/yerleşimler/ordular/ticaret), dokunmatik yakınlaştırma düğmeleri, ekonomik açık/kapalı pazar bağlantılarının gösterimi, açıklaması, oyuncu etiketi korunuyor. Godot 4.8 başsız gerçek harita 132, şehir 20, ticaret 103, menü 8, lord emri 8, keşif 34 denetim geçti. Telefon/GPU görsel doğrulaması yok.
 - Açık dosyalar: Claude kod/kampanya/dunya_katalogu.gd ve kendi testi; Codex kampanya dünyası, harita yerleşimleri/orduları, köprü/sınırlar ve entegrasyon. Devredilebilir sıradaki iş: OC-0043 PR'ı incele, 8 krallıkta 32 şehir/48 kale/120 köy, 12 bağımsız yerleşim ve en az 100 lord üretimini mevcut kayıtları koruyarak bağla; yol, ekonomi, kayıt ve ölçek kontrollerini çalıştır. 0.50 bitmedi, sürüm 0.49.0 olarak kalıyor. Yayın yok.
 
@@ -17,7 +17,10 @@
 - Aileler `kod/kampanya/aileler.gd`: krallık başına üç hane ve hane arması. "Kan bağı": hizmetindeki her akraba ikna şansına +8 puan (en çok +24), hükümdar hanesi -10. Köken addan bulunur, kayıt alanı yok.
 - Ansiklopedi: hane, akrabalar, mimari; bağımsız yerleşimler artık krallık toprağı sayılmıyor.
 - Mimari ve aile 3556 denetim ve regresyonlar geçti; sekiz şehir lavapipe görüntüsünde kontrol edildi, telefon yok. Bilinen: orman/dağ şehirlerinde ağaçlar sur içinde kalıyor (önceden beri).
-- Sıradaki: PR #38–40 incelemesi/birleştirme, 0.50 ve 0.51 sürüm kapanışı, telefonda ölçüm; ardından 0.52 gezilebilir örnek şehir.
+- Birleştirme öncesi bağımsız inceleme düzeltmeleri: ek lordlar en çok 25 asker ve yenilgileri krallığı yormaz; ikna şansı şehir/kale sahipliğiyle düşer; bağımsız yerler refah, sayım, ilişki ve bilgi kartında tarafsız; oyuncunun kültür bonusu güncel krallığı izler, eğitimli askere tam uygulanır; himayeli yere yalnız oyuncunun kovabileceği "haraç avcıları" gelir (süre 4 gün); yeni yerler sınır köyü/kampı üstüne binmez.
+- Performans: karar karesinde önce mesafe elemesi, fetihte tek yerleşim yenileme, iki üçgenlik sınır parçaları, etiket konumu önbelleği, asker modeli ilk göründüğünde kurulur. 30 günlük başsız simülasyon (sunucu CPU, taban → düzeltme öncesi → şimdi): karar karesi medyan 3,7 → 21 → 6,9 ms; en uzun kare 56–77 → 265–293 → 26–31 ms; 30 günde fetih 8–10 → 23–50 → 4–17.
+- Bilinen: krallık güçleri 0.50 öncesinin yaklaşık iki katı (daha çok kale garnizonu); barış haracı buna göre yüksek, denge gerçek oyunda denenmeli. Kültür bonusu gün içinde kayıt/yüklemeyle yeniden hesaplanır (%1–2). harita_gosterim testi kapanırken zararsız bir "material is null" satırı basar.
+- PR #38, #39 ve #40 kullanıcının isteğiyle codex/0.50-dunya-haritasi dalına birleştirildi; main ve yayın değişmedi. Sıradaki: sürüm numarası/kapanış, telefonda ölçüm; ardından 0.52 gezilebilir örnek şehir.
 
 ### Görev paylaşımı
 

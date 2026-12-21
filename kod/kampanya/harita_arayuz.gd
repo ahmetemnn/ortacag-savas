@@ -1268,7 +1268,7 @@ func _krallik_penceresi() -> void:
 		ad.modulate = (kd["renk"] as Color).lerp(Color.WHITE, 0.45)
 		g.add_child(ad)
 		var toprak := Label.new()
-		toprak.text = str(K.yerlesimler.filter(func(y): return y["krallik"] == k).size())
+		toprak.text = str(K.yerlesimler.filter(func(y): return K.yer_krallik(y) == k).size())
 		g.add_child(toprak)
 		var gl := Label.new()
 		gl.text = str(int(K.krallik_gucu(k))) if K.yasiyor(k) else "—"
@@ -1738,10 +1738,14 @@ func ipucu_goster(ad: String, kutu: Control) -> void:
 		"altin":
 			baslik = "Altın: %d" % K.altin
 			var toprak := 0
+			var harac := 0
 			for y in K.yerlesimler:
 				if y["sahip"] == "Sen":
 					toprak += K.vergi_geliri(y)
+				elif K.himayede(y):
+					harac += K.himaye_geliri(y)
 			if toprak > 0: satirlar.append(["Topraklarının vergisi", "+%d" % toprak, Tema.YESIL])
+			if harac > 0: satirlar.append(["Himaye haracı", "+%d" % harac, Tema.YESIL])
 			if K.statu == "parali": satirlar.append(["Paralı asker ücreti", "+%d" % K.parali_ucret(), Tema.YESIL])
 			satirlar.append(["Asker maaşları", "-%d" % K.gunluk_maas(), Tema.KIRMIZI])
 			if K.atolye_sayisi() > 0: satirlar.append(["Atölyeler (%d)" % K.atolye_sayisi(), "günlük değişir", Tema.SOLUK])
@@ -1849,10 +1853,11 @@ func bilgi_karti(nesne: Dictionary, yerlesim: bool, ekran: Vector2) -> void:
 		v.add_child(Tema.baslik(y["ad"], u, 0.4))
 		var tur: String = {"sehir": "Şehir", "kale": "Kale", "koy": "Köy"}[y["tur"]]
 		var alt := Label.new()
-		alt.text = "%s · %s" % [tur, kd.get("ad", "")]
+		var bag: bool = K.yer_krallik(y) < 0
+		alt.text = "%s · %s" % [tur, "Bağımsız" if bag else kd.get("ad", "")]
 		alt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		alt.add_theme_font_size_override("font_size", int(u * 0.25))
-		alt.add_theme_color_override("font_color", kd.get("renk", Tema.YAZI).lightened(0.35))
+		alt.add_theme_color_override("font_color", Tema.YAZI if bag else kd.get("renk", Tema.YAZI).lightened(0.35))
 		v.add_child(alt)
 		v.add_child(Tema.ayrac(u))
 		satir.call("karakter", "Sahibi", y["sahip"])
@@ -1862,8 +1867,8 @@ func bilgi_karti(nesne: Dictionary, yerlesim: bool, ekran: Vector2) -> void:
 			satir.call("kalkan", "Garnizon", "%d asker" % Kampanya.toplam(K.garnizon(y)))
 		if not K.oyuncuya_dusman(K.yer_krallik(y)) and y.has("gonullu"):
 			satir.call("moral", "Gönüllüler", str(Kampanya.toplam(y["gonullu"])))
-		satir.call("krallik", "Durum", "Savaşta" if K.krallik_savasta(y["krallik"]) else "Barışta",
-			Tema.KIRMIZI if K.krallik_savasta(y["krallik"]) else Tema.YESIL)
+		satir.call("krallik", "Durum", "Tarafsız" if bag else ("Savaşta" if K.krallik_savasta(y["krallik"]) else "Barışta"),
+			Tema.KIRMIZI if not bag and K.krallik_savasta(y["krallik"]) else Tema.YESIL)
 		if K.oyuncuya_dusman(K.yer_krallik(y)):
 			satir.call("", "Sana karşı", "Düşman", Tema.KIRMIZI)
 		if K.turnuva_var_mi(y):

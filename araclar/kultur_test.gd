@@ -74,6 +74,24 @@ func _kaynak_bagi() -> void:
 	denetle(is_equal_approx(K.guc(haydut), hb), "haydut kaynak bağından yararlanmaz")
 	var oyuncu_k := {"tur": "lord", "krallik": K.OYUNCU_K, "birlik": {"piyade": 5, "okcu": 5, "suvari": 5, "atli_okcu": 5}}
 	denetle(K.kultur_carpani(K.OYUNCU_K, "suvari") == 1.0 and K.guc(oyuncu_k) > 0.0, "oyuncu krallığı güvenli")
+	# Oyuncu: bonus güncel bağlılığı izler, eğitimli askerler de tam pay alır
+	var o: Dictionary = K.oyuncu()
+	var eski_b: Dictionary = o["birlik"]
+	var eski_k: Dictionary = o["kademe"]
+	o["birlik"] = {"piyade": 0, "okcu": 0, "suvari": 100, "atli_okcu": 0}
+	for seviye in [0, 2]:
+		o["kademe"] = {"piyade": [0, 0, 0], "okcu": [0, 0, 0], "suvari": [0, 0, 0], "atli_okcu": [0, 0, 0]}
+		o["kademe"]["suvari"][seviye] = 100
+		K.oyuncu_krallik = -1
+		var yalniz := K.guc(o)
+		K.oyuncu_krallik = 0
+		var bagli := K.guc(o)
+		K.oyuncu_krallik = K.OYUNCU_K
+		var kral := K.guc(o)
+		denetle(is_equal_approx(kral, yalniz) and bagli > yalniz * 1.14, "oyuncu bonusu güncel krallığa bağlı, kademe %d: x%.3f" % [seviye, bagli / yalniz])
+	K.oyuncu_krallik = -1
+	o["birlik"] = eski_b
+	o["kademe"] = eski_k
 	# Günlük pazar sonrası yeniden hesap
 	K._pazar_gunu()
 	denetle(K._kultur_doygunluk.is_empty() or K._kultur_doygunluk.size() == K.KRALLIKLAR.size(), "pazar günü önbelleği yeniler")
