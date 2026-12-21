@@ -11,6 +11,16 @@ func denetle(ok: bool, ad: String) -> void:
 		printerr("BAŞARISIZ · ", ad)
 
 func _ready() -> void:
+	denetle(absf(Isik.gunduz_suresi(45 * 24) - 15.0) < 0.001, "Yaz gündüzü 15 saat")
+	denetle(absf(Isik.gunduz_suresi(105 * 24) - 9.0) < 0.001, "Kış gündüzü 9 saat")
+	denetle(Isik.gunes_yuksekligi(45 * 24 + 5.5) > 0.0 and Isik.gunes_yuksekligi(105 * 24 + 5.5) < 0.0, "Yaz erken doğuş")
+	denetle(Isik.gunes_yuksekligi(45 * 24 + 19.0) > 0.0 and Isik.gunes_yuksekligi(105 * 24 + 19.0) < 0.0, "Yaz geç batış")
+	for saat in range(0, 120 * 24, 6):
+		var d := Isik.gunduz_suresi(saat)
+		var y := Isik.gunes_yuksekligi(saat)
+		denetle(d >= 9.0 and d <= 15.0 and y >= -1.0001 and y <= 1.0001 and is_finite(y), "Yıl boyunca güneş sınırları")
+		denetle(is_equal_approx(d, Isik.gunduz_suresi(saat + 120 * 24)), "Yıllık döngü")
+	denetle(is_finite(Isik.gunes_yuksekligi(NAN)), "Geçersiz saat")
 	var e := Environment.new()
 	e.fog_density = 0.002
 	var g := DirectionalLight3D.new()

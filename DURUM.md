@@ -1,17 +1,21 @@
 # Devam noktası
 
-**0.45.0 · codex/0.45-arazi · tamamlandı**
+**0.46 hazırlığı · codex/0.46-mevsim-hava · son tamamlanan 0.45.0**
 
-- Sorumlu Codex. Kaynak dal codex/0.45-arazi @ 7af3f822d3098841a623e6286076446c78d3b41f; doğrulanan 0.44.0 tabanı bfdf48e1c14c610e114e4c662752aea25017a6c1.
-- OC-0038 teslimi PR #33 @ 5da6a5c1261e02535a8cb6eebc5b7dd2aab46234 incelendi. Çiftlik/harabe görselleri Dunya'ya bağlandı; yerel LOD merkezleri ve yerleşim başına gruplama düzeltildi, test dönüşüm kopyaları oyun sahnesinden çıkarıldı. Köprü d7052a1e336fd7cbf1df8839c3e377487ed00709, push 50722106007 başarılı. Görevi tekrarlama.
-- Son test edilen değişiklik 8 biyomda sahne, yan kanat sığ akarsu, gerçek çarpışmalı köprü, patika, kıyı sazları, çevresel dekor ve bölgesel ayrıntı sınırı; taktik harita yansıtması, kampanya hücresine göre tohum. Godot 4.8 başsız arazi profili 3.788, Claude dekor 8.722, arazi sahnesi 552 (gerçek ray ve yürüyen gövde dahil), taktik harita 39, komutan 124, meydan 774, garnizon 114, mobil 34, binek sürüşü 56 denetim geçti.
-- Açık dosya yok. Devredilebilir sıradaki iş 0.46 gece/gündüz, 4 mevsim, 10 hava, görünüm, izler ve oynanış etkileri. Doğrulanan bu dal ucundan yeni geliştirme dalını aç. Fiziksel telefon, GPU/görsel kalite, FPS ve paketleme doğrulanmadı; yayın yok.
+- Sorumlu Codex. Kaynak dal codex/0.46-mevsim-hava @ 9522ba70e26d3a3a89323494ab85b0b895f75c1d (doğrulanan 0.45.0).
+- Etkin OC-0039. Claude ayrı claude/oc-0039-mevsim-hava-profili dalında dört mevsim ve on hava saf profili/testiyle görevlendirildi. Köprü 28fb4e770f83070721168bbbafbdf5d5406e460c, push 50729264835 başarılı. Teslim bekleniyor, görevi tekrarlama.
+- Son test edilen değişiklik GunIsigi: 120 günlük sürekli döngü, yaz gündüzü 15 saat ve kış 9 saat, mevsime göre güneş doğuş/batışı; harita ve savaş mevcut ışık sistemine bağlı. Godot 4.8 başsız ışık 1.416, mevcut hava 19.432, rüzgâr 330 denetim geçti.
+- Açık dosyalar kod/oyun/hava.gd, gun_isigi.gd, yagis.gd, dunya.gd, savas.gd, kod/dovus/ok.gd, kod/kampanya/kampanya.gd. Devredilebilir sıradaki iş Claude profilini incele ve on hava türünü mevcut tüm çağıranlara, yağış/sis/toz/şimşek, mevsim görselleri, canlı savaş saati, zemin izleri, kampanya üretimi ve savaş görüş/çamur/rüzgâr etkilerine bağla. 0.46 henüz bitmedi; telefon/GPU ve yayın yok.
 
 ### Görev paylaşımı
 
 Codex ana kod, birleştirme ve regresyondan sorumlu. Claude her sürümde ayrı modül ve test üstlenir. Gemini yalnız ihtiyaç doğduğunda genel kurgu, diyalog, görev veya eğitim metni taslağı hazırlar. Depo içeriği gönderilmez. Günlük işlerde GPT-6.2 Sol ve Claude Sonnet 5.5 tercih edilir. Gerçek model seçimi mümkünse zor sorunlarda GPT-6.3 Astra kullan, iş bitince Sol’a dön. Karmaşık Claude görevlerinde Opus 5.5 tercih edilir. Uzun kurgu için Gemini 4 Argon tercih edilir. Otomatik içerik köprüsü Gemini 4 Hydrogen kullanacak şekilde ayarlandı. Bunlar tercihtir. İş akışını değiştirme veya ücretli kullanım açma.
 
 ## Önceki sürümler
+
+**0.45.0 · codex/0.45-arazi @ 9522ba70e26d3a3a89323494ab85b0b895f75c1d**
+
+Sekiz biyom, akarsu, yürünebilir köprü, patika, saz, çiftlik/harabe, mesafeye göre ayrıntı ve taktik harita. OC-0038 PR #33 entegre. Godot 4.8 başsız arazi profili 3.788, dekor 8.722, sahne 552 ve ilgili savaş regresyonları geçti. Telefon/GPU görsel doğrulama ve yayın yok.
 
 **0.44.0 · codex/0.44-emir-duzen @ bfdf48e1c14c610e114e4c662752aea25017a6c1**
 

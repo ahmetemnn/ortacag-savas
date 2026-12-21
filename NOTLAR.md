@@ -821,3 +821,8 @@ Savaş sırasında Harita düğmesi veya M ile kuzey-yukarı görünüm açılı
 ### 0.45.0 · Canlı arazi ve çevre
 
 OC-0038 (PR #33) çiftlik/harabe görsel modülü incelenip sekiz biyomda Dunya'ya eklendi. Yerleşim başına MultiMesh grubu ve yerel LOD merkezi; test amaçlı dönüşüm kopyaları sahneden çıkarıldı. Altı biyomda sığ yan akarsu, aynı profil üzerinden zemin örgüsü ve HeightMapShape3D, zeminle aynı üst seviyede çarpışmalı ahşap köprü ve tek mesh su yüzeyi. Gerçek ray ve yürüyen kapsül ile köprü geçişi sınandı. Patika, kıyı sazları, bitki/taşların su/yerleşim ve yol ayak izinden çıkarılması, kaya/kütük gruplarının bölgesel mesafe sınırı ve taktik haritada yol/su/köprü. Açık kampanya savaşları beş birimlik harita hücresinden sabit tohum alır; hızlı savaş, kuşatma, turnuva ve vitrin korunur. Godot 4.8 başsız arazi profili 3.788, dekor 8.722, arazi sahnesi 552, taktik harita 39, komutan 124, meydan 774, garnizon 114, mobil 34, binek sürüşü 56 denetimde hata yok. Dekorlar (savaş şeridi dışında) çarpışmasızdır, akarsu sığ ve yürünebilirdir; fiziksel telefon / GPU görsel sonuç ve FPS doğrulanmadı. Derleme/yayın yok.
+
+
+### 0.46 hazırlığı · Mevsime göre güneş
+
+0.45.0 doğrulanan 9522ba70e26d3a3a89323494ab85b0b895f75c1d üzerinden codex/0.46-mevsim-hava açıldı. OC-0039 saf dört mevsim ve on hava profili Claude'a iletildi; push 50729264835 başarılı. Teslim bekleniyor. GunIsigi şimdi 120 günlük sürekli güneş döngüsüyle yazın 15, kışın 9 saat gündüz ve mevsime göre doğuş/batış hesaplıyor. Godot 4.8 başsız ışık 1.416, mevcut hava 19.432 ve rüzgâr 330 denetim geçti. Yeni mevsim/hava profilinin bütünleştirilmesi, canlı savaş saati, görsel hava, iz, üretim ve görüş etkileri açık; 0.46 tamamlanmadı. Fiziksel telefon ve yayın yok.

@@ -20,9 +20,30 @@ func _init(e: Environment, g: DirectionalLight3D) -> void:
 	ilk_sis = e.fog_density
 	ilk_sis_renk = e.fog_light_color
 
-func uygula(saat: float, hava: Dictionary, golge: bool) -> void:
+## 120 günlük yıl, 30 günlük mevsimler. Yaz ortasında 15, kış
+## ortasında 9 saat gündüz; geçişler süreklidir.
+static func gunduz_suresi(saat: float) -> float:
+	if not is_finite(saat) or saat < 0.0:
+		saat = 0.0
+	var gun := fposmod(saat / 24.0, 120.0)
+	return 12.0 + 3.0 * cos((gun - 45.0) * TAU / 120.0)
+
+## Güneşin ufka göre normalize yüksekliği; öğle +1, gece -1,
+## doğuş/batış 0. Mevsim geçişi ışıkta ani sıçrama oluşturmaz.
+static func gunes_yuksekligi(saat: float) -> float:
+	if not is_finite(saat) or saat < 0.0:
+		saat = 0.0
 	var zaman := fposmod(saat, 24.0)
-	var yukseklik := cos((zaman - 12.0) * PI / 12.0)
+	var aci := cos((zaman - 12.0) * PI / 12.0)
+	var ufuk := cos(PI * gunduz_suresi(saat) / 24.0)
+	var fark := aci - ufuk
+	return fark / (1.0 - ufuk if fark >= 0.0 else 1.0 + ufuk)
+
+func uygula(saat: float, hava: Dictionary, golge: bool) -> void:
+	if not is_finite(saat) or saat < 0.0:
+		saat = 0.0
+	var zaman := fposmod(saat, 24.0)
+	var yukseklik := gunes_yuksekligi(saat)
 	var gun := smoothstep(-0.23, 0.35, yukseklik)
 	var kizil := 1.0 - smoothstep(0.0, 0.45, absf(yukseklik))
 	var kapali := clampf(hava.yogunluk, 0.0, 1.0)
