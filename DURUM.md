@@ -1,5 +1,14 @@
 # Devam noktası
 
+**0.57.0 · claude/0.57-sifahane → geliştirme dalı**
+
+- `kod/kampanya/sifa.gd` (durum `Kampanya.sifa`): kayıpların bir kısmı kendi rütbesiyle yaralı kalır; sargı, hekim ve şehir şifahanesi; esir askerler (çağır, fidye, salıver); esir lorda zindan, ağırlama ve fidye pazarlığı; ganimet payı ve sahadan ok, azık.
+- İyileşen asker ordu doluysa 10 gün bekler, sonra evine döner. Krallığı yıkılan esir lord artık ordusuyla haritaya çıkmaz.
+- İncelemede doğrulanan bulgular giderildi. Godot 4.8 başsız şifa testi ve regresyonlar hatasız. Telefon yok.
+- Sıradaki: 0.58 25 yoldaş, öykü, sadakat ve on görev (mareşal, kaptan, süvari, okçu, hekim, mühendis, izci, levazım, hazinedar, elçi).
+
+## Önceki devam noktası
+
 **0.56.0 · claude/0.56-ikmal → geliştirme dalı**
 
 - `kod/kampanya/ikmal.gd` (durum `Kampanya.ikmal`): yükten çeşitli sofra ve memleket yemeği, isteğe bağlı bozulma (yeni oyunda açık, eski kayıtta kapalı), ok demeti, araba, yedek at, yürüyüş yorgunluğu, ikmal üssü ve maaş düzeyi. Nakliye emaneti yenmez ve bozulmaz.

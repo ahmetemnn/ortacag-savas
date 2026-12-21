@@ -1501,11 +1501,16 @@ func kusatma_sec(y: Dictionary, nasil: String) -> void:
 			var once_g: float = K.guc(g)
 			var once_o: Dictionary = {"birlik": o["birlik"].duplicate()}
 			var once_g_say: int = Kampanya.toplam(g["birlik"])
+			var g_once: Dictionary = g["birlik"].duplicate()
+			var g_k: int = K.yer_krallik(y)
+			K._savas_once = K.Sifa.cek(o)
 			var aldi: bool = K.otomatik_coz(o, g, K.SUR_CARPANI)
 			K.Ikmal.savas_bitti(once_o, once_g_say, aldi)
 			if aldi:
+				var kayip: int = once - Kampanya.toplam(o["birlik"])
+				var yarali: int = K.Sifa.yarali_ayir(o, K._savas_once, true)
 				K.tecrube_ver(o, once_g)
-				metin = K.kusatma_kazanildi(y) + "\nKaybın: %d asker" % (once - Kampanya.toplam(o["birlik"]))
+				metin = K.kusatma_kazanildi(y) + "\nKaybın: %d ölü, %d yaralı" % [kayip - yarali, yarali] + K.Sifa.saha(g_k, g_once)
 				_yerlesimleri_yenile()
 			else:
 				y["garnizon"] = g["birlik"]
@@ -1529,15 +1534,20 @@ func savas_sec(d: Dictionary, nasil: String) -> void:
 			var once_d: int = Kampanya.toplam(d["birlik"])
 			var once_g: float = K.guc(d)
 			var once_o: Dictionary = {"birlik": o["birlik"].duplicate()}
+			var d_once: Dictionary = d["birlik"].duplicate()
+			K._savas_once = K.Sifa.cek(o)
 			var kazandi: bool = K.otomatik_coz(o, d, 0.72 if K.Kesif.pusuya_dustu(d) else 1.0)
 			K.Ikmal.savas_bitti(once_o, once_d, kazandi)
 			K.yetenek_kazan("taktik", 6.0 + once_d * 0.4)
 			var metin := ""
 			if kazandi:
-				metin = "ZAFER! %s yenildi.\nKaybın: %d asker · Düşman kaybı: %d asker" % [d["ad"], once_m - Kampanya.toplam(o["birlik"]), once_d]
+				var kayip: int = once_m - Kampanya.toplam(o["birlik"])
+				var yarali: int = K.Sifa.yarali_ayir(o, K._savas_once, true)
+				metin = "ZAFER! %s yenildi.\nKaybın: %d ölü, %d yaralı · Düşman kaybı: %d asker" % [d["ad"], kayip - yarali, yarali, once_d]
 				K.tecrube_ver(o, once_g)
-				K.altin += _ganimet(d)
-				metin += "\nGanimet: %d altın" % _ganimet(d)
+				var pay: int = K.Sifa.paylas(_ganimet(d))
+				K.altin += pay
+				metin += "\nGanimet: %d altın" % pay + K.Sifa.saha(d["krallik"], d_once)
 				var ge: Array = K.ganimet_esyasi(d)
 				if not ge.is_empty():
 					metin += "\nEşya: " + ", ".join(ge)

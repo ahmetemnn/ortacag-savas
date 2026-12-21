@@ -173,7 +173,7 @@ static func _uyeler(a, sayfa: VBoxContainer) -> void:
 		b.focus_mode = Control.FOCUS_NONE
 		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		b.custom_minimum_size = Vector2(u * 3.0, u * 0.55)
-		b.pressed.connect(a._esir_penceresi)
+		b.pressed.connect(func(): a._esir_ac(func(): ac(a, "uyeler")))
 		sayfa.add_child(b)
 
 static func _ordular(a, sayfa: VBoxContainer) -> void:
@@ -285,6 +285,8 @@ static func _gelir(a, sayfa: VBoxContainer) -> void:
 	var ek := int(ceil(K.Birlikler.ek_maas(o) * indirim + K.Birlikler.garnizon_maasi() * kidem))
 	if ek > 0:
 		gider.append(["Seçkin, komutan, paralı ve garnizon farkı", ek])
+	if K.Sifa.gunluk_gider() > 0:
+		gider.append(["Hekim ve esir ağırlama", int(ceil(K.Sifa.gunluk_gider() * kidem))])
 	var tg := 0
 	for g in gelir:
 		tg += int(g[1])
