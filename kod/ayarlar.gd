@@ -45,6 +45,10 @@ var binek_turu := "hafif_savas_ati"
 const Zorluk := preload("res://kod/dovus/zorluk_dengesi.gd")
 var zorluk := "normal"
 var kamera_sarsinti := 1.0
+var taktik_yavas := false
+var _taktik_etkin := false
+var _vurus_etkin := false
+var _vurus_no := 0
 ## Kolay kontrol: blok yönü otomatik, kaydırmadan saldırınca açık taraf seçilir, güçlü nişan yardımı.
 var kolay_kontrol := true
 ## Oyuncunun yakın dövüş silahı (yeni savaşta geçerli).
@@ -58,7 +62,7 @@ func silah_indisi() -> int:
 
 const ALANLAR := ["hassasiyet", "dikey_ters", "kalite", "cozunurluk", "cimen", "golgeler", "ses",
 	"fps_goster", "kare_siniri", "otomatik_olcek", "asker_sayisi", "titresim", "kamera_sarsinti", "kolay_kontrol", "oyuncu_silah",
-	"kan_efekti", "kivilcim", "hasar_yonu", "dost_atesi", "menzilli_silah", "binek_turu", "zorluk"]
+	"kan_efekti", "kivilcim", "hasar_yonu", "dost_atesi", "menzilli_silah", "binek_turu", "zorluk", "taktik_yavas"]
 
 func _ready() -> void:
 	var c := ConfigFile.new()
@@ -229,3 +233,21 @@ func olcek_hesapla(fps: float, hedef: float, sure: float) -> float:
 		_iyi_sure = 0.0
 		return minf(cozunurluk, _olcek + 0.05)
 	return _olcek
+
+## Tek zaman ölçeği sahibi: taktik harita ile kısa darbe yavaşlatması çakışmaz.
+func taktik_zaman(acik: bool) -> void:
+	_taktik_etkin = acik
+	_zaman_uygula()
+
+func _zaman_uygula() -> void:
+	Engine.time_scale = minf(0.3 if _vurus_etkin else 1.0, 0.35 if _taktik_etkin and taktik_yavas else 1.0)
+
+func vurus_yavaslat() -> void:
+	_vurus_no += 1
+	var no := _vurus_no
+	_vurus_etkin = true
+	_zaman_uygula()
+	await get_tree().create_timer(0.04, true, false, true).timeout
+	if no == _vurus_no:
+		_vurus_etkin = false
+		_zaman_uygula()

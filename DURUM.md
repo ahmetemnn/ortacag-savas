@@ -1,11 +1,11 @@
 # Devam noktası
 
-**0.44 hazırlığı · codex/0.44-emir-duzen · son tamamlanan 0.43.0**
+**0.44.0 · codex/0.44-emir-duzen · tamamlandı**
 
-- Sorumlu Codex. Kaynak dal codex/0.44-emir-duzen @ cf304eedd9eee02ea6c70e6018bdff9f3a386b25 (sekiz emirli ara kayıt), 0.43.0 tabanı 1b50c78aedc9177a3d0946c6511781c4157e6fc1.
-- OC-0037 teslimi PR #32 @ d8ecd3e516d043cc26ec0b61947760c4f00f718b; geometri ve testleri incelendi, yedi düzen Birlik ve HUD komutlarına bağlandı. Köprü 72a3e536dfb6e879ebf90ea6411e6a6ae17ae4b1, push 50708570493 başarılı. Görevi tekrarlama.
-- Son test edilen değişiklik 20 emir, 12 düzen, odak hedefi ve beş mobil komut sayfası. Godot 4.8 başsız geometri 74.474, düzen 4.618, komutan 124, mobil 34, meydan 774, garnizon 114 denetimde hata yok.
-- Açık dosyalar kod/oyun/savas.gd, hud.gd, mevzi.gd, kod/oyuncu/dokunmatik.gd ve kod/ayarlar.gd. Devredilebilir sıradaki iş savaş içi üstten grup seçimi ve sürükleme, isteğe bağlı yavaşlatma ve kapanışta zaman ölçeğini geri alma. Komut-paneli/HUD/input/regresyon testleri tamamlanınca 0.44 sürümünü doğrula. Fiziksel telefon testi yapılmadı.
+- Sorumlu Codex. Kaynak dal codex/0.44-emir-duzen @ 1542cd7d3eb941c547f5cabbd5859a981872ea2f; 0.43.0 tabanı 1b50c78aedc9177a3d0946c6511781c4157e6fc1.
+- OC-0037 tamamlandı. PR #32 @ d8ecd3e516d043cc26ec0b61947760c4f00f718b entegre edildi. Köprü 72a3e536dfb6e879ebf90ea6411e6a6ae17ae4b1, push 50708570493 başarılı. Görevi tekrarlama.
+- Son test edilen değişiklik canlı taktik haritası, parmak/fare ile birlik mevzi emri, isteğe bağlı yavaşlatma ve darbe ile ortak zaman ölçeği. Godot 4.8 başsız taktik harita 39, mobil 34, komutan 124, meydan 774, garnizon 114 kontrol geçti. Önceki doğrulama 20 emir ve 12 düzen, geometri 74.474 ve düzen 4.618 kontrol.
+- Açık dosya yok. Devredilebilir sıradaki iş 0.45 arazi: bitki, akarsu, köprü, patika, çiftlik, harabe ve mesafeye göre ayrıntı. Bu doğrulanan dal ucundan yeni geliştirme dalını aç. Telefon ve görsel kalite testi, paketleme ve yayın yapılmadı.
 
 ### Görev paylaşımı
 

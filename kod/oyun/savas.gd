@@ -101,6 +101,8 @@ func bitti() -> bool: return evre == Evre.BITTI
 var zirh_tonlari := [{}, {}, {}]
 
 func baslat() -> void:
+	if is_instance_valid(Dokunmatik.ornek):
+		Dokunmatik.ornek.harita_kapat()
 	for ton in zirh_tonlari:
 		ton.clear()
 	if _kok != null:
@@ -1244,6 +1246,8 @@ func _process(delta: float) -> void:
 				_oyuncu_olum = -1.0
 
 func _bitir(k: bool) -> void:
+	if is_instance_valid(Dokunmatik.ornek):
+		Dokunmatik.ornek.harita_kapat()
 	kazandi = k
 	for s in Savasci.hepsi:
 		if s.kaciyor and s.canli():

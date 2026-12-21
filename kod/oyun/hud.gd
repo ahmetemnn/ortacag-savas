@@ -75,7 +75,7 @@ func _input(e: InputEvent) -> void:
 	if s == null:
 		return
 	var p := Vector2(-1, -1)
-	if s.mevzi != null:
+	if s.mevzi != null or (is_instance_valid(Dokunmatik.ornek) and Dokunmatik.ornek.taktik_harita != null):
 		return
 	if e is InputEventScreenTouch and e.pressed:
 		p = e.position
@@ -196,6 +196,9 @@ func _draw() -> void:
 
 	if s.mevzi != null:
 		s.mevzi.ciz(self, s)
+		return
+	if g.taktik_harita != null:
+		g.taktik_harita.ciz(self, s)
 		return
 	_kenar_kizilligi(b, o)
 
@@ -522,6 +525,10 @@ func _emirler(g: Dokunmatik, u: float, s: Savas) -> void:
 	_yazi(alt, kr.position + Vector2(0, kr.size.y * 0.86), int(u * 0.12), Color(1, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER, kr.size.x)
 	if s.nara_bekleme <= 0.0 and not g.komut_acik:
 		draw_circle(kr.position + Vector2(kr.size.x - u * 0.1, u * 0.1), u * 0.07, Color(1.0, 0.55, 0.2))
+	if s.savasiyor() and s.oyuncu.savasci.canli():
+		var hr := g.harita_alani()
+		_kutu(hr, "normal", u)
+		_yazi("Harita" if g.dokunmatik_mi() else "M Harita", hr.position + Vector2(0, hr.size.y * 0.65), int(u * 0.17), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, hr.size.x)
 	if not g.komut_acik:
 		return
 	var pr := g.komut_paneli()

@@ -806,3 +806,8 @@ Mobil komut panelindeki sayfa düğmesi dört temel emre çekilme, toplanma, yav
 ### 0.44 hazırlığı · 20 emir ve 12 düzen
 
 OC-0037 (PR #32) saf geometri teslimi oyun içi birlik düzenlerine bağlandı. Çember, kare, hilal, kaplumbağa, mızrak, bölme ve sütun mevcut beş düzene eklendi. Sur yuvaları korunur; kaplumbağa piyadede kalkan davranışı kullanır. Odaklanma, kanatlar, okçu koruma, mevzi, savunma, açık ilerleme, yedek, ok hattı, kuşatma, koruma ve yönelme komutları beş sayfalı panelden erişilebilir. Odak hedefi geçersizleştiğinde normal hedef seçimi devam eder. Godot 4.8 başsız geometri 74.474, düzen 4.618, komutan 124, mobil 34, meydan 774 ve garnizon 114 denetimde hata yok. Üstten sürükleme ve isteğe bağlı yavaşlatma henüz açık; 0.44 sürümü tamamlanmadı. Fiziksel cihaz doğrulaması, derleme ve yayın yok.
+
+
+### 0.44.0 · Canlı taktik haritası
+
+Savaş sırasında Harita düğmesi veya M ile kuzey-yukarı görünüm açılır. Müttefik birliği işaretinden veya listesinden seç; sürükleme hedefini gösterir, bıraktığında yalnız seçili birlik yerinde tut/mevzi emri alır. Asker ışınlanmaz; merkez için saha ve engel kontrolü yapılır, yuvaların yürüyüşünü mevcut fizik yürütür. Sur birliği, ölü/kaçmış birlik, turnuva ve bitmiş savaş korunur. İptal, ikinci parmak ve geçersiz hedef emri değiştirmez. Harita isteğe bağlı 0,35 zaman ölçeği kullanır; ayar kaydedilir. Darbe yavaşlatmasıyla tek zaman ölçeği sahibi kullanılır; kapanma, odak kaybı, ölüm, yeniden başlatma ve savaş sonu normal hızı geri getirir. Godot 4.8 başsız taktik harita 39, mobil 34, komutan 124, meydan 774, garnizon 114 kontrolde hata yok. Önceki kayıt 20 emir ve 12 düzeni doğruladı. Fiziksel telefon, gerçek dokunma hissi, görsel kalite ve FPS doğrulanmadı; derleme/yayın yapılmadı.

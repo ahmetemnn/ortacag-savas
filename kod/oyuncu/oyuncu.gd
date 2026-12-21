@@ -233,9 +233,7 @@ func _sars(g: float) -> void:
 func _vurus_donmasi() -> void:
 	_sars(0.35)
 	Ayarlar.titret(35)
-	Engine.time_scale = 0.3
-	await get_tree().create_timer(0.04, true, false, true).timeout
-	Engine.time_scale = 1.0
+	Ayarlar.vurus_yavaslat()
 
 func kamera_modu(ucuncu: bool) -> void:
 	ucuncu_sahis = ucuncu

@@ -34,6 +34,78 @@ var nara_istendi := false
 ## Bütün komutlar tek bir "Komutlar" düğmesinin arkasında: basınca panel açılır.
 var komut_acik := false
 var emir_sayfasi := 0
+var taktik_harita: TaktikHarita
+var _onceki_fare := Input.MOUSE_MODE_VISIBLE
+var _harita_fare_birak := false
+
+func harita_alani() -> Rect2:
+	var u := birim()
+	return Rect2(u * 2.12, u * 1.05, u * 1.35, u * 0.58)
+
+func harita_ac(s: Savas) -> bool:
+	if taktik_harita != null or not is_instance_valid(s) or not s.savasiyor() or s.mevzi != null or s.kurulum.get("turnuva", false) or not is_instance_valid(s.oyuncu) or not s.oyuncu.savasci.canli():
+		return false
+	taktik_harita = TaktikHarita.new()
+	taktik_harita.boyut(get_viewport().get_visible_rect().size)
+	komut_acik = false
+	emir_secimi = -1
+	grup_secimi = -1
+	taktik = -1
+	duzen_istendi = false
+	nara_istendi = false
+	devral_istendi = false
+	ayar_istendi = false
+	sifirla()
+	_onceki_fare = Input.mouse_mode
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Ayarlar.taktik_zaman(true)
+	return true
+
+func harita_kapat() -> void:
+	if taktik_harita == null:
+		return
+	if taktik_harita.parmak == -2:
+		_harita_fare_birak = true
+	taktik_harita = null
+	Ayarlar.taktik_zaman(false)
+	Input.mouse_mode = _onceki_fare
+	sifirla()
+
+func _exit_tree() -> void:
+	harita_kapat()
+
+func _harita_yavas() -> void:
+	Ayarlar.taktik_yavas = not Ayarlar.taktik_yavas
+	Ayarlar.taktik_zaman(true)
+	Ayarlar.kaydet()
+
+func _harita_girdi(s: Savas, e: InputEvent) -> void:
+	var h := taktik_harita
+	h.boyut(get_viewport().get_visible_rect().size)
+	if e is InputEventKey and e.pressed and not e.echo:
+		if e.keycode in [KEY_M, KEY_ESCAPE]:
+			harita_kapat()
+		elif e.keycode == KEY_Y:
+			_harita_yavas()
+	elif e is InputEventScreenDrag:
+		h.surukle(e.index, e.position)
+	elif e is InputEventMouseMotion:
+		h.surukle(-2, e.position)
+	elif e is InputEventScreenTouch or (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT):
+		var i: int = e.index if e is InputEventScreenTouch else -2
+		if e is InputEventScreenTouch:
+			_dokunma_var = true
+		if e.pressed:
+			if h.parmak == -1 and h.kapat_alani().has_point(e.position):
+				_harita_fare_birak = e is InputEventMouseButton
+				harita_kapat()
+			elif h.parmak == -1 and h.yavas_alani().has_point(e.position):
+				_harita_yavas()
+			else:
+				h.bas(s, i, e.position)
+		else:
+			h.bitir(s, i, e.position, e.canceled if e is InputEventScreenTouch else false)
+
 
 func emir_sayfa_sayisi() -> int:
 	return ceili(float(Savas.EMIR_ADLARI.size()) / 4.0)
@@ -165,6 +237,7 @@ func binek_alani() -> Rect2:
 ## Menü açılırken yarım kalan dokunuşları unut (joystick takılı kalmasın).
 func _notification(olay: int) -> void:
 	if olay == NOTIFICATION_APPLICATION_FOCUS_OUT or olay == NOTIFICATION_APPLICATION_PAUSED:
+		harita_kapat()
 		sifirla()
 		# Bu istekler kare_sonu yerine tüketen sistemde temizlenir.
 		# Kesinti sırasında okunmazlarsa dönüşte eski bir emir verilmesin.
@@ -205,6 +278,26 @@ func kare_sonu() -> void:
 
 func _input(e: InputEvent) -> void:
 	var s := Savas.ornek
+	if taktik_harita != null:
+		if is_instance_valid(s) and s.savasiyor() and is_instance_valid(s.oyuncu) and s.oyuncu.savasci.canli():
+			_harita_girdi(s, e)
+		else:
+			harita_kapat()
+		get_viewport().set_input_as_handled()
+		return
+	if e is InputEventMouseButton and _harita_fare_birak and e.button_index == MOUSE_BUTTON_LEFT:
+		_harita_fare_birak = false
+		if not e.pressed:
+			return
+	if is_instance_valid(s) and s.savasiyor():
+		if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_M:
+			harita_ac(s)
+			get_viewport().set_input_as_handled()
+			return
+		if e is InputEventScreenTouch and e.pressed and not e.canceled and harita_alani().has_point(e.position) and harita_ac(s):
+			_dokunma_var = true
+			get_viewport().set_input_as_handled()
+			return
 	if is_instance_valid(s) and s.mevzi != null:
 		s.mevzi.boyut(get_viewport().get_visible_rect().size)
 		if e is InputEventScreenTouch and e.pressed:
@@ -373,6 +466,14 @@ func _fare_klavye(e: InputEvent) -> void:
 			devral_istendi = true
 
 func _process(_d: float) -> void:
+	if taktik_harita != null:
+		var s := Savas.ornek
+		if not is_instance_valid(s) or not s.savasiyor() or not is_instance_valid(s.oyuncu) or not s.oyuncu.savasci.canli():
+			harita_kapat()
+		else:
+			hareket = Vector2.ZERO
+			bakis = Vector2.ZERO
+			return
 	if not _dokunma_var and not disaridan_surulur:
 		var h := Vector2(
 			float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)),
