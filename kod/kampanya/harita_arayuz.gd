@@ -148,8 +148,8 @@ func _hal(yeni: String) -> void:
 	if h != "":
 		kisa_mesaj(h)
 		return
-	Kampanya.oyuncu()["yol"] = PackedVector2Array()
 	if is_instance_valid(HaritaSahne.ornek):
+		HaritaSahne.ornek.emri_iptal()
 		HaritaSahne.ornek.zaman_hizi = 3 if yeni == "kamp" else 1
 	kisa_mesaj("Kamp kuruldu: yaralar ve moral toparlanıyor" if yeni == "kamp" else "Pusudasın: yaklaşan düşman dağınık yakalanır")
 
@@ -568,7 +568,7 @@ func karsilasma_ac(d: Dictionary) -> void:
 		kim, Kampanya.toplam(d["birlik"]), birlik_metni(d["birlik"]), Kampanya.toplam(o["birlik"]),
 		_guc_metni(o, d), _biyom_adi(K.biyom(o["konum"].x, o["konum"].y))]
 	var h := HaritaSahne.ornek
-	var pusu: bool = K.Kesif.pusuda()
+	var pusu: bool = K.Kesif.pusuya_dustu(d)
 	if pusu:
 		metin += "\n\nPusudasın. Düşman dağınık yakalandı, gücü ve morali düşük."
 	_pencere_ac("Pusuya düştüler!" if pusu else "Karşılaşma!", metin, [

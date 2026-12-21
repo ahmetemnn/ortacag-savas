@@ -170,7 +170,8 @@ func _kamplar() -> void:
 	denetle(Kesif.cete_hedefi() == 10, "bütün kamplar ayakta: 10 çete")
 	var k: Dictionary = Kesif.kamplar()[0]
 	var o := Kesif.kamp_ordusu(k)
-	denetle(K.toplam(o["birlik"]) == Kesif.kamp_mevcudu(k) and is_same(Kesif.kamp_ordusu(k), o), "kamp savunması bir kez kurulur")
+	o = Kesif.kamp_ordusu(k)
+	denetle(K.toplam(o["birlik"]) == Kesif.kamp_mevcudu(k) and K.ordular.filter(func(x): return int(x.get("gizli_kamp", -1)) == int(k["no"])).size() == 1, "kampın tek savunma ordusu olur")
 	K.oyuncu_yendi(o)
 	K.yenildi(o)
 	denetle(not Kesif.kamp_yasiyor(0) and not K.ordular.has(o), "yenilen kamp yıkılır")
@@ -289,6 +290,7 @@ func _harita() -> void:
 	h._kesif_adimi(K.oyuncu(), 0.1)
 	denetle(ui.pencere_acik(), "kamp penceresi")
 	ui._pencere_kapat()
+	_emir_iptali(h, ui)
 	if not Olaylar.LISTE.is_empty():
 		for e in Olaylar.LISTE:
 			HaritaSahne.KesifArayuz.olay_ac(ui, e)
@@ -296,3 +298,66 @@ func _harita() -> void:
 				denetle(false, "olay penceresinde düğme yok: " + e["id"])
 			ui._pencere_kapat()
 	h.free()
+
+## Yarım kalan yürüyüş uzaktaki yerin penceresini açmamalı.
+func _emir_iptali(h: HaritaSahne, ui) -> void:
+	var o := K.oyuncu()
+	var bas: Vector2 = o["konum"]
+	var uzak: Dictionary = {}
+	for y in K.yerlesimler:
+		if y["tur"] == "sehir" and (y["konum"] as Vector2).distance_to(bas) > 80.0:
+			uzak = y
+			break
+	var kur := func():
+		ui._pencere_kapat()
+		o["yol"] = PackedVector2Array([bas + Vector2(90, 0)])
+		h._hedef_yer = uzak
+		h._hedef_nokta = {"nokta": Kesif.noktalar()[7]}
+	kur.call()
+	ui._hal("kamp")
+	h._oyuncu_yuru(o, 0.01)
+	h._kesif_adimi(o, 0.01)
+	denetle(not ui.pencere_acik() and Kesif.hal() == "kamp", "kamp kurunca uzak yer açılmaz")
+	h._hedef_ordu = K.ordular[1]["id"]
+	ui._hal("")
+	ui._hal("kamp")
+	h._oyuncu_yuru(o, 0.01)
+	denetle(h._hedef_ordu == -1 and Kesif.hal() == "kamp", "kamp kovalamayı bitirir")
+	# Yol olayı yürüyüşü silmez, yalnız durdurur
+	Kesif.hal_sec("")
+	var olay := false
+	for i in 3000:
+		kur.call()
+		Kesif.durum()["olay_saat"] = -1000.0
+		h._hedef_yer = {}
+		h._kesif_saat = 1.0
+		h._kesif_adimi(o, 0.0)
+		if ui.pencere_acik():
+			olay = true
+			break
+	denetle(olay and not o["yol"].is_empty() and not h._hedef_nokta.is_empty() and h.zaman_hizi == 0, "olay yürüyüşü durdurur ama hedefi korur")
+	# Kamp savunucuları: kaçınca haritada kalmaz, dönünce tam mevcutla çıkar, pusuya düşmez
+	kur.call()
+	var k: Dictionary = Kesif.kamplar()[2]
+	var d := Kesif.kamp_ordusu(k)
+	Kesif.durum()["hal"] = "pusu"
+	denetle(not Kesif.pusuya_dustu(d) and not K.savas_kurulumu(d)["pusu"], "yerleşik kamp pusuya düşmez")
+	h._karsilasma(d)
+	denetle(o["yol"].is_empty() and h._hedef_yer.is_empty() and h._hedef_nokta.is_empty(), "karşılaşma bütün hedefleri siler")
+	h.savas_sec(d, "kac")
+	denetle(not K.ordular.has(d) and Kesif.hal() == "", "kaçınca kamp ordusu çekilir")
+	d = Kesif.kamp_ordusu(k)
+	d["birlik"]["piyade"] = 1
+	d = Kesif.kamp_ordusu(k)
+	denetle(K.toplam(d["birlik"]) == Kesif.kamp_mevcudu(k), "kamp dönüşte tam mevcut")
+	K.ordular.erase(d)
+	# Kısa yürüyüş de pusuyu bozar
+	Kesif.durum()["hal"] = "pusu"
+	o["yol"] = PackedVector2Array([o["konum"]])
+	h._oyuncu_yuru(o, 0.1)
+	denetle(Kesif.hal() == "", "tek adımlık yol pusuyu bozar")
+	ui._pencere_kapat()
+	# İzler başka yuvadan kalmaz
+	Kesif.izler = [1]
+	Kesif._iz_haber = {5: 9999.0}
+	denetle(K.kaydet() and K.yukle(YUVA) and Kesif.izler.is_empty() and Kesif._iz_haber.is_empty(), "yüklemede izler temizlenir")

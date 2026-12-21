@@ -194,6 +194,10 @@ static func hal() -> String:
 static func pusuda() -> bool:
 	return hal() == "pusu"
 
+## Yerleşik kamp pusuya düşmez; yalnız yoldaki ordular düşer.
+static func pusuya_dustu(d: Dictionary) -> bool:
+	return pusuda() and not d.has("gizli_kamp")
+
 static func pusu_engeli() -> String:
 	var K := Kampanya
 	var p: Vector2 = K.oyuncu()["konum"]
@@ -348,14 +352,19 @@ static func kamp_mevcudu(k: Dictionary) -> int:
 ## Saldırı için kampın savunucularını haritada bir çeteye dönüştürür.
 static func kamp_ordusu(k: Dictionary) -> Dictionary:
 	var K := Kampanya
-	for o in K.ordular:
+	for o in K.ordular.duplicate():  # yarım kalmış eski savunucular: kamp yeniden toparlandı
 		if int(o.get("gizli_kamp", -1)) == int(k["no"]):
-			return o
+			K.ordular.erase(o)
 	var n := kamp_mevcudu(k)
 	var o: Dictionary = K._ordu("haydut", "Kamp haydutları", -1, k["konum"], {"piyade": int(n * 0.65), "okcu": n - int(n * 0.65), "suvari": 0, "atli_okcu": 0})
 	o["gizli_kamp"] = k["no"]
 	K.ordular.append(o)
 	return o
+
+## Kaçış ya da yenilgiden sonra savunucular çadırlarına döner; haritada artık ordu kalmaz.
+static func kampa_don(d: Dictionary) -> void:
+	if d.has("gizli_kamp"):
+		Kampanya.ordular.erase(d)
 
 static func kamp_yikildi(no: int) -> void:
 	var K := Kampanya

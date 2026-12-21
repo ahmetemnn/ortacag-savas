@@ -1018,7 +1018,8 @@ func _process(delta: float) -> void:
 		for d in K.ordular.duplicate():
 			if d["tur"] != "oyuncu":
 				_yz(d, dt_h, karar)
-		_carpismalar()
+		if not _arayuz.pencere_acik():  # bu karede açılan olay penceresi ezilmesin
+			_carpismalar()
 		_kayit_sayac += delta
 		if _kayit_sayac > 8.0:
 			_kayit_sayac = 0.0
@@ -1111,8 +1112,7 @@ func _kesif_adimi(o: Dictionary, dt_h: float) -> void:
 		if not _arayuz.pencere_acik():
 			var e: Dictionary = Kesif.olay_denetle(not o["yol"].is_empty())
 			if not e.is_empty():
-				o["yol"] = PackedVector2Array()
-				zaman_hizi = 0
+				zaman_hizi = 0  # yürüyüş emri durur ama silinmez: olaydan sonra kaldığı yerden sürer
 				KesifArayuz.olay_ac(_arayuz, e)
 	if not _hedef_nokta.is_empty() and o["yol"].is_empty():
 		var h := _hedef_nokta
@@ -1202,6 +1202,8 @@ func _oyuncu_yuru(o: Dictionary, dt_h: float) -> void:
 			_hedef_ordu = -1
 		elif o["yol"].is_empty() or (o["yol"][o["yol"].size() - 1] as Vector2).distance_to(h["konum"]) > 3.0:
 			o["yol"] = K.yol_bul(o["konum"], h["konum"])
+	if not o["yol"].is_empty() and K.Kesif.hal() != "":
+		K.Kesif.hal_sec("")  # yol bu karede bitecek kadar kısa olsa da yürüyüş kampı ve pusuyu bozar
 	_yuru(o, K.hiz(o) * dt_h)
 	if not _hedef_yer.is_empty() and o["yol"].is_empty():
 		var y := _hedef_yer
@@ -1441,9 +1443,16 @@ func _carpismalar() -> void:
 	if K.ordular.filter(func(x): return x["tur"] == "haydut" and not x.has("kamp_koyu") and not x.has("himaye_avi") and not x.has("gizli_kamp") and not x.has("taht")).size() < K.Kesif.cete_hedefi() and randf() < 0.02:
 		K._haydut_cikar()
 
-func _karsilasma(d: Dictionary) -> void:
+## Yürüyüş emrini bütün hedefleriyle iptal eder. Yalnız yolu silmek "vardı" sayılır ve
+## uzaktaki yerin penceresini açar.
+func emri_iptal() -> void:
 	K.oyuncu()["yol"] = PackedVector2Array()
+	_hedef_yer = {}
+	_hedef_nokta = {}
 	_hedef_ordu = -1
+
+func _karsilasma(d: Dictionary) -> void:
+	emri_iptal()
 	bekliyor = false
 	zaman_hizi = 0
 	_arayuz.karsilasma_ac(d)
@@ -1485,7 +1494,7 @@ func savas_sec(d: Dictionary, nasil: String) -> void:
 			var once_m: int = Kampanya.toplam(o["birlik"])
 			var once_d: int = Kampanya.toplam(d["birlik"])
 			var once_g: float = K.guc(d)
-			var kazandi: bool = K.otomatik_coz(o, d, 0.72 if K.Kesif.pusuda() else 1.0)
+			var kazandi: bool = K.otomatik_coz(o, d, 0.72 if K.Kesif.pusuya_dustu(d) else 1.0)
 			K.yetenek_kazan("taktik", 6.0 + once_d * 0.4)
 			var metin := ""
 			if kazandi:
@@ -1502,6 +1511,7 @@ func savas_sec(d: Dictionary, nasil: String) -> void:
 				K.haber("Gün %d: %s ordusunu yendin." % [K.gun(), d["ad"]])
 			else:
 				metin = K.yenilgi_uygula(d)
+				K.Kesif.kampa_don(d)
 			o["kacis"] = K.saat + 2.0
 			K.Kesif.hal_sec("")
 			_arayuz.bilgi_goster(metin)
@@ -1517,11 +1527,15 @@ func savas_sec(d: Dictionary, nasil: String) -> void:
 			d["kacis"] = K.saat + 1.0
 			d["durum"] = "bekle"
 			d["yol"] = PackedVector2Array()
+			K.Kesif.hal_sec("")
+			K.Kesif.kampa_don(d)
 			_arayuz.bilgi_goster(metin)
 
 ## Arayüzden: bir orduyu kovalamaya başla
 func ordu_kovala(d: Dictionary) -> void:
+	K.Kesif.hal_sec("")
 	_hedef_yer = {}
+	_hedef_nokta = {}
 	_hedef_ordu = d["id"]
 	K.oyuncu()["yol"] = K.yol_bul(K.oyuncu()["konum"], d["konum"])
 	takip_et = true

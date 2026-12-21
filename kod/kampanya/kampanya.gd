@@ -1270,6 +1270,8 @@ func _kesif_dogrula(v) -> Dictionary:
 	for a in ["nokta", "kamp", "gorulen", "bayrak"]:
 		if not v[a] is Dictionary:
 			return {}
+	if not v.get("gozcu_yer") is Vector2:
+		v["gozcu"] = -1000.0
 	return v
 
 func yukle(y := -1) -> bool:
@@ -1298,6 +1300,8 @@ func yukle(y := -1) -> bool:
 	oyuncu_koken = d.get("oyuncu_koken", 7)
 	gorevler = d.get("gorevler", [])
 	kesif = _kesif_dogrula(d.get("kesif", {}))
+	Kesif.izler = []  # izler kayda yazılmaz: önceki yuvadan kalmasın
+	Kesif._iz_haber = {}
 	yiyecek = d["yiyecek"]
 	moral = d["moral"]
 	un = d["un"]
@@ -1397,7 +1401,7 @@ func savas_kurulumu(d: Dictionary) -> Dictionary:
 	kademe_esitle(o)
 	var p: Vector2 = o["konum"]
 	var db := 0.4 if d["tur"] == "haydut" else (float(kr(d["krallik"])["beceri"]) if d["krallik"] >= 0 else 0.5)
-	var pusu := Kesif.pusuda()
+	var pusu := Kesif.pusuya_dustu(d)
 	if pusu:
 		db = maxf(0.2, db - 0.12)
 	return {"pusu": pusu, "muttefik": o["birlik"].duplicate(), "dusman": d["birlik"].duplicate(),
@@ -1468,6 +1472,7 @@ func savas_sonucu(kazandi: bool, m_oran: float, d_oran: float) -> void:
 	else:
 		oranla_kayip(d, d_oran)
 		metin = yenilgi_uygula(d)
+		Kesif.kampa_don(d)
 	o["kacis"] = saat + 2.5
 	set_meta("sonuc", metin)
 	kaydet()
