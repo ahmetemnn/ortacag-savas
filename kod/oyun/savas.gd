@@ -486,6 +486,10 @@ func _kadro_uygula(s: Savasci, er: Array) -> void:
 	s.tur_adi = Birlikler.ad(er[0]) + (" (gazi)" if er[1] else "")
 	s.azami_can += float(Birlikler.LISTE[er[0]][5]) + (12.0 if er[1] else 0.0)
 
+## Kaptan, okçubaşı ve süvari başı yoldaşların askere kattığı beceri
+func _dal(takim: int, dal: String) -> float:
+	return float((kurulum.get("m_dal", {}) as Dictionary).get(dal, 0.0)) if takim == 0 else 0.0
+
 func _kadro_becerisi(er: Array) -> float:
 	return (float(Birlikler.LISTE[er[0]][6]) if er[0] != "" else 0.0) + (0.04 if er[1] else 0.0)
 
@@ -507,7 +511,7 @@ func _piyade(takim: int, sayi: int, merkez: Vector3, yon: float, model: String, 
 	for i in sayi:
 		var er: Array = dizi[i][0]
 		var silah: String = dizi[i][1]
-		var a := Asker.olustur(model, takim, renk, "%s %d" % [ad, i + 1], beceri + _kadro_becerisi(er), silah)
+		var a := Asker.olustur(model, takim, renk, "%s %d" % [ad, i + 1], beceri + _kadro_becerisi(er) + _dal(takim, "piyade"), silah)
 		_kadro_uygula(a.savasci, er)
 		if takim == 1 and not kurulum.get("turnuva", false) and not kurulum.is_empty():
 			var alan := Birlikler.alan_adi(int(kurulum.get("d_kultur", -1)), "piyade", silah, i)
@@ -539,7 +543,7 @@ func _atlilar(takim: int, sayi: int, merkez: Vector3, yon: float, model: String,
 		uzman = clampi(roundi(float(kurulum.uzman[dal]) * sayi / mevcut), 0, sayi)
 	for i in sayi:
 		var er := _kadro_eri(takim, dal, i, sayi)
-		var a := Atli.olustur(model, takim, renk, "%s %d" % [ad, i + 1], beceri + _kadro_becerisi(er), tur)
+		var a := Atli.olustur(model, takim, renk, "%s %d" % [ad, i + 1], beceri + _kadro_becerisi(er) + _dal(takim, "atli"), tur)
 		if takim == 0:
 			a.sadak = float(kurulum.get("m_ok", 1.0))
 		_kadro_uygula(a.savasci, er)
@@ -572,7 +576,7 @@ func _okcular(takim: int, sayi: int, merkez: Vector3, yon: float, renk: Color, a
 	var liste := []
 	for i in sayi:
 		var er := _kadro_eri(takim, "okcu", i, sayi)
-		var o := Okcu.olustur(takim, renk, "%s %d" % [ad, i + 1], beceri + _kadro_becerisi(er))
+		var o := Okcu.olustur(takim, renk, "%s %d" % [ad, i + 1], beceri + _kadro_becerisi(er) + _dal(takim, "okcu"))
 		_kadro_uygula(o.savasci, er)
 		if takim == 0:
 			o.sadak = float(kurulum.get("m_ok", 1.0))

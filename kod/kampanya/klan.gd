@@ -144,15 +144,15 @@ static func _uyeler(a, sayfa: VBoxContainer) -> void:
 	var v := _kart(a, _hucre(g), Ikon.kutu("karakter", u * 0.8), "Sen", a._statu_metni(), [["Karakter", a.karakter_penceresi]])
 	_kucuk(a, v, "Seviye %d · Ün %d · Can %%%d" % [K.seviye, K.un, int(K.can_yuzde)])
 	_kucuk(a, v, "Ordu: %d asker · %d günlük yemek" % [Kampanya.toplam(K.oyuncu()["birlik"]), K.yiyecek_gunu()])
-	Ansiklopedi._bolum(a, sayfa, "Yoldaşlar (%d / %d)" % [K.yoldaslar.size(), K.AZAMI_YOLDAS])
+	Ansiklopedi._bolum(a, sayfa, "Yoldaşlar (%d / %d)" % [K.yoldaslar.size(), K.Yoldas.azami()])
 	if K.yoldaslar.is_empty():
 		Ansiklopedi._metin(a, sayfa, "Henüz yoldaşın yok. Şehirlerdeki tavernalarda yoldaş bulabilirsin.")
 	else:
 		var g2 := _izgara(a, sayfa)
 		for yd in K.yoldaslar:
-			var vv := _kart(a, _hucre(g2), Ikon.kutu("el", u * 0.7), yd["ad"], "Ordunda yoldaş",
-				[["Lord yap", a._lordlar_penceresi]] if K.statu == "kral" else [])
-			_kucuk(a, vv, "Beceri %d / 100" % int(float(yd["beceri"]) * 100.0))
+			var vv := _kart(a, _hucre(g2), Ikon.kutu("el", u * 0.7), yd["ad"], K.Yoldas.GOREVLER[yd["gorev"]][0] if yd["gorev"] != "" else "Görevi yok",
+				[["Görev", a._yoldas_sayfasi.bind(yd, func(): ac(a, "uyeler"))]] + ([["Lord yap", a._lordlar_penceresi]] if K.statu == "kral" else []))
+			_kucuk(a, vv, "Beceri %d · Sadakat %d (%s)" % [int(float(yd["beceri"]) * 100.0), int(yd["sadakat"]), K.Yoldas.sadakat_adi(yd).to_lower()])
 	var lordlar: Array = K.lordlarim()
 	if K.statu == "kral" or not lordlar.is_empty():
 		Ansiklopedi._bolum(a, sayfa, "Lordların (%d)" % lordlar.size())

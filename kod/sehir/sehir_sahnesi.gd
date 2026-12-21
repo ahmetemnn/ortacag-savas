@@ -768,6 +768,7 @@ func sadaka_ver() -> String:
 		return "Yeterli altının yok."
 	K.altin -= SADAKA
 	y["sadaka_gun"] = K.gun()
+	K.Yoldas.oldu("merhamet", 0.4)
 	y["refah"] = minf(4000.0 * 1.6, K.refah(y) * 1.005)
 	var k: int = K.yer_krallik(y)
 	if k >= 0 and k < K.iliski.size() and int(K.iliski[k]) < SADAKA_ILISKI_SINIRI:
