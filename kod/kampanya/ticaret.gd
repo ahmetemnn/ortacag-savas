@@ -319,7 +319,16 @@ static func rotalar(y: Dictionary, en_cok := 5) -> Array:
 				continue
 			l.append({"mal": m, "yer": z["ad"], "kar": kar, "al": al, "gun": maxi(1, roundi(d / 90.0)), "puan": float(kar) / int(K.MALLAR[m][2]) / (d + 40.0)})
 	l.sort_custom(func(a, b): return a["puan"] > b["puan"])
-	return l.slice(0, en_cok)
+	# Aynı mal listeyi doldurmasın: mal başına en iyi iki hedef
+	var say := {}
+	var s: Array = []
+	for x in l:
+		say[x["mal"]] = int(say.get(x["mal"], 0)) + 1
+		if int(say[x["mal"]]) <= 2:
+			s.append(x)
+		if s.size() >= en_cok:
+			break
+	return s
 
 ## Kervana iki uçlu rota: boşsa kendi seçer. Döner: hedef olabilir mi
 static func kervan_gider(k: Dictionary, ad: String) -> bool:
