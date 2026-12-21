@@ -1490,6 +1490,8 @@ func gunluk_gelir() -> int:
 	for y in yerlesimler:
 		if y["sahip"] == "Sen":
 			g += vergi_geliri(y)
+		elif himayede(y):
+			g += himaye_geliri(y)
 	if statu == "kral":
 		g = roundi(g * float({"halk": 0.85, "hazine": 1.2}.get(yasa, 1.0)))
 		if not isyanci().is_empty():
@@ -1626,6 +1628,7 @@ func _gun_gecti() -> void:
 	_pazar_gunu()
 	_diplomasi_gunu()
 	_lord_gunu()
+	_himaye_gunu()
 	var g := gunluk_gelir() + _atolye_gunu()
 	var m := gunluk_maas()
 	altin += g
@@ -2062,6 +2065,67 @@ func akis_yollari() -> Array:
 ## Bağımsız yerleşim hiçbir krallığa bağlı değildir: savaş/düşmanlık ve ticaret kapanması uygulanmaz (-1).
 func yer_krallik(y: Dictionary) -> int:
 	return -1 if y.get("bagimsiz", false) else int(y["krallik"])
+
+# ---- bağımsız yerleşim himayesi
+## Bağımsız meclis fethedilmez; oyuncu bedel ödeyip "hami" olur. Karşılığında günlük haraç alır.
+## Hami, meclisi haydutlardan korumak zorundadır: art arda HIMAYE_SABIR gün yakınında haydut kalırsa
+## meclis himayeyi bozar. Alanlar yerleşim sözlüğünde ("hami", "himaye_tehdit") saklanır; eski kayıtta yoktur.
+const HIMAYE_UN := 15
+const HIMAYE_SABIR := 3
+const HIMAYE_TEHDIT_MESAFE := 14.0
+
+func himaye_bedeli(y: Dictionary) -> int:
+	return 200 + int(refah(y) * 0.3)
+
+func himaye_geliri(y: Dictionary) -> int:
+	return maxi(5, int(refah(y) / 40.0))  # bedel ~1 ayda geri döner
+
+func himayede(y: Dictionary) -> bool:
+	return y.get("bagimsiz", false) and y.get("hami", "") == "Sen"
+
+## Boş dizge: uygun. Değilse oyuncuya gösterilecek neden.
+func himaye_engeli(y: Dictionary) -> String:
+	if not y.get("bagimsiz", false):
+		return "Burası bir krallığa bağlı."
+	if himayede(y):
+		return "Bu meclis zaten himayende."
+	if statu == "haydut":
+		return "Meclis bir haydut reisine güvenmez."
+	if un < HIMAYE_UN:
+		return "Meclis seni tanımıyor (en az %d ün gerekir)." % HIMAYE_UN
+	if altin < himaye_bedeli(y):
+		return "Yeterli altının yok (%d gerekir)." % himaye_bedeli(y)
+	return ""
+
+func himaye_al(y: Dictionary) -> String:
+	var engel := himaye_engeli(y)
+	if engel != "":
+		return engel
+	altin -= himaye_bedeli(y)
+	y["hami"] = "Sen"
+	y["himaye_tehdit"] = 0
+	un += 3
+	haber("Gün %d: %s seni hamisi seçti. Günlük %d altın haraç ödeyecek." % [gun(), y["ad"], himaye_geliri(y)])
+	return ""
+
+func _himaye_gunu() -> void:
+	for y in yerlesimler:
+		if not himayede(y):
+			continue
+		if statu == "haydut":
+			y.erase("hami")
+			y.erase("himaye_tehdit")
+			haber("Gün %d: %s meclisi bir haydudun himayesini reddetti." % [gun(), y["ad"]])
+			continue
+		var tehdit := ordular.any(func(o): return o["tur"] == "haydut" and (o["konum"] as Vector2).distance_to(y["konum"]) <= HIMAYE_TEHDIT_MESAFE)
+		y["himaye_tehdit"] = int(y.get("himaye_tehdit", 0)) + 1 if tehdit else 0
+		if int(y["himaye_tehdit"]) >= HIMAYE_SABIR:
+			y.erase("hami")
+			y.erase("himaye_tehdit")
+			un = maxi(0, un - 5)
+			haber("Gün %d: %s meclisi haydutlara karşı korunmadığı için himayeni bozdu (-5 ün)." % [gun(), y["ad"]])
+		elif tehdit:
+			haber("Gün %d: %s yakınında haydutlar var. Meclis yardım bekliyor (%d/%d gün)." % [gun(), y["ad"], int(y["himaye_tehdit"]), HIMAYE_SABIR])
 
 func akis_acik(a: Dictionary, b: Dictionary) -> bool:
 	var ka := yer_krallik(a)

@@ -26,6 +26,7 @@ func _ready() -> void:
 	_yollar()
 	_kopru()
 	_sinir()
+	_himaye()
 	_kayit()
 	_eski_kayit()
 	_bagimsiz_yikilis()
@@ -229,3 +230,47 @@ func _sinir() -> void:
 		var b := K.bolge(m.x - n.x, m.y - n.y)
 		ciftler["%d-%d" % [mini(a, b), maxi(a, b)]] = true
 	denetle(ciftler.size() >= 7, "en az 7 komşu krallık çifti: %d" % ciftler.size())
+
+## Himaye: engeller, bedel, günlük gelir, haydut tehdidiyle bozulma, kayıt.
+func _himaye() -> void:
+	var b: Dictionary = K.yerlesimler.filter(func(y): return y.has("bagimsiz"))[0]
+	var normal: Dictionary = K.yerlesimler[0]
+	denetle(K.himaye_engeli(normal) != "", "krallık yeri himaye edilemez")
+	K.un = 0
+	K.altin = 100000
+	denetle(K.himaye_engeli(b) != "", "ün yetmezse engel")
+	K.un = K.HIMAYE_UN
+	K.altin = K.himaye_bedeli(b) - 1
+	denetle(K.himaye_engeli(b) != "", "altın yetmezse engel")
+	K.altin = K.himaye_bedeli(b) + 50
+	var gelir_once: int = K.gunluk_gelir()
+	denetle(K.himaye_al(b) == "" and K.himayede(b) and K.altin == 50, "himaye alındı, bedel düştü")
+	denetle(K.himaye_engeli(b) != "", "ikinci kez himaye yok")
+	denetle(K.gunluk_gelir() == gelir_once + K.himaye_geliri(b) and K.himaye_geliri(b) >= 3, "günlük gelire haraç eklendi")
+	# Haydutsuz gün: himaye sürer
+	var haydutlar := K.ordular.filter(func(o): return o["tur"] == "haydut")
+	for h in haydutlar:
+		K.ordular.erase(h)
+	K._himaye_gunu()
+	denetle(K.himayede(b) and int(b["himaye_tehdit"]) == 0, "tehdit yok, himaye sürer")
+	# Kayıt/yükleme alanları korur
+	denetle(K.kaydet() and K.yukle(YUVA), "himayeli kayıt")
+	b = K.yerlesim_bul(b["ad"])
+	denetle(K.himayede(b), "himaye kayıtta korunur")
+	# Haydut tehdidi HIMAYE_SABIR gün sürerse bozulur
+	var hd := {"id": 99999, "ad": "Test haydutları", "tur": "haydut", "krallik": -1, "konum": b["konum"] + Vector2(3, 0),
+		"hedef": b["konum"], "yol": PackedVector2Array(), "birlik": {"piyade": 5, "okcu": 0, "suvari": 0, "atli_okcu": 0},
+		"durum": "bekle", "bekle": 99.0, "takip": -1, "kacis": 0.0, "dirilis": 0.0, "lord_no": -1}
+	K.ordular.append(hd)
+	var un_once: int = K.un
+	for i in K.HIMAYE_SABIR - 1:
+		K._himaye_gunu()
+	denetle(K.himayede(b) and int(b["himaye_tehdit"]) == K.HIMAYE_SABIR - 1, "tehdit sayılıyor")
+	K.ordular.erase(hd)
+	K._himaye_gunu()
+	denetle(K.himayede(b) and int(b["himaye_tehdit"]) == 0, "haydut temizlenince sayaç sıfırlanır")
+	K.ordular.append(hd)
+	for i in K.HIMAYE_SABIR:
+		K._himaye_gunu()
+	denetle(not K.himayede(b) and K.un == un_once - 5, "korunmayan meclis himayeyi bozar, -5 ün")
+	K.ordular.erase(hd)

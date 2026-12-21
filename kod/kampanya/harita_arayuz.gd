@@ -570,6 +570,10 @@ func yerlesim_ac(y: Dictionary) -> void:
 	var metin: String = "%s · %s krallığı · Sahibi: %s\n%s" % [tur, kr["ad"], y["sahip"], kr["tarif"]]
 	if y.get("bagimsiz", false):
 		metin = "%s · Bağımsız yerleşim · Yönetim: %s\nHiçbir krallığa bağlı değil; savaşta tarafsız, pazarı her zaman açık." % [tur, y["sahip"]]
+		if K.himayede(y):
+			metin += "\nHimayende: günlük %d altın haraç. Yakınındaki haydutları %d gün içinde temizle, yoksa meclis himayeyi bozar." % [K.himaye_geliri(y), K.HIMAYE_SABIR]
+			if int(y.get("himaye_tehdit", 0)) > 0:
+				metin += "\nTehdit: %d/%d gün." % [int(y["himaye_tehdit"]), K.HIMAYE_SABIR]
 	var kesif: String = K.kesfet(y)
 	if not kesif.is_empty():
 		metin += "\n" + kesif
@@ -597,6 +601,11 @@ func yerlesim_ac(y: Dictionary) -> void:
 		dugmeler.append(["Mektubu teslim et", func():
 			kisa_mesaj(K.gorev_tamamla("mektup"))
 			yerlesim_ac(y), "haber"])
+	if y.get("bagimsiz", false) and not K.himayede(y) and K.statu != "haydut":
+		dugmeler.append(["Himaye teklif et (%d altın, günlük +%d)" % [K.himaye_bedeli(y), K.himaye_geliri(y)], func():
+			var h: String = K.himaye_al(y)
+			kisa_mesaj(h if h != "" else "%s artık himayende." % y["ad"])
+			yerlesim_ac(y), "altin"])
 	var koyde_haydut: bool = K.statu == "haydut" and y["tur"] == "koy"
 	if dusman and not koyde_haydut:
 		metin += "\n\nBurası düşman toprağı. Burada asker ya da yiyecek bulamazsın."
