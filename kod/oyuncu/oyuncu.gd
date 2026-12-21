@@ -71,6 +71,7 @@ func _kazan(ad: String, xp: float) -> void:
 func gelisim_uygula(g: Dictionary) -> void:
 	gelisim = g
 	savasci.koruma = g.get("koruma", {})
+	savasci.zirh_malzeme = g.get("zirh_malzeme", {})
 	savasci.hasar *= float(g.get("hasar", 1.0))
 	savasci.azami_can += float(g.get("can", 0.0))
 	if menzil_turu.ends_with("yay") or menzil_turu.ends_with("yayi"):

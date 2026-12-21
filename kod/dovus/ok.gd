@@ -254,7 +254,10 @@ func _carpisma(p0: Vector3, p1: Vector3) -> bool:
 	if hedef == null:
 		if yerde:
 			add_to_group(&"yerdeki_ok")
-		_saplan(null, "ok_yer")
+		var ses := "ok_yer"
+		if not yerde and not engel.is_empty():
+			ses = Savasci.TemasSesi.efekt(str(engel.collider.get_meta("temas_malzeme", "")), ses)
+		_saplan(null, ses)
 		return true
 	if ata:
 		var binek := hedef.binek
@@ -277,7 +280,7 @@ func _carpisma(p0: Vector3, p1: Vector3) -> bool:
 	if kafa:
 		miktar *= 1.6
 	s.set_meta("kafa", kafa)
-	Ses.cal("ok_beden", carpma)
+	Ses.cal(s.bolge_sesi(Savasci.Bolge.BAS if kafa else Savasci.Bolge.GOVDE, "ok_beden"), carpma)
 	Efekt.kan(carpma, hiz.normalized(), 0.6)
 	s.darbe_al(atan, miktar, 0.25)
 	if is_instance_valid(atan) and atan.takim != s.takim:

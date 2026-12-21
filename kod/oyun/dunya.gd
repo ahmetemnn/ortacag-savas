@@ -930,6 +930,7 @@ func _surlar() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var govde := StaticBody3D.new()
+	govde.set_meta("temas_malzeme", "tas")
 	add_child(govde)
 	var carp := func(m: Vector3, b: Vector3):
 		var cs := CollisionShape3D.new()
@@ -943,6 +944,7 @@ func _surlar() -> void:
 	# Sol ve sağ duvar, kapının üstünde kemer
 	gedik = false
 	var parca := StaticBody3D.new()
+	parca.set_meta("temas_malzeme", "tas")
 	parca.position = Vector3(GEDIK, SUR_H * 0.5, SUR_Z)
 	add_child(parca)
 	var cs := CollisionShape3D.new()
@@ -1035,6 +1037,7 @@ func _surlar() -> void:
 	_vurus = 0.0
 	kapi_kirik = false
 	var kapi := StaticBody3D.new()
+	kapi.set_meta("temas_malzeme", "tahta")
 	add_child(kapi)
 	var kc := CollisionShape3D.new()
 	var kb := BoxShape3D.new()
@@ -1180,7 +1183,7 @@ static func koc_guncelle(delta: float, itici: int) -> bool:
 		while _vurus + 0.000001 >= DARBE_SURESI:
 			_vurus = maxf(0.0, _vurus - DARBE_SURESI)
 			kapi_can = maxf(0.0, kapi_can - 90.0 * (0.6 + 0.1 * koc_ekibi))
-			Ses.cal("darbe", Vector3(0, 2, SUR_Z + 2.0), 4.0, 0.6)
+			Ses.cal("temas_tahta", Vector3(0, 2, SUR_Z + 2.0), 4.0, 0.6)
 			if kapi_can <= 0.0:
 				kapi_kirik = true
 				_vurus = 0.0
@@ -1411,6 +1414,7 @@ func _arena() -> void:
 	var st := SurfaceTool.new()  # bütün taş yapı tek örgüde
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var govde := StaticBody3D.new()
+	govde.set_meta("temas_malzeme", "tas")
 	add_child(govde)
 	var u := func(a: float) -> Vector3: return Vector3(cos(a), 0, sin(a))
 	var kapida := func(a: float, genis: float) -> bool:

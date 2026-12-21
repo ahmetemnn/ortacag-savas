@@ -1,16 +1,21 @@
 # Devam noktası
 
-**0.48.0 · codex/0.48-animasyon-ik**
+**0.49 hazırlığı · codex/0.49-ses-muzik · son tamamlanan 0.48.0**
 
-- Sorumlu Codex. Kaynak codex/0.48-animasyon-ik @ 8eb630c6f5bb40e3ad31a2a7bd8ab3fc487117d8. OC-0041 PR #36 @ ace68bd6880e7c928a023b379330649d129ae17e incelendi ve entegre edildi; köprü f38b14baf334ad6985b2d196cbdd469d22b9749d, push 50743884865 başarılı.
-- Son test edilen değişiklik: iki kemik IK, yakın ve sakin savaşçılarda ayak yerleşimi (en çok 8 gövde/16 ışın/kare), mevcut silah/okçu hareket ve jest klipleri, gerçek havalanma/iniş ve at kaybı, biniş/iniş poz geçişi. Godot 4.8 başsız IK 2058, gerçek ayak IK 8, hareket 22, meydan 774, mobil 34, süvari 14, temas animasyon 13, silah geçiş 68, binek 56, animasyon 10, menzil 105, okçu 8 denetim geçti.
-- Açık dosya yok. Sonraki devredilebilir iş: 0.49 malzeme temas sesleri, yerleşim/kamp ambiyansı, özgün dinamik müzik ve lisans kaydı. Fiziksel telefon/GPU doğrulaması yok; yayın yok.
+- Sorumlu Codex. Kaynak codex/0.49-ses-muzik @ 516fe0792b8eb492bdbeb2abd42c8ef50e31ceaa (doğrulanan 0.48.0).
+- Etkin OC-0042. Claude ayrı claude/oc-0042-ortam-muzik dalında özgün şehir/pazar/kamp ambiyansı, sakin/savaş/gerilim müzik döngüleri, test ve lisans kaydıyla görevli. Köprü aa8cfa1ce27e648e596b3bb1fec2ea633007729b, push 50753527724 başarılı; teslim bekleniyor, görevi tekrarlama.
+- Son test edilen değişiklik: gerçek eşya/zırh bölgesi, kalkan, taş sur ve ahşap kapı için ayrı özgün PCM temas sesleri; 5 malzeme × 2 varyant, mevcut 3D havuz ve mobil tekrar sınırları. Ok ve koçbaşı/mancınık temasları da bağlı. Godot 4.8 başsız temas sesi 70, ses dengesi 3766, havuz 3, darbe 18, zırh 20, ok sahası 4, gedik 21 denetim geçti.
+- Açık dosyalar: kod/ses.gd, kampanya/savaş/şehir/pazar/kamp sahne geçişleri. Devredilebilir sıradaki iş: Claude teslimini incele, Godot 4.8 ile test et; ambiyans ve müziği tek önbellek/sınırlı oynatıcı bütçesi ve yumuşak geçişle bağla, mevcut ayarları koru, gerçek sahne ve ses havuzu regresyonlarını çalıştır. Telefon/gerçek dinleme doğrulanmadı; 0.49 henüz tamamlanmadı, yayın yok.
 
 ### Görev paylaşımı
 
 Codex ana kod, birleştirme ve regresyondan sorumlu. Claude her sürümde ayrı modül ve test üstlenir. Gemini yalnız ihtiyaç doğduğunda genel kurgu, diyalog, görev veya eğitim metni taslağı hazırlar. Depo içeriği gönderilmez. Günlük işlerde GPT-6.2 Sol ve Claude Sonnet 5.5 tercih edilir. Gerçek model seçimi mümkünse zor sorunlarda GPT-6.3 Astra kullan, iş bitince Sol’a dön. Karmaşık Claude görevlerinde Opus 5.5 tercih edilir. Uzun kurgu için Gemini 4 Argon tercih edilir. Otomatik içerik köprüsü Gemini 4 Hydrogen kullanacak şekilde ayarlandı. Bunlar tercihtir. İş akışını değiştirme veya ücretli kullanım açma.
 
 ## Önceki sürümler
+
+**0.48.0 · codex/0.48-animasyon-ik @ 516fe0792b8eb492bdbeb2abd42c8ef50e31ceaa**
+
+OC-0041 PR #36 entegre. Yakın ayak IK, 8 gövde/16 ışın bütçesi, düşüş/iniş, okçu hareket ve jest, biniş/iniş ve silah geçişi. Godot 4.8 IK 2058, ayak IK 8, hareket 22 ve savaş regresyonları geçti; gerçek telefon/GPU görsel doğrulaması yok.
 
 **0.47.0 · codex/0.47-karakter-gorunum @ 48765b5d9a2adaa5578daf32ebeafb1e41476bd7**
 

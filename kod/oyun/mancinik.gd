@@ -55,7 +55,7 @@ func ilerle(delta: float) -> bool:
 	while zaman + 0.000001 >= SURE:
 		zaman = maxf(0.0, zaman - SURE)
 		kalan -= 1
-		Ses.cal("darbe", hedef, 2.0, 0.6)
+		Ses.cal("temas_tas", hedef, 2.0, 0.6)
 		if kalan == 0:
 			duvar.queue_free()
 			tas.hide()

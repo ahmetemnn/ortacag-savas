@@ -7,7 +7,9 @@ extends Node
 const KLASOR := "res://assets/ses/%s.wav"
 
 ## ad -> varyant dosyaları
+const Temas := preload("res://kod/oyun/temas_sesi.gd")
 const EFEKTLER := {
+	"temas_tahta": [], "temas_deri": [], "temas_zincir": [], "temas_levha": [], "temas_tas": [],
 	"savur": ["savur1", "savur2", "savur3"],
 	"celik": ["celik1", "celik2", "celik3"],
 	"darbe": ["darbe1", "darbe2", "darbe3"],
@@ -25,6 +27,7 @@ const EFEKTLER := {
 
 ## Efekt başına ses seviyesi (dB)
 const SEVIYE := {
+	"temas_tahta": -3.0, "temas_deri": -3.0, "temas_zincir": -5.0, "temas_levha": -3.0, "temas_tas": -6.0,
 	"savur": -6.0, "celik": -3.0, "darbe": -2.0, "dusme": -5.0,
 	"yay": -6.0, "ok_vizilti": -4.0, "ok_beden": -3.0, "ok_yer": -9.0, "ok_kalkan": -3.0,
 	"boru": -4.0, "toynak": -7.0, "zafer": -3.0, "yenilgi": -3.0,
@@ -54,6 +57,9 @@ func _ready() -> void:
 			var a: AudioStream = load(KLASOR % dosya)
 			if a != null:
 				liste.append(a)
+		if ad.begins_with("temas_"):
+			for i in 2:
+				liste.append(Temas.uret(ad.trim_prefix("temas_"), i))
 		_akislar[ad] = liste
 	_telefon = OS.has_feature("web") or OS.has_feature("mobile")
 	_havuz_boy = 10 if _telefon else HAVUZ_3D

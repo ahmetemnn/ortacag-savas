@@ -475,6 +475,11 @@ func _silah_carpani(hedef: Savasci) -> float:
 enum Bolge { GOVDE, BAS, KOL, BACAK }
 const ZIRH_YUVASI := ["govde", "bas", "eldiven", "bacak"]
 var koruma := {}
+var zirh_malzeme := {}
+const TemasSesi := preload("res://kod/oyun/temas_sesi.gd")
+
+func bolge_sesi(bolge: Bolge, varsayilan := "darbe") -> String:
+	return TemasSesi.efekt(zirh_malzeme.get(ZIRH_YUVASI[bolge], ""), varsayilan)
 
 func _zirh_carpani(hedef: Savasci, bolge: Bolge) -> float:
 	var oran := clampf(float(hedef.koruma.get(ZIRH_YUVASI[bolge], 0.0)), 0.0, 0.15)
@@ -531,7 +536,7 @@ func _isabet_coz() -> void:
 	# Yandan / arkadan gelen darbe bloklanamaz ve daha ağır yaralar.
 	var arkadan := _arkadan_mi(hedef)
 	if hedef.durum == Durum.BLOK and hedef.yon == dogru_blok(yon) and not arkadan:
-		Ses.cal("celik", hedef._ses_noktasi())
+		Ses.cal("temas_tahta" if hedef.kalkan else "celik", hedef._ses_noktasi())
 		Efekt.kivilcim(hedef._ses_noktasi(1.35) - hedef.govde.global_transform.basis.z * 0.45)
 		var bedel := 7.0 * guc
 		if blok_kirici or kume == "ik_": bedel *= 1.4
@@ -585,7 +590,7 @@ func _isabet_coz() -> void:
 		miktar *= 1.15
 	var kritik := Kritik.carpan(guc, dayaniklilik, _karsi_atak, arkadan, acik)
 	miktar *= kritik
-	Ses.cal("darbe", hedef._ses_noktasi(1.2))
+	Ses.cal(hedef.bolge_sesi(_bolge(oran, arkadan)), hedef._ses_noktasi(1.2))
 	Efekt.kan(hedef._ses_noktasi(lerpf(hedef.govde_alt, hedef.govde_ust, oran)), -govde.global_transform.basis.z)
 	hedef.darbe_al(self, miktar)
 	isabet_etti.emit(hedef, miktar)
@@ -676,7 +681,7 @@ func kalkan_kur(gorsel: AskerGorsel, guc: float) -> void:
 	kalkan_kirildi.connect(func():
 		if is_instance_valid(gorsel) and is_instance_valid(gorsel._kalkan_ek):
 			gorsel._kalkan_ek.visible = false
-		Ses.cal("celik", _ses_noktasi(), 1.0, 0.6))
+		Ses.cal("temas_tahta", _ses_noktasi(), 1.0, 0.6))
 
 
 func kalkan_yipran(m: float) -> void:

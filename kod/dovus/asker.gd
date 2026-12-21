@@ -72,6 +72,7 @@ static func olustur(model_adi: String, takim: int, renk: Color, ad: String, bece
 	sinif_uygula(a.savasci, sinif)
 	if model_adi == "sovalye":
 		a.savasci.koruma = {"govde": 0.105, "bas": 0.09, "eldiven": 0.05, "bacak": 0.06}
+		a.savasci.zirh_malzeme = {"govde": "levha", "bas": "levha", "eldiven": "zincir", "bacak": "zincir"}
 	if sinif == "mizrak":
 		a.durt_tercihi = 0.65
 	a.savasci.hasar *= randf_range(0.9, 1.1)
