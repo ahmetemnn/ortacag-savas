@@ -1057,7 +1057,7 @@ func _yeni_gezinti(d: Dictionary) -> void:
 		return
 	if emir.begins_with("koru:"):
 		var y: Dictionary = K.yerlesim_bul(emir.substr(5))
-		if not y.is_empty() and y.krallik == d.krallik:
+		if not y.is_empty() and K.yer_krallik(y) == d.krallik:
 			d["durum"] = "gez"
 			d["bekle"] = randf_range(2.0, 6.0)
 			d["yol"] = K.yol_bul(d["konum"], y["konum"] + Vector2(randf_range(-7, 7), randf_range(-7, 7)))
@@ -1066,7 +1066,7 @@ func _yeni_gezinti(d: Dictionary) -> void:
 	if emir.begins_with("kusat:"):
 		var y: Dictionary = K.yerlesim_bul(emir.substr(6))
 		d["emir"] = "serbest"
-		if not y.is_empty() and K.savasta(d["krallik"], y["krallik"]):
+		if not y.is_empty() and K.savasta(d["krallik"], K.yer_krallik(y)):
 			d["durum"] = "kusat"
 			d["kusat_sure"] = 0.0
 			d["hedef_yer"] = y["ad"]

@@ -646,7 +646,7 @@ func lord_adi(k: int, l: int) -> String:
 	return ek[(l - mevcut.size()) % ek.size()] if not ek.is_empty() else mevcut[l % mevcut.size()]
 
 func _lord_cikar(k: int, l: int, ilk: bool) -> void:
-	var evler := yerlesimler.filter(func(y): return y["krallik"] == k)
+	var evler := yerlesimler.filter(func(y): return yer_krallik(y) == k)
 	var ev: Dictionary = evler[l % evler.size()] if ilk else evler[0]
 	var sayi := randi_range(28, 48) if ilk else 18
 	if l >= LORDLAR[k].size():
@@ -1202,7 +1202,7 @@ func yenilgi_uygula(d: Dictionary) -> String:
 	var en := {}
 	var en_d := INF
 	for y in yerlesimler:
-		if o["krallik"] >= 0 and savasta(o["krallik"], y["krallik"]):
+		if o["krallik"] >= 0 and savasta(o["krallik"], yer_krallik(y)):
 			continue
 		var dist: float = (y["konum"] as Vector2).distance_to(o["konum"])
 		if dist > 25.0 and dist < en_d:
@@ -2314,7 +2314,7 @@ func baris_yap(a: int, b: int) -> void:
 	for o in ordular:
 		if o["tur"] == "lord" and o["durum"] == "kusat":
 			var y := yerlesim_bul(o.get("hedef_yer", ""))
-			if y.is_empty() or not savasta(o["krallik"], y["krallik"]):
+			if y.is_empty() or not savasta(o["krallik"], yer_krallik(y)):
 				o["kusat_sure"] = 0.0
 				o["yol"] = PackedVector2Array()
 				o["durum"] = "bekle"
@@ -2331,7 +2331,7 @@ func _diplomasi_gunu() -> void:
 	for k in KRALLIKLAR.size():
 		if yikik.has(k):
 			continue
-		if yerlesimler.filter(func(y): return y["krallik"] == k).is_empty():
+		if yerlesimler.filter(func(y): return yer_krallik(y) == k).is_empty():
 			_krallik_yikildi(k)
 	if oyuncu_krallik == OYUNCU_K and yerlesimler.filter(func(y): return y["krallik"] == OYUNCU_K).is_empty():
 		_ittifak_sil()

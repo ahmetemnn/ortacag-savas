@@ -25,6 +25,7 @@ func _ready() -> void:
 	_bagimsiz_kurallari()
 	_kayit()
 	_eski_kayit()
+	_bagimsiz_yikilis()
 	K.kayit_sil(YUVA)
 	print("dunya_uretim_test: %d denetim, %d hata" % [sayac, hata])
 	get_tree().quit(1 if hata else 0)
@@ -130,3 +131,20 @@ func _eski_kayit() -> void:
 	K.ticaret_akisi()
 	denetle(K.yerlesimler.size() == n, "gün işleyince yeni yerleşim doğmaz")
 	denetle(K.kaydet() and K.yukle(YUVA), "eski kayıt tekrar kaydedilip yüklenir")
+
+## Bağımsız yerleşim bir krallığı ayakta tutmaz ve lord yurdu olmaz.
+func _bagimsiz_yikilis() -> void:
+	K.yuva = YUVA
+	K.yeni_oyun("tuccar", 2, false)
+	var b: Dictionary = K.yerlesimler.filter(func(y): return y.has("bagimsiz"))[0]
+	var k: int = b["krallik"]
+	for o in K.ordular:
+		if o["tur"] == "lord":
+			for y in K.yerlesimler.filter(func(x): return x.has("bagimsiz")):
+				denetle(o["konum"].distance_to(y["konum"]) > 4.5 or o["krallik"] != y["krallik"] or \
+					K.yerlesimler.any(func(x): return not x.has("bagimsiz") and x["krallik"] == o["krallik"] and x["konum"].distance_to(o["konum"]) <= 4.5),
+					"lord bağımsız yerde doğmaz: " + o["ad"])
+	K.yerlesimler = K.yerlesimler.filter(func(y): return y.has("bagimsiz") or y["krallik"] != k)
+	K.saat_ekle(24.0)
+	denetle(K.yikik.has(k), "yalnız bağımsız yer kalan krallık %d yıkılır" % k)
+	denetle(K.yerlesimler.has(b) and b["krallik"] == k, "bağımsız yer yerinde kalır")
