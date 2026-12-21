@@ -273,7 +273,7 @@ func baslat() -> void:
 	for s in Savasci.hepsi:
 		s.moral = randf_range(65.0, 90.0)
 		if s.takim == 0:
-			s.moral = clampf(s.moral + (m_moral - 70.0) * 0.5 + 3.0 * mini(4, int(kurulum.get("m_komutan", 0))), 25.0, 100.0)
+			s.moral = clampf(s.moral + (m_moral - 70.0) * 0.5 + 3.0 * mini(4, int(kurulum.get("m_komutan", 0))) - 15.0 * float(kurulum.get("m_yorgun", 0.0)), 25.0, 100.0)
 		if s.takim == 1 and kurulum.get("pusu", false):
 			s.moral -= 25.0  # pusuya düşen düşman dağınık başlar
 		if s.takim == 1:
@@ -540,6 +540,8 @@ func _atlilar(takim: int, sayi: int, merkez: Vector3, yon: float, model: String,
 	for i in sayi:
 		var er := _kadro_eri(takim, dal, i, sayi)
 		var a := Atli.olustur(model, takim, renk, "%s %d" % [ad, i + 1], beceri + _kadro_becerisi(er), tur)
+		if takim == 0:
+			a.sadak = float(kurulum.get("m_ok", 1.0))
 		_kadro_uygula(a.savasci, er)
 		if er[0] == "" and uzman > 0:
 			uzman -= 1
@@ -572,6 +574,8 @@ func _okcular(takim: int, sayi: int, merkez: Vector3, yon: float, renk: Color, a
 		var er := _kadro_eri(takim, "okcu", i, sayi)
 		var o := Okcu.olustur(takim, renk, "%s %d" % [ad, i + 1], beceri + _kadro_becerisi(er))
 		_kadro_uygula(o.savasci, er)
+		if takim == 0:
+			o.sadak = float(kurulum.get("m_ok", 1.0))
 		_kadro_giydir(o.gorsel, takim, renk, er)
 		_kok.add_child(o)
 		liste.append(o)

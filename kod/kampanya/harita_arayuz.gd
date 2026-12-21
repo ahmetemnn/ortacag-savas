@@ -53,6 +53,7 @@ func _ready() -> void:
 	_haber.modulate = Color(1, 0.93, 0.78)
 	add_child(_haber)
 	_mesaj = Label.new()
+	_mesaj.z_index = 10  # açık pencerenin üstünde de okunur
 	_mesaj.anchor_right = 1.0
 	_mesaj.offset_top = u * 1.4
 	_mesaj.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -336,14 +337,14 @@ func _process(delta: float) -> void:
 		var b: Dictionary = o["birlik"]
 		var saat := int(fmod(K.saat, 24.0))
 		var net: int = K.gunluk_gelir() - K.gunluk_maas()
-		_ust.text = "%s  ·  Yük %d/%d" % [_statu_metni(), K.yuk_agirligi(o), K.kapasite(o)]
+		_ust.text = "%s  ·  Yük %d/%d%s" % [_statu_metni(), K.yuk_agirligi(o), K.kapasite(o), "" if K.Ikmal.yorgunluk_etkisi() <= 0.0 else "  ·  " + K.Ikmal.yorgunluk_adi()]
 		_tarih.text = "%d. Gün  ·  %02d:00" % [K.gun(), saat]
 		_durum_yaz("altin", str(K.altin), "%s%d/gün" % ["+" if net >= 0 else "", net], K.altin < 50)
 		_durum_yaz("un", str(K.un), "ün")
 		_durum_yaz("asker", str(Kampanya.toplam(b)), "en çok %d" % K.ordu_siniri())
 		_durum_yaz("can", "%%%d" % int(K.can_yuzde), "can", K.can_yuzde < 40)
 		_durum_yaz("moral", str(int(K.moral)), "moral", K.moral < 30)
-		_durum_yaz("yiyecek", str(K.yiyecek_gunu()), "gün yemek", K.yiyecek_gunu() < 2)
+		_durum_yaz("yiyecek", str(K.yiyecek_gunu()), "gün yemek", K.Ikmal.toplam_gun(o) < 2)
 		_haber.text = "\n".join(K.olaylar.slice(0, 2))
 		var ey := get_viewport().get_visible_rect().size.y
 		_haber.position = Vector2(u * 0.3, ey - u * 1.35 - u * 0.4 * mini(2, K.olaylar.size()))
@@ -567,6 +568,7 @@ func karsilasma_ac(d: Dictionary) -> void:
 	var metin := "%s\n%d asker: %s\n\nSenin ordun: %d asker\n%s\n\nSavaş alanı: %s" % [
 		kim, Kampanya.toplam(d["birlik"]), birlik_metni(d["birlik"]), Kampanya.toplam(o["birlik"]),
 		_guc_metni(o, d), _biyom_adi(K.biyom(o["konum"].x, o["konum"].y))]
+	metin += K.Ikmal.uyari(o)
 	var h := HaritaSahne.ornek
 	var pusu: bool = K.Kesif.pusuya_dustu(d)
 	if pusu:
@@ -703,6 +705,13 @@ func yerlesim_ac(y: Dictionary) -> void:
 			var hata: String = K.yiyecek_al(y, 5)
 			kisa_mesaj(hata if hata != "" else "5 günlük yiyecek alındı")
 			yerlesim_ac(y), "yiyecek"])
+		if K.baslangic == "haydut":  # pazara giremeyen haydut köylüyle el altından alışveriş eder
+			dugmeler.append(["Katır, araba, at ve ok", func(): _agirlik_penceresi(y, func(): yerlesim_ac(y)), "kervan"])
+		if K.Ikmal.durum()["us"] != y["ad"]:
+			dugmeler.append(["İkmal üssü yap", func():
+				K.Ikmal.durum()["us"] = y["ad"]
+				kisa_mesaj("Azığın azalınca buradan araba yollanacak", 3.5)
+				yerlesim_ac(y), "kervan"])
 	dugmeler.append(["Bir gün bekle", func():
 		_pencere_kapat()
 		K.saat_ekle(24.0)
@@ -753,15 +762,16 @@ func _kusatma_penceresi(y: Dictionary) -> void:
 	var g: Dictionary = K.garnizon_ordusu(y)
 	var metin := "Ordun surların önünde kamp kurdu. Merdivenler ve koçbaşı bir günde hazır olur.\n\nGarnizon: %d asker: %s\nSenin ordun: %d asker\n%s\n(Surlar savunmaya büyük üstünlük sağlar.)" % [
 		Kampanya.toplam(g["birlik"]), birlik_metni(g["birlik"]), Kampanya.toplam(o["birlik"]), _guc_metni(o, {"birlik": g["birlik"], "tur": "garnizon", "krallik": g["krallik"]}, K.SUR_CARPANI)]
+	metin += K.Ikmal.uyari(o)
 	var h := HaritaSahne.ornek
 	_pencere_ac("%s kuşatması" % y["ad"], metin, [
 		["Bir gün hazırlan ve saldır (kendin)", func():
 			_pencere_kapat()
-			K.saat_ekle(24.0)
+			K.saat_ekle(24.0, 2.0)
 			h.kusatma_sec(y, "kendin")],
 		["Bir gün hazırlan, otomatik çöz", func():
 			_pencere_kapat()
-			K.saat_ekle(24.0)
+			K.saat_ekle(24.0, 2.0)
 			h.kusatma_sec(y, "otomatik")],
 		["Vazgeç", _pencere_kapat],
 	], 13.0)
@@ -841,11 +851,9 @@ func _pazar_penceresi(y: Dictionary, kaydirma := 0) -> void:
 	alt.alignment = BoxContainer.ALIGNMENT_CENTER
 	alt.add_theme_constant_override("separation", int(u * 0.3))
 	v.add_child(alt)
-	_dugme(alt, "Katır al (%d altın, +12 yük)" % K.KATIR_FIYATI, func():
-		var hata: String = K.katir_al()
-		if hata != "":
-			kisa_mesaj(hata)
-		_pazar_penceresi(y, sc.scroll_vertical))
+	_dugme(alt, "Katır, araba, at ve ok", func():
+		var yer := sc.scroll_vertical
+		_agirlik_penceresi(y, func(): _pazar_penceresi(y, yer)))
 	_dugme(alt, "Geri", func(): yerlesim_ac(y))
 	var not_ := Label.new()
 	not_.text = "★ burada üretilir (ucuz). Yeşil fiyat ucuz, kırmızı pahalı. Çok alırsan fiyat yükselir, çok satarsan düşer."
@@ -904,6 +912,91 @@ func _atolye_penceresi(y: Dictionary) -> void:
 				_atolye_penceresi(y))
 	_dugme(v, "Geri", func(): yerlesim_ac(y))
 
+## İkmal: sofra, bozulma, ok, yorgunluk, üs ve maaş düzeyi
+func _ikmal_penceresi() -> void:
+	var K := Kampanya
+	var I := K.Ikmal
+	var o: Dictionary = K.oyuncu()
+	var d: Dictionary = I.durum()
+	var v := _pencere_ac("İkmal", "", [], 13.5, true)
+	var g := GridContainer.new()
+	g.columns = 3
+	g.add_theme_constant_override("h_separation", int(u * 0.35))
+	g.add_theme_constant_override("v_separation", int(u * 0.14))
+	g.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(g)
+	var satir := func(ad: String, deger: String, dugme := "", f := Callable()) -> void:
+		var a := Label.new()
+		a.text = ad
+		a.add_theme_font_override("font", Tema.kalin_font())
+		a.add_theme_font_size_override("font_size", int(u * 0.29))
+		a.add_theme_color_override("font_color", Tema.ALTIN_ACIK)
+		a.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		g.add_child(a)
+		var b := Label.new()
+		b.text = deger
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		b.add_theme_font_size_override("font_size", int(u * 0.29))
+		g.add_child(b)
+		if dugme == "":
+			g.add_child(Control.new())
+		else:
+			_dugme(g, dugme, f).custom_minimum_size.x = u * 3.2
+	var mal := func(m: String) -> String: return K.MALLAR[m][0].to_lower()
+	var s: Array = I.sofra(o)
+	var yemek: String = I.memleket_yemegi(o)
+	var sofra := "Yükte yiyecek yok. Pazardan farklı yiyecekler al: çeşit arttıkça moral yükselir."
+	if not s.is_empty():
+		sofra = ", ".join(s.map(mal)) + (" · günde %+.0f moral" % I.sofra_morali(o) if d["sofra"] else " · yük mühürlü, yalnız açlıkta açılır")
+	if yemek != "":
+		sofra += "\nAskerlerinin memleket yemeği: %s (+1 moral)" % mal.call(yemek)
+	satir.call("Azık", "%d gün · yükteki yiyecekle %d gün" % [K.yiyecek_gunu(), I.toplam_gun(o)])
+	satir.call("Sofra", sofra, "Mühürle" if d["sofra"] else "Sofraya aç", func():
+		d["sofra"] = not d["sofra"]
+		_ikmal_penceresi())
+	satir.call("Bozulma", "Açık: %d günden fazla azık, üzüm, bira ve peynir eskir. Tuz ve araba yavaşlatır." % I.AZIK_TAZE_GUN if d["bozulma"] else "Kapalı: yiyecek hiç bozulmaz.", "Kapat" if d["bozulma"] else "Aç", func():
+		d["bozulma"] = not d["bozulma"]
+		_ikmal_penceresi())
+	satir.call("Ok", "%d demet · savaş başına %d gerekir%s" % [int(d["ok"]), I.ok_ihtiyaci(o), "" if I.ok_orani(o) >= 1.0 else " · okçuların zayıf"], "Keresteden yont" if int(K.yuk(o).get("kereste", 0)) > 0 else "", func():
+		var h: String = I.ok_yont()
+		kisa_mesaj(h if h != "" else "%d demet ok yontuldu" % I.DEMET_KERESTE)
+		_ikmal_penceresi())
+	satir.call("Yorgunluk", "%%%d · %s. Kamp ve yerleşimde geçer, %%%d'den sonra yürüyüş hızı, otomatik savaş gücü ve moral düşer." % [int(d["yorgun"]), I.yorgunluk_adi(), int(I.YORGUN_ESIK)])
+	satir.call("Ağırlık", "%d katır · %d araba · %d yedek at. Pazardan alınır." % [int(o.get("katir", 0)), int(d["araba"]), int(d["yedek_at"])])
+	var us: Dictionary = I.us_yeri()
+	var ust := "Yok. Dost bir yerleşimin penceresinden seçilir; azık azalınca araba yollar."
+	if not us.is_empty():
+		var e: String = I.us_engeli(us)
+		ust = "%s · %s" % [us["ad"], e if e != "" else "azık 4 günün altına inince 3 günlük yollar"]
+	satir.call("Üs", ust, "Üssü bırak" if not us.is_empty() else "", func():
+		d["us"] = ""
+		_ikmal_penceresi())
+	satir.call("Maaş", "%s · günde %d altın, moral %+.0f" % [I.MAAS_AD[int(d["maas"])], K.gunluk_maas(), I.maas_morali()], "Değiştir", func():
+		d["maas"] = (int(d["maas"]) + 1) % 3
+		_ikmal_penceresi())
+	_dugme(v, "Geri", _ordu_penceresi)
+
+## Pazar ve ahırda: katır, araba, yedek at ve ok
+func _agirlik_penceresi(y: Dictionary, geri: Callable) -> void:
+	var K := Kampanya
+	var I := K.Ikmal
+	var o: Dictionary = K.oyuncu()
+	var d: Dictionary = I.durum()
+	var al := func(f: Callable, tamam: String) -> void:
+		var h: String = f.call()
+		kisa_mesaj(h if h != "" else tamam)
+		_agirlik_penceresi(y, geri)
+	var m := "Altın: %d · Yük: %d/%d\n\n%d katır (+12 yük) · %d araba (+%d yük, engebede yavaş, bozulmayı azaltır)\n%d yedek at (yayalar hızlanır, daha az yorulur) · %d demet ok (savaş başına %d gerekir)" % [
+		K.altin, K.yuk_agirligi(o), K.kapasite(o), int(o.get("katir", 0)), int(d["araba"]), I.ARABA_YUK, int(d["yedek_at"]), int(d["ok"]), I.ok_ihtiyaci(o)]
+	_pencere_ac("%s — Ağırlık" % y["ad"], m, [
+		["Katır · %d" % K.KATIR_FIYATI, func(): al.call(K.katir_al, "Katır alındı")],
+		["Araba · %d" % I.ARABA_FIYATI, func(): al.call(I.araba_al, "Araba alındı")],
+		["Yedek at · %d" % I.YEDEK_AT_FIYATI, func(): al.call(I.at_al, "Yedek at alındı")],
+		["10 demet ok · %d" % (I.DEMET_FIYATI * 10), func(): al.call(I.ok_al.bind(10), "10 demet ok alındı")],
+		["Geri", geri]], 13.0)
+
 func _asker_penceresi(y: Dictionary) -> void:
 	var K = Kampanya
 	var kademe: String = K.KADEME_ADI[K.gonullu_kademe(y)]
@@ -961,6 +1054,7 @@ func _ordu_penceresi() -> void:
 		l.add_theme_font_size_override("font_size", int(u * 0.3))
 		h.add_child(l)
 		oz.add_child(h)
+	_dugme(oz, "İkmal", _ikmal_penceresi)
 	var iki := HBoxContainer.new()
 	iki.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	iki.add_theme_constant_override("separation", int(u * 0.3))
@@ -2004,10 +2098,18 @@ func ipucu_goster(ad: String, kutu: Control) -> void:
 			baslik = "Yiyecek: %d gün" % K.yiyecek_gunu()
 			satirlar.append(["Stok", "%.1f" % K.yiyecek, Tema.YAZI])
 			satirlar.append(["Günlük tüketim", "-%.1f" % K.gunluk_yemek(), Tema.KIRMIZI])
+			satirlar.append(["Yükteki yiyecekle", "%d gün" % K.Ikmal.toplam_gun(K.oyuncu()), Tema.YAZI])
 			satirlar.append(["Biterse moral günde", "-15", Tema.KIRMIZI])
 		"moral":
 			baslik = "Moral: %d" % int(K.moral)
-			satirlar.append(["Doyurulmuş ordu", "+2/gün" if K.yiyecek >= K.gunluk_yemek() else "-15/gün", Tema.YESIL if K.yiyecek >= K.gunluk_yemek() else Tema.KIRMIZI])
+			var sm: float = K.Ikmal.sofra_morali(K.oyuncu())
+			if sm > 0.0:
+				satirlar.append(["Çeşitli sofra", "+%d/gün" % int(sm), Tema.YESIL])
+			if K.Ikmal.yorgunluk_etkisi() > 0.0:
+				satirlar.append(["Yorgunluk (%s)" % K.Ikmal.yorgunluk_adi().to_lower(), "-%.0f/gün" % (4.0 * K.Ikmal.yorgunluk_etkisi()), Tema.KIRMIZI])
+			if K.Ikmal.maas_morali() != 0.0:
+				satirlar.append(["Maaş düzeyi", "%+.0f/gün" % K.Ikmal.maas_morali(), Tema.YAZI])
+			satirlar.append(["Doyurulmuş ordu", "+1/gün" if K.Ikmal.toplam_gun(K.oyuncu()) >= 1 else "-15/gün", Tema.YESIL if K.Ikmal.toplam_gun(K.oyuncu()) >= 1 else Tema.KIRMIZI])
 			satirlar.append(["Maaş ödenmezse", "-20", Tema.KIRMIZI])
 			satirlar.append(["Kazanılan savaş", "+8", Tema.YESIL])
 			satirlar.append(["Moral her gün 70'e doğru yaklaşır", "", Tema.SOLUK])

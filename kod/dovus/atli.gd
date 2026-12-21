@@ -44,6 +44,7 @@ var _olum_suresi := -1.0
 var _kacis_yonu := Vector3.ZERO
 var _donme_yonu := 1.0
 var _bekleme := 0.0
+var sadak := 1.0  # 0..1; atlı okçunun kalan oku
 var _nisan := 0.6
 var _model_adi := "paladin"
 var _renk := Color.WHITE
@@ -121,6 +122,7 @@ func _at_oldu() -> void:
 	var yeni
 	if tur == Tur.OKCU:
 		yeni = Okcu.olustur(savasci.takim, _renk, savasci.ad, isabet)
+		yeni.sadak = sadak
 	else:
 		yeni = Asker.olustur(_model_adi, savasci.takim, _renk, savasci.ad, isabet, "kilic")
 	get_parent().add_child(yeni)
@@ -451,7 +453,7 @@ func _ok_dongusu(delta: float) -> void:
 				_evre(Okcu.Evre.AT)
 		Okcu.Evre.AT:
 			if evre_suresi >= Okcu.ATIS_SURESI:
-				_bekleme = randf_range(0.5, 1.4) / savasci.zeka_saldirganlik
+				_bekleme = randf_range(0.5, 1.4) / savasci.zeka_saldirganlik + (1.0 - sadak) * 2.5
 				_evre(Okcu.Evre.HAZIR)
 
 func _evre(e: int) -> void:

@@ -234,7 +234,7 @@ static func hasada_yardim(y: Dictionary) -> String:
 	hasat(y, 1.2)
 	guven_ekle(y, 8.0)
 	Kampanya.yiyecek += 12.0
-	Kampanya.saat_ekle(24.0)
+	Kampanya.saat_ekle(24.0, 2.0)
 	return ""
 
 static func koyun_al(y: Dictionary) -> String:

@@ -275,13 +275,14 @@ static func _gelir(a, sayfa: VBoxContainer) -> void:
 	var gider: Array = []
 	var o: Dictionary = K.oyuncu()
 	K.kademe_esitle(o)
-	var indirim: float = 1.0 - K.yetenek_al("liderlik") * 0.002
+	var kidem: float = 1.0 - K.yetenek_al("liderlik") * 0.002
+	var indirim: float = kidem * K.Ikmal.maas_carpani()
 	for t in ["piyade", "okcu", "suvari", "atli_okcu"]:
 		for i in 3:
 			var n: int = int(o["kademe"][t][i])
 			if n > 0:
 				gider.append(["%d %s %s" % [n, K.KADEME_ADI[i].to_lower(), K.TUR_ADI[t].to_lower()], int(ceil(n * K.MAAS[t] * K.KADEME_MAAS[i] * indirim))])
-	var ek := int(ceil((K.Birlikler.ek_maas(o) + K.Birlikler.garnizon_maasi()) * indirim))
+	var ek := int(ceil(K.Birlikler.ek_maas(o) * indirim + K.Birlikler.garnizon_maasi() * kidem))
 	if ek > 0:
 		gider.append(["Seçkin, komutan, paralı ve garnizon farkı", ek])
 	var tg := 0

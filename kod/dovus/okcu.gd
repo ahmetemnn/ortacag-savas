@@ -30,6 +30,7 @@ var _hedef: Savasci
 var _hedef_sayac := 0.0
 var _nisan_suresi := 0.8
 var _bekleme := 0.0
+var sadak := 1.0  # 0..1; ok azaldıkça okçu atışları seyreltir
 var birlik: Birlik
 var yuva := 0
 var _ceset: CesetUyku  # OC-0029: ölü gövdenin fizik uykusu
@@ -184,7 +185,7 @@ func _atis_dongusu(delta: float) -> void:
 				_evre(Evre.AT)
 		Evre.AT:
 			if evre_suresi >= ATIS_SURESI:
-				_bekleme = randf_range(0.6, 1.6) / savasci.zeka_saldirganlik
+				_bekleme = randf_range(0.6, 1.6) / savasci.zeka_saldirganlik + (1.0 - sadak) * 2.5
 				_evre(Evre.HAZIR)
 
 func _ok_at() -> void:

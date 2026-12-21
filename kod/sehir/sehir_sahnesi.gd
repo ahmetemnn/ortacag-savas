@@ -685,7 +685,7 @@ func _sehir_secenekleri(tur: String, metin: String, d: Array, ticaret: bool) -> 
 			d.append(["Yoldaş ara", func(): arayuz._taverna_penceresi(y)])
 			d.append(["Geceyi geçir (%d altın)" % han_ucreti(), _gecele])
 		"ahir":
-			d.append(["Katır al (%d altın)" % K.KATIR_FIYATI, _sonuc.bind(tur, K.katir_al, "Katır ordunun yüküne katıldı.")])
+			d.append(["Katır, araba, at ve ok", func(): arayuz._agirlik_penceresi(y, func(): arayuz.yerlesim_ac(y))])
 			if ticaret:
 				d.append(["Kervan kur (%d altın)" % K.KERVAN_FIYATI, _sonuc.bind(tur, K.kervan_kur.bind(y), "Kervanın yola çıktı.")])
 		"arena":
