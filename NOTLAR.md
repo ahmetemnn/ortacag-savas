@@ -792,4 +792,4 @@ Atın kendi dayanıklılığı var. Dörtnalda tüketilir, düşük hızda ve bo
 
 ### 0.43 hazırlığı · Yaralı piyade geri çekilmesi
 
-Serbest piyade canı %28 ve altındayken beş metre içindeki aktif düşmanlardan uzaklaşmaya çalışır. Yaklaşık iki saniyelik geri çekilme ve sekiz saniye yeniden deneme aralığı vardır. Kaçan ya da ölü asker, kuşatma, koçbaşı, turnuva, eğitim ve düzen emirleri etkilenmez. Godot 4.8 başsız yaralı çekilme 7/7 ve düello 44/44 geçti. OC-0036 beş zorluk profili aktarımı başarılı, teslim bekleniyor.
+Serbest piyade canı %28 ve altındayken beş metre içindeki aktif düşmanlardan uzaklaşmaya çalışır. Yaklaşık iki saniyelik geri çekilme ve sekiz saniye yeniden deneme aralığı vardır. Kaçan ya da ölü asker, kuşatma, koçbaşı, turnuva, eğitim ve düzen emirleri etkilenmez. Godot 4.8 başsız yaralı çekilme 7/7, düello 44/44, komutan 39/39, meydan 774/774 ve garnizon 114/114 geçti. OC-0036 beş zorluk profili aktarımı başarılı, teslim bekleniyor.

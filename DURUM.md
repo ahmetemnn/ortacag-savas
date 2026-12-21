@@ -4,8 +4,8 @@
 
 - Sorumlu Codex. Taban codex/0.43-yapay-zeka @ 2a8b2c85dbcc7758c53892ace4a2dd69da35677f (doğrulanan 0.42.0).
 - Etkin OC-0036. Claude ayrı claude/oc-0036-zorluk-dengesi dalında beş saf zorluk profili ve testiyle görevlendirildi; köprü c551e894879d56d18eda77f0b4b358efb77c88f4, push 50702217369 başarılı. Teslim henüz doğrulanmadı. Görevi tekrarlama.
-- Son test edilen değişiklik yaralı serbest piyade kısa süre geri çekilir ve tekrar hücuma hazırlanır. Bozgun, kuşatma, koçbaşı, turnuva, eğitim ve düzen emirleri ayrı tutuldu. Godot 4.8 başsız yaralı çekilme 7/7 ve düello 44/44 geçti.
-- Açık dosyalar kod/dovus/asker.gd, savasci.gd, okcu.gd, atli.gd, kod/oyun/savas.gd ve ayar menüsü. Sıradaki iş tehdit, kalabalık, okçu koruması, moral, lider kaybı, tecrübe ve diğer rollere uygun geri çekilme. Claude tesliminden sonra seçim ve zorluk entegrasyonunu yap. Komutan, meydan ve garnizon son koşularını doğrula. Telefon ölçümü yok.
+- Son test edilen değişiklik yaralı serbest piyade kısa süre geri çekilir ve tekrar hücuma hazırlanır. Bozgun, kuşatma, koçbaşı, turnuva, eğitim ve düzen emirleri ayrı tutuldu. Godot 4.8 başsız yaralı çekilme 7/7, düello 44/44, komutan 39/39, meydan 774/774 ve garnizon 114/114 geçti.
+- Açık dosyalar kod/dovus/asker.gd, savasci.gd, okcu.gd, atli.gd, kod/oyun/savas.gd ve ayar menüsü. Sıradaki iş tehdit, kalabalık, okçu koruması, moral, lider kaybı, tecrübe ve diğer rollere uygun geri çekilme. Claude tesliminden sonra seçim ve zorluk entegrasyonunu yap. Bu aşamanın regresyonları tamamlandı. Telefon ölçümü yok.
 
 ### Görev paylaşımı
 
