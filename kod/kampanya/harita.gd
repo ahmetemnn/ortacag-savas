@@ -81,6 +81,7 @@ func _ready() -> void:
 	_arazi()
 	_deniz()
 	_agaclar()
+	_kopruler()
 	kamera = Camera3D.new()
 	kamera.fov = 42.0
 	kamera.far = 900.0
@@ -347,6 +348,37 @@ func _agac_mesh(cam: bool) -> ArrayMesh:
 		kure(st, Vector3(0.15, 2.75, -0.2), 0.7, Color(0.9, 0.98, 0.76))
 		kure(st, Vector3(-0.35, 1.75, 0.55), 0.62, Color(0.6, 0.72, 0.52))
 	return st.commit()
+
+## Nehir köprüleri: tümü tek mesh, tek çizim çağrısı (mobil).
+func _kopruler() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tahta := Color(0.42, 0.3, 0.18)
+	var tas := Color(0.55, 0.52, 0.47)
+	var adet := 0
+	for k in K.kopruler():
+		var a: Vector2 = k["a"]
+		var b: Vector2 = k["b"]
+		var uz := a.distance_to(b)
+		var aci := -atan2(b.y - a.y, b.x - a.x)
+		var ya := maxf(0.0, K.yukseklik(a.x, a.y))
+		var yb := maxf(0.0, K.yukseklik(b.x, b.y))
+		var m := Vector3((a.x + b.x) * 0.5, maxf(ya, yb) * 0.5 + 0.55, (a.y + b.y) * 0.5)
+		var dik := Vector3(-(b.y - a.y), 0, b.x - a.x).normalized()
+		kutu(st, m, Vector3(uz, 0.35, 2.6), tahta, aci)
+		for s in [-1.0, 1.0]:
+			kutu(st, m + dik * 1.2 * s + Vector3(0, 0.45, 0), Vector3(uz, 0.5, 0.18), tahta.darkened(0.2), aci)
+		for s in [-0.5, 0.5]:
+			var uc: Vector3 = m + Vector3(b.x - a.x, 0, b.y - a.y) * s
+			kutu(st, uc - Vector3(0, 0.6, 0), Vector3(1.4, 1.4, 3.0), tas, aci)
+		adet += 1
+	if adet == 0:
+		return
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = renkli_malzeme()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
 
 func _agaclar() -> void:
 	var r := RandomNumberGenerator.new()

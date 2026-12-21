@@ -261,6 +261,63 @@ func nehir_uzakligi(p: Vector2) -> float:
 func nehir_genisligi(p: Vector2) -> float:
 	return lerpf(1.4, 3.0, clampf(1.0 - kara_degeri(p.x, p.y) * 3.0, 0.0, 1.0))
 
+## Köprüler: nehir boyunca KOPRU_ARALIK'ta bir, iki yakası kara olan dar yerde. Yalnız araziden
+## deterministik hesaplanır; kayda girmez, eski kayıtları etkilemez. {"orta", "a", "b"} (a/b: kıyı uçları)
+const KOPRU_ARALIK := 30.0
+var _kopru_onbellek: Array = []
+
+func kopruler() -> Array:
+	if not _kopru_onbellek.is_empty():
+		return _kopru_onbellek
+	var sonuc: Array = []
+	for nh in NEHIRLER:
+		var yol := 0.0
+		var sonraki := KOPRU_ARALIK * 0.5
+		for i in nh.size() - 1:
+			var a: Vector2 = nh[i]
+			var b: Vector2 = nh[i + 1]
+			var uz := a.distance_to(b)
+			while sonraki <= yol + uz:
+				var k := _kopru_kur(a.lerp(b, (sonraki - yol) / uz), (b - a).normalized())
+				if not k.is_empty() and sonuc.all(func(x): return x["orta"].distance_to(k["orta"]) > KOPRU_ARALIK * 0.5):
+					sonuc.append(k)
+				sonraki += KOPRU_ARALIK
+			yol += uz
+	_kopru_onbellek = sonuc
+	return sonuc
+
+func _kopru_kur(p: Vector2, yon: Vector2) -> Dictionary:
+	# Gerçek yatak gürültüyle kaydığı için yakındaki en derin nehir noktasını ara
+	var en := Vector2.INF
+	var en_d := 2.5
+	for dj in range(-10, 11, 2):
+		for di in range(-10, 11, 2):
+			var q := p + Vector2(di, dj)
+			if not nehirde(q):
+				continue
+			var d := nehir_uzakligi(q)
+			if d < en_d:
+				en_d = d
+				en = q
+	if en == Vector2.INF:
+		return {}
+	var dik := Vector2(-yon.y, yon.x)
+	var uclar: Array[Vector2] = []
+	for s in [-1.0, 1.0]:
+		var uc := Vector2.INF
+		var t := 1.0
+		while t <= 10.0:
+			var q: Vector2 = en + dik * s * t
+			var h := yukseklik(q.x, q.y)
+			if not nehirde(q) and h > 0.3 and h < 6.0:
+				uc = en + dik * s * (t + 1.0)
+				break
+			t += 0.5
+		if uc == Vector2.INF:
+			return {}
+		uclar.append(uc)
+	return {"orta": (uclar[0] + uclar[1]) * 0.5, "a": uclar[0], "b": uclar[1]}
+
 ## Sığ geçit: nehirden yürüyerek (yavaş) geçilebilir.
 func nehirde(p: Vector2) -> bool:
 	var h := yukseklik(p.x, p.y)
@@ -329,6 +386,14 @@ func izgara_hazirla() -> void:
 				var h := yukseklik(p.x, p.y)
 				var b := biyom(p.x, p.y)
 				izgara.set_point_weight_scale(Vector2i(i, j), 4.0 if h <= 0.15 else 1.0 + maxf(0.0, h - 4.0) * 0.25 + (0.4 if b == "orman" else 0.0))
+	# Köprü hücreleri sığ geçitten hızlı: normal yol ağırlığı
+	for k in kopruler():
+		var a: Vector2 = k["a"]
+		var n := int(a.distance_to(k["b"]) / (HUCRE * 0.5)) + 1
+		for s in n + 1:
+			var c := hucre(a.lerp(k["b"], float(s) / n))
+			izgara.set_point_solid(c, false)
+			izgara.set_point_weight_scale(c, 1.0)
 
 func hucre(p: Vector2) -> Vector2i:
 	return Vector2i(clampi(int((p.x + YARI.x) / HUCRE), 0, izgara.region.size.x - 1), clampi(int((p.y + YARI.y) / HUCRE), 0, izgara.region.size.y - 1))

@@ -24,6 +24,7 @@ func _ready() -> void:
 	_lordlar()
 	_bagimsiz_kurallari()
 	_yollar()
+	_kopru()
 	_kayit()
 	_eski_kayit()
 	_bagimsiz_yikilis()
@@ -161,3 +162,34 @@ func _yollar() -> void:
 		if yol.is_empty() or yol[-1].distance_to(y["konum"]) >= 8.0:
 			ulasilamaz.append(y["ad"])
 	denetle(ulasilamaz.is_empty(), "tüm yerleşimlere yol var, ulaşılamayan: %s" % [ulasilamaz])
+
+## Köprüler: deterministik, iki ucu kara, ortası nehre yakın, yol ızgarasında normal ağırlık.
+func _kopru() -> void:
+	var kp: Array = K.kopruler()
+	denetle(kp.size() >= 8, "en az 8 köprü: %d" % kp.size())
+	var eski := kp.duplicate(true)
+	K._kopru_onbellek = []
+	denetle(K.kopruler() == eski, "köprüler deterministik")
+	for k in kp:
+		for uc in [k["a"], k["b"]]:
+			denetle(K.gecilir_mi(uc) and not K.nehirde(uc), "köprü ucu kara: %s" % [uc])
+		denetle(k["a"].distance_to(k["b"]) <= 24.0, "köprü kısa: %.1f" % k["a"].distance_to(k["b"]))
+		var nehir := false
+		for s in 11:
+			if K.nehirde(k["a"].lerp(k["b"], s / 10.0)):
+				nehir = true
+		denetle(nehir, "köprü nehri aşıyor: %s" % [k["orta"]])
+		var n := int(k["a"].distance_to(k["b"]) / (K.HUCRE * 0.5)) + 1
+		var agir := false
+		for s in n + 1:
+			var c: Vector2i = K.hucre(k["a"].lerp(k["b"], float(s) / n))
+			if K.izgara.is_point_solid(c) or K.izgara.get_point_weight_scale(c) > 2.0:
+				agir = true
+		denetle(not agir, "köprü hücreleri normal ağırlık")
+		var yol: PackedVector2Array = K.yol_bul(k["a"], k["b"])
+		var uz := 0.0
+		var onceki: Vector2 = k["a"]
+		for p in yol:
+			uz += onceki.distance_to(p)
+			onceki = p
+		denetle(not yol.is_empty() and uz <= k["a"].distance_to(k["b"]) * 1.6 + 2.0, "yol köprüden geçer (%.1f)" % uz)
