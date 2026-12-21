@@ -1,0 +1,130 @@
+extends Node3D
+## Şehirdeki bir kişi: mekân görevlisi (sabit) ya da sokakta gezen halk.
+## Model yalnız yakındayken kurulur ve canlanır (sahne en çok birkaçını aynı anda açar).
+
+const YURUME := 1.35
+const BEKLEME := ["serbest", "serbest", "incele"]
+const YURU_ANIM := "ik_yuru"  # dik ve sakin yürüyüş; silah gizli olduğundan sivil durur
+const GIYSILER := [Color(0.85, 0.62, 0.42), Color(0.62, 0.74, 0.52), Color(0.92, 0.86, 0.7), Color(0.72, 0.52, 0.56), Color(0.52, 0.64, 0.8), Color(0.95, 0.72, 0.36)]
+
+var rol := "halk"
+var no := 0
+var kultur := 0
+var renk := Color.WHITE
+var renk2 := Color.WHITE
+var bakis := 0.0
+var agi: Dictionary = {}     # yalnız gezenlerde dolu
+var gorsel: AskerGorsel
+var acik := false
+var konusuyor := false
+var _dugum := -1
+var _onceki := -1
+var _hedef := Vector2.ZERO
+var _serit := 0.0
+var _dur := 0.0
+var _r := RandomNumberGenerator.new()
+var _anim := ""
+
+func kur(p_rol: String, p_no: int, tohum: int) -> void:
+	rol = p_rol
+	no = p_no
+	_r.seed = hash([tohum, p_no])
+	rotation.y = bakis
+
+func gez(ag: Dictionary, bas: int) -> void:
+	agi = ag
+	_dugum = bas
+	_serit = _r.randf_range(1.9, 2.9)
+	var p := _serit_noktasi(bas, bas)
+	position = Vector3(p.x, 0, p.y)
+	_yeni_hedef()
+
+## Sokağın sağından yürü: karşıdan gelenle ve çeşmeyle çakışmaz.
+func _serit_noktasi(nereden: int, nereye: int) -> Vector2:
+	var d: Array = agi["dugum"]
+	var h: Vector2 = d[nereye]
+	var yon: Vector2 = (h - (d[nereden] as Vector2)).normalized() if nereden != nereye else Vector2(0, 1)
+	return h + Vector2(-yon.y, yon.x) * _serit
+
+func _yeni_hedef() -> void:
+	var k: Array = agi["komsu"][_dugum]
+	var sec: Array = k.filter(func(x): return x != _onceki) if k.size() > 1 else k
+	var yeni: int = sec[_r.randi() % sec.size()]
+	_onceki = _dugum
+	_dugum = yeni
+	_hedef = _serit_noktasi(_onceki, yeni)
+
+func model_ac(ac: bool) -> void:
+	if ac == acik:
+		return
+	acik = ac
+	if ac and gorsel == null:
+		_model_kur()
+	if gorsel != null:
+		gorsel.visible = ac
+		gorsel.oynatici.active = ac
+
+func _model_kur() -> void:
+	# Muhafızlar kültür miğferi ve kalkanıyla, halk kukuletalı sade giysiyle
+	var muhafiz := rol in ["kapi", "kisla", "zindan"]
+	gorsel = AskerGorsel.new()
+	add_child(gorsel)
+	if muhafiz:
+		gorsel.kur("paladin", renk, 0.35, false, "mizrak" if rol == "kapi" else "kilic")
+		gorsel.gorunum_uygula(kultur, 1, renk, renk2)
+	else:
+		gorsel.kur("sovalye", renk.lightened(0.2) if rol == "saray" else GIYSILER[_r.randi() % GIYSILER.size()], 0.75, false)
+		silahsiz(gorsel)
+		gorsel.beden_uygula(GorunumProfili.hazir(kultur, 0, _r.randi() % 100000))
+	gorsel.oynatici.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+	_anim = ""
+	if muhafiz and is_instance_valid(gorsel._kilic_ek) and rol != "kapi":
+		gorsel._kilic_ek.visible = false  # kılıç kında, kalkan kolda
+	_oynat("serbest" if muhafiz else BEKLEME[no % BEKLEME.size()])
+	gorsel.oynatici.seek(_r.randf() * 3.0)
+
+static func silahsiz(g: AskerGorsel) -> void:
+	for ek in [g._kilic_ek, g._kalkan_ek, g._yay_ek]:
+		if is_instance_valid(ek):
+			ek.visible = false
+
+func _oynat(ad: String) -> void:
+	if ad == _anim or gorsel == null:
+		return
+	_anim = ad
+	gorsel.oynatici.play("a/" + ad, 0.3)
+	gorsel.oynatici.speed_scale = 1.0
+	if ad == YURU_ANIM:
+		gorsel.oynatici.speed_scale = clampf(YURUME / maxf(0.5, float(Anims.dogal_hiz.get(ad, YURUME))), 0.6, 1.6)
+
+func ilerle(delta: float, oyuncu: Vector3) -> void:
+	var uzak := oyuncu - position
+	uzak.y = 0.0
+	if konusuyor or agi.is_empty():
+		# Konuşurken ya da biri yaklaşınca ona dön; yoksa kendi yönüne bak
+		var hedef_aci := atan2(-uzak.x, -uzak.z) if konusuyor or uzak.length() < 4.0 else bakis
+		rotation.y = lerp_angle(rotation.y, hedef_aci, minf(1.0, delta * 5.0))
+		if not agi.is_empty():
+			_oynat("serbest")
+		return
+	if _dur > 0.0:
+		_dur -= delta
+		_oynat("serbest")
+		return
+	var fark := _hedef - Vector2(position.x, position.z)
+	var d := fark.length()
+	var yon := fark / maxf(d, 0.001)
+	# Oyuncunun içinden geçme: önündeyse dur
+	if uzak.length() < 1.5 and Vector2(uzak.x, uzak.z).normalized().dot(yon) > 0.3:
+		_oynat("serbest")
+		return
+	var adim := YURUME * delta
+	if d <= adim:
+		position = Vector3(_hedef.x, 0, _hedef.y)
+		_yeni_hedef()
+		if _r.randf() < 0.3:
+			_dur = _r.randf_range(1.5, 5.0)
+		return
+	position += Vector3(yon.x, 0, yon.y) * adim
+	rotation.y = lerp_angle(rotation.y, atan2(-yon.x, -yon.y), minf(1.0, delta * 6.0))
+	_oynat(YURU_ANIM)

@@ -1,0 +1,99 @@
+class_name SehirArayuz
+extends HaritaArayuz
+## Şehir sahnesinin arayüzü: kampanya pencerelerini (pazar, silahçı, taverna, arena...) aynen kullanır,
+## harita çubuğu yerine küçük bir üst bilgi, joystick, etkileşim düğmesi ve mekân listesi gösterir.
+
+var sahne: Node3D
+var _yer: Label
+var _bilgi: Label
+var _etkilesim: Button
+var _liste_b: Button
+var _cik_b: Button
+var joy_aktif := false
+var joy_merkez := Vector2.ZERO
+var joy_topuz := Vector2.ZERO
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	u = get_viewport().get_visible_rect().size.y / 10.0
+	_tema = Tema.olustur(u)
+	theme = _tema
+	_yer = _yazi(Vector2(u * 0.3, u * 0.15), 0.42, Tema.ALTIN_ACIK)
+	_yer.add_theme_font_override("font", Tema.baslik_fontu())
+	_bilgi = _yazi(Vector2(u * 0.3, u * 0.75), 0.27, Tema.YAZI)
+	_mesaj = _yazi(Vector2.ZERO, 0.32, Tema.ALTIN_ACIK)
+	_mesaj.anchor_right = 1.0
+	_mesaj.offset_top = u * 1.4
+	_mesaj.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var sag := HBoxContainer.new()
+	sag.anchor_left = 1.0
+	sag.anchor_right = 1.0
+	sag.offset_left = -u * 6.4
+	sag.offset_right = -u * 0.25
+	sag.offset_top = u * 0.2
+	sag.alignment = BoxContainer.ALIGNMENT_END
+	sag.add_theme_constant_override("separation", int(u * 0.15))
+	add_child(sag)
+	_liste_b = _dugme(sag, "Mekânlar", func(): sahne.mekan_listesi())
+	_cik_b = _dugme(sag, "Haritaya dön", func(): sahne.cik())
+	_etkilesim = _dugme(self, "", func(): sahne.etkiles())
+	_etkilesim.anchor_left = 1.0
+	_etkilesim.anchor_right = 1.0
+	_etkilesim.anchor_top = 1.0
+	_etkilesim.anchor_bottom = 1.0
+	_etkilesim.offset_left = -u * 4.6
+	_etkilesim.offset_right = -u * 0.4
+	_etkilesim.offset_top = -u * 1.7
+	_etkilesim.offset_bottom = -u * 0.6
+	_etkilesim.hide()
+
+func _yazi(p: Vector2, boyut: float, renk: Color) -> Label:
+	var l := Label.new()
+	l.position = p
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.add_theme_font_size_override("font_size", int(u * boyut))
+	l.add_theme_color_override("font_color", renk)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	l.add_theme_constant_override("outline_size", int(u * 0.08))
+	add_child(l)
+	return l
+
+func _process(delta: float) -> void:
+	var K := Kampanya
+	var serbest := not pencere_acik()
+	for d in [_liste_b, _cik_b, _yer, _bilgi]:
+		d.visible = serbest
+	if not serbest:
+		_etkilesim.hide()
+	if sahne != null and not sahne.y.is_empty():
+		_yer.text = sahne.y["ad"]
+		_bilgi.text = "%d altın  ·  %d. gün %02d:00" % [K.altin, K.gun(), int(fmod(K.saat, 24.0))]
+	if _mesaj_sure > 0.0:
+		_mesaj_sure -= delta
+		_mesaj.modulate.a = clampf(_mesaj_sure, 0.0, 1.0)
+	queue_redraw()
+
+func etkilesim_goster(metin: String) -> void:
+	_etkilesim.visible = metin != "" and not pencere_acik()
+	_etkilesim.text = metin
+
+func _draw() -> void:
+	if pencere_acik():
+		return
+	var m := joy_merkez if joy_aktif else Vector2(u * 1.9, size.y - u * 1.9)
+	var y := joy_yaricap()
+	draw_circle(m, y, Color(0, 0, 0, 0.25 if joy_aktif else 0.14))
+	draw_arc(m, y, 0, TAU, 40, Color(Tema.ALTIN, 0.7 if joy_aktif else 0.35), maxf(2.0, u * 0.035))
+	draw_circle(joy_topuz if joy_aktif else m, y * 0.42, Color(Tema.ALTIN, 0.65 if joy_aktif else 0.3))
+
+func joy_yaricap() -> float:
+	return u * 1.25
+
+func _pencere_kapat() -> void:
+	super()
+	Ses.ortam_muzik("sehir", "sakin")
+
+## Haritadaki pencerelerin "Geri" düğmeleri buraya gelir: şehirde pencere kapanır, sokağa dönülür.
+func yerlesim_ac(_y: Dictionary) -> void:
+	_pencere_kapat()

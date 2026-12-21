@@ -1303,16 +1303,6 @@ func _karsilasma(d: Dictionary) -> void:
 	zaman_hizi = 0
 	_arayuz.karsilasma_ac(d)
 
-## Arayüzden: turnuvaya katıl
-func turnuva_katil(y: Dictionary, bahis: int) -> String:
-	var hata: String = K.turnuva_basla(y, bahis)
-	if hata != "":
-		return hata
-	K.bekleyen_savas = {"turnuva": true, "kurulum": K.turnuva_kurulumu()}
-	K.kaydet()
-	get_tree().change_scene_to_file("res://sahneler/ana.tscn")
-	return ""
-
 ## Arayüzden: kuşatma saldırısı
 func kusatma_sec(y: Dictionary, nasil: String) -> void:
 	var o: Dictionary = K.oyuncu()
