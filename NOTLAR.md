@@ -789,3 +789,7 @@ Atın kendi dayanıklılığı var. Dörtnalda tüketilir, düşük hızda ve bo
 ## 0.42.0 · Binekler
 
 #30 OC-0035 teslimi incelendi. Claude 4.4.1 testinin ardından 4.8 ile 294/294 doğrulandı. On binek seçimi ayarlarda kaydedilir; hız, ivme, dönüş, sağlık, dayanıklılık, çamur/yokuş ve zırh değerleri gerçek oyuncu atına uygulanır. Ağır süvari, hafif süvari ve atlı okçu rolüne göre profiller; AI yorgunken %15 altında dinlenmeye başlar, %45 üstünde normal sürüşe döner, kaçışa öncelik verir. Ölü ata binilemez; yeniden binişte dayanıklılık korunur. Mevcut çarpma ve mızrak karşılığı korunur. Binek sürüşü 56, binek dengesi 294, profil 61, süvari 14, menzil oyun 105, atış hattı 19, komutan 39, hava 19432, meydan 774 ve garnizon 114 kontrolde hata yok. Gerçek telefonda sürüş hissi, model duruşları ve performans doğrulanmadı. Yayın yapılmadı.
+
+### 0.43 hazırlığı · Yaralı piyade geri çekilmesi
+
+Serbest piyade canı %28 ve altındayken beş metre içindeki aktif düşmanlardan uzaklaşmaya çalışır. Yaklaşık iki saniyelik geri çekilme ve sekiz saniye yeniden deneme aralığı vardır. Kaçan ya da ölü asker, kuşatma, koçbaşı, turnuva, eğitim ve düzen emirleri etkilenmez. Godot 4.8 başsız yaralı çekilme 7/7 ve düello 44/44 geçti. OC-0036 beş zorluk profili aktarımı başarılı, teslim bekleniyor.

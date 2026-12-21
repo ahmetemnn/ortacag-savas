@@ -11,6 +11,10 @@ var blok_becerisi := 0.45
 var tepki_suresi := 0.28
 var saldirganlik := 1.0
 
+var _cekilme_suresi := 0.0
+var _cekilme_bekle := 0.0
+var _cekilme_ara := 0.0
+var _cekilme_yon := Vector3.ZERO
 var _hedef: Savasci
 var _hedef_sayac := 0.0
 var _saldiri_bekleme := 1.0
@@ -115,10 +119,15 @@ func _physics_process(delta: float) -> void:
 
 	var yon := Vector3.ZERO
 	var h := hiz
+	var geri := yarali_cekilme(delta)
 	if savasci.kaciyor:
 		yon = Asker.kacis_yonu(self, savasci)
 		_yuz(yon, delta)
 		h *= 1.1
+	elif geri != Vector3.ZERO:
+		yon = geri
+		_yuz(-geri, delta)
+		h *= 0.85
 	elif has_meta("koc") and Dunya.koc != null and not Dunya.kapi_kirik:
 		# Koçbaşı ekibi: kapı kırılana kadar koçu iter
 		var i: int = get_meta("koc")
@@ -179,6 +188,40 @@ func _physics_process(delta: float) -> void:
 	velocity.z = yon.z * h + itme.z
 	move_and_slide()
 	global_position = Dunya.engelden_cik(global_position, 0.35)
+
+## Yaralı, serbest piyade kısa süre mesafe açar; bozgun değildir.
+## Düzen/koçbaşı, eğitim, turnuva ve kuşatma görevleri bozulmaz.
+func yarali_cekilme(delta: float) -> Vector3:
+	if savasci.kaciyor or not savasci.canli() or Dunya.kusatma != "" or has_meta("koc") or (birlik != null and birlik.emir != Birlik.Emir.SALDIR) or (Savas.ornek != null and (Savas.ornek.kurulum.get("egitim", false) or Savas.ornek.kurulum.get("turnuva", false))):
+		_cekilme_suresi = 0.0
+		return Vector3.ZERO
+	if _cekilme_suresi > 0.0:
+		_cekilme_suresi = maxf(0.0, _cekilme_suresi - delta)
+		return _cekilme_yon
+	_cekilme_bekle = maxf(0.0, _cekilme_bekle - delta)
+	_cekilme_ara = maxf(0.0, _cekilme_ara - delta)
+	if _cekilme_bekle > 0.0 or _cekilme_ara > 0.0 or savasci.can / maxf(1.0, savasci.azami_can) > 0.28 or not savasci.hareket_edebilir():
+		return Vector3.ZERO
+	_cekilme_ara = 0.5
+	var uzak := Vector3.ZERO
+	for rakip in Savasci.yakindakiler(global_position, 5.0):
+		if rakip.takim == savasci.takim or not rakip.savasiyor():
+			continue
+		var ara := global_position - rakip.govde.global_position
+		if absf(ara.y) > 2.0:
+			continue
+		ara.y = 0
+		var d := ara.length()
+		if d > 0.01 and d < 5.0:
+			uzak += ara.normalized() * (5.0 - d)
+	if uzak.length_squared() < 0.01:
+		return Vector3.ZERO
+	_cekilme_yon = uzak.normalized()
+	_cekilme_suresi = 2.0
+	_cekilme_bekle = 8.0
+	if savasci.kalkan and savasci.durum == Savasci.Durum.BOSTA:
+		savasci.blok_baslat(Savasci.Yon.TEPE)
+	return _cekilme_yon
 
 func _yuz(yon: Vector3, delta: float) -> void:
 	if yon.length_squared() > 0.01:

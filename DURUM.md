@@ -1,17 +1,21 @@
 # Devam noktası
 
-**0.42.0 · codex/0.42-binekler · geliştirme sürümü**
+**0.43 hazırlığı · codex/0.43-yapay-zeka · son tamamlanan 0.42.0**
 
-- Sorumlu Codex. Taban codex/0.42-binekler @ d1c219a3575d4493009a8767f67320b846be0947 (doğrulanan 0.41.0).
-- OC-0035 teslimi claude/oc-0035-binek-dengesi @ 394e4c119db74dd1c80766cae1de5676a8265a12 (#30) incelendi ve entegre edildi. Köprü push 50701546032 başarılı. Etkin görev kalmadı.
-- Son test edilen değişiklik on binek türü ve kaydedilen seçim; oyuncu ve AI hız, ivme, dönüş, dayanıklılık, zırh, çamur, eğim, yaralanma, ölüm ve yeniden binme. AI yorgunken dinlenir. Godot 4.8 başsız binek sürüşü 56/56, binek dengesi 294/294, profil 61/61, süvari 14/14, menzil oyun 105/105, atış hattı 19/19, komutan 39/39, hava 19432/19432, meydan 774/774, garnizon 114/114. Telefon sürüş hissi, görsel pozlar ve performans açık.
-- Sıradaki iş 0.43 beş zorluk seviyesi ve AI savaş kararları. Doğrulanan 0.42 ucundan ayrı dal aç, Claude'a bağımsız zorluk profili ve testi ver. Codex tehdit, kalabalık, yaralı geri çekilişi, okçu koruması, yeniden hücum, moral, lider kaybı ve tecrübe entegrasyonunu üstlensin.
+- Sorumlu Codex. Taban codex/0.43-yapay-zeka @ 2a8b2c85dbcc7758c53892ace4a2dd69da35677f (doğrulanan 0.42.0).
+- Etkin OC-0036. Claude ayrı claude/oc-0036-zorluk-dengesi dalında beş saf zorluk profili ve testiyle görevlendirildi; köprü c551e894879d56d18eda77f0b4b358efb77c88f4, push 50702217369 başarılı. Teslim henüz doğrulanmadı. Görevi tekrarlama.
+- Son test edilen değişiklik yaralı serbest piyade kısa süre geri çekilir ve tekrar hücuma hazırlanır. Bozgun, kuşatma, koçbaşı, turnuva, eğitim ve düzen emirleri ayrı tutuldu. Godot 4.8 başsız yaralı çekilme 7/7 ve düello 44/44 geçti.
+- Açık dosyalar kod/dovus/asker.gd, savasci.gd, okcu.gd, atli.gd, kod/oyun/savas.gd ve ayar menüsü. Sıradaki iş tehdit, kalabalık, okçu koruması, moral, lider kaybı, tecrübe ve diğer rollere uygun geri çekilme. Claude tesliminden sonra seçim ve zorluk entegrasyonunu yap. Komutan, meydan ve garnizon son koşularını doğrula. Telefon ölçümü yok.
 
 ### Görev paylaşımı
 
 Codex ana kod, birleştirme ve regresyondan sorumlu. Claude her sürümde ayrı modül ve test üstlenir. Gemini yalnız ihtiyaç doğduğunda genel kurgu, diyalog, görev veya eğitim metni taslağı hazırlar. Depo içeriği gönderilmez. Günlük işlerde GPT-6.2 Sol ve Claude Sonnet 5.5 tercih edilir. Gerçek model seçimi mümkünse zor sorunlarda GPT-6.3 Astra kullan, iş bitince Sol’a dön. Karmaşık Claude görevlerinde Opus 5.5 tercih edilir. Uzun kurgu için Gemini 4 Argon tercih edilir. Otomatik içerik köprüsü Gemini 4 Hydrogen kullanacak şekilde ayarlandı. Bunlar tercihtir. İş akışını değiştirme veya ücretli kullanım açma.
 
 ## Önceki sürümler
+
+**0.42.0 · codex/0.42-binekler @ 2a8b2c85dbcc7758c53892ace4a2dd69da35677f**
+
+On binek, seçim ve profil kaydı, yorgunluk, arazi, zırh, yaralanma, çarpışma ve yeniden binme. 56 sürüş ve 294 denge kontrolü ile ilgili savaş regresyonları geçti.
 
 **0.41.0 · codex/0.41-menzilli @ d1c219a3575d4493009a8767f67320b846be0947**
 
