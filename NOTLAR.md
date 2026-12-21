@@ -871,3 +871,7 @@ Plan 4×4 hücre ve üç sokak ekseninden kurulur; tohum şehir adıdır, kayda 
 ### 0.53.0 · Köy yaşamı
 
 Ekin ilkbaharda başlar, yaklaşık 60 günde olgunlaşır, yılda bir biçilir. Kuyusuz her kurak gün hasattan kalıcı %2,2 düşürür. Güven 30'dan başlar; fiyat çarpanı 0,75–1,1. Görev çetesi, kamp, taht ordusu ve haraç avcıları köy basmaz. Köy sahnesi `SehirSahnesi` ile ortaktır; plan `koy_plani.gd`, durum değişince `_koy_yenile` yalnız yapıları yeniden kurar.
+
+### 0.54.0 · Keşif, pusu ve yol olayları
+
+Yürüyüş emri yalnız `HaritaSahne.emri_iptal()` ile iptal edilir; yalnız `yol` silinirse "vardı" sayılıp uzaktaki pencere açılır. Yol olayı yürüyüşü silmez, zamanı durdurur. Kamp savunucuları kaçış ya da yenilgiden sonra haritadan kalkar, sonraki saldırıda tam mevcutla kurulur; yerleşik kamp pusuya düşmez. Sis derinlik sınamasız çizilir, saatle kararır.

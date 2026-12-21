@@ -390,7 +390,10 @@ static func _lord_sayfasi(a, sayfa: VBoxContainer, ad: String) -> void:
 	var esir: bool = o.get("esir", false)
 	var durum: String = "Senin esirin" if esir else DURUM.get(o.get("durum", ""), "—")
 	_satir(a, sayfa, "hedef", "Ne yapıyor", durum, Tema.KIRMIZI if esir else Tema.YAZI)
-	if not esir:
+	var goruluyor: bool = k == K.OYUNCU_K or k == K.oyuncu_krallik or K.Kesif.gorunen_ordular().has(o["id"])
+	if not esir and not goruluyor:
+		_satir(a, sayfa, "harita", "Nerede", "Bilinmiyor · gözcü ya da iz gerek", Tema.SOLUK)
+	elif not esir:
 		var yy := _yakin_yer(o["konum"])
 		_satir(a, sayfa, "harita", "Nerede", yy + " yakınlarında", Tema.YAZI, "yerlesim", yy)
 	if k < K.iliski.size():
@@ -416,7 +419,7 @@ static func _lord_sayfasi(a, sayfa: VBoxContainer, ad: String) -> void:
 	_bolum(a, sayfa, "Toprakları")
 	var tp: Array = K.yerlesimler.filter(func(y): return y["sahip"] == ad)
 	_baglantilar(a, sayfa, tp.map(func(y): return [y["ad"], {"sehir": "sehir", "kale": "kale", "koy": "koy"}[y["tur"]], "yerlesim", y["ad"]]))
-	if not esir:
+	if not esir and goruluyor:
 		_haritada_goster(a, sayfa, o["konum"])
 
 static func _yerlesim_sayfasi(a, sayfa: VBoxContainer, ad: String) -> void:

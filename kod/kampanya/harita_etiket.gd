@@ -5,6 +5,7 @@ extends Control
 
 var u := 60.0
 var _kalkanlar := {}
+var _dolu: Array[Rect2] = []  # bu karede çizilen levhalar
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -25,10 +26,12 @@ func _kalkan(m: Vector2, r: float, renk: Color, kenar: Color) -> void:
 
 func _levha(sol: Vector2, gen: float, yuk: float, vurgu: bool) -> void:
 	var r := Rect2(sol, Vector2(gen, yuk))
+	_dolu.append(r)
 	draw_rect(r, Color(0.09, 0.07, 0.05, 0.78))
 	draw_rect(r, Color(Tema.ALTIN, 0.9 if vurgu else 0.45), false, maxf(1.0, u * 0.025))
 
 func _draw() -> void:
+	_dolu.clear()
 	var h := HaritaSahne.ornek
 	var K = Kampanya
 	if h == null or h.kamera == null or not K.aktif:
@@ -85,6 +88,7 @@ func _draw() -> void:
 			draw_string(gf, alt + Vector2(u * 1.14, u * 0.23), K.refah_adi(y), HORIZONTAL_ALIGNMENT_LEFT, -1, gs, Tema.YAZI)
 		if K.turnuva_var_mi(y):
 			draw_texture_rect(Ikon.doku("kupa"), Rect2(sol + Vector2(top + u * 0.04, 0), Vector2(yuk, yuk)), false, Tema.ALTIN_ACIK)
+	_kesif_ciz(h, alan, gf)
 	# Ordular
 	for o in K.ordular:
 		if not h.ordu_etiketi(o):
@@ -119,6 +123,51 @@ func _draw() -> void:
 		draw_string(gf, Vector2(x, sol.y + yuk * 0.76), ad, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, yr)
 		draw_string(gf, Vector2(x + gw + u * 0.1, sol.y + yuk * 0.76), sayi, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.75))
 
+
+## İzler (ok uçları) ve bilinen kalıntı/kamp adları.
+func _kesif_ciz(h: HaritaSahne, alan: Rect2, gf: Font) -> void:
+	var K := Kampanya
+	var kam := h.kamera
+	var p: Vector2 = K.oyuncu()["konum"]
+	var gorus := K.Kesif.gorus()
+	for i in K.Kesif.izler:
+		var q: Vector2 = i[0]
+		if q.distance_to(p) > gorus or h._gorunen.has(i[5]):
+			continue
+		var a3 := h._v3(q) + Vector3(0, 0.4, 0)
+		if kam.is_position_behind(a3):
+			continue
+		var y: Vector2 = i[1]
+		var a := kam.unproject_position(a3)
+		if not alan.has_point(a):
+			continue
+		var uc := kam.unproject_position(a3 + Vector3(y.x, 0, y.y) * 1.8)
+		var yon := (uc - a).normalized()
+		var renk := Color(0.95, 0.82, 0.55, clampf(1.0 - (K.saat - float(i[2])) / K.Kesif.IZ_OMUR, 0.15, 0.9))
+		for s in [-1.0, 1.0]:
+			draw_line(uc, uc - yon.rotated(0.6 * s) * u * 0.16, renk, maxf(2.0, u * 0.035), true)
+	if h.mesafe > 170.0 or h.etiket_filtre in [HaritaSahne.EtiketFiltre.ORDU, HaritaSahne.EtiketFiltre.TICARET]:
+		return
+	var fs := int(u * 0.2)
+	for n in K.Kesif.bilinen_noktalar():
+		_nokta_yaz(h, alan, gf, n["konum"], n["ad"], fs, Tema.SOLUK if K.Kesif.nokta_secildi(n) else Tema.ALTIN_ACIK)
+	for k in K.Kesif.bilinen_kamplar():
+		_nokta_yaz(h, alan, gf, k["konum"], "Haydut kampı", fs, Color(1, 0.62, 0.55))
+
+func _nokta_yaz(h: HaritaSahne, alan: Rect2, gf: Font, q: Vector2, ad: String, fs: int, renk: Color) -> void:
+	var a3 := h.nokta_v3(q) + Vector3(0, 5.0, 0)
+	if h.kamera.is_position_behind(a3):
+		return
+	var a := h.kamera.unproject_position(a3)
+	if not alan.has_point(a):
+		return
+	var g := gf.get_string_size(ad, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var r := Rect2(a - Vector2(g * 0.5 + u * 0.08, fs), Vector2(g + u * 0.16, fs * 1.4))
+	if _dolu.any(func(q: Rect2): return q.intersects(r)):
+		return  # yerleşim levhasının üstüne yazma; yaklaşınca görünür
+	_dolu.append(r)
+	draw_rect(r, Color(0.09, 0.07, 0.05, 0.66))
+	draw_string(gf, a - Vector2(g * 0.5, 0), ad, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, renk)
 
 ## Ekonominin gerçek pazar bağlantıları, fiziksel yol çizgisi değildir.
 ## Açık ilişki düz turkuaz, savaşla kapalı ilişki kesik kırmızı.

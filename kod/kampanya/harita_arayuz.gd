@@ -25,6 +25,8 @@ var _etiket_secim: OptionButton
 var _yakin_b: Button
 var _uzak_b: Button
 var _ticaret_aciklama: Label
+var _kesif_kontrol: HBoxContainer
+var _kesif_dugme := {}
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -103,12 +105,26 @@ func _harita_kontrolu() -> void:
 	_yakin_b.pressed.connect(func():
 		if is_instance_valid(HaritaSahne.ornek):
 			HaritaSahne.ornek.yakinlastir(0.8))
+	_kesif_kontrol = HBoxContainer.new()
+	_kesif_kontrol.anchor_left = 1.0
+	_kesif_kontrol.anchor_right = 1.0
+	_kesif_kontrol.offset_left = -u * 6.2
+	_kesif_kontrol.offset_right = -u * 0.2
+	_kesif_kontrol.offset_top = u * 1.45
+	_kesif_kontrol.alignment = BoxContainer.ALIGNMENT_END
+	_kesif_kontrol.add_theme_constant_override("separation", int(u * 0.08))
+	add_child(_kesif_kontrol)
+	for t in [["gozcu", "Gözcü", _gozcu], ["kamp", "Kamp", func(): _hal("kamp")], ["pusu", "Pusu", func(): _hal("pusu")]]:
+		var kb := _dugme(_kesif_kontrol, t[1], t[2])
+		kb.custom_minimum_size = Vector2(u * 1.7, u * 0.7)
+		kb.toggle_mode = true
+		_kesif_dugme[t[0]] = kb
 	_ticaret_aciklama = Label.new()
 	_ticaret_aciklama.anchor_left = 1.0
 	_ticaret_aciklama.anchor_right = 1.0
 	_ticaret_aciklama.offset_left = -u * 7.8
 	_ticaret_aciklama.offset_right = -u * 0.2
-	_ticaret_aciklama.offset_top = u * 1.0
+	_ticaret_aciklama.offset_top = u * 0.98
 	_ticaret_aciklama.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_ticaret_aciklama.add_theme_font_size_override("font_size", int(u * 0.21))
 	_ticaret_aciklama.add_theme_color_override("font_outline_color", Color.BLACK)
@@ -117,6 +133,25 @@ func _harita_kontrolu() -> void:
 	_ticaret_aciklama.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ticaret_aciklama.hide()
 	add_child(_ticaret_aciklama)
+
+func _gozcu() -> void:
+	var h: String = Kampanya.Kesif.gozcu_yolla()
+	kisa_mesaj(h if h != "" else "Gözcüler yola çıktı. %d saat boyunca uzağı göreceksin." % int(Kampanya.Kesif.GOZCU_SURE))
+
+## Kamp ve pusu: ordu durur; yürüyüş emri ikisini de bozar.
+func _hal(yeni: String) -> void:
+	var Kesif := Kampanya.Kesif
+	if Kesif.hal() == yeni:
+		Kesif.hal_sec("")
+		return
+	var h: String = Kesif.hal_sec(yeni)
+	if h != "":
+		kisa_mesaj(h)
+		return
+	if is_instance_valid(HaritaSahne.ornek):
+		HaritaSahne.ornek.emri_iptal()
+		HaritaSahne.ornek.zaman_hizi = 3 if yeni == "kamp" else 1
+	kisa_mesaj("Kamp kuruldu: yaralar ve moral toparlanıyor" if yeni == "kamp" else "Pusudasın: yaklaşan düşman dağınık yakalanır")
 
 ## Alt çubuk: solda ordu durumu, ortada tarih ve zaman düğmeleri, sağda altın ve menü simgeleri.
 func _alt_cubuk() -> void:
@@ -320,6 +355,11 @@ func _process(delta: float) -> void:
 	_haber.visible = K.aktif
 	_durum_panel.visible = K.aktif
 	_harita_kontrol.visible = K.aktif and not pencere_acik()
+	_kesif_kontrol.visible = _harita_kontrol.visible and not K.ordular.is_empty()
+	if _kesif_kontrol.visible:
+		_kesif_dugme["gozcu"].set_pressed_no_signal(K.Kesif.gozcu_kalan() > 0.0)
+		_kesif_dugme["kamp"].set_pressed_no_signal(K.Kesif.hal() == "kamp")
+		_kesif_dugme["pusu"].set_pressed_no_signal(K.Kesif.hal() == "pusu")
 	_ticaret_aciklama.visible = _harita_kontrol.visible and is_instance_valid(HaritaSahne.ornek) and HaritaSahne.ornek.etiket_filtre == HaritaSahne.EtiketFiltre.TICARET
 	if is_instance_valid(HaritaSahne.ornek):
 		_uzak_b.disabled = HaritaSahne.ornek.mesafe >= HaritaSahne.ZOOM_MAX
@@ -336,9 +376,9 @@ func _process(delta: float) -> void:
 		_mesaj_sure -= delta
 		_mesaj.modulate.a = clampf(_mesaj_sure, 0.0, 1.0)
 
-func kisa_mesaj(m: String) -> void:
+func kisa_mesaj(m: String, sure := 2.0) -> void:
 	_mesaj.text = m
-	_mesaj_sure = 2.0
+	_mesaj_sure = sure
 
 func pencere_acik() -> bool:
 	return _pencere != null
@@ -528,7 +568,10 @@ func karsilasma_ac(d: Dictionary) -> void:
 		kim, Kampanya.toplam(d["birlik"]), birlik_metni(d["birlik"]), Kampanya.toplam(o["birlik"]),
 		_guc_metni(o, d), _biyom_adi(K.biyom(o["konum"].x, o["konum"].y))]
 	var h := HaritaSahne.ornek
-	_pencere_ac("Karşılaşma!", metin, [
+	var pusu: bool = K.Kesif.pusuya_dustu(d)
+	if pusu:
+		metin += "\n\nPusudasın. Düşman dağınık yakalandı, gücü ve morali düşük."
+	_pencere_ac("Pusuya düştüler!" if pusu else "Karşılaşma!", metin, [
 		["Savaş (kendin)", func(): _pencere_kapat(); h.savas_sec(d, "kendin")],
 		["Otomatik çöz", func(): _pencere_kapat(); h.savas_sec(d, "otomatik")],
 		["Kaç", func(): _pencere_kapat(); h.savas_sec(d, "kac")],

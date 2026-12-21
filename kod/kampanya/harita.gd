@@ -116,6 +116,11 @@ func _dunyayi_kur() -> void:
 	_saati_uygula()
 	_yerlesimler()
 	_sinirlar()
+	_nokta_imza = -1
+	K.Kesif.guncelle()
+	_kesif_konum = Vector2.INF
+	_sis_guncelle()
+	_noktalari_ciz()
 	odak = _v3(K.oyuncu()["konum"])
 	_figurleri_esle()
 	if K.has_meta("sonuc"):
@@ -148,6 +153,7 @@ func _saati_uygula() -> void:
 		var p: Vector2 = K.oyuncu().konum
 		bolge = K.biyom(p.x, p.y)
 	_yagis.uygula(_isik, K.saat, bolge, true)
+	_sis_isigi()
 
 func _ortam() -> void:
 	var we := WorldEnvironment.new()
@@ -516,6 +522,11 @@ func yer_v3(y: Dictionary) -> Vector3:
 		p = _v3(y["konum"])
 		_yer_v3_onbellek[y["ad"]] = p
 	return p
+
+func nokta_v3(q: Vector2) -> Vector3:
+	if not _yer_v3_onbellek.has(q):
+		_yer_v3_onbellek[q] = _v3(q)
+	return _yer_v3_onbellek[q]
 
 func _yerlesimleri_yenile() -> void:
 	_yerlesimler()
@@ -1000,6 +1011,7 @@ func _process(delta: float) -> void:
 		var dt_h: float = delta * K.SAAT_HIZI * zaman_hizi
 		K.saat_ekle(dt_h)
 		_oyuncu_yuru(o, dt_h)
+		_kesif_adimi(o, dt_h)
 		_karar_sayac += dt_h
 		var karar := _karar_sayac >= 1.0
 		if karar:
@@ -1007,7 +1019,8 @@ func _process(delta: float) -> void:
 		for d in K.ordular.duplicate():
 			if d["tur"] != "oyuncu":
 				_yz(d, dt_h, karar)
-		_carpismalar()
+		if not _arayuz.pencere_acik():  # bu karede açılan olay penceresi ezilmesin
+			_carpismalar()
 		_kayit_sayac += delta
 		if _kayit_sayac > 8.0:
 			_kayit_sayac = 0.0
@@ -1017,6 +1030,14 @@ func _process(delta: float) -> void:
 	if takip_et:
 		odak = odak.lerp(_v3(o["konum"]), minf(1.0, delta * 4.0))
 	_kamera_guncelle()
+	_gorus_sayac -= delta
+	if _gorus_sayac <= 0.0:
+		_gorus_sayac = 0.25
+		_noktalari_ciz()  # onarılan kule, yıkılan kamp; liste aynıysa bir şey yapmaz
+		_gorunen = K.Kesif.gorunen_ordular()
+		if _hedef_ordu >= 0 and not _gorunen.has(_hedef_ordu):
+			_hedef_ordu = -1  # iz kayboldu: son görülen yere kadar gider
+			_arayuz.kisa_mesaj("Ordu gözden kayboldu")
 	_figurleri_esle()
 	var yakin_esik := 180.0
 	for d in K.ordular:
@@ -1025,6 +1046,11 @@ func _process(delta: float) -> void:
 		var f: HaritaOrdu = _figurler[d["id"]]
 		var p := _v3(d["konum"])
 		# Yerleşimde duran lordlar içeride sayılır: haritayı kalabalıklaştırmasın
+		# Sisin içindeki ordu görünmez
+		if not _gorunen.has(d["id"]):
+			f.visible = false
+			f.guncelle(p, "", false, delta)
+			continue
 		var iceride := false
 		if d["tur"] == "lord" and d["yol"].is_empty():
 			if f.durak != d["konum"]:  # aynı yerde beklerken 215 yerleşimi her karede tarama
@@ -1054,6 +1080,143 @@ func _yuru(o: Dictionary, mesafe_: float) -> void:
 			mesafe_ = 0.0
 	o["yol"] = yol
 
+var _gorunen := {}
+var _gorus_sayac := 0.0
+var _kesif_saat := 0.0
+var _kesif_konum := Vector2.INF
+var _kesif_gozcu := -1000.0
+var _hedef_nokta := {}  # {"nokta": ...} ya da {"kamp": ...}
+var _sis_mi: MeshInstance3D
+var _sis_doku: ImageTexture
+var _nokta_mi: MeshInstance3D
+var _nokta_imza := -1
+const KesifArayuz := preload("res://kod/kampanya/kesif_arayuz.gd")
+
+## Keşif: yürüdükçe sis açılır, saat başı iz ve olay denetlenir, kampta dinlenilir.
+func _kesif_adimi(o: Dictionary, dt_h: float) -> void:
+	var Kesif = K.Kesif
+	if not o["yol"].is_empty() and Kesif.hal() != "":
+		Kesif.hal_sec("")
+	Kesif.dinlen(dt_h)
+	var p: Vector2 = o["konum"]
+	# Gözcüler yerinde bekler: yola çıktıkları anda bir kez işlemek yeter
+	var gozcu := float(Kesif.durum().get("gozcu", -1000.0)) if Kesif.gozcu_kalan() > 0.0 else -1000.0
+	if p.distance_squared_to(_kesif_konum) > 4.0 or gozcu != _kesif_gozcu:
+		_kesif_gozcu = gozcu
+		_kesif_konum = p
+		var bulunan: Array = Kesif.guncelle()
+		_sis_guncelle()
+		_noktalari_ciz()
+		var iz: String = Kesif.iz_oku()
+		var satir: Array[String] = []
+		if not bulunan.is_empty():
+			satir.append("Bulundu: " + ", ".join(bulunan.slice(0, 2)))
+		if iz != "":
+			satir.append(iz)
+		if not satir.is_empty():
+			_arayuz.kisa_mesaj("\n".join(satir), 4.5)
+	_kesif_saat += dt_h
+	if _kesif_saat >= 1.0:
+		_kesif_saat = 0.0
+		Kesif.iz_birak()
+		if not _arayuz.pencere_acik():
+			var e: Dictionary = Kesif.olay_denetle(not o["yol"].is_empty())
+			if not e.is_empty():
+				zaman_hizi = 0  # yürüyüş emri durur ama silinmez: olaydan sonra kaldığı yerden sürer
+				KesifArayuz.olay_ac(_arayuz, e)
+	if not _hedef_nokta.is_empty() and o["yol"].is_empty():
+		var h := _hedef_nokta
+		_hedef_nokta = {}
+		zaman_hizi = 0
+		if h.has("nokta"):
+			KesifArayuz.nokta_ac(_arayuz, h["nokta"])
+		elif K.Kesif.kamp_yasiyor(h["kamp"]["no"]):
+			KesifArayuz.kamp_ac(_arayuz, h["kamp"])
+
+## Bilinmeyen toprakların üstünde ince sis: tek dörtgen, ızgaradan üretilen küçük doku.
+func _sis_guncelle() -> void:
+	if _sis_mi == null:
+		_sis_mi = MeshInstance3D.new()
+		var pm := PlaneMesh.new()
+		pm.size = K.YARI * 2.0
+		_sis_mi.mesh = pm
+		var sm := ShaderMaterial.new()
+		sm.shader = load("res://assets/shader/harita_sis.gdshader")
+		_sis_mi.material_override = sm
+		sm.render_priority = -1
+		_sis_mi.position.y = 9.0  # derinlik sınaması kapalı: yüksek dağlar sisten taşmaz
+		_sis_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_sis_mi)
+	var b: Vector2i = K.Kesif.izgara()
+	var s: PackedByteArray = K.Kesif._sis().duplicate()
+	for i in s.size():
+		s[i] = 255 if s[i] != 0 else 0
+	var im := Image.create_from_data(b.x, b.y, false, Image.FORMAT_L8, s)
+	if _sis_doku == null:
+		_sis_doku = ImageTexture.create_from_image(im)
+		(_sis_mi.material_override as ShaderMaterial).set_shader_parameter("bilinen", _sis_doku)
+		_sis_isigi()
+	else:
+		_sis_doku.update(im)
+
+func _sis_isigi() -> void:
+	if _sis_mi != null:
+		var s := fmod(K.saat, 24.0)
+		var gun := clampf(minf(s - 5.0, 20.0 - s) / 2.0, 0.0, 1.0)
+		(_sis_mi.material_override as ShaderMaterial).set_shader_parameter("isik", lerpf(0.07, 1.0, gun))
+
+## Bilinen kalıntılar ve kamplar tek mesh; yalnız liste değişince kurulur.
+func _noktalari_ciz() -> void:
+	var nl: Array = K.Kesif.bilinen_noktalar()
+	var kl: Array = K.Kesif.bilinen_kamplar()
+	var imza := hash([nl.map(func(n): return [n["no"], K.Kesif.nokta_secildi(n)]), kl.map(func(k): return k["no"])])
+	if imza == _nokta_imza:
+		return
+	_nokta_imza = imza
+	if _nokta_mi == null:
+		_nokta_mi = MeshInstance3D.new()
+		_nokta_mi.material_override = renkli_malzeme()
+		add_child(_nokta_mi)
+	if nl.is_empty() and kl.is_empty():
+		_nokta_mi.mesh = null
+		return
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tas := Color(0.56, 0.54, 0.5)
+	var tahta := Color(0.36, 0.26, 0.17)
+	for n in nl:
+		var m := _v3(n["konum"])
+		match n["tur"]:
+			"hoyuk":
+				koni(st, m, 3.2, 2.2, Color(0.4, 0.44, 0.24), 10)
+			"magara", "maden":
+				kure(st, m + Vector3(0, 0.6, 0), 2.2, Color(0.38, 0.36, 0.35))
+				kutu(st, m + Vector3(0, 0.8, 2.0), Vector3(1.4, 1.8, 0.8), Color(0.08, 0.07, 0.07))
+			"kule":
+				silindir(st, m, 1.3, 4.6 if K.Kesif.durum()["nokta"][n["no"]].get("secim", -1) == 0 else 2.6, tas, 8)
+			"gemi":
+				kutu(st, m + Vector3(0, 0.5, 0), Vector3(1.6, 1.0, 5.0), tahta, 0.6)
+				kutu(st, m + Vector3(0, 2.0, 0), Vector3(0.2, 3.4, 0.2), tahta, 0.6)
+			"koru":
+				for i in 5:
+					var a := i * TAU / 5.0
+					silindir(st, m + Vector3(cos(a), 0, sin(a)) * 1.8, 0.3, 2.4, tahta, 5)
+					kure(st, m + Vector3(cos(a) * 1.8, 3.4, sin(a) * 1.8), 1.4, Color(0.2, 0.36, 0.16))
+			"savas_alani":
+				for i in 6:
+					kutu(st, m + Vector3(sin(i * 2.1) * 2.0, 0.8, cos(i * 1.7) * 2.0), Vector3(0.12, 1.8, 0.12), tahta, i * 0.8)
+			_:  # harabe, kervansaray: yarım duvarlar
+				for i in 4:
+					var a := i * PI / 2
+					kutu(st, m + Vector3(cos(a) * 2.0, 0.7 + 0.25 * (i % 3), sin(a) * 2.0), Vector3(0.5, 1.4 + 0.5 * (i % 3), 3.2), tas, -a)
+	for k in kl:
+		var m := _v3(k["konum"])
+		for i in 3:
+			var a := i * TAU / 3.0
+			koni(st, m + Vector3(cos(a), 0, sin(a)) * 2.0, 1.2, 1.8, Color(0.3, 0.24, 0.2), 6)
+		koni(st, m, 0.4, 0.8, Color(1.0, 0.5, 0.15), 5)
+	_nokta_mi.mesh = st.commit()
+
 func _oyuncu_yuru(o: Dictionary, dt_h: float) -> void:
 	if _hedef_ordu >= 0:
 		var h: Dictionary = K.ordu_bul(_hedef_ordu)
@@ -1061,6 +1224,8 @@ func _oyuncu_yuru(o: Dictionary, dt_h: float) -> void:
 			_hedef_ordu = -1
 		elif o["yol"].is_empty() or (o["yol"][o["yol"].size() - 1] as Vector2).distance_to(h["konum"]) > 3.0:
 			o["yol"] = K.yol_bul(o["konum"], h["konum"])
+	if not o["yol"].is_empty() and K.Kesif.hal() != "":
+		K.Kesif.hal_sec("")  # yol bu karede bitecek kadar kısa olsa da yürüyüş kampı ve pusuyu bozar
 	_yuru(o, K.hiz(o) * dt_h)
 	if not _hedef_yer.is_empty() and o["yol"].is_empty():
 		var y := _hedef_yer
@@ -1068,7 +1233,7 @@ func _oyuncu_yuru(o: Dictionary, dt_h: float) -> void:
 		_arayuz.yerlesim_ac(y)
 
 func _yz(d: Dictionary, dt_h: float, karar: bool) -> void:
-	if d.has("kamp_koyu") or d.has("himaye_avi") or d.get("taht", false):
+	if d.has("kamp_koyu") or d.has("gizli_kamp") or d.has("himaye_avi") or d.get("taht", false):
 		return
 	if d.get("durum", "") == "yenik":
 		if K.saat >= d["dirilis"]:
@@ -1207,6 +1372,7 @@ func _yz_karar(d: Dictionary) -> void:
 	var risk := 0.0
 	var emir: String = d.get("emir", "serbest")
 	var konum: Vector2 = d["konum"]
+	var pusuda: bool = K.Kesif.pusuda()
 	var merkez := konum
 	var sinir := INF
 	if emir == "takip":
@@ -1227,6 +1393,9 @@ func _yz_karar(d: Dictionary) -> void:
 		if dist2 > 900.0 or is_same(e, d) or e.get("durum", "") == "yenik" or e.get("esir", false) or not K.dusman_mi(d, e):
 			continue
 		var dist := sqrt(dist2)
+		# Pusudaki oyuncuyu ancak dibine gelen fark eder
+		if e["tur"] == "oyuncu" and dist > 4.0 and pusuda:
+			continue
 		var ge: float = K.guc(e)
 		if e["tur"] == "oyuncu" and e["kacis"] > K.saat:
 			continue
@@ -1293,12 +1462,19 @@ func _carpismalar() -> void:
 				K.yenildi(kazanan)
 			return
 	# Haydutlar azaldıysa yenileri çıkar
-	if K.ordular.filter(func(x): return x["tur"] == "haydut" and not x.has("kamp_koyu") and not x.has("himaye_avi") and not x.has("taht")).size() < 10 and randf() < 0.02:
+	if K.ordular.filter(func(x): return x["tur"] == "haydut" and not x.has("kamp_koyu") and not x.has("himaye_avi") and not x.has("gizli_kamp") and not x.has("taht")).size() < K.Kesif.cete_hedefi() and randf() < 0.02:
 		K._haydut_cikar()
 
-func _karsilasma(d: Dictionary) -> void:
+## Yürüyüş emrini bütün hedefleriyle iptal eder. Yalnız yolu silmek "vardı" sayılır ve
+## uzaktaki yerin penceresini açar.
+func emri_iptal() -> void:
 	K.oyuncu()["yol"] = PackedVector2Array()
+	_hedef_yer = {}
+	_hedef_nokta = {}
 	_hedef_ordu = -1
+
+func _karsilasma(d: Dictionary) -> void:
+	emri_iptal()
 	bekliyor = false
 	zaman_hizi = 0
 	_arayuz.karsilasma_ac(d)
@@ -1323,6 +1499,7 @@ func kusatma_sec(y: Dictionary, nasil: String) -> void:
 				y["garnizon"] = g["birlik"]
 				metin = K.yenilgi_uygula(g)
 			o["kacis"] = K.saat + 2.0
+			K.Kesif.hal_sec("")
 			_arayuz.bilgi_goster(metin)
 			K.kaydet()
 
@@ -1332,13 +1509,14 @@ func savas_sec(d: Dictionary, nasil: String) -> void:
 	match nasil:
 		"kendin":
 			K.bekleyen_savas = {"dusman_id": d["id"], "kurulum": K.savas_kurulumu(d)}
+			K.Kesif.hal_sec("")
 			K.kaydet()
 			get_tree().change_scene_to_file("res://sahneler/ana.tscn")
 		"otomatik":
 			var once_m: int = Kampanya.toplam(o["birlik"])
 			var once_d: int = Kampanya.toplam(d["birlik"])
 			var once_g: float = K.guc(d)
-			var kazandi: bool = K.otomatik_coz(o, d)
+			var kazandi: bool = K.otomatik_coz(o, d, 0.72 if K.Kesif.pusuya_dustu(d) else 1.0)
 			K.yetenek_kazan("taktik", 6.0 + once_d * 0.4)
 			var metin := ""
 			if kazandi:
@@ -1355,7 +1533,9 @@ func savas_sec(d: Dictionary, nasil: String) -> void:
 				K.haber("Gün %d: %s ordusunu yendin." % [K.gun(), d["ad"]])
 			else:
 				metin = K.yenilgi_uygula(d)
+				K.Kesif.kampa_don(d)
 			o["kacis"] = K.saat + 2.0
+			K.Kesif.hal_sec("")
 			_arayuz.bilgi_goster(metin)
 			K.kaydet()
 		"kac":
@@ -1369,11 +1549,15 @@ func savas_sec(d: Dictionary, nasil: String) -> void:
 			d["kacis"] = K.saat + 1.0
 			d["durum"] = "bekle"
 			d["yol"] = PackedVector2Array()
+			K.Kesif.hal_sec("")
+			K.Kesif.kampa_don(d)
 			_arayuz.bilgi_goster(metin)
 
 ## Arayüzden: bir orduyu kovalamaya başla
 func ordu_kovala(d: Dictionary) -> void:
+	K.Kesif.hal_sec("")
 	_hedef_yer = {}
+	_hedef_nokta = {}
 	_hedef_ordu = d["id"]
 	K.oyuncu()["yol"] = K.yol_bul(K.oyuncu()["konum"], d["konum"])
 	takip_et = true
@@ -1454,7 +1638,7 @@ func _uzun_bas(ekran: Vector2) -> void:
 	var en := {}
 	var en_d := u * 1.1
 	for d in K.ordular:
-		if d.get("durum", "") == "yenik" or not _figurler.has(d["id"]):
+		if d.get("durum", "") == "yenik" or not _figurler.has(d["id"]) or not _gorunen.has(d["id"]):
 			continue
 		var p3: Vector3 = _figurler[d["id"]].global_position + Vector3(0, 2.0, 0)
 		if kamera.is_position_behind(p3):
@@ -1503,7 +1687,7 @@ func _dokun(ekran: Vector2) -> void:
 	var en_iyi := {}
 	var en_d := u * 0.7
 	for d in K.ordular:
-		if d["tur"] == "oyuncu" or d.get("durum", "") == "yenik":
+		if d["tur"] == "oyuncu" or d.get("durum", "") == "yenik" or not _gorunen.has(d["id"]):
 			continue
 		var p := _v3(d["konum"]) + Vector3(0, 2.0, 0)
 		if kamera.is_position_behind(p):
@@ -1513,8 +1697,9 @@ func _dokun(ekran: Vector2) -> void:
 			en_d = sd
 			en_iyi = d
 	if not en_iyi.is_empty():
-		_hedef_yer = {}
 		if K.dusman_mi(K.oyuncu(), en_iyi):
+			_hedef_yer = {}
+			_hedef_nokta = {}
 			_hedef_ordu = en_iyi["id"]
 			K.oyuncu()["yol"] = K.yol_bul(K.oyuncu()["konum"], en_iyi["konum"])
 			takip_et = true
@@ -1531,13 +1716,38 @@ func _dokun(ekran: Vector2) -> void:
 		if sd < en_d:
 			en_d = sd
 			yer = y
-	if not yer.is_empty():
+	# Kalıntı ve kamplar yerleşimlerle yarışır: dokunuşa en yakın olan seçilir
+	var nokta := {}
+	en_d = minf(en_d, u * 0.7)
+	for cift in [["nokta", K.Kesif.bilinen_noktalar()], ["kamp", K.Kesif.bilinen_kamplar()]]:
+		for n in cift[1]:
+			var p := _v3(n["konum"]) + Vector3(0, 1.5, 0)
+			if kamera.is_position_behind(p):
+				continue
+			var sd := _ekran(p).distance_to(ekran)
+			if sd < en_d:
+				en_d = sd
+				nokta = {cift[0]: n}
+	if not yer.is_empty() and nokta.is_empty():
 		_hedef_ordu = -1
+		_hedef_nokta = {}
 		_hedef_yer = yer
 		K.oyuncu()["yol"] = K.yol_bul(K.oyuncu()["konum"], yer["konum"] + Vector2(0, 4))
 		if K.oyuncu()["yol"].is_empty():
 			_hedef_yer = {}
 			_arayuz.yerlesim_ac(yer)
+		takip_et = true
+		return
+	if not nokta.is_empty():
+		var q: Vector2 = nokta.values()[0]["konum"]
+		var yol: PackedVector2Array = K.yol_bul(K.oyuncu()["konum"], q)
+		if yol.is_empty() or yol[yol.size() - 1].distance_to(q) > 6.0:
+			_arayuz.kisa_mesaj("Oraya giden bir yol yok")
+			return
+		_hedef_ordu = -1
+		_hedef_yer = {}
+		_hedef_nokta = nokta
+		K.oyuncu()["yol"] = yol
 		takip_et = true
 		return
 	var dunya := _isin(ekran)
@@ -1549,6 +1759,7 @@ func _dokun(ekran: Vector2) -> void:
 		return
 	_hedef_ordu = -1
 	_hedef_yer = {}
+	_hedef_nokta = {}
 	K.oyuncu()["yol"] = K.yol_bul(K.oyuncu()["konum"], hedef)
 	bekliyor = false
 	takip_et = true
