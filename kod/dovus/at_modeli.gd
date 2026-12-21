@@ -32,6 +32,38 @@ var azami_can := 160.0
 var can := 160.0
 ## At zırhı (koşum): gelen hasarı bu oranda azaltır (0..0.45).
 var zirh := 0.0
+## Binek dayanıklılığı biniciden ayrıdır, inip binince sıfırlanmaz.
+var dayaniklilik_azami := 100.0
+var dayaniklilik := 100.0
+var camur_hizi := 0.72
+var yokus_hizi := 0.68
+
+func dayaniklilik_orani() -> float:
+	return clampf(dayaniklilik / maxf(1.0, dayaniklilik_azami), 0.0, 1.0)
+
+## Zemin normalinin yatay bileşeni, eğimin sinüsüdür.
+static func egim(govde: CharacterBody3D) -> float:
+	return clampf(Vector2(govde.get_floor_normal().x, govde.get_floor_normal().z).length(), 0.0, 1.0) if govde.is_on_floor() else 0.0
+
+func surus_carpani(camur: float, eg: float) -> float:
+	var zemin := lerpf(1.0, camur_hizi, clampf(camur, 0.0, 1.0))
+	zemin *= lerpf(1.0, yokus_hizi, clampf(eg * 2.0, 0.0, 1.0))
+	var guc := lerpf(0.55, 1.0, clampf(dayaniklilik_orani() / 0.35, 0.0, 1.0))
+	# Yaralı atın hız kapasitesi azalır.
+	var saglik := lerpf(0.7, 1.0, clampf(can / maxf(1.0, azami_can), 0.0, 1.0))
+	return zemin * guc * saglik
+
+func dayaniklilik_isle(hiz: float, camur: float, eg: float, delta: float) -> void:
+	if olu or delta <= 0.0:
+		return
+	var h := absf(hiz)
+	var degisim := 0.0
+	if h > 5.0:
+		degisim = -(h - 5.0) * 1.8 * (1.0 + clampf(camur, 0.0, 1.0) * 0.5 + clampf(eg, 0.0, 1.0))
+	elif h < 3.0:
+		degisim = 6.0 * (1.0 - h / 3.0)
+	dayaniklilik = clampf(dayaniklilik + degisim * delta, 0.0, dayaniklilik_azami)
+
 var olu := false
 var _olum := -1.0
 var _olum_yan := 1.0
@@ -47,7 +79,7 @@ func can_ayarla(c: float) -> void:
 func darbe_al(miktar: float, nokta := Vector3.INF) -> void:
 	if olu:
 		return
-	miktar *= 1.0 - zirh
+	miktar = maxf(0.0, miktar) * (1.0 - clampf(zirh, 0.0, 0.6))
 	can -= miktar
 	if nokta == Vector3.INF:
 		nokta = global_position + Vector3.UP * 1.2
@@ -241,6 +273,8 @@ func _process(delta: float) -> void:
 		oynatici.advance(delta)
 		_devril(delta)
 		return
+	if not get_parent() is CharacterBody3D:
+		dayaniklilik_isle(0.0, 0.0, 0.0, delta)
 	_biriken += delta
 	_bekleme -= 1
 	if yakin_ses or _bekleme <= 0:

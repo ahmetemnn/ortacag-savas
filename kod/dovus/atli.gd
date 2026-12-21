@@ -210,7 +210,11 @@ func _sur(yon: Vector3, istenen_hiz: float, delta: float) -> void:
 		var aci := (-global_transform.basis.z).angle_to(yon.normalized())
 		if aci > 1.2:
 			istenen_hiz = minf(istenen_hiz, 3.5)
+	var camur := Savas.camur_orani()
+	var egim := AtModeli.egim(self)
+	istenen_hiz *= at.surus_carpani(camur, egim)
 	hiz = move_toward(hiz, istenen_hiz, (IVME if istenen_hiz > hiz else FREN) * delta)
+	at.dayaniklilik_isle(hiz, camur, egim, delta)
 	var ileri := -global_transform.basis.z
 	velocity.x = ileri.x * hiz
 	velocity.z = ileri.z * hiz

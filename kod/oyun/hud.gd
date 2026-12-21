@@ -231,7 +231,7 @@ func _draw() -> void:
 		var at: AtModeli = s.oyuncu.at
 		at_oran = at.can / maxf(1.0, at.azami_can)
 		at_renk = Color(0.8, 0.6, 0.34) if at_oran > 0.3 else Color(1.0, 0.4, 0.3)
-		hl_etiket += " · At"
+		hl_etiket += " · At güç %d%%" % roundi(at.dayaniklilik_orani() * 100.0)
 		if at_oran <= 0.3:
 			hl_renk = Color(1.0, 0.55, 0.4)
 	if o.savusturabilir():

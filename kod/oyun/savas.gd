@@ -65,6 +65,15 @@ var duyuru_suresi := 0.0
 var mevzi: RefCounted
 var _kok: Node3D
 var ok_ruzgari := Vector3.ZERO
+var camur := 0.0
+
+static func camur_orani() -> float:
+	return ornek.camur if ornek != null else 0.0
+
+static func hava_camuru(hava: Dictionary, biyom: String) -> float:
+	if hava.get("tur", "") != "yagmur" or biyom in ["col", "volkan", "kar"]:
+		return 0.0
+	return clampf(float(hava.get("yogunluk", 0.0)), 0.0, 1.0)
 
 func mevzi_onayla() -> void:
 	if mevzi == null:

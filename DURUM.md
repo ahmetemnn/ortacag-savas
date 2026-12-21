@@ -1,18 +1,21 @@
 # Devam noktası
 
-**0.41.0 · codex/0.41-menzilli · geliştirme sürümü**
+**0.42 hazırlığı · codex/0.42-binekler · son tamamlanan 0.41.0**
 
-- Sorumlu Codex. Kaynak codex/0.41-menzilli @ ea94bb0e4c1a6604c3cad2635672fc8e8e23be31.
-- OC-0034 teslimi claude/oc-0034-menzil-dengesi @ 5bcde7b858ae8f01ce8a97d8117f1d2206136305 (#29) incelendi ve bu aşamaya alındı. Etkin görev kalmadı.
-- Son test edilen değişiklik okçu hedef önceliği (okçu, süvari, kaçan hedef ayrımı) ve dört parçalı balistik hat denetimi. Dost veya duvarla kapanan hedef yerine açık hedef seçiliyor. Godot 4.8 başsız okçu hedef 8/8, atış hattı 19/19 ve menzil oyun 105/105 geçti.
-- Son regresyon Godot 4.8 başsız meydan 774/774, garnizon 114/114, ok havuzu 101/101; iki savaşın havuz açık/kapalı izleri aynı. 0.41 geliştirme sürümü tamamlandı. Telefon testi, eldeki silah pozları ve gerçek cihaz performansı açık.
-- Sıradaki iş 0.42 binekler. Doğrulanan 0.41 ucundan yeni dal aç, Claude'a bağımsız on binek denge profili ve testini ver, Codex hareket, zırh, yorgunluk, çamur, eğim, düşüş ve yeniden binme entegrasyonunu üstlensin. Ana dala/yayına dokunma.
+- Sorumlu Codex. Taban codex/0.42-binekler @ d1c219a3575d4493009a8767f67320b846be0947 (doğrulanan 0.41.0).
+- Etkin OC-0035. Claude ayrı claude/oc-0035-binek-dengesi dalında saf binek profilleri ve testiyle görevlendirildi; köprü d7e0fcd9b7f4cd9ccc293d43f82ef958b2730aad, push 50701546032 başarılı. Teslim henüz doğrulanmadı. Bu görevi tekrarlama.
+- Son test edilen değişiklik binek dayanıklılığı, yorgunluk, çamur ve eğim, yaralı atın hızı, zırh sınırı, yakınlık ve yeniden biniş. Godot 4.8 başsız binek sürüşü 17/17, süvari 14/14, menzil oyun 105/105, atış hattı 19/19, rüzgâr 330/330; komutan ve hava testleri derleme hatası düzeltildikten sonra 39/39 ve 19432/19432.
+- Açık dosyalar kod/dovus/at_modeli.gd, atli.gd, kod/oyuncu/oyuncu.gd, kod/oyun/savas.gd, ana.gd, hud.gd, ayar menüsü ve ayarlar. Claude dosyalarını koru. Sonraki iş teslim PR'ını incele, on profili oyuncu/AI bineklerine, seçim ve kayıt sistemine bağla; ivme/dönüş/zırh ile regresyonları tamamla. Meydan ve garnizon son koşusunun sonucunu doğrula. Telefon ölçümü yok.
 
 ### Görev paylaşımı
 
 Codex ana kod, birleştirme ve regresyondan sorumlu. Claude her sürümde ayrı modül ve test üstlenir. Gemini yalnız ihtiyaç doğduğunda genel kurgu, diyalog, görev veya eğitim metni taslağı hazırlar. Depo içeriği gönderilmez. Günlük işlerde GPT-6.2 Sol ve Claude Sonnet 5.5 tercih edilir. Gerçek model seçimi mümkünse zor sorunlarda GPT-6.3 Astra kullan, iş bitince Sol’a dön. Karmaşık Claude görevlerinde Opus 5.5 tercih edilir. Uzun kurgu için Gemini 4 Argon tercih edilir. Otomatik içerik köprüsü Gemini 4 Hydrogen kullanacak şekilde ayarlandı. Bunlar tercihtir. İş akışını değiştirme veya ücretli kullanım açma.
 
 ## Önceki sürümler
+
+**0.41.0 · codex/0.41-menzilli @ d1c219a3575d4493009a8767f67320b846be0947**
+
+Dokuz menzilli silah, atlı atış, dost ateşi, mühimmat toplama, okçu öncelikleri ve atış hattı. Godot 4.8 başsız regresyonları geçti, ok havuzu 101/101, iki ardışık savaş izi aynı.
 
 **0.40.0 · codex/0.40-yakin-dovus**
 

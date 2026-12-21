@@ -658,6 +658,8 @@ func ata_yakin() -> bool:
 		and global_position.distance_to(at.global_position) < 3.2
 
 func ata_bin() -> void:
+	if not ata_yakin():
+		return
 	call_deferred("_interp_sifirla")
 	if yay_elde and not menzil_profili.atli:
 		yay_kus(false)
@@ -687,6 +689,8 @@ func ata_bin() -> void:
 	Ses.cal("toynak", global_position, 0.0, 0.8)
 
 func attan_in() -> void:
+	if not atta or not is_instance_valid(at):
+		return
 	call_deferred("_interp_sifirla")
 	atta = false
 	at_hiz = 0.0
@@ -753,8 +757,11 @@ func _at_sur(g: Dokunmatik, delta: float, savasiyor: bool) -> void:
 	else:
 		_at_acisal = move_toward(_at_acisal, 0.0, 6.0 * delta)
 	at_yon += _at_acisal * delta
-	istenen *= float(gelisim.get("at", 1.0))
+	var camur := Savas.camur_orani()
+	var egim := AtModeli.egim(self)
+	istenen *= float(gelisim.get("at", 1.0)) * at.surus_carpani(camur, egim)
 	at_hiz = move_toward(at_hiz, istenen, (AT_IVME if istenen > at_hiz else AT_FREN) * delta)
+	at.dayaniklilik_isle(at_hiz, camur, egim, delta)
 	_kazan("binicilik", absf(at_hiz) * delta * 0.012)
 	var ileri := Vector3(-sin(at_yon), 0, -cos(at_yon))
 	velocity.x = ileri.x * at_hiz

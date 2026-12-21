@@ -781,3 +781,7 @@ Okçular menzil içindeki en iyi dört adayı değerlendirir, düşman okçular�
 ## 0.41.0 · Menzilli savaş
 
 Godot 4.8 başsız son regresyon: okçu hedef 8, atış hattı 19, menzil oyun 105, profil 59, menzil dengesi 382, silah dengesi 383, rüzgâr 330, nefes 9, ok sahası 4, erişim 14, süvari 14, düello 44, talim 10, meydan 774, garnizon 114, ok havuzu 101. Hata yok. Havuzlu ve havuzsuz savaşlarda 436 atış, yeni ok sayısı 436→217, iki ardışık savaşın oyun izleri aynı. Başsız test ortamında kare medyanı 20,913→21,423 ms, p95 31,513→32,740 ms; bu değişken süreler telefon sonucu veya performans iyileşmesi kanıtı değildir. Silah duruşları, dokunma hissi ve gerçek cihaz ölçümü ayrıca gerekli. Mağaza veya web yayını yapılmadı.
+
+### 0.42 hazırlığı · Binek sürüşü
+
+Atın kendi dayanıklılığı var. Dörtnalda tüketilir, düşük hızda ve boşta toparlanır. İnme ve tekrar binmede korunur. Yorgunluk, yaralanma, yokuş ve kampanyadaki yağmurdan oluşan çamur hız kapasitesini etkiler. Oyuncu ve yapay zekâ ortak hesap kullanır; HUD dayanıklılığı gösterir. Ölüyken toparlanma ve uzaktan binme engellendi. Godot 4.8 başsız binek sürüşü 17, süvari 14, menzil oyun 105, atış hattı 19, rüzgâr 330, komutan 39 ve hava 19432 kontrolde hata yok. OC-0035 denge profilleri aktarımı başarılı, teslim bekleniyor. Gerçek telefon testi yapılmadı.
