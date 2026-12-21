@@ -610,6 +610,7 @@ func yeni_oyun(bas: String, krallik := -1, hemen_kaydet := true) -> void:
 	saat = 8.0
 	_akis_yollari.clear()
 	yerlesimler.clear()
+	_kultur_doygunluk = PackedFloat32Array()
 	ordular.clear()
 	olaylar.clear()
 	gunluk = []
@@ -928,10 +929,46 @@ static func toplam(b: Dictionary) -> int:
 		t += int(b[k])
 	return t
 
+## Krallık başına stratejik mal doygunluğu (0..1). Günde bir hesaplanır, kayda girmez.
+var _kultur_doygunluk := PackedFloat32Array()
+
+func kultur_doygunlugu(k: int) -> float:
+	if k < 0 or k >= KRALLIKLAR.size():
+		return 0.0
+	if _kultur_doygunluk.size() != KRALLIKLAR.size():
+		kultur_doygunlugu_hesapla()
+	return _kultur_doygunluk[k]
+
+func kultur_doygunlugu_hesapla() -> void:
+	_kultur_doygunluk.resize(KRALLIKLAR.size())
+	for k in KRALLIKLAR.size():
+		var mal: String = Kultur.uzmanlik(k)["mal"]
+		var toplam_oran := 0.0
+		var n := 0
+		for y in yerlesimler:
+			if yer_krallik(y) != k or y["tur"] == "koy" or not pazar_var(y):
+				continue
+			pazar_hazirla(y)  # deterministik ve tekrar güvenli; açılmamış pazar ilk kez kurulur
+			if not (y["stok"] is Dictionary):
+				continue
+			var hedef := _stok_hedefi(y, mal)
+			if hedef <= 0.0:
+				continue
+			toplam_oran += minf(1.0, _stok(y, mal) / hedef)
+			n += 1
+		_kultur_doygunluk[k] = toplam_oran / n if n > 0 else 0.5
+
+## Birlik türünün kültür çarpanı (1.0 = bonus yok).
+func kultur_carpani(k: int, tur: String) -> float:
+	if k < 0 or k >= KRALLIKLAR.size():
+		return 1.0
+	return 1.0 + Kultur.bonus(k, tur, kultur_doygunlugu(k))
+
 func guc(o: Dictionary) -> float:
 	var g := 0.0
+	var kk: int = int(o.get("krallik", -1)) if o.get("tur") != "haydut" else -1
 	for k in o["birlik"]:
-		g += float(o["birlik"][k]) * GUC[k]
+		g += float(o["birlik"][k]) * GUC[k] * kultur_carpani(kk, k)
 	if o.has("kademe"):
 		kademe_esitle(o)
 		for k in o["kademe"]:
@@ -1238,6 +1275,7 @@ func yukle(y := -1) -> bool:
 	destek = clampi(d.destek, 0, 100) if d.get("destek") is int else 60
 	oylama_gunu = clampi(d.oylama_gunu, -10, gun()) if d.get("oylama_gunu") is int else -10
 	yerlesimler = d["yerlesimler"]
+	_kultur_doygunluk = PackedFloat32Array()
 	ordular = d["ordular"]
 	sonraki_id = d["sonraki_id"]
 	olaylar = d["olaylar"]
@@ -2083,6 +2121,7 @@ func yuk_kaybet(o: Dictionary, oran: float) -> int:
 const HavaProfili := preload("res://kod/oyun/hava.gd")
 
 func _pazar_gunu() -> void:
+	_kultur_doygunluk = PackedFloat32Array()  # yeni günün stoklarıyla tembel yeniden hesap
 	for y in yerlesimler:
 		if not pazar_var(y) or not y.has("stok"):
 			continue

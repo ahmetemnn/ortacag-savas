@@ -568,6 +568,9 @@ func yerlesim_ac(y: Dictionary) -> void:
 	var kr: Dictionary = K.kr(y["krallik"])
 	var tur: String = {"sehir": "Şehir", "kale": "Kale", "koy": "Köy"}[y["tur"]]
 	var metin: String = "%s · %s krallığı · Sahibi: %s\n%s" % [tur, kr["ad"], y["sahip"], kr["tarif"]]
+	var uz: Dictionary = Kultur.uzmanlik(int(y["krallik"]))
+	if not uz.is_empty():
+		metin += "\nUzmanlık: %s · %s stoku %%%d (uzman birliklere en çok +%%%d güç)" % [uz["ad"], K.MALLAR[uz["mal"]][0], int(K.kultur_doygunlugu(int(y["krallik"])) * 100.0), int(Kultur.AZAMI_BONUS * 100.0 if uz["birlik"] != "" else Kultur.KARMA_BONUS * 100.0)]
 	if y.get("bagimsiz", false):
 		metin = "%s · Bağımsız yerleşim · Yönetim: %s\nHiçbir krallığa bağlı değil; savaşta tarafsız, pazarı her zaman açık." % [tur, y["sahip"]]
 		if K.himayede(y):
