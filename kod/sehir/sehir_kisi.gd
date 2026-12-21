@@ -13,6 +13,7 @@ var kultur := 0
 var renk := Color.WHITE
 var renk2 := Color.WHITE
 var bakis := 0.0
+var serit := Vector2(1.9, 2.9)  # sokak ekseninden sağa uzaklık
 var agi: Dictionary = {}     # yalnız gezenlerde dolu
 var gorsel: AskerGorsel
 var acik := false
@@ -34,7 +35,7 @@ func kur(p_rol: String, p_no: int, tohum: int) -> void:
 func gez(ag: Dictionary, bas: int) -> void:
 	agi = ag
 	_dugum = bas
-	_serit = _r.randf_range(1.9, 2.9)
+	_serit = _r.randf_range(serit.x, serit.y)
 	_sonraki = _komsu_sec(bas, -1)
 	var p: Vector2 = (agi["dugum"][bas] as Vector2) + _sag(_yon(bas, _sonraki)) * _serit
 	position = Vector3(p.x, 0, p.y)

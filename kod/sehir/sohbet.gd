@@ -20,6 +20,12 @@ const ROLLER := {
 	"liman": ["Liman reisi", ["Rüzgâr dönmeden yüklemek lazım.", "Deniz borç tanımaz."]],
 	"yoksul": ["Mahalle büyüğü", ["Buraya pek uğrayan olmaz.", "Surun içindeyiz ama sofranın dışındayız."]],
 	"zindan": ["Zindancı", ["Anahtarlar bende, umut kapıda kalır.", "Bağıran çok olur, dinleyen olmaz."]],
+	"koy_kapi": ["Köy yolu", ["Yolun açık olsun yolcu.", "Köyün kapısı yok, gönlü var."]],
+	"muhtar": ["Muhtar", ["Köy küçük, derdi büyük. Gel otur.", "Ben kırk yıldır bu çeşmenin başındayım."]],
+	"tarla": ["Çiftçi", ["Toprak yalan söylemez, ne verirsen onu verir.", "Göğe bakmadan söz vermem."]],
+	"agil": ["Çoban", ["Kurt dumanlı havayı sever, çeteler de.", "Her birinin adını bilirim."]],
+	"degirmen": ["Değirmenci", ["Taş döndükçe ekmek var.", "Rüzgâr bedava, un değil."]],
+	"koylu": ["Köylü", ["Yolcunun duası kabul olur derler.", "Tarladan geliyorum, hâlim yok ama buyur.", "Hayırlı günler."]],
 	"halk": ["Kasabalı", ["Acelem var ama söyle.", "Hayırlı günler yolcu.", "Seni daha önce gördüm mü?"]],
 }
 
@@ -49,11 +55,15 @@ static func soylentiler(y: Dictionary) -> Array[String]:
 		if is_same(z, y) or z["tur"] != "sehir" or p.distance_to(z["konum"]) > MENZIL or K.oyuncuya_dusman(K.yer_krallik(z)):
 			continue
 		for m in K.MALLAR:
+			if y["tur"] == "koy" and not K.alinabilir(y, m):
+				continue
 			var kar: int = K.satis_fiyati(z, m) - K.alis_fiyati(y, m)
 			if kar > 0 and kar > int(en.get("kar", 0)):
 				en = {"kar": kar, "mal": K.MALLAR[m][0], "yer": z["ad"]}
 	if not en.is_empty():
 		s.append("%s buradan alınıp %s pazarında satılsa birim başına %d altın bırakıyormuş." % [en["mal"], en["yer"], en["kar"]])
+	if y["tur"] == "koy":
+		s.append_array(_koy_haberi(y))
 	# En yakın haydut
 	var hd := {}
 	var hm := 45.0
@@ -71,7 +81,7 @@ static func soylentiler(y: Dictionary) -> Array[String]:
 		if j != k and k >= 0 and K.savasta(k, j):
 			dus.append(K.kr(j)["ad"])
 	if dus.is_empty():
-		s.append("Savaş yok, esnafın yüzü gülüyor.")
+		s.append("Savaş yok, herkesin yüzü gülüyor.")
 	else:
 		s.append("%s ile savaş sürüyor. Analar oğullarını saklıyor." % " ve ".join(dus))
 	# Turnuva
@@ -88,6 +98,24 @@ static func soylentiler(y: Dictionary) -> Array[String]:
 			s.append("Ambarlarda %s azalmış. %s eski gücünde değil diyorlar." % [mal.to_lower(), u["ad"]])
 		elif d > 0.9:
 			s.append("Ambarlar %s dolu. %s hiç bu kadar hazırlıklı olmamıştı." % [mal.to_lower(), u["ad"]])
+	return s
+
+## Köyün kendi derdi: ekin, kuraklık, baskın, sürü ve oyuncuya bakışı.
+static func _koy_haberi(y: Dictionary) -> Array[String]:
+	var K := Kampanya
+	var Koy := K.KoyYasami
+	var k: Dictionary = Koy.hazirla(y)
+	var s: Array[String] = []
+	if Koy.kurak_mi(y["konum"], K.gun()):
+		s.append("Kuyular çekildi. %s" % ("Neyse ki yeni kuyu tuttu." if Koy.kuyu_var(y) else "Bir kuyu açtıran olsa köy kurtulur."))
+	elif float(k["ekin"]) >= Koy.HASAT_ESIK:
+		s.append("Başaklar altın gibi. Hasat eli bekliyor.")
+	if float(k["hasar"]) >= 5.0:
+		s.append("Çete geldi, evleri yaktı. Damı olmayan komşularımız ahırda yatıyor.")
+	if Koy.guven(y) >= Koy.GUVEN_DOST:
+		s.append("Senin için burada kapı çalmaya gerek yok, içeri gir.")
+	elif Koy.guven(y) < 15.0:
+		s.append("Muhtar adını duyunca yüzünü ekşitiyor.")
 	return s
 
 static func yon(v: Vector2) -> String:

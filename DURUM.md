@@ -1,5 +1,15 @@
 # Devam noktası
 
+**0.53.0 · claude/0.53-gezilebilir-koy → geliştirme dalı**
+
+- Sorumlu Claude; kullanıcı kararıyla projede artık yalnız Claude çalışıyor, Codex görev paylaşımı geçersiz. Birleşik geliştirme dalı adı değişmedi: `codex/0.50-dunya-haritasi`. Her sürüm ayrı `claude/` dalında yapılıp PR ile oraya birleştirilir; `main` ve yayın kullanıcıya bağlıdır.
+- Köy yaşamı `kod/kampanya/koy_yasami.gd`: güven, ekin, sürü, yaz kuraklığı ve kuyu, çete baskını, onarım, hasada yardım, nakliye (güvenceli, köy başına 15 günde bir). Veri `y["koy"]` altında; eski kayıtta ilk bakışta kurulur.
+- Gezilebilir köy: 135 köye ayrı plan; muhtar, pazar, tarla, ağıl, değirmen. Ekin boyu, sürü ve yanmış evler gerçek durumdan çizilir, işlemden sonra yenilenir.
+- Bağımsız incelemenin 15 bulgusu giderildi. Godot 4.8 başsız köy yaşamı 1592 denetim, şehir gezisi ve regresyonlar geçti. 60 günlük harita simülasyonunda 135 köyün 17'si baskın gördü, ortalama refah korundu. Görünüm lavapipe ile kontrol edildi; telefon yok.
+- Sıradaki: 0.54 keşif sisi, iz, gözcü, pusu, kalıntı, haydut kampları ve kervan kararları.
+
+## Önceki devam noktası
+
 **0.52.0 · claude/0.52-gezilebilir-sehir**
 
 - Sorumlu Claude (kullanıcı isteğiyle). Kaynak codex/0.50-dunya-haritasi @ bd83ef9 (PR #38–40 birleşik; 0.50 ve 0.51 işleri dahil). Sürüm numarası 0.49.0'dan 0.52.0'a alındı.

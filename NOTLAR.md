@@ -867,3 +867,7 @@ Doğrulanan 0.49.0 tabanından yeni dal açıldı. OC-0043 bağımsız dünya ka
 ### 0.52.0 · Gezilebilir şehir
 
 Plan 4×4 hücre ve üç sokak ekseninden kurulur; tohum şehir adıdır, kayda alan eklenmez (yalnız `sadaka_gun`). Mimari biçimi kurucu kültürden (`Mimari.bicim`), renk güncel sahipten gelir. `SehirArayuz`, `HaritaArayuz`'dan türer; "Geri" düğmelerinin çağırdığı `yerlesim_ac` şehirde pencereyi kapatır. Şehirde harita zamanı akmaz. Aynı anda en çok 7 kişi modeli açıktır ve her turda bir model kurulur. Turnuva geçişi `HaritaSahne`'den `HaritaArayuz._turnuva_katil` içine taşındı.
+
+### 0.53.0 · Köy yaşamı
+
+Ekin ilkbaharda başlar, yaklaşık 60 günde olgunlaşır, yılda bir biçilir. Kuyusuz her kurak gün hasattan kalıcı %2,2 düşürür. Güven 30'dan başlar; fiyat çarpanı 0,75–1,1. Görev çetesi, kamp, taht ordusu ve haraç avcıları köy basmaz. Köy sahnesi `SehirSahnesi` ile ortaktır; plan `koy_plani.gd`, durum değişince `_koy_yenile` yalnız yapıları yeniden kurar.
