@@ -21,6 +21,7 @@ uniform vec3 sakal_renk = vec3(0.2, 0.14, 0.09);
 uniform vec4 sakal_yer = vec4(-1.0); // ağız merkezi (x, y), yüz ölçeği (sx, sy)
 uniform vec3 goz_merkez = vec3(-1.0); // x, y, yarıçap (UV)
 // Yara izi (0 yok, 1 yanak, 2 kaş, 3 çene), dövme (0 yok, 1 alın, 2 yanak çizgileri, 3 çene), yaşlılık kırışıkları
+uniform int ifade = 0; // 0 nötr, 1 ciddi, 2 sert, 3 neşeli
 uniform int yara = 0;
 uniform int dovme = 0;
 uniform float kirisik = 0.0;
@@ -41,8 +42,27 @@ bool icinde(vec2 uv, vec4 r) {
 	return uv.x >= r.x && uv.x <= r.z && uv.y >= r.y && uv.y <= r.w;
 }
 
+// Yüz dokusundaki ağız ve kaş çevresinde küçük yerel ifade değişimi.
+// Nötr ve desteklenmeyen modellerde UV kesinlikle değişmez.
+vec2 ifade_uv(vec2 uv) {
+	if (ifade == 0 || sakal_yer.x < 0.0 || !icinde(uv, bolge)) {
+		return uv;
+	}
+	vec2 d = (uv - sakal_yer.xy) / sakal_yer.zw;
+	float agiz = elips(d, vec2(1.65, 1.2));
+	float kose = smoothstep(0.2, 1.1, abs(d.x));
+	float kas = elips(vec2(abs(d.x) - 1.15, d.y + 3.8), vec2(1.2, 0.9));
+	float orta = 1.0 - smoothstep(0.3, 1.6, abs(d.x));
+	float dy = 0.0;
+	if (ifade == 1) { dy = -0.12 * agiz * kose - 0.10 * kas; }
+	else if (ifade == 2) { dy = -0.24 * agiz * kose - 0.33 * kas * orta; }
+	else if (ifade == 3) { dy = 0.36 * agiz * kose + 0.12 * kas; }
+	return uv + vec2(0.0, dy * sakal_yer.w);
+}
+
 void fragment() {
-	vec4 t = texture(doku, UV);
+	vec2 duv = ifade_uv(UV);
+	vec4 t = texture(doku, duv);
 	vec3 c = pow(max(t.rgb, vec3(0.0)), vec3(1.0 / 2.2));
 	float mx = max(c.r, max(c.g, c.b));
 	float mn = min(c.r, min(c.g, c.b));
@@ -125,6 +145,6 @@ void fragment() {
 	METALLIC = metal;
 	ROUGHNESS = puruz;
 	if (normal_var) {
-		NORMAL_MAP = texture(normal_doku, UV).rgb;
+		NORMAL_MAP = texture(normal_doku, duv).rgb;
 	}
 }

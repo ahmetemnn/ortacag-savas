@@ -550,6 +550,9 @@ func ekipman_gorunumu(zirh: int, migfer: int) -> void:
 					d.roughness = 0.45
 				mi.set_surface_override_material(i, d)
 
+	if is_instance_valid(_sac_ek) or is_instance_valid(_sakal_ek):
+		bas_parcalari_goster(not _kask_gorunur())
+
 ## Kültüre ve rütbeye göre görünüş (Kiyafet). rutbe: 0 acemi, 1 asker, 2 elit.
 func gorunum_uygula(kultur: int, rutbe: int, renk: Color, renk2: Color, ton_uygula := true) -> void:
 	if model == null:
@@ -589,6 +592,8 @@ func gorunum_uygula(kultur: int, rutbe: int, renk: Color, renk2: Color, ton_uygu
 		kal.position = Vector3(0, 0.18, -0.08)
 		# Kol kemiği kalkanı yana yatırır: şekilli kalkanların sivri ucu aşağı baksın.
 		kal.rotation_degrees = Vector3(0, 180, 0 if k["kalkan"] == "yuvarlak" else Kiyafet.KALKAN_Z)
+	if is_instance_valid(_sac_ek) or is_instance_valid(_sakal_ek):
+		bas_parcalari_goster(not _kask_gorunur())
 	if not ton_uygula:  # beden_uygula malzemeyi zaten yeniden kuracak
 		return
 	# Zırh tonu: acemi soluk ve kumaş gibi, elit parlak çelik
@@ -635,6 +640,8 @@ static func _kil(i) -> Color:
 func beden_uygula(g: Dictionary) -> void:
 	if model == null or g.is_empty():
 		return
+	g = GorunumProfili.duzelt(g, model_adi)
+	var uyum := GorunumProfili.uyum(model_adi, g, _kask_gorunur())
 	var boy := float(g.get("boy", 1.0))
 	var iri := float(g.get("irilik", 1.0))
 	model.scale = Vector3(iri, boy, iri)
@@ -651,7 +658,7 @@ func beden_uygula(g: Dictionary) -> void:
 		if sb2 >= 0:
 			var om := float(g.get("omuz", 1.0))
 			iskelet.set_bone_pose_scale(sb2, Vector3(om, 1.0, lerpf(1.0, om, 0.4)))
-	if not YUZ_BOLGESI.has(model_adi):
+	if not uyum.yuz:
 		return
 	if _ten_shader == null:
 		_ten_shader = load("res://assets/shader/ten.gdshader")
@@ -695,6 +702,7 @@ func beden_uygula(g: Dictionary) -> void:
 			sm.set_shader_parameter("sac_mod", 1.0 if sac_tip == 1 else 0.0)
 			sm.set_shader_parameter("goz", Vector3(goz_r.r, goz_r.g, goz_r.b))
 			sm.set_shader_parameter("goz_merkez", GOZ_YERI[model_adi])
+			sm.set_shader_parameter("ifade", int(g.ifade) if uyum.ifade else 0)
 			if model_adi == "paladin":
 				sm.set_shader_parameter("sakal_tip", sakal_tip)
 				sm.set_shader_parameter("sakal_renk", Vector3(sakal_r.r, sakal_r.g, sakal_r.b))
@@ -718,7 +726,7 @@ func beden_uygula(g: Dictionary) -> void:
 			ek.queue_free()
 	_sac_ek = null
 	_sakal_ek = null
-	if model_adi == "paladin":
+	if uyum.sac_bicim and is_instance_valid(iskelet):
 		var sn := Kiyafet.sac(sac_tip, sac_r)
 		if sn != null:
 			_sac_ek = _tak("mixamorig_Head", sn, Vector3.ZERO, Vector3.ZERO)
@@ -728,8 +736,15 @@ func beden_uygula(g: Dictionary) -> void:
 	bas_parcalari_goster(not _kask_gorunur())
 
 func _kask_gorunur() -> bool:
+	if not is_instance_valid(model):
+		return false
 	for mi: MeshInstance3D in model.find_children("Paladin_J_Nordstrom", "MeshInstance3D", true, false):
-		return mi.visible
+		if mi.visible:
+			return true
+	# Kültür miğferi (bez dahil) saç ve uzun sakal ile çakışabilir.
+	for ek in model.find_children("MigferEk", "BoneAttachment3D", true, false):
+		if ek.visible:
+			return true
 	return false
 
 ## Kask takılıyken saç ve sakal kaskın içinden taşmasın.

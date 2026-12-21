@@ -927,11 +927,18 @@ func yukle(y := -1) -> bool:
 	oyuncu_adi = d.get("oyuncu_adi", "Adsız")
 	soy = d.get("soy", [])
 	es = d.get("es", {})
-	oyuncu_model = d.get("oyuncu_model", "paladin")
+	var kayit_model = d.get("oyuncu_model", "paladin")
+	oyuncu_model = String(kayit_model) if kayit_model is String and GorunumProfili.MODELLER.has(kayit_model) else "paladin"
 	oyuncu_renk = d.get("oyuncu_renk", Color("41587f"))
 	oyuncu_renk2 = d.get("oyuncu_renk2", Color("b3913f"))
 	oyuncu_simge = d.get("oyuncu_simge", 0)
-	oyuncu_gorunus = d.get("oyuncu_gorunus", {})
+	var kayit_gorunus = d.get("oyuncu_gorunus", {})
+	oyuncu_gorunus = {}
+	if kayit_gorunus is Dictionary and not kayit_gorunus.is_empty():
+		var eski: Dictionary = kayit_gorunus.duplicate(true)
+		if not eski.has("renk3"):
+			eski.renk3 = oyuncu_renk.darkened(0.3)
+		oyuncu_gorunus = GorunumProfili.duzelt(eski, oyuncu_model)
 	oyuncu_hikaye = d.get("oyuncu_hikaye", "")
 	oyuncu_koken = d.get("oyuncu_koken", 7)
 	gorevler = d.get("gorevler", [])

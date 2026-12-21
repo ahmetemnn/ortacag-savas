@@ -89,6 +89,8 @@ var _gorunus := {"bas": 1.0, "boyun": 1.0, "omuz": 1.0, "yara": 0, "dovme": 0, "
 	"sac_tipi": 0, "sakal_tipi": 0, "bolum": 0, "renk3": Color("2e2826")}
 var _kardes := ""
 var _yakin := false
+var _rutbe_onizleme := -1
+var _hazir_no := 0
 var _onceki_adim := 0
 var _kam: Camera3D
 var _hikaye_etiket: Label
@@ -164,13 +166,10 @@ func _onizleme_kur(b: Vector2) -> void:
 	# Bütün ekranı kaplayan 3D sahne: seçilen krallığın topraklarında bir ordugâh.
 	var kap := SubViewportContainer.new()
 	kap.stretch = true
-	kap.set_anchors_preset(Control.PRESET_FULL_RECT)
-	kap.size = b
 	kap.mouse_filter = Control.MOUSE_FILTER_STOP
 	kap.gui_input.connect(_onizleme_girdi)
 	add_child(kap)
-	kap.position = Vector2.ZERO
-	kap.size = b
+	kap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_vp = SubViewport.new()
 	_vp.own_world_3d = true
 	_vp.size = Vector2i(b)
@@ -308,6 +307,8 @@ func _poz() -> Array:
 		return POZLAR.get(_evre[EVRE_SIRASI[_adim - 1]], [])
 	if _adim == 0:
 		return ["serbest", "", 1, false]
+	if _adim == 7 and _rutbe_onizleme >= 0:
+		return ["serbest", "", _rutbe_onizleme, false]
 	return []
 
 ## Önizlemede eldeki silah sınıfı: hikâye adımında seçeneğe göre, Beden adımında seçilen silah.
@@ -352,10 +353,11 @@ func _durus_ayarla() -> void:
 func _kask_goster() -> void:
 	if _gorsel == null or _gorsel.model == null:
 		return
-	if _kultur_kiyafeti and not _yakin:
-		# Kültürün başlığı takılı: modelin kendi kaskı gizli; başlık varsa saç-sakal altında kalır.
-		var tip: String = Kiyafet.kultur(_koken)["migfer"][clampi(int(_poz()[2]), 0, 2)]
-		_gorsel.bas_parcalari_goster(tip == "" or tip in ["sapka", "sarik", "kukulete", "kurk"])
+	if _kultur_kiyafeti:
+		# Yakın yüz görünümünde kültür miğferini de çıkar; asıl kask hep gizli.
+		for ek in _gorsel.model.find_children("MigferEk", "BoneAttachment3D", true, false):
+			ek.visible = not _yakin
+		_gorsel.bas_parcalari_goster(not _gorsel._kask_gorunur())
 		return
 	for mi: MeshInstance3D in _gorsel.model.find_children("Paladin_J_Nordstrom", "MeshInstance3D", true, false):
 		mi.visible = not _yakin
@@ -553,7 +555,10 @@ func _secenek(ebeveyn: Control, metin: String, secili: bool, eylem: Callable, bo
 # ---------------------------------------------------------------- adımlar
 
 func _goster() -> void:
+	_model = _model if GorunumProfili.MODELLER.has(_model) else "paladin"
+	_gorunus = GorunumProfili.duzelt(_gorunus, _model)
 	for c in _icerik.get_children():
+		_icerik.remove_child(c)
 		c.queue_free()
 	_kaydir.scroll_vertical = 0
 	var noktalar := ""
@@ -641,15 +646,32 @@ func _kokene_gore_renk() -> void:
 	_renk = kr["renk"]
 	_renk2 = kr["renk2"]
 
+## Hazır görünüm fiziksel özellikleri kültürden bağımsız seçer, armaya dokunmaz.
+func _hazir_gorunum(rutbe: int) -> void:
+	_hazir_no += 1
+	var profil := GorunumProfili.hazir(_koken, rutbe, _hazir_no)
+	_model = profil.model
+	for k in ["yas", "ten", "sac", "kas", "sakal_renk", "goz", "sac_tipi", "sakal_tipi", "yara", "dovme", "ifade", "boy", "irilik", "omuz", "bas", "boyun"]:
+		_gorunus[k] = profil[k]
+	_rutbe_onizleme = rutbe
+
 func _gorunum_adimi() -> void:
+	_baslik("Kültürel donanım önizlemesi")
+	var gr := _izgara(4)
+	for i in range(-1, 3):
+		_secenek(gr, ["Kendi", "Acemi", "Asker", "Elit"][i + 1], _rutbe_onizleme == i, func():
+			_rutbe_onizleme = i
+			_goster_kaydirmadan(), Vector2(_u * 1.68, _u * 0.55))
+	_metin("Yalnız görünüşü gösterir; savaş donanımını değiştirmez.", 0.2)
+	var hazir := _dugme("Hazır görünüm değiştir", func():
+		_hazir_gorunum(maxi(0, _rutbe_onizleme))
+		_goster_kaydirmadan())
+	_icerik.add_child(hazir)
 	_baslik("Yaş")
 	var gy := _izgara(3)
 	for i in YASLAR.size():
 		_secenek(gy, "%s\n%s" % YASLAR[i], int(_gorunus["yas"]) == i, func():
 			_gorunus["yas"] = i
-			if i == 2:
-				for k in ["sac", "kas", "sakal_renk"]:
-					_gorunus[k] = 4
 			_goster(), Vector2(_u * 2.28, _u * 0.85))
 	_ayar_satiri("Boy", "boy", 0.92, 1.08, 0.02)
 	_ayar_satiri("Kilo", "irilik", 0.9, 1.12, 0.02)
@@ -801,21 +823,24 @@ func _tip_secimi(baslik: String, anahtar: String, adlar: Array, sutun: int) -> v
 ## Yüz: ten, saç, kaş, sakal ve göz. Kamera yüze yaklaşır, kask çıkarılır.
 func _yuz_adimi() -> void:
 	_yakin = true
+	var uyum := GorunumProfili.uyum(_model, _gorunus, false)
 	if _model == "sovalye":
 		_metin("Pelerinli şövalyenin başı kukuleta altında ve sakalı modelin kendisinde: saç ve sakal biçimi yerine renkleri değişir. Biçimleri görmek için Beden adımında Zırhlı savaşçıyı seç.", 0.2, Color(1.0, 0.75, 0.45))
 	_renk_secimi("Ten", "ten", TEN_ADLARI, TEN_RENKLERI, 4)
-	if _model == "paladin":
+	if uyum.sac_bicim:
 		_tip_secimi("Saç biçimi", "sac_tipi", Kiyafet.SAC_TIPLERI, 4)
 	_renk_secimi("Saç rengi", "sac", KIL_ADLARI, KIL_RENKLERI, 5)
 	_renk_secimi("Kaş rengi", "kas", KIL_ADLARI, KIL_RENKLERI, 5)
-	if _model == "paladin":
+	if uyum.sakal_bicim:
 		_tip_secimi("Sakal biçimi", "sakal_tipi", Kiyafet.SAKAL_TIPLERI, 3)
 	_renk_secimi("Sakal rengi", "sakal_renk", KIL_ADLARI, KIL_RENKLERI, 5)
 	_renk_secimi("Göz rengi", "goz", GOZ_ADLARI, GOZ_RENKLERI, 6)
 	_baslik("Yüz ve boyun")
 	_ayar_satiri("Baş", "bas", 0.92, 1.08, 0.02)
 	_ayar_satiri("Boyun", "boyun", 0.86, 1.2, 0.04)
-	if _model == "paladin":
+	if uyum.ifade:
+		_tip_secimi("Yüz ifadesi", "ifade", GorunumProfili.IFADE_ADLARI, 4)
+	if uyum.yara:
 		_tip_secimi("Yara izi", "yara", ["Yok", "Yanakta", "Kaşta", "Çenede"], 4)
 		_tip_secimi("Dövme", "dovme", ["Yok", "Alında", "Yanaklarda", "Çenede"], 4)
 	if int(_gorunus["yas"]) == 2:
@@ -1004,7 +1029,7 @@ func _onizleme() -> void:
 	_arma.queue_redraw()
 	var pz := _poz()
 	if not pz.is_empty() and int(pz[2]) >= 0:
-		_gorsel.gorunum_uygula(_koken, int(pz[2]), _renk, _renk2, false)
+		_gorsel.gorunum_uygula(_koken, int(pz[2]), _renk, _renk2, _adim == 7)
 	_gorsel.beden_uygula(_gorunus)
 	_durus_ayarla()
 	_kamera_ayarla()
@@ -1021,7 +1046,7 @@ func _basla() -> void:
 	K.oyuncu_renk2 = _renk2
 	K.oyuncu_simge = _desen
 	_gorunus["klan"] = _klan()
-	K.oyuncu_gorunus = _gorunus.duplicate()
+	K.oyuncu_gorunus = GorunumProfili.duzelt(_gorunus, _model)
 	K.oyuncu_koken = _koken
 	K.oyuncu_hikaye = _ad + ". " + _hikaye()
 	Ayarlar.ata("oyuncu_silah", _silah)

@@ -1,11 +1,10 @@
 # Devam noktası
 
-**0.47 hazırlığı · codex/0.47-karakter-gorunum · son tamamlanan 0.46.0**
+**0.47.0 · codex/0.47-karakter-gorunum**
 
-- Sorumlu Codex. Kaynak dal codex/0.47-karakter-gorunum @ 1911c49e5bbaf7c3f835e2f6f61cc8b8a91edfba (doğrulanan 0.46.0).
-- Etkin OC-0040. Claude ayrı claude/oc-0040-gorunum-profili dalında saf görünüm doğrulama, model/kask uyumu, kültür/rütbe hazır görünümü ve test ile görevlendirildi. Köprü 37f30f46717d1d88168121c32846c5ca57ad68c8, push 50736919456 başarılı; teslim bekleniyor, görevi tekrarlama.
-- Son test edilen değişiklik: karakter oluşturma eski önizleme gövdesini ve değişen saç/sakal eklerini aynı karede sahneden ayırır. Kask görünürlüğü ve benzersiz ek denetimi eklendi. Godot 4.8 başsız zırh 20, menü 8, kimlik 15 denetim geçti.
-- Açık dosyalar: kod/dovus/asker_gorsel.gd, kod/arayuz/karakter_olustur.gd, assets/shader/ten.gdshader, kod/kampanya/kampanya.gd. Devredilebilir sıradaki iş: Claude profilini incele ve normalleştirmeyi eski kayıt/önizleme/oynanışa bağla; ifade, model, beden, yara/yaş/saç/sakal, rütbe ve kültüre uygun donanım önizlemesini ve çakışma kontrollerini tamamla. 0.47 bitmedi. Telefon/GPU ve yayın yok.
+- Sorumlu Codex. Kaynak dal codex/0.47-karakter-gorunum @ efe2023ffc099295ed867e046c96ae0442e161a3. Claude OC-0040 PR #35 @ fe490b8a46cbc7d12860fbacd483f4aba473e65b entegre. Köprü 37f30f46717d1d88168121c32846c5ca57ad68c8, push 50736919456 başarılı; görevi tekrarlama.
+- Son test edilen değişiklik: iki model ve gerçek destek denetimi, beden/yaş/saç/sakal/yara/ifade sınırları, 8 kültür ve 3 rütbe hazır görünümü, kültür donanımı önizlemesi, miğfer/ek çakışma önleme, eski v3 kayıt güvenliği. Dört ifade paladin yüz dokusunda küçük UV biçimlemesi kullanır; şövalye desteklenmeyen tercihleri silmez. Godot 4.8: görünüm profili 1.510, gerçek görünüm sahnesi/kayıt 14, zırh 20, kimlik 15, menü 8, profil 63, meydan 774, mobil 34, animasyon 10 denetim geçti.
+- Açık dosya yok. Devredilebilir sonraki iş 0.48 animasyon ve IK (PLAN_1_0.md). Fiziksel telefon/GPU görsel ve FPS doğrulaması yok; ifadeye yeni yüz iskeleti/morph eklenmedi, önizleme rütbesi gerçek donanım istatistiğini değiştirmez. Derleme/yayın yok.
 
 ### Görev paylaşımı
 
