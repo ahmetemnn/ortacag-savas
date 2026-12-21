@@ -64,9 +64,11 @@ static func dogrula(v) -> Dictionary:
 # ---------------------------------------------------------------- fiyat geçmişi
 
 static func ornekle() -> void:
+	if Kampanya.gun() % ORNEK_ARA == 0:
+		_ornek_al()
+
+static func _ornek_al() -> void:
 	var K := Kampanya
-	if K.gun() % ORNEK_ARA != 0:
-		return
 	var d := durum()
 	var mallar: Array = K.MALLAR.keys()
 	for y in K.yerlesimler:
@@ -155,6 +157,8 @@ static func kefaret_ode(k: int) -> String:
 	var K := Kampanya
 	if not durum()["yasak"].has(k):
 		return "Ambargo yok."
+	if K.oyuncuya_dusman(k):
+		return "Savaş sürerken kefaret kabul etmezler."
 	var b := kefaret(k)
 	if K.altin < b:
 		return "%d altın gerekli." % b
@@ -211,9 +215,9 @@ static func _ambargo_gunu() -> void:
 
 # ---------------------------------------------------------------- imtiyaz ve tekel
 
+## Meclis, malın bugünkü getirisine göre fiyat biçer: tek imtiyaz az kazandırır, asıl kâr tekelde ve kendi satışında.
 static func imtiyaz_bedeli(y: Dictionary, m: String) -> int:
-	var K := Kampanya
-	return 300 + int(float(K.MALLAR[m][1]) * 2.5) + int(K.refah(y) * 0.05)
+	return 80 + _pay(y, m, false) * 22
 
 static func imtiyaz_engeli(y: Dictionary, m: String) -> String:
 	var K := Kampanya
@@ -255,11 +259,18 @@ static func imtiyaz_geliri(ad: String) -> int:
 	var y: Dictionary = K.yerlesim_bul(ad)
 	if t == null or y.is_empty() or K.oyuncuya_dusman(K.yer_krallik(y)) or pazar_engeli(y) != "":
 		return 0
+	return _pay(y, t["mal"], tekel_derecesi(t["mal"]) >= TEKEL_SEHIR)
+
+## Alınırsa günde yaklaşık ne getirir
+static func imtiyaz_tahmini(y: Dictionary, m: String) -> int:
+	return _pay(y, m, tekel_derecesi(m) + 1 >= TEKEL_SEHIR)
+
+static func _pay(y: Dictionary, m: String, tekel: bool) -> int:
+	var K := Kampanya
 	K.pazar_hazirla(y)
-	var m: String = t["mal"]
 	var satis := 0.35 + minf(1.2, K._stok(y, m) * 0.03)
 	var g: float = (6.0 + sqrt(float(K.MALLAR[m][1])) * 1.6) * satis * clampf(K.fiyat(y, m) / float(K.MALLAR[m][1]), 0.6, 1.8)
-	return roundi(g * (1.5 if tekel_derecesi(m) >= TEKEL_SEHIR else 1.0))
+	return roundi(g * (1.5 if tekel else 1.0))
 
 static func gunluk_gelir() -> int:
 	var g := 0
@@ -303,17 +314,24 @@ static func rotalar(y: Dictionary, en_cok := 5) -> Array:
 	K.pazar_hazirla(y)
 	var l: Array = []
 	var mallar: Array = K.MALLAR.keys()
+	if durum()["gecmis"].is_empty():  # yeni oyun ya da eski kayıt: ilk defter
+		for z in K.yerlesimler:
+			if z["tur"] == "sehir":
+				K.pazar_hazirla(z)
+		_ornek_al()
 	for z in K.yerlesimler:
 		if z["tur"] != "sehir" or z == y or not z.has("kesif_gunu") or K.oyuncuya_dusman(K.yer_krallik(z)) or pazar_engeli(z) != "":
 			continue
 		var d: float = (z["konum"] as Vector2).distance_to(y["konum"])
 		var orn: Array = durum()["gecmis"].get(z["ad"], [])
+		if orn.is_empty():
+			continue
 		for i in mallar.size():
 			var m: String = mallar[i]
 			if not K.alinabilir(y, m):
 				continue
 			var al: int = K.alis_fiyati(y, m)
-			var son: float = orn[-1][i] / OLCEK * float(K.MALLAR[m][1]) if not orn.is_empty() else float(K.MALLAR[m][1])
+			var son: float = orn[-1][i] / OLCEK * float(K.MALLAR[m][1])
 			var kar := floori(son * K.satis_carpani()) - al
 			if kar <= 0:
 				continue
@@ -330,10 +348,30 @@ static func rotalar(y: Dictionary, en_cok := 5) -> Array:
 			break
 	return s
 
-## Kervana iki uçlu rota: boşsa kendi seçer. Döner: hedef olabilir mi
-static func kervan_gider(k: Dictionary, ad: String) -> bool:
+## Kervanın hattı var ve açık mı
+static func rota_acik(k: Dictionary) -> bool:
+	var K := Kampanya
 	var r = k.get("rota")
-	return not (r is Array and r.size() == 2) or ad in r
+	if not (r is Array and r.size() == 2):
+		return false
+	for ad in r:
+		var y: Dictionary = K.yerlesim_bul(ad)
+		if y.is_empty() or K.oyuncuya_dusman(K.yer_krallik(y)) or pazar_engeli(y) != "":
+			return false
+	return true
+
+## Uçlardan biri kapanınca kervan durmaz: açılana dek serbest çalışır, oyuncuya bir kez haber verilir.
+static func rota_denetle(k: Dictionary) -> bool:
+	var K := Kampanya
+	if not k.get("rota") is Array:
+		return false
+	var acik := rota_acik(k)
+	if not acik and not k.get("rota_kapali", false):
+		k["rota_kapali"] = true
+		K.haber("Gün %d: %s hattı kapandı, kervan şimdilik serbest çalışıyor." % [K.gun(), k["ad"]])
+	elif acik and k.has("rota_kapali"):
+		k.erase("rota_kapali")
+	return acik
 
 static func rota_ver(k: Dictionary, a: String, b: String) -> String:
 	var K := Kampanya
@@ -346,4 +384,5 @@ static func rota_ver(k: Dictionary, a: String, b: String) -> String:
 	if (ya["konum"] as Vector2).distance_to(yb["konum"]) > 140.0:
 		return "Bu iki şehir kervan için çok uzak."
 	k["rota"] = [a, b]
+	k.erase("rota_kapali")
 	return ""

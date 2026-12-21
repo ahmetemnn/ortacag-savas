@@ -252,7 +252,7 @@ static func _topraklar(a, sayfa: VBoxContainer) -> void:
 			var girdi: String = K.MALLAR[ab[1]][0] if ab[1] != "" else "girdi yok"
 			_kucuk(a, vv, "%s → %s" % [girdi, K.MALLAR[ab[2]][0]])
 			if kapali:
-				_kucuk(a, vv, "Kapalı: bu krallık sana düşman", Tema.KIRMIZI)
+				_kucuk(a, vv, "Kapalı: bu krallık sana %s" % ("düşman" if K.atolye_kapali_nedeni(y) == "savaş" else "ambargo koydu"), Tema.KIRMIZI)
 			else:
 				var kar := int(y.get("atolye_son", 0))
 				_kucuk(a, vv, "Dünkü kâr: %d altın" % kar, Tema.YESIL if kar > 0 else Tema.SOLUK)

@@ -52,7 +52,7 @@ static func soylentiler(y: Dictionary) -> Array[String]:
 	# En kârlı mal
 	var en := {}
 	for z in K.yerlesimler:
-		if is_same(z, y) or z["tur"] != "sehir" or p.distance_to(z["konum"]) > MENZIL or K.oyuncuya_dusman(K.yer_krallik(z)):
+		if is_same(z, y) or z["tur"] != "sehir" or p.distance_to(z["konum"]) > MENZIL or K.oyuncuya_dusman(K.yer_krallik(z)) or K.Ticaret.pazar_engeli(z) != "":
 			continue
 		for m in K.MALLAR:
 			if y["tur"] == "koy" and not K.alinabilir(y, m):

@@ -2169,7 +2169,11 @@ func _stok(y: Dictionary, m: String) -> float:
 
 func _stok_fiyati(y: Dictionary, m: String, s: float) -> float:
 	var d := _denge(y)
-	return float(MALLAR[m][1]) * clampf(pow((d + 4.0) / (maxf(s, 0.0) + 4.0), 0.45), FIYAT_ALT, FIYAT_UST) * Ticaret.talep_carpani(y, m)
+	# Talep primi stok doldukça söner: yığıp ertesi gün ucuza geri almak kazandırmaz.
+	var prim: float = Ticaret.talep_carpani(y, m)
+	if prim > 1.0:
+		prim = lerpf(prim, 1.0, clampf((maxf(s, 0.0) - d * 0.4) / d, 0.0, 1.0))
+	return float(MALLAR[m][1]) * clampf(pow((d + 4.0) / (maxf(s, 0.0) + 4.0), 0.45), FIYAT_ALT, FIYAT_UST) * prim
 
 func fiyat(y: Dictionary, m: String) -> float:
 	pazar_hazirla(y)
@@ -2584,7 +2588,13 @@ func atolye_kar(y: Dictionary, tur: String) -> int:
 	return roundi(tam * adet / ATOLYE_URETIM * (1.0 + perk("atolye_kar")))
 
 func atolye_kapali(y: Dictionary) -> bool:
-	return oyuncuya_dusman(yer_krallik(y)) or Ticaret.pazar_engeli(y) != ""
+	return atolye_kapali_nedeni(y) != ""
+
+## "" açık, yoksa kısa neden
+func atolye_kapali_nedeni(y: Dictionary) -> String:
+	if oyuncuya_dusman(yer_krallik(y)):
+		return "savaş"
+	return "ambargo" if Ticaret.pazar_engeli(y) != "" else ""
 
 func atolye_kur(y: Dictionary, tur: String) -> String:
 	if y.has("atolye"):
@@ -2658,7 +2668,9 @@ func kervan_ticaret(k: Dictionary) -> void:
 		if s["tur"] == "sehir" and dd < en_d:
 			en_d = dd
 			y = s
-	if not y.is_empty():
+	# Ambargolu şehirde kervan yükünü indiremez, mal da alamaz
+	var kapali := not y.is_empty() and Ticaret.pazar_engeli(y) != ""
+	if not y.is_empty() and not kapali:
 		pazar_hazirla(y)
 		var yk := yuk(k)
 		for m in yk.keys():
@@ -2680,15 +2692,17 @@ func kervan_ticaret(k: Dictionary) -> void:
 	# Her ek birim kaynakta fiyatı artırır, hedefte düşürür.
 	var secenekler := []
 	var bos := kapasite(k) - yuk_agirligi(k)
+	var rotada := Ticaret.rota_denetle(k)
+	var uca_don: bool = rotada and not (y.get("ad", "") in k["rota"])  # hattından uzak kalan kervan uca yürür
 	for s in yerlesimler:
-		if s.tur != "sehir" or s == y or oyuncuya_dusman(s.krallik) or Ticaret.pazar_engeli(s) != "" or not Ticaret.kervan_gider(k, s.ad):
+		if s.tur != "sehir" or s == y or oyuncuya_dusman(s.krallik) or Ticaret.pazar_engeli(s) != "" or (rotada and not s.ad in k["rota"]):
 			continue
 		var uzaklik := (s.konum as Vector2).distance_to(k.konum)
-		if uzaklik > 140.0:
+		if uzaklik > 140.0 and not uca_don:
 			continue
 		pazar_hazirla(s)
 		var plan := {"adet": 0, "kar": 0, "maliyet": 0, "mal": ""}
-		if not y.is_empty() and not oyuncuya_dusman(y.krallik):
+		if not y.is_empty() and not kapali and not oyuncuya_dusman(y.krallik) and yuk(k).is_empty():
 			for m in MALLAR:
 				if _stok(y, m) < 2.0:
 					continue

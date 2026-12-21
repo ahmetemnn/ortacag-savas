@@ -1,5 +1,6 @@
 extends Node
 ## 0.60 ticaret: otuz mal, eski pazarların genişlemesi, geçmiş, talep, ambargo, imtiyaz, tekel, rota, kayıt.
+const Sohbet := preload("res://kod/sehir/sohbet.gd")
 const YUVA := 902062
 const ESKI := ["tahil", "tuz", "balik", "peynir", "bal", "uzum", "sarap", "bira", "yun", "kumas", "deri", "kurk", "kereste", "comlek", "demir", "alet", "silah", "zirh", "baharat", "ipek"]
 var K := Kampanya
@@ -79,10 +80,31 @@ func _gecmis() -> void:
 func _talep() -> void:
 	K.ticaret = {}
 	var y: Dictionary = _sehirler()[1]
+	K.pazar_hazirla(y)
+	y["stok"]["ot"] = K._denge(y) * 0.2
 	var f := K.fiyat(y, "ot")
 	T.durum()["talep"][y["ad"]] = {"mal": "ot", "neden": "salgin", "carpan": 1.8, "bitis": K.gun() + 3}
 	denetle(is_equal_approx(K.fiyat(y, "ot"), f * 1.8) and T.talep_carpani(y, "mum") == 1.0, "talep yalnız aranan malı pahalandırır")
 	denetle(K.satis_fiyati(y, "ot") < K.alis_fiyati(y, "ot"), "talepte de al-sat kazandırmaz")
+	# Yığıp dalga bitince geri almak kazandırmaz
+	K.altin = 100000
+	var o: Dictionary = K.oyuncu()
+	for m in ["ot", "ipek", "zirh", "taki"]:
+		var eski: float = K._stok(y, m)
+		var a0: int = K.altin
+		T.durum()["talep"][y["ad"]] = {"mal": m, "neden": "salgin", "carpan": 1.9, "bitis": K.gun() + 3}
+		K.yuk(o)[m] = 150
+		for i in 150:
+			K.mal_sat(y, m)
+		T.durum()["talep"].clear()
+		var geri := 0
+		while geri < 150 and K.altin > a0:
+			if K.mal_al(y, m) != "":
+				break
+			geri += 1
+		denetle(geri < 150 or K.altin - a0 < 600, "dalgada yığ-geri al sömürüsü yok: %s %d adet, %d altın" % [m, geri, K.altin - a0])
+		K.yuk(o).erase(m)
+		y["stok"][m] = eski
 	var gorulen := {}
 	for i in 400:
 		K.saat += 24.0
@@ -100,6 +122,8 @@ func _ambargo() -> void:
 	T._ambargo_gunu()
 	denetle(T.pazar_engeli(y) != "" and not K.satilabilir(y) and not K.alinabilir(y, y["uretim"][0]), "kötü ilişkide pazar kapanır")
 	denetle(K.mal_al(y, y["uretim"][0]) != "" and K.altin == 5000, "kapalı pazarda alım yok")
+	denetle(K.atolye_kapali_nedeni(y) == "ambargo", "atölye ambargodan kapalı")
+	denetle(not Sohbet.soylentiler(_sehirler()[0]).any(func(x): return (y["ad"] + " pazarında") in x), "söylenti kapalı pazarı önermez")
 	denetle(T.kefaret_ode(3) == "" and T.pazar_engeli(y) == "" and K.altin == 5000 - 800, "kefaret pazarı açar: %d" % K.altin)
 	T._ambargo_gunu()
 	denetle(T.pazar_engeli(y) == "", "kefaretten sonra hemen dönmez")
@@ -128,6 +152,13 @@ func _imtiyaz() -> void:
 	var a := K.altin
 	denetle(T.imtiyaz_al(l[0], "sarap") == "" and K.altin < a and T.gunluk_gelir() > 0, "imtiyaz gelir getirir: %d/gün, bedel %d" % [T.gunluk_gelir(), a - K.altin])
 	var tek := T.imtiyaz_geliri(l[0]["ad"])
+	var karli := 0
+	var hepsi := 0
+	for q in _sehirler():
+		for m in K.MALLAR:
+			hepsi += 1
+			karli += int(T._pay(q, m, false) * T.IMTIYAZ_GUN >= T.imtiyaz_bedeli(q, m))
+	denetle(karli > hepsi * 0.5, "imtiyazın kârı mala bağlı: %d/%d" % [karli, hepsi])
 	denetle(tek * T.IMTIYAZ_GUN < (a - K.altin) * 2.2, "imtiyaz bedava para değil: %d/%d" % [tek * T.IMTIYAZ_GUN, a - K.altin])
 	denetle(T.imtiyaz_al(l[0], "bira") != "", "şehirde tek imtiyaz")
 	T.imtiyaz_al(l[1], "sarap")
@@ -150,7 +181,7 @@ func _rota() -> void:
 	K.saat = floorf(K.saat / 72.0) * 72.0 + 72.0 + 1.0
 	while K.gun() % 3 != 0:
 		K.saat += 24.0
-	T.ornekle()
+	K.saat += 24.0  # örnek günü değil: ilk açılışta defter kendiliğinden tutulur
 	var y: Dictionary = _sehirler()[0]
 	var r := T.rotalar(y, 5)
 	denetle(r.size() == 5 and r.all(func(x): return x["kar"] > 0 and K.MALLAR.has(x["mal"])), "beş kârlı rota")
@@ -169,6 +200,32 @@ func _rota() -> void:
 			gidilen[k["hedef_yer"]] = true
 			k["konum"] = K.yerlesim_bul(k["hedef_yer"])["konum"]
 	denetle(gidilen.size() == 2 and gidilen.has(y["ad"]) and gidilen.has(es["ad"]), "kervan iki uç arasında çalışır: %s" % str(gidilen.keys()))
+	# Hattın iki ucuna da uzakta kalan kervan durmaz
+	var uzak: Array = []
+	for a in _sehirler():
+		for b in _sehirler():
+			if uzak.is_empty() and a != b and b["krallik"] < 8 and not K.oyuncuya_dusman(a["krallik"]) and not K.oyuncuya_dusman(b["krallik"]) and a["konum"].distance_to(b["konum"]) < 130.0 and a["konum"].distance_to(k["konum"]) > 150.0 and b["konum"].distance_to(k["konum"]) > 150.0:
+				uzak = [a, b]
+	denetle(not uzak.is_empty() and T.rota_ver(k, uzak[0]["ad"], uzak[1]["ad"]) == "", "uzak hat verilir")
+	K.kervan_ticaret(k)
+	denetle(k.get("hedef_yer", "") in k["rota"], "uzaktaki kervan hattına yürür")
+	# Uç ambargoyla kapanınca serbest çalışır, bir kez haber verir, açılınca döner
+	k["konum"] = uzak[0]["konum"]
+	var kk: int = uzak[1]["krallik"]
+	T.durum()["yasak"][kk] = K.gun()
+	K.kervan_ticaret(k)
+	denetle(k.has("hedef_yer") and not T.rota_acik(k) and k.get("rota_kapali", false), "kapalı hatta kervan serbest çalışır")
+	K.kervan_ticaret(k)
+	denetle(K.gunluk.filter(func(x): return "hattı kapandı" in str(x)).size() == 1, "hat haberi bir kez")
+	# Ambargolu şehirde yük inmez
+	k["konum"] = uzak[1]["konum"]
+	K.yuk(k).clear()
+	K.yuk(k)["ipek"] = 5
+	K.kervan_ticaret(k)
+	denetle(int(K.yuk(k).get("ipek", 0)) == 5 and K.yuk(k).size() == 1 and k.has("hedef_yer"), "ambargolu pazarda kervan alıp satmaz")
+	T.durum()["yasak"].clear()
+	K.kervan_ticaret(k)
+	denetle(T.rota_acik(k) and not k.has("rota_kapali") and k["hedef_yer"] in k["rota"], "hat açılınca kervan döner")
 	k.erase("rota")
 
 func _uzun() -> void:

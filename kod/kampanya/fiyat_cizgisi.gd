@@ -5,6 +5,7 @@ extends Control
 var u := 60.0
 var degerler := PackedFloat32Array()
 var simdi := 0.0
+var son_ara := 0  # son örneğin üstünden geçen gün
 var taban := 0.0
 var renk := Color.WHITE
 
@@ -12,7 +13,11 @@ func _draw() -> void:
 	var f := Tema.kalin_font()
 	var fs := int(u * 0.24)
 	var d := degerler.duplicate()
-	d.append(simdi)
+	if son_ara == 0 and not d.is_empty():
+		d[-1] = simdi  # örnek bugün alındı
+	else:
+		d.append(simdi)
+	var toplam := (d.size() - 1) * 3 if son_ara == 0 else (d.size() - 2) * 3 + son_ara
 	var en_az := taban
 	var en_cok := taban
 	for x in d:
@@ -34,8 +39,8 @@ func _draw() -> void:
 		return
 	var p := PackedVector2Array()
 	for i in d.size():
-		p.append(Vector2(r.position.x + r.size.x * i / (d.size() - 1.0), yer.call(d[i])))
+		p.append(Vector2(r.position.x + r.size.x * (1.0 if i == d.size() - 1 else i * 3.0 / toplam), yer.call(d[i])))
 	draw_polyline(p, renk, maxf(2.0, u * 0.05), true)
 	draw_circle(p[-1], u * 0.1, renk)
-	draw_string(f, Vector2(r.position.x, r.end.y + fs * 1.3), "%d gün önce" % ((d.size() - 1) * 3), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Tema.SOLUK)
+	draw_string(f, Vector2(r.position.x, r.end.y + fs * 1.3), "%d gün önce" % toplam, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Tema.SOLUK)
 	draw_string(f, Vector2(r.position.x, r.end.y + fs * 1.3), "bugün", HORIZONTAL_ALIGNMENT_RIGHT, r.size.x, fs, Tema.SOLUK)
