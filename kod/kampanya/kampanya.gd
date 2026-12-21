@@ -996,6 +996,8 @@ func guc(o: Dictionary) -> float:
 		kademe_esitle(o)
 		for k in o["kademe"]:
 			g += (float(o["kademe"][k][1]) * KADEME_GUC[1] + float(o["kademe"][k][2]) * KADEME_GUC[2]) * GUC[k] * kultur_carpani(kk, k)
+		g += Birlikler.ek_guc(o, kk)
+		g *= Birlikler.komutan_carpani(o)
 	var beceri := 0.4 if o["tur"] == "haydut" else (0.55 if o["krallik"] < 0 else float(kr(o["krallik"])["beceri"]))
 	if o["tur"] == "oyuncu":
 		g += 4.0
@@ -1316,6 +1318,12 @@ func yukle(y := -1) -> bool:
 	yerlesimler = d["yerlesimler"]
 	_kultur_doygunluk = PackedFloat32Array()
 	ordular = d["ordular"]
+	for x in ordular:
+		if x.has("kadro"):
+			x["kadro"] = Birlikler.dogrula(x["kadro"])
+	for yer in yerlesimler:
+		if yer.has("garnizon_kadro"):
+			yer["garnizon_kadro"] = Birlikler.dogrula(yer["garnizon_kadro"])
 	sonraki_id = d["sonraki_id"]
 	olaylar = d["olaylar"]
 	gunluk = d.get("gunluk", olaylar.duplicate())
@@ -1405,7 +1413,8 @@ func savas_kurulumu(d: Dictionary) -> Dictionary:
 	if pusu:
 		db = maxf(0.2, db - 0.12)
 	return {"pusu": pusu, "muttefik": o["birlik"].duplicate(), "dusman": d["birlik"].duplicate(),
-		"uzman": {"suvari": o.kademe.suvari[2], "atli_okcu": o.kademe.atli_okcu[2]},
+		"uzman": {"suvari": Birlikler.karma(o, "suvari", 2), "atli_okcu": Birlikler.karma(o, "atli_okcu", 2)},
+		"m_kadro": Birlikler.savas_sirasi(o), "m_komutan": Birlikler.etkin_komutan(o),
 		"m_renk": renk(o), "d_renk": renk(d), "m_model": model(o), "d_model": model(d),
 		"m_boluk": _boluk(o), "d_boluk": _boluk(d), "d_beceri": db, "m_beceri": 0.36 + ortalama_kademe(o) * 0.17, "m_moral": moral, "m_can": can_yuzde,
 		"biyom": biyom(p.x, p.y), "dusman_adi": d["ad"], "haydut": d["tur"] == "haydut",
@@ -1439,6 +1448,7 @@ func savas_sonucu(kazandi: bool, m_oran: float, d_oran: float) -> void:
 		oranla_kayip(o, m_oran * hekim_carpani())
 		var metin := ""
 		if kazandi:
+			tecrube_ver(o, guc(garnizon_ordusu(y)))
 			metin = kusatma_kazanildi(y) + "\nKaybın: %d asker" % (once - toplam(o["birlik"]))
 		else:
 			var g := garnizon_ordusu(y)
@@ -1533,10 +1543,14 @@ func kademe_esitle(o: Dictionary) -> void:
 				for j in int(k[i]):
 					adaylar.append(i)
 			var i: int = adaylar[randi() % adaylar.size()]
+			if o.has("kadro"):
+				Birlikler.yuvadan_dustu(o, t, i, int(k[i]))
 			k[i] -= 1
 			top -= 1
 		if top < n:
 			k[0] += n - top
+	if o.has("kadro"):
+		Birlikler.esitle(o)
 
 func asker_ekle(o: Dictionary, tur: String, sayi: int, kademe := 0) -> void:
 	kademe_esitle(o)
@@ -1550,6 +1564,8 @@ func asker_cikar(o: Dictionary, tur: String, kademe: int, sayi := 1) -> int:
 	var n := mini(sayi, int(o["kademe"][tur][kademe]))
 	o["kademe"][tur][kademe] -= n
 	o["birlik"][tur] = int(o["birlik"][tur]) - n
+	if o.has("kadro"):
+		Birlikler.esitle(o)
 	return n
 
 ## Oyuncunun yanında durduğu kendi yerleşimi (garnizon aktarmak için)
@@ -1583,6 +1599,7 @@ func gunluk_maas() -> int:
 	for k in o["kademe"]:
 		for i in 3:
 			m += o["kademe"][k][i] * MAAS[k] * KADEME_MAAS[i]
+	m += Birlikler.ek_maas(o) + Birlikler.garnizon_maasi()
 	if statu == "kral" and yasa == "sefer":
 		m *= 0.85
 	return int(ceil(m * (1.0 - yetenek_al("liderlik") * 0.002) * (1.0 - perk("maas"))))
@@ -1676,6 +1693,9 @@ func tecrube_ver(o: Dictionary, yenilen_guc: float) -> void:
 			o["tecrube"][t] += yenilen_guc * 1.2 * float(o["birlik"][t]) / top * (1.0 + perk("tecrube") + ozellik_al("zeka") * 0.03)
 	un += int(ceil(yenilen_guc / 4.0 * (1.0 + perk("un"))))
 	moral = minf(100.0, moral + 8.0)
+	var gazi := Birlikler.savas_gordu(o, yenilen_guc, guc(o))
+	if gazi > 0:
+		haber("Gün %d: %d askerin gazi oldu." % [gun(), gazi])
 
 const ATLI_DAL := {"piyade": "suvari", "okcu": "atli_okcu"}
 const UZMAN_AD := {"suvari": "Hassa süvarisi", "atli_okcu": "Akıncı"}
@@ -1755,7 +1775,7 @@ func asker_al(y: Dictionary, tur: String) -> String:
 		return "Yeterli altının yok"
 	altin -= f
 	y["gonullu"][tur] -= 1
-	asker_ekle(o, tur, 1, gonullu_kademe(y))
+	Birlikler.asker_al(o, y, tur, gonullu_kademe(y))
 	yetenek_kazan("liderlik", 1.5)
 	return ""
 
@@ -1803,6 +1823,9 @@ func _gun_gecti() -> void:
 		altin = 0
 		moral -= 20.0
 		haber("Gün %d: Maaşları ödeyemedin, askerlerin huzursuz." % gun())
+		var giden := Birlikler.parali_dagil(o)
+		if giden > 0:
+			haber("Gün %d: Parası kesilen %d paralı asker sancağını toplayıp gitti." % [gun(), giden])
 	var yemek := gunluk_yemek()
 	if yiyecek >= yemek:
 		yiyecek -= yemek
@@ -1823,6 +1846,8 @@ func _gun_gecti() -> void:
 	for y in yerlesimler:
 		if y["tur"] != "koy":
 			var gz: Dictionary = garnizon(y)
+			if y.has("garnizon_kadro"):
+				Birlikler.garnizon_kadrosu(y)
 			var bos := garnizon_siniri(y) - toplam(gz)
 			if bos > 0 and randf() < 0.7:
 				var ek := krallik_birligi(y["krallik"], 3)
@@ -1908,9 +1933,15 @@ func kusatma_kurulumu(y: Dictionary) -> Dictionary:
 	m["okcu"] += m["atli_okcu"]
 	m["suvari"] = 0
 	m["atli_okcu"] = 0
+	var kadro := Birlikler.savas_sirasi(o)
+	for cift in [["piyade", "suvari"], ["okcu", "atli_okcu"]]:
+		kadro[cift[0]] += kadro[cift[1]]
+		kadro[cift[1]] = []
+		kadro[cift[0]].shuffle()
 	return {"muttefik": m, "dusman": g,
 		"m_renk": renk(o), "d_renk": kd["renk"], "m_model": model(o), "d_model": kd["model"],
 		"m_boluk": _boluk(o), "d_boluk": kd["piyade"], "d_beceri": float(kd["beceri"]) + 0.05,
+		"m_kadro": kadro, "m_komutan": Birlikler.etkin_komutan(o),
 		"m_beceri": 0.36 + ortalama_kademe(o) * 0.17, "m_moral": moral, "m_can": can_yuzde,
 		"biyom": biyom(y["konum"].x, y["konum"].y), "dusman_adi": y["ad"] + " garnizonu", "kusatma": true,
 		"sur_turu": y["tur"]}
@@ -1932,10 +1963,12 @@ func kusatma_kazanildi(y: Dictionary) -> String:
 		y["krallik"] = oyuncu_krallik
 		y["sahip"] = "Sen"
 		y["garnizon"] = krallik_birligi(oyuncu_krallik, 8)
+		y.erase("garnizon_kadro")
 		y["refah"] = refah(y) * 0.8
 		haber("Gün %d: %s'i ele geçirdin! Artık %s krallığının." % [gun(), y["ad"], kr(oyuncu_krallik)["ad"]])
 		return "ZAFER! %s artık senin (%s → %s).\nGanimet: %d altın. Her gün gelir getirecek." % [y["ad"], eski, kr(oyuncu_krallik)["ad"], ganimet]
 	y["garnizon"] = krallik_birligi(y["krallik"], 4)
+	y.erase("garnizon_kadro")
 	haber("Gün %d: %s'i yağmaladın." % [gun(), y["ad"]])
 	y["refah"] = refah(y) * 0.6
 	var neden := "Paralı asker olduğun için burayı elinde tutamazsın." if statu == "parali" else "Kendi krallığını kurmak için en az %d ün gerekir (şu an %d)." % [KRALLIK_UN, un]
@@ -1950,6 +1983,7 @@ func yz_ele_gecir(lord: Dictionary, y: Dictionary) -> void:
 	y.erase("vergi")
 	y.erase("insaat")
 	y["garnizon"] = krallik_birligi(lord["krallik"], 10)
+	y.erase("garnizon_kadro")
 	y["refah"] = refah(y) * 0.8
 	if eski_sahip == "Sen":
 		haber("Gün %d: %s senin %s'ini ele geçirdi!" % [gun(), lord["ad"], y["ad"]])
@@ -3079,6 +3113,7 @@ func _lord_katil(d: Dictionary) -> void:
 const Aileler := preload("res://kod/kampanya/aileler.gd")
 const KoyYasami := preload("res://kod/kampanya/koy_yasami.gd")
 const Kesif := preload("res://kod/kampanya/kesif.gd")
+const Birlikler := preload("res://kod/kampanya/birlikler.gd")
 
 ## Başka krallığın lordunu ikna et: toprağı az, krallığı yorgun olan daha kolay kabul eder.
 func ikna_sansi(d: Dictionary) -> float:

@@ -1,5 +1,15 @@
 # Devam noktası
 
+**0.55.0 · claude/0.55-birlikler → geliştirme dalı**
+
+- `kod/kampanya/birlikler.gd`: sekiz kültüre onar birlik (80), dallanan terfi, elitlere teçhizat malı (bir yük dört asker), gazi, hanlarda paralı bölük, 12 askere bir komutan. `o["kadro"]` eski birlik/kademe tablosunun üstünde katmandır; kadrosuz eski kayıt aynen çalışır.
+- Garnizona bırakılan ocak askeri rütbesini korur ve yarım maaş alır. Savaş alanında kadro ad, silah, can ve beceriyle görünür; kuşatmada atlılar yaya safa kendi kimliğiyle katılır.
+- İncelemede doğrulanan bulgular giderildi. Godot 4.8 başsız birlik testi 900 denetim ve regresyonlar hatasız. Telefon yok.
+- 0.54 için geliştirme dalından deneme APK'sı derlendi (Actions 50909011730); `main` değişmedi.
+- Sıradaki: 0.56 ikmal (yiyecek çeşitleri, bozulma, cephane, araba, binek, yorgunluk).
+
+## Önceki devam noktası
+
 **0.54.0 · claude/0.54-kesif → geliştirme dalı**
 
 - Keşif `kod/kampanya/kesif.gd`: 8 birimlik sis ızgarası, görüş, düşman izleri, gözcü, kamp, pusu, 60 kalıntı (9 tür, birer kez karar), 30 haydut kampı (27 gizli). Kamp yıkmak çevredeki çete sayısını azaltır. Veri `Kampanya.kesif`; eski kayıtta boş başlar.
