@@ -1,5 +1,14 @@
 # Devam noktası
 
+**0.58.0 · claude/0.58-yoldaslar → geliştirme dalı**
+
+- `kod/kampanya/yoldas.gd`, `yoldas_oykuleri.gd`: 25 yoldaş, on görev, sevdiği ve sevmediği işlere göre sadakat, yemin ve ayrılma, kişi başına iki bölüm öykü (50 karar). Görev 3 günde bir değişir; ayrılan 40 gün dönmez, döndüğünde öyküsü kaldığı yerdedir.
+- Ordu sınırı aşılırsa moral her gün düşer. Yoldaş sınırı ünle 4'ten 10'a çıkar.
+- İncelemede doğrulanan bulgular ve öykülerin dil düzeltmeleri yapıldı. Godot 4.8 başsız yoldaş testi ve regresyonlar hatasız. Telefon yok.
+- Sıradaki: 0.59 komutan kişilikleri, yüksek mevzi, dar geçit, yedek, sahte ricat ve pusu.
+
+## Önceki devam noktası
+
 **0.57.0 · claude/0.57-sifahane → geliştirme dalı**
 
 - `kod/kampanya/sifa.gd` (durum `Kampanya.sifa`): kayıpların bir kısmı kendi rütbesiyle yaralı kalır; sargı, hekim ve şehir şifahanesi; esir askerler (çağır, fidye, salıver); esir lorda zindan, ağırlama ve fidye pazarlığı; ganimet payı ve sahadan ok, azık.

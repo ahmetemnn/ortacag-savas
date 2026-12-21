@@ -887,3 +887,7 @@ Kadro `{kimlik: [adet, gazi, paralı]}`; her birlik bir (tür, kademe) yuvasına
 ### 0.57.0 · Yaralı, esir ve ganimet
 
 `Sifa.cek` savaştan önce, `yarali_ayir` kayıptan sonra ve `tecrube_ver`den önce çağrılır; sıra bozulursa düşen gaziler sıradan asker olarak döner. Esir lordun `zindan` kalesi düşerse ertesi gün kesin kaçar. Salıverme ilişkisi krallık başına 15 günde bir, en çok +2.
+
+### 0.58.0 · Yoldaşlar
+
+Oyun olayları `Yoldas.oldu(olay, pay)` ile duyurulur; kazanım sadakat yükseldikçe küçülür. `Yoldas.etki(görev)` yatkınlık × beceri × sadakattir ve yalnız oyuncuya uygulanır. Kayıttaki eski `{ad, beceri}` biçimi `dogrula` ile tamamlanır; listede olmayan kardeş yoldaşın öyküsü yoktur.

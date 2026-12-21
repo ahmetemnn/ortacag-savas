@@ -1145,7 +1145,7 @@ func _sutun(ebeveyn: Control, baslik: String) -> VBoxContainer:
 	ic.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ic.add_theme_constant_override("separation", int(u * 0.06))
 	sc.add_child(ic)
-	var kol := baslik
+	var kol := baslik.get_slice("(", 0)
 	kaydirma_koru(sc, int(_ordu_kaydirma.get(kol, 0)), func(d): _ordu_kaydirma[kol] = int(d))
 	return ic
 
@@ -1463,7 +1463,7 @@ func _yoldas_sayfasi(x: Dictionary, geri: Callable) -> void:
 		["Görev ver", _yoldas_gorevi.bind(x, geri)],
 		["Yol ver", func(): _pencere_ac(x["ad"], "%s orduyu bırakacak. Emin misin?" % x["ad"], [
 			["Yol ver", func():
-				K.yoldaslar.erase(x)
+				K.Yoldas.ayril(x)
 				geri.call()],
 			["Vazgeç", _yoldas_sayfasi.bind(x, geri)]])],
 		["Geri", geri]], 13.0)
@@ -1488,6 +1488,10 @@ func _yoldas_gorevi(x: Dictionary, geri: Callable) -> void:
 		var no: String = g
 		var bende: bool = x["gorev"] == g
 		_dugme(h, "Bırak" if bende else "Ver", func():
+			var e: String = Y.ata_engeli(x)
+			if e != "":
+				kisa_mesaj(e, 3.5)
+				return
 			Y.ata(x, "" if bende else no)
 			_yoldas_sayfasi(x, geri))
 	_dugme(v, "Geri", _yoldas_sayfasi.bind(x, geri))
@@ -1497,12 +1501,9 @@ func _lordlar_penceresi() -> void:
 	var metin := ""
 	if K.statu != "kral":
 		metin = "Lord atamak için kendi krallığın olmalı. Şimdilik yoldaşların seninle yolculuk ediyor."
-	var v := _pencere_ac("Lordlar ve yoldaşlar", metin, [], 14.0, true)
+	var pencere := _pencere_ac("Lordlar ve yoldaşlar", metin, [], 14.0, true)
+	var v := _sutun(pencere, "Yoldaşlar (%d/%d)" % [K.yoldaslar.size(), K.Yoldas.azami()])
 	var bos: Array = K.yerlesimler.filter(func(y): return y["sahip"] == "Sen" and y["krallik"] == K.OYUNCU_K)
-	var baslik := Label.new()
-	baslik.text = "Yoldaşlar (%d/%d)" % [K.yoldaslar.size(), K.Yoldas.azami()]
-	baslik.modulate = Color(1, 0.85, 0.55)
-	v.add_child(baslik)
 	if K.yoldaslar.is_empty():
 		var l := Label.new()
 		l.text = "Yoldaşın yok. Şehir tavernalarında bulabilirsin."
@@ -1546,7 +1547,7 @@ func _lordlar_penceresi() -> void:
 		var lord: Dictionary = d
 		var b := _dugme(h, "Emir ver", func(): _lord_emir_penceresi(lord))
 		b.disabled = lord.get("durum", "") == "yenik"
-	_dugme(v, "Geri", _krallik_penceresi)
+	_dugme(pencere, "Geri", _krallik_penceresi)
 
 func _emir_adi(d: Dictionary) -> String:
 	if d.get("durum", "") == "yenik":
@@ -2270,6 +2271,8 @@ func ipucu_goster(ad: String, kutu: Control) -> void:
 			if toprak > 0: satirlar.append(["Topraklarının vergisi", "+%d" % toprak, Tema.YESIL])
 			if harac > 0: satirlar.append(["Himaye haracı", "+%d" % harac, Tema.YESIL])
 			if K.statu == "parali": satirlar.append(["Paralı asker ücreti", "+%d" % K.parali_ucret(), Tema.YESIL])
+			var hz: float = K.Yoldas.etki("hazinedar")
+			if hz > 0.0: satirlar.append(["Hazinedar", "+%d" % roundi(K.gunluk_gelir() * hz / (100.0 + hz)), Tema.YESIL])
 			satirlar.append(["Asker maaşları", "-%d" % K.gunluk_maas(), Tema.KIRMIZI])
 			if K.atolye_sayisi() > 0: satirlar.append(["Atölyeler (%d)" % K.atolye_sayisi(), "günlük değişir", Tema.SOLUK])
 			satirlar.append(["Günlük toplam", "%+d" % (K.gunluk_gelir() - K.gunluk_maas()), Tema.ALTIN_ACIK])

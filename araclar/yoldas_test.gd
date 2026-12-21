@@ -23,6 +23,7 @@ func _ready() -> void:
 	_sadakat()
 	_oyku()
 	_katilma()
+	_tekrar()
 	_kayit()
 	_arayuz()
 	K.kayit_sil(YUVA)
@@ -105,7 +106,7 @@ func _sadakat() -> void:
 	var c := Y.yeni("Kardeşin", 0.6)
 	K.yoldaslar = [a, b, c]
 	Y.oldu("merhamet")
-	denetle(a["sadakat"] == 53.0 and b["sadakat"] == 46.0 and c["sadakat"] == 50.0, "aynı iş herkesi başka etkiler")
+	denetle(is_equal_approx(a["sadakat"], 53.0) and b["sadakat"] == 46.0 and c["sadakat"] == 50.0, "aynı iş herkesi başka etkiler")
 	Y.oldu("yenilgi")
 	denetle(c["sadakat"] == 47.0, "yenilgi herkesi sarsar")
 	var v := Y.verim(a, "izci")
@@ -155,6 +156,37 @@ func _katilma() -> void:
 	denetle(K.yoldas_al(s) != "" and K.altin == 5000 - Y.fiyat("Mira Ok-gözü") - Y.fiyat("Ivo Usta") - Y.fiyat("Berk Tuzcu") - Y.fiyat("Selin Ayaz"), "ünsüz komutana dört yoldaş")
 	K.un = 60
 	denetle(K.yoldas_al(s) == "", "ün sınırı yükseltir")
+
+func _tekrar() -> void:
+	# Aynı kişi iki kez tutulamaz; ayrılan kaldığı yerden ve soğuk döner
+	K.yoldaslar = []
+	K.altin = 9000
+	K.un = 600
+	var s: Array = K.yerlesimler.filter(func(q): return q["tur"] == "sehir")
+	s[0]["yoldas"] = "Ulric Ağır"
+	s[1]["yoldas"] = "Ulric Ağır"
+	denetle(K.yoldas_al(s[0]) == "" and K.yoldas_al(s[1]) != "" and K.yoldaslar.size() == 1, "aynı kişi iki şehirden tutulamaz")
+	var gorulen := {}
+	for y in s:
+		y.erase("yoldas")
+	for y in s:
+		K.yoldas_hazirla(y)
+		if y["yoldas"] != "":
+			denetle(not gorulen.has(y["yoldas"]) and y["yoldas"] != "Ulric Ağır", "tavernalarda tekrar yok")
+			gorulen[y["yoldas"]] = true
+	var x: Dictionary = K.yoldaslar[0]
+	x["bolum"] = 2
+	Y.ayril(x)
+	denetle(Y.yeni_ayrildi("Ulric Ağır"), "ayrılan hemen dönmez")
+	var y2 := Y.yeni("Ulric Ağır", 0.5)
+	denetle(int(y2["bolum"]) == 2 and float(y2["sadakat"]) == 35.0, "dönenin öyküsü başa sarmaz")
+	Y.ata(y2, "muhendis")
+	denetle(Y.ata_engeli(y2) != "", "görev her gün değişmez")
+	var b := Y.yeni("Berk Tuzcu", 0.6)
+	K.yoldaslar = [b]
+	for i in 60:
+		Y.oldu("kazanc", 0.2)
+	denetle(float(b["sadakat"]) < 85.0, "küçük kârlar hemen yemin ettirmez: %.0f" % b["sadakat"])
 
 func _kayit() -> void:
 	K.yoldaslar = [Y.yeni("Mira Ok-gözü", 0.6)]

@@ -1608,7 +1608,7 @@ func yakin_kendi_yerlesim() -> Dictionary:
 	return {}
 
 func ordu_siniri() -> int:
-	return 25 + (4 if mizac == "önder" else 0) + (20 if baslangic == "lord" else 0) + un / 5 + yetenek_al("liderlik") / 4 + ozellik_al("karizma") + int(perk("ordu_siniri")) + int(Yoldas.etki("maresal"))
+	return 25 + (4 if mizac == "önder" else 0) + (20 if baslangic == "lord" else 0) + un / 5 + yetenek_al("liderlik") / 4 + ozellik_al("karizma") + int(perk("ordu_siniri")) + roundi(Yoldas.etki("maresal"))
 
 ## Ortalama kademe (0..2): savaşta askerlerin becerisi
 func ortalama_kademe(o: Dictionary) -> float:
@@ -1885,6 +1885,10 @@ func _gun_gecti() -> void:
 		Yoldas.oldu("aclik")
 		haber("Gün %d: Yiyecek bitti! Askerlerin aç." % gun())
 	moral = clampf(moral + (70.0 + perk("moral") - moral) * 0.05, 0.0, 100.0)
+	if toplam(o["birlik"]) > ordu_siniri():
+		moral = maxf(0.0, moral - 4.0)
+		if _son_gun % 3 == 0:
+			haber("Gün %d: Ordun sınırını aşıyor (%d/%d), düzen bozuluyor." % [gun(), toplam(o["birlik"]), ordu_siniri()])
 	if moral < 20.0 and toplam(o["birlik"]) > 0:
 		var n := maxi(1, int(toplam(o["birlik"]) * 0.1))
 		_kayip(o, n)
@@ -2598,7 +2602,8 @@ func kervan_ticaret(k: Dictionary) -> void:
 		if int(k["sermaye"]) > 1000:
 			# Kârın çoğu korumalara, vergilere ve kervanbaşına gider
 			var kar := int((int(k["sermaye"]) - 1000) * 0.25 * (1.0 + perk("kervan_kar")) * Kesif.kervan_carpani() * _kervan_olay_carpani(k))
-			if kar > 0:
+			if kar >= 40 and gun() - int(Kesif.durum().get("kervan_sevinc", -10)) >= 5:  # üç kervan üst üste sayılmaz
+				Kesif.durum()["kervan_sevinc"] = gun()
 				Yoldas.oldu("kazanc", 0.5)
 			altin += kar
 			k["kar"] = int(k.get("kar", 0)) + kar
@@ -3065,19 +3070,18 @@ func oyuncu_yendi(d: Dictionary) -> void:
 const IKNA_FIYATI := 1500
 
 func yoldas_hazirla(y: Dictionary) -> void:
-	if y["tur"] != "sehir" or y.has("yoldas"):
+	if y["tur"] != "sehir" or (y.has("yoldas") and Yoldas.bosta(String(y["yoldas"]))):
 		return
 	y["yoldas"] = _yeni_yoldas() if randf() < 0.6 else ""
 
 func _yeni_yoldas() -> String:
-	var kullanilan := yoldaslar.map(func(x): return x["ad"])
-	for o in ordular:
-		kullanilan.append(o["ad"])
-	var bos: Array = Yoldas.adlar().filter(func(a): return not kullanilan.has(a))
+	var teklifte := yerlesimler.map(func(x): return x.get("yoldas", ""))
+	var bos: Array = Yoldas.adlar().filter(func(a): return Yoldas.bosta(a) and not teklifte.has(a) and not Yoldas.yeni_ayrildi(a))
 	return bos[randi() % bos.size()] if not bos.is_empty() else ""
 
 func yoldas_al(y: Dictionary) -> String:
-	if y.get("yoldas", "") == "":
+	if y.get("yoldas", "") == "" or not Yoldas.bosta(y["yoldas"]):
+		y["yoldas"] = ""
 		return "Tavernada kimse yok."
 	if yoldaslar.size() >= Yoldas.azami():
 		return "En fazla %d yoldaşın olabilir. Ün arttıkça sınır yükselir." % Yoldas.azami()
@@ -3152,7 +3156,7 @@ func esir_ikna(d: Dictionary) -> String:
 	if d.get("ikna_denendi", false):
 		return "Zaten reddetti."
 	d["ikna_denendi"] = true
-	if randf() < (0.6 if Sifa.agirlandi(d) else 0.45):
+	if randf() < (0.6 if Sifa.agirlandi(d) else 0.45) + Yoldas.etki("elci") / 100.0:
 		_lord_katil(d)
 		_serbest(d, 12.0)
 		return ""

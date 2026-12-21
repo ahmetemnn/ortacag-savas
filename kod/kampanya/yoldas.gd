@@ -9,7 +9,7 @@ const Oykuler := preload("res://kod/kampanya/yoldas_oykuleri.gd")
 const GOREVLER := {
 	"maresal": ["Mareşal", "ordu sınırı +%d", 12.0],
 	"kaptan": ["Kaptan", "piyade gücü +%%%d", 12.0],
-	"suvari": ["Süvari başı", "atlı gücü +%%%d", 12.0],
+	"suvari": ["Süvaribaşı", "atlı gücü +%%%d", 12.0],
 	"okcu": ["Okçubaşı", "okçu gücü +%%%d", 12.0],
 	"hekim": ["Hekim", "yaralılar %%%d hızlı iyileşir", 60.0],
 	"muhendis": ["Mühendis", "sur üstünlüğü −%%%d", 30.0],
@@ -22,8 +22,8 @@ const GOREVLER := {
 const KISILER := {
 	"Arven Kılıçdeler": [0, "maresal", "fetih", "yenilgi"], "Doruk Taşyürek": [1, "kaptan", "zafer", "fidye"],
 	"Mira Ok-gözü": [4, "okcu", "kesif", "fetih"], "Bastian Kara": [6, "muhendis", "fetih", "merhamet"],
-	"Yaren Rüzgâr": [3, "suvari", "kesif", "yorgun"], "Hakon Demirkol": [5, "kaptan", "ziyafet", "maassiz"],
-	"Selin Ayaz": [1, "izci", "kesif", "yorgun"], "Tarık Sancakçı": [2, "maresal", "zafer", "yenilgi"],
+	"Yaren Rüzgâr": [3, "suvari", "kesif", "yenilgi"], "Hakon Demirkol": [5, "kaptan", "ziyafet", "maassiz"],
+	"Selin Ayaz": [1, "izci", "kesif", "ziyafet"], "Tarık Sancakçı": [2, "maresal", "zafer", "yenilgi"],
 	"Elif Gökbörü": [3, "izci", "merhamet", "fidye"], "Corvin Gri": [7, "hazinedar", "kazanc", "ziyafet"],
 	"Asena Kurtgözü": [3, "suvari", "zafer", "merhamet"], "Ulric Ağır": [6, "muhendis", "ziyafet", "aclik"],
 	"Nehir Sessiz": [4, "hekim", "merhamet", "fetih"], "Baran Yıldırım": [2, "suvari", "zafer", "maassiz"],
@@ -45,6 +45,8 @@ const YEMIN := 80.0
 const AYRILIK := 10.0
 const OYKU_SADAKAT := [40.0, 55.0]
 const OYKU_GUN := [6, 14]
+const DONUS_GUN := 40
+const GOREV_ARA := 3  # görev değişimi arası gün
 const ASIL_BECERI := 1.0
 const YABANCI_BECERI := 0.5
 
@@ -57,8 +59,32 @@ static func azami() -> int:
 static func fiyat(ad: String) -> int:
 	return 300 + 50 * (hash(ad) % 5)
 
+## Ordunda ya da lord değil: tavernada görülebilir.
+static func bosta(ad: String) -> bool:
+	return bul(ad).is_empty() and not Kampanya.ordular.any(func(o): return o["ad"] == ad)
+
+static func _ayrilanlar() -> Dictionary:
+	var d: Dictionary = Kampanya.Kesif.durum()
+	if not d.get("ayrilan") is Dictionary:
+		d["ayrilan"] = {}
+	return d["ayrilan"]
+
+static func yeni_ayrildi(ad: String) -> bool:
+	return Kampanya.gun() - int(_ayrilanlar().get(ad, [-999])[0]) < DONUS_GUN
+
+## Ayrılan kişi hatırlanır: dönerse öyküsü kaldığı yerdedir ve sana daha soğuktur.
+static func ayril(x: Dictionary) -> void:
+	_ayrilanlar()[x["ad"]] = [Kampanya.gun(), int(x.get("bolum", 0)), float(x["beceri"])]
+	Kampanya.yoldaslar.erase(x)
+
 static func yeni(ad: String, beceri: float) -> Dictionary:
-	return {"ad": ad, "beceri": beceri, "sadakat": BASLANGIC, "gorev": "", "bolum": 0, "gun": Kampanya.gun(), "yemin": false}
+	var x := {"ad": ad, "beceri": beceri, "sadakat": BASLANGIC, "gorev": "", "bolum": 0, "gun": Kampanya.gun(), "yemin": false, "gorev_gun": -100}
+	var e = _ayrilanlar().get(ad)
+	if e is Array and e.size() == 3:
+		x["bolum"] = int(e[1])
+		x["beceri"] = float(e[2])
+		x["sadakat"] = 35.0
+	return x
 
 ## Eski ya da bozuk kayıtları tamamlar; aynı görevde iki kişi bırakmaz.
 static func dogrula(l) -> Array:
@@ -76,7 +102,7 @@ static func dogrula(l) -> Array:
 		if g != "":
 			dolu[g] = true
 		s.append({"ad": x["ad"], "beceri": clampf(sayi.call("beceri", 0.6), 0.1, 1.0), "sadakat": clampf(sayi.call("sadakat", BASLANGIC), 0.0, 100.0),
-			"gorev": g, "bolum": clampi(int(sayi.call("bolum", 0.0)), 0, 2), "gun": int(sayi.call("gun", 0.0)), "yemin": x.get("yemin") == true})
+			"gorev": g, "bolum": clampi(int(sayi.call("bolum", 0.0)), 0, 2), "gun": int(sayi.call("gun", 0.0)), "yemin": x.get("yemin") == true, "gorev_gun": int(sayi.call("gorev_gun", -100.0))})
 	return s
 
 static func bul(ad: String) -> Dictionary:
@@ -103,7 +129,13 @@ static func verim(x: Dictionary, g: String) -> float:
 static func etki(g: String) -> float:
 	return float(GOREVLER[g][2]) * verim(gorevde(g), g) if not Kampanya.yoldaslar.is_empty() else 0.0
 
+## Görev bugün değiştirilebilir mi: "" ya da neden
+static func ata_engeli(x: Dictionary) -> String:
+	var kalan := int(x.get("gorev_gun", -100)) + GOREV_ARA - Kampanya.gun()
+	return "%s yeni işine alışıyor, %d gün sonra değiştirebilirsin." % [x["ad"], kalan] if kalan > 0 else ""
+
 static func ata(x: Dictionary, g: String) -> void:
+	x["gorev_gun"] = Kampanya.gun()
 	if g != "" and GOREVLER.has(g):
 		var eski := gorevde(g)
 		if not eski.is_empty():
@@ -115,7 +147,10 @@ static func guc_carpani(t: String) -> float:
 
 # ---------------------------------------------------------------- sadakat
 
+## Sadakat yükseldikçe kazanmak zorlaşır.
 static func sadakat_ekle(x: Dictionary, n: float) -> void:
+	if n > 0.0:
+		n *= clampf((110.0 - float(x.get("sadakat", BASLANGIC))) / 60.0, 0.15, 1.0)
 	x["sadakat"] = clampf(float(x.get("sadakat", BASLANGIC)) + n, 0.0, 100.0)
 
 ## Oyun olaylarını yoldaşlara duyurur. pay: küçük olaylarda 1'den az.
@@ -139,7 +174,7 @@ static func gunluk() -> void:
 			x["yemin"] = true
 			K.haber("Gün %d: %s sana yemin etti: \"%s\"" % [K.gun(), x["ad"], soz(x["ad"], "yemin", "Artık yolum senin yolun.")])
 		elif s <= AYRILIK and not x.get("yemin", false):
-			K.yoldaslar.erase(x)
+			ayril(x)
 			K.haber("Gün %d: %s ordudan ayrıldı: \"%s\"" % [K.gun(), x["ad"], soz(x["ad"], "veda", "Burada işim bitti.")])
 
 static func soz(ad: String, alan: String, yedek: String) -> String:
