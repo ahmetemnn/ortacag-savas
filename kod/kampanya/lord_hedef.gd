@@ -65,7 +65,7 @@ static func sec(d: Dictionary) -> Dictionary:
 		var tur: String = y.get("tur", "koy")
 		if not DEGER.has(tur):
 			continue
-		var yk: int = y.get("krallik", -1)
+		var yk: int = K.yer_krallik(y) if y.has("krallik") else -1
 		if yk == k or not K.savasta(k, yk):
 			continue
 		var mesafe := (y["konum"] as Vector2).distance_to(konum)

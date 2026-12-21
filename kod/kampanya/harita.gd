@@ -81,6 +81,7 @@ func _ready() -> void:
 	_arazi()
 	_deniz()
 	_agaclar()
+	_kopruler()
 	kamera = Camera3D.new()
 	kamera.fov = 42.0
 	kamera.far = 900.0
@@ -113,6 +114,7 @@ func _dunyayi_kur() -> void:
 	_son_dilim = -1
 	_saati_uygula()
 	_yerlesimler()
+	_sinirlar()
 	odak = _v3(K.oyuncu()["konum"])
 	_figurleri_esle()
 	if K.has_meta("sonuc"):
@@ -348,6 +350,73 @@ func _agac_mesh(cam: bool) -> ArrayMesh:
 		kure(st, Vector3(-0.35, 1.75, 0.55), 0.62, Color(0.6, 0.72, 0.52))
 	return st.commit()
 
+## Nehir köprüleri: tümü tek mesh, tek çizim çağrısı (mobil).
+func _kopruler() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tahta := Color(0.42, 0.3, 0.18)
+	var tas := Color(0.55, 0.52, 0.47)
+	var adet := 0
+	for k in K.kopruler():
+		var a: Vector2 = k["a"]
+		var b: Vector2 = k["b"]
+		var uz := a.distance_to(b)
+		var aci := -atan2(b.y - a.y, b.x - a.x)
+		var ya := maxf(0.0, K.yukseklik(a.x, a.y))
+		var yb := maxf(0.0, K.yukseklik(b.x, b.y))
+		var m := Vector3((a.x + b.x) * 0.5, maxf(ya, yb) * 0.5 + 0.55, (a.y + b.y) * 0.5)
+		var dik := Vector3(-(b.y - a.y), 0, b.x - a.x).normalized()
+		kutu(st, m, Vector3(uz, 0.35, 2.6), tahta, aci)
+		for s in [-1.0, 1.0]:
+			kutu(st, m + dik * 1.2 * s + Vector3(0, 0.45, 0), Vector3(uz, 0.5, 0.18), tahta.darkened(0.2), aci)
+		for s in [-0.5, 0.5]:
+			var uc: Vector3 = m + Vector3(b.x - a.x, 0, b.y - a.y) * s
+			kutu(st, uc - Vector3(0, 0.6, 0), Vector3(1.4, 1.4, 3.0), tas, aci)
+		adet += 1
+	if adet == 0:
+		return
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = renkli_malzeme()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+## Krallık sınırları: araziye yakın ince koyu şerit, tek mesh. Fetihle değişir; sahiplik imzası
+## değişince yeniden kurulur (saniyede en çok bir denetim, ucuz).
+var _sinir_mi: MeshInstance3D
+var _sinir_imza := 0
+var _sinir_denetim := 0.0
+
+func _sinirlar() -> void:
+	_sinir_imza = K.sinir_imzasi()
+	var pr: PackedVector2Array = K.sinir_parcalari()
+	if _sinir_mi == null:
+		_sinir_mi = MeshInstance3D.new()
+		_sinir_mi.material_override = renkli_malzeme()
+		_sinir_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_sinir_mi)
+	if pr.is_empty():
+		_sinir_mi.mesh = null
+		return
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var renk := Color(0.32, 0.12, 0.1)
+	for i in range(0, pr.size(), 2):
+		var a: Vector2 = pr[i]
+		var b: Vector2 = pr[i + 1]
+		var m := (a + b) * 0.5
+		var h: float = maxf(0.0, K.yukseklik(m.x, m.y)) + 0.35
+		kutu(st, Vector3(m.x, h, m.y), Vector3(a.distance_to(b) + 0.2, 0.12, 0.45), renk, -atan2(b.y - a.y, b.x - a.x))
+	_sinir_mi.mesh = st.commit()
+
+func _sinir_denetle(delta: float) -> void:
+	_sinir_denetim -= delta
+	if _sinir_denetim > 0.0:
+		return
+	_sinir_denetim = 1.0
+	if K.sinir_imzasi() != _sinir_imza:
+		_sinirlar()
+
 func _agaclar() -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = 31
@@ -464,6 +533,8 @@ func _yerlesimler() -> void:
 					var a := r.randf() * TAU
 					var p := Vector3(cos(a), 0, sin(a)) * r.randf_range(7.0, 10.0)
 					var tarla := Color(0.5, 0.45, 0.22) if i % 2 == 0 else Color(0.32, 0.38, 0.17)
+					if not _tarla_uygun(y["konum"] + Vector2(p.x, p.z)):
+						continue
 					kutu(st, p + Vector3(0, -0.12, 0), Vector3(r.randf_range(3.5, 5.5), 0.4, r.randf_range(2.5, 4.0)), tarla, a)
 		# Sancak
 		var bh := 9.0 if y["tur"] == "sehir" else 8.0
@@ -491,6 +562,15 @@ func _yerlesimler() -> void:
 		l.visible = false  # adlar HaritaEtiketleri ile 2D çizilir
 		add_child(l)
 		_yerlesim_dugumleri.append(l)
+
+## Tarla suya, nehre ve köprü başına taşmaz.
+func _tarla_uygun(p: Vector2) -> bool:
+	if K.yukseklik(p.x, p.y) < 0.4 or K.nehir_uzakligi(p) < 5.0:
+		return false
+	for k in K.kopruler():
+		if (k["orta"] as Vector2).distance_to(p) < 9.0:
+			return false
+	return true
 
 func _sur(st: SurfaceTool, r: float, n: int, renk: Color, h: float) -> void:
 	for i in n:
@@ -889,6 +969,7 @@ func _process(delta: float) -> void:
 		_test(delta)
 	if not K.aktif or K.ordular.is_empty():
 		return
+	_sinir_denetle(delta)
 	var o: Dictionary = K.oyuncu()
 	if _yeni_emir and not duraklat:
 		_yeni_emir = false
@@ -1057,7 +1138,7 @@ func _yeni_gezinti(d: Dictionary) -> void:
 		return
 	if emir.begins_with("koru:"):
 		var y: Dictionary = K.yerlesim_bul(emir.substr(5))
-		if not y.is_empty() and y.krallik == d.krallik:
+		if not y.is_empty() and K.yer_krallik(y) == d.krallik:
 			d["durum"] = "gez"
 			d["bekle"] = randf_range(2.0, 6.0)
 			d["yol"] = K.yol_bul(d["konum"], y["konum"] + Vector2(randf_range(-7, 7), randf_range(-7, 7)))
@@ -1066,7 +1147,7 @@ func _yeni_gezinti(d: Dictionary) -> void:
 	if emir.begins_with("kusat:"):
 		var y: Dictionary = K.yerlesim_bul(emir.substr(6))
 		d["emir"] = "serbest"
-		if not y.is_empty() and K.savasta(d["krallik"], y["krallik"]):
+		if not y.is_empty() and K.savasta(d["krallik"], K.yer_krallik(y)):
 			d["durum"] = "kusat"
 			d["kusat_sure"] = 0.0
 			d["hedef_yer"] = y["ad"]
@@ -1084,12 +1165,13 @@ func _yeni_gezinti(d: Dictionary) -> void:
 	d["bekle"] = randf_range(3.0, 14.0)
 	var hedef: Vector2
 	if d["tur"] == "lord":
-		var evler: Array = K.yerlesimler.filter(func(y): return y["krallik"] == d["krallik"])
+		var evler: Array = K.yerlesimler.filter(func(y): return K.yer_krallik(y) == d["krallik"])
 		if evler.is_empty():
 			evler = K.yerlesimler
 		hedef = evler[randi() % evler.size()]["konum"] + Vector2(randf_range(-6, 6), randf_range(-6, 6))
 	else:
-		hedef = K._bos_kara(d["konum"], 40.0)
+		var av: Dictionary = K.himaye_av_hedefi(d) if d["tur"] == "haydut" else {}
+		hedef = av["konum"] + Vector2(randf_range(-5, 5), randf_range(-5, 5)) if not av.is_empty() else K._bos_kara(d["konum"], 40.0)
 	d["yol"] = K.yol_bul(d["konum"], hedef)
 
 func _yz_karar(d: Dictionary) -> void:
