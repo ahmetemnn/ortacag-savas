@@ -7,6 +7,7 @@ os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 db = open("kod/anim_db.gd", encoding="utf-8").read()
 kalip = dict(re.findall(r'const (\w+) := "res://([^"]+)"', db))
 kullanilan = {kalip[k] % ad for k, ad in re.findall(r'\[(\w+) % "([^"]+)"', db)}
+kullanilan |= set(re.findall(r'"res://(assets/animasyon/[^"%]+\.fbx)"', db))  # tam yolla yazılanlar
 haric = ["NOTLAR.md", "README.md", "araclar/*"]
 for f in sorted(glob.glob("assets/animasyon/*/*.fbx")):
     if f not in kullanilan:
