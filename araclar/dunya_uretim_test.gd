@@ -24,6 +24,7 @@ func _ready() -> void:
 	_lordlar()
 	_bagimsiz_kurallari()
 	_kayit()
+	_eski_kayit()
 	K.kayit_sil(YUVA)
 	print("dunya_uretim_test: %d denetim, %d hata" % [sayac, hata])
 	get_tree().quit(1 if hata else 0)
@@ -95,8 +96,9 @@ func _bagimsiz_kurallari() -> void:
 	denetle(K.yer_krallik(b) == -1, "bağımsız yer_krallik -1")
 	var normal: Dictionary = K.yerlesimler[0]
 	denetle(K.yer_krallik(normal) == int(normal["krallik"]), "normal yer krallığı korunur")
+	var savaslar_once: Array = K.savaslar.duplicate(true)
 	for k in K.KRALLIKLAR.size():
-		K.savaslar.append([K.oyuncu_krallik if K.oyuncu_krallik >= 0 else 0, k])
+		K.savaslar.append([K.oyuncu_krallik if K.oyuncu_krallik >= 0 else 0, k, K.gun()])
 	denetle(not K.oyuncuya_dusman(K.yer_krallik(b)), "bağımsız yer düşman sayılmaz")
 	var ob := b.duplicate()
 	var dusman_yer := normal.duplicate()
@@ -104,3 +106,27 @@ func _bagimsiz_kurallari() -> void:
 		if k != int(b["krallik"]):
 			dusman_yer["krallik"] = k
 			denetle(K.akis_acik(ob, dusman_yer), "bağımsızla ticaret savaşta açık (krallık %d)" % k)
+	K.savaslar = savaslar_once
+
+## Eski (0.49) biçimli kayıt: 80 yer, 3 lord/krallık, bağımsız yok. Yüklenir, gün işler, yeni yerler eklenmez.
+func _eski_kayit() -> void:
+	var eski_adlar := {}
+	for k in K.KRALLIKLAR.size():
+		for a in K.YER_ADLARI[k]:
+			eski_adlar[a] = true
+	for s in K.SINIR_KOYLERI:
+		eski_adlar[s[0]] = true
+	K.yerlesimler = K.yerlesimler.filter(func(y): return eski_adlar.has(y["ad"]))
+	K.ordular = K.ordular.filter(func(o): return o["tur"] != "lord" or o["lord_no"] < 3)
+	var n := K.yerlesimler.size()
+	var lordlar := K.ordular.filter(func(o): return o["tur"] == "lord").size()
+	denetle(K.kaydet(), "eski biçim kayıt yazıldı")
+	K.yerlesimler = []
+	K.ordular = []
+	denetle(K.yukle(YUVA), "eski biçim kayıt yüklendi")
+	denetle(K.yerlesimler.size() == n and K.yerlesimler.filter(func(y): return y.has("bagimsiz")).is_empty(), "eski kayıtta yerleşim sayısı sabit, bağımsız yok (%d)" % n)
+	denetle(K.ordular.filter(func(o): return o["tur"] == "lord").size() == lordlar, "eski kayıtta lord sayısı sabit (%d)" % lordlar)
+	K.saat_ekle(72.0)
+	K.ticaret_akisi()
+	denetle(K.yerlesimler.size() == n, "gün işleyince yeni yerleşim doğmaz")
+	denetle(K.kaydet() and K.yukle(YUVA), "eski kayıt tekrar kaydedilip yüklenir")
