@@ -4,7 +4,7 @@ extends Node3D
 ## Otomatik test: `godot -- --otomatik=klasor` ile çalıştırılırsa oyuncu kendi kendine
 ## dövüşür ve belirli anlarda ekran görüntüsü kaydedilir.
 
-const SURUM := "0.42.0"
+const SURUM := "0.43.0"
 const Hava := preload("res://kod/oyun/hava.gd")
 ## Ana menüden nasıl gelindi: "" (doğrudan), "hizli", "ozel"
 static var mod := ""

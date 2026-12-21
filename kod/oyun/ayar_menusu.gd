@@ -125,6 +125,14 @@ func _ready() -> void:
 	_kaydirici("Ana ses", "ses", 0.0, 1.0, 0.05, "%d%%", 100.0)
 	_bolum("Oyun")
 	_secim("Dost ateşi (menzilli)", "dost_atesi")
+	var zorluk := OptionButton.new()
+	zorluk.name = "ZorlukSecimi"
+	for tur in Ayarlar.Zorluk.KIMLIKLER:
+		zorluk.add_item(Ayarlar.Zorluk.profil(tur).ad)
+	zorluk.custom_minimum_size = Vector2(_u * 2.4, _u * 0.55)
+	_satir("Düşman zorluğu (yeni savaşta)").add_child(zorluk)
+	zorluk.select(maxi(0, Ayarlar.Zorluk.KIMLIKLER.find(Ayarlar.zorluk)))
+	zorluk.item_selected.connect(func(i: int): Ayarlar.ata("zorluk", Ayarlar.Zorluk.KIMLIKLER[i]))
 	var menzil := OptionButton.new()
 	menzil.name = "MenzilSecimi"
 	for tur in Ayarlar.Menzil.KIMLIKLER:

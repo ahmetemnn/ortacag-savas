@@ -17,6 +17,9 @@ const CIGNEME_HIZI := 5.0
 
 var _acisal := 0.0
 var _at_dinleniyor := false
+var _yarali_cekilme := 0.0
+var _yarali_bekle := 0.0
+var _yarali_yon := Vector3.ZERO
 var savasci: Savasci
 var gorsel: AskerGorsel
 var at: AtModeli
@@ -127,6 +130,12 @@ func _at_oldu() -> void:
 	yeni.reset_physics_interpolation()
 	var ys: Savasci = yeni.savasci
 	ys.tur_adi = savasci.tur_adi
+	ys.zorluk_uygula({"tepki": savasci.zeka_tepki, "blok": savasci.zeka_blok,
+		"isabet": savasci.zeka_isabet, "saldirganlik": savasci.zeka_saldirganlik, "tehdit": savasci.zeka_tehdit, "moral": savasci.zeka_moral})
+	ys.zeka_tecrube = savasci.zeka_tecrube
+	ys.birlik_lideri = savasci.birlik_lideri
+	if Savas.ornek != null:
+		ys.oldu.connect(Savas.ornek._birisi_oldu)
 	if tur == Tur.HUCUM and ys.kalkan:
 		ys.kalkan = savasci.kalkan
 		ys.kalkan_can = savasci.kalkan_can
@@ -183,9 +192,15 @@ func _physics_process(delta: float) -> void:
 	elif savasci.durum == Savasci.Durum.SERSEM:
 		istenen_hiz = hiz * 0.5
 	else:
-		var r := _karar(delta)
-		yon = r[0]
-		istenen_hiz = r[1]
+		var geri := yarali_manevra(delta)
+		if geri != Vector3.ZERO:
+			yon = geri
+			istenen_hiz = AZAMI_HIZ * 0.8
+			_hucum_noktasi = Vector3.INF
+		else:
+			var r := _karar(delta)
+			yon = r[0]
+			istenen_hiz = r[1]
 	yon += _ayrilma() * 0.6
 	_sur(yon, istenen_hiz, delta)
 	if tur == Tur.HUCUM:
@@ -233,6 +248,36 @@ func _sur(yon: Vector3, istenen_hiz: float, delta: float) -> void:
 	if hiz > 2.0 and Atli.carpisti(self):
 		hiz *= 0.97
 
+## Canı azalmış süvari, hücum aralarında yeni bir hücum hattı açar.
+func yarali_manevra(delta: float) -> Vector3:
+	if savasci.kaciyor or not savasci.canli() or Dunya.kusatma != "" or (birlik != null and birlik.emir != Birlik.Emir.SALDIR):
+		_yarali_cekilme = 0.0
+		return Vector3.ZERO
+	if _yarali_cekilme > 0.0:
+		_yarali_cekilme = maxf(0.0, _yarali_cekilme - delta)
+		return _yarali_yon
+	_yarali_bekle = maxf(0.0, _yarali_bekle - delta)
+	if _yarali_bekle > 0.0 or (savasci.can > savasci.azami_can * 0.28 and at.can > at.azami_can * 0.28):
+		return Vector3.ZERO
+	_yarali_bekle = 0.7
+	var uzak := Vector3.ZERO
+	for rakip in Savasci.yakindakiler(global_position, 8.0):
+		if rakip.takim == savasci.takim or not rakip.savasiyor():
+			continue
+		var ara := global_position - rakip.govde.global_position
+		if absf(ara.y) > 2.0:
+			continue
+		ara.y = 0.0
+		var d := ara.length()
+		if d > 0.01 and d < 8.0:
+			uzak += ara.normalized() * (8.0 - d)
+	if uzak.length_squared() < 0.01:
+		return Vector3.ZERO
+	_yarali_yon = uzak.normalized()
+	_yarali_cekilme = 2.5
+	_yarali_bekle = 9.0
+	return _yarali_yon
+
 ## Ne yapılacağına karar ver: [yön, hız]
 func _karar(delta: float) -> Array:
 	var emir := birlik.emir if birlik != null else Birlik.Emir.SALDIR
@@ -249,7 +294,7 @@ func _karar(delta: float) -> Array:
 		elif emir == Birlik.Emir.TAKIP:
 			yaricap = 12.0
 		_hedef = _hedef_sec(yaricap, yuva_k if emir != Birlik.Emir.SALDIR else global_position)
-		_hedef_sayac = randf_range(1.5, 3.0) if tur == Tur.HUCUM else randf_range(0.8, 1.5)
+		_hedef_sayac = (randf_range(1.5, 3.0) if tur == Tur.HUCUM else randf_range(0.8, 1.5)) * savasci.zeka_tepki
 	if _hedef == null:
 		_hucum_noktasi = Vector3.INF
 		return _yuvaya(yuva_k)
@@ -366,7 +411,7 @@ func _kilic(delta: float) -> void:
 		if _tutma <= 0.0:
 			savasci.saldiri_birak()
 		return
-	_saldiri_bekleme -= delta
+	_saldiri_bekleme -= delta * savasci.zeka_saldirganlik
 	if _saldiri_bekleme > 0.0 or savasci.durum != Savasci.Durum.BOSTA or _hedef == null:
 		return
 	var ara := _hedef.govde.global_position - global_position
@@ -397,7 +442,7 @@ func _ok_dongusu(delta: float) -> void:
 				_evre(Okcu.Evre.CEK)
 		Okcu.Evre.CEK:
 			if evre_suresi >= Okcu.CEKME_SURESI:
-				_nisan = randf_range(0.3, 0.8)
+				_nisan = randf_range(0.3, 0.8) * savasci.zeka_tepki
 				_evre(Okcu.Evre.NISAN)
 		Okcu.Evre.NISAN:
 			if evre_suresi >= _nisan:
@@ -405,7 +450,7 @@ func _ok_dongusu(delta: float) -> void:
 				_evre(Okcu.Evre.AT)
 		Okcu.Evre.AT:
 			if evre_suresi >= Okcu.ATIS_SURESI:
-				_bekleme = randf_range(0.5, 1.4)
+				_bekleme = randf_range(0.5, 1.4) / savasci.zeka_saldirganlik
 				_evre(Okcu.Evre.HAZIR)
 
 func _evre(e: int) -> void:
@@ -425,9 +470,9 @@ func _ok_at() -> void:
 	# Atın hızı oka eklenir: telafi et
 	var benim := velocity
 	benim.y = 0
-	hedef_nokta -= Ok.ruzgar(get_parent()) * (0.5 * sure * sure * clampf(isabet, 0.0, 1.0))
+	hedef_nokta -= Ok.ruzgar(get_parent()) * (0.5 * sure * sure * savasci.zeka_beceri(isabet, savasci.zeka_isabet))
 	var ilk := Okcu.balistik_hiz(cikis, hedef_nokta, Okcu.OK_HIZI) - benim * 0.8
-	var sapma := lerpf(4.5, 1.4, isabet) + hiz * 0.15
+	var sapma := lerpf(4.5, 1.4, savasci.zeka_beceri(isabet, savasci.zeka_isabet)) + hiz * 0.15
 	ilk = ilk.rotated(Vector3.UP, deg_to_rad(randfn(0.0, sapma)))
 	var yan := ilk.cross(Vector3.UP).normalized()
 	ilk = ilk.rotated(yan, deg_to_rad(randfn(0.0, sapma * 0.7)))
@@ -524,10 +569,10 @@ func _ayrilma_hesap() -> Vector3:
 		if s == savasci or not s.canli() or not (s.govde is Atli) or s.takim != savasci.takim:
 			continue
 		var d := merkez - s.govde.global_position
-		if absf(d.x) >= 3.0 or absf(d.z) >= 3.0:
+		if absf(d.y) > 1.8 or absf(d.x) >= 3.0 or absf(d.z) >= 3.0:
 			continue
 		d.y = 0
 		var m := d.length()
 		if m < 3.0 and m > 0.001:
 			it += d / m * (3.0 - m)
-	return it
+	return it.limit_length(1.5)

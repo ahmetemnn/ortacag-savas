@@ -20,6 +20,7 @@ var muttefik_atli := 4
 var dusman_atli := 3
 var dusman_atli_okcu := 3
 var dusman_becerisi := 0.5
+var zorluk_profili: Dictionary = {}
 var muttefik_becerisi := 0.45
 
 ## Kampanyadan gelen savaş: ordular, renkler, modeller (boşsa hızlı savaş).
@@ -126,6 +127,7 @@ func baslat() -> void:
 	muttefik_birlikleri.clear()
 	dusman_birlikleri.clear()
 
+	zorluk_profili = Ayarlar.Zorluk.profil("normal" if kurulum.get("egitim", false) or kurulum.get("turnuva", false) or kurulum.has("t_takimlar") else Ayarlar.zorluk)
 	var m_renk: Color = kurulum.get("m_renk", MAVI)
 	var d_renk: Color = kurulum.get("d_renk", KIRMIZI)
 	var turnuva: bool = kurulum.get("turnuva", false)
@@ -252,7 +254,11 @@ func baslat() -> void:
 		s.moral = randf_range(65.0, 90.0)
 		if s.takim == 0:
 			s.moral = clampf(s.moral + (m_moral - 70.0) * 0.5, 25.0, 100.0)
+		if s.takim == 1:
+			s.zorluk_uygula(zorluk_profili)
 		s.oldu.connect(_birisi_oldu)
+	if not turnuva and not kurulum.get("egitim", false):
+		lider_belirle()
 	_say()
 	_baslangic = [maxi(1, muttefik_canli), maxi(1, dusman_canli)]
 	if turnuva:
@@ -524,7 +530,7 @@ func _acik_arazi() -> bool:
 
 ## Bu türden karar verilebilir mi? (bekleme süresi doldu mu)
 func karar_hazir(tur: String) -> bool:
-	return evre_suresi - float(_son_karar.get(tur, -INF)) >= KARAR_BEKLEMESI
+	return evre_suresi - float(_son_karar.get(tur, -INF)) >= KARAR_BEKLEMESI * float(zorluk_profili.get("tepki", 1.0))
 
 func _karar_ver(tur: String) -> void:
 	_son_karar[tur] = evre_suresi
@@ -563,13 +569,13 @@ func _okculari_koru() -> void:
 	if okcular == null or piyade == null:
 		return
 	var t := komutan_tehdidi(okcular.canli_merkez())
-	var tehdit: bool = t.kanat or t.atli < KORUMA_ATLI or t.yaya < KORUMA_YAYA
+	var tehdit: bool = t.kanat or t.atli < KORUMA_ATLI * float(zorluk_profili.get("tehdit", 1.0)) or t.yaya < KORUMA_YAYA * float(zorluk_profili.get("tehdit", 1.0))
 	if piyade.korunan == null:
 		if tehdit and karar_hazir("koru"):
 			_karar_ver("koru")
 			piyade.okcu_koru(okcular)
 			_duyur("Düşman piyadesi okçularını korumaya çekiliyor!", 2.0)
-	elif piyade.korunan == okcular and minf(t.atli, t.yaya) > KORUMA_BITIS and not t.kanat and karar_hazir("koru"):
+	elif piyade.korunan == okcular and minf(t.atli, t.yaya) > KORUMA_BITIS * float(zorluk_profili.get("tehdit", 1.0)) and not t.kanat and karar_hazir("koru"):
 		_karar_ver("koru")
 		piyade.emir_ver(Birlik.Emir.ILERLE)
 
@@ -583,7 +589,7 @@ func _suvari_karari(yakin: float) -> void:
 	for b in _dusman_grubu("suvari"):
 		if b.emir != Birlik.Emir.TUT or b.kanat or b._canli_sayisi() == 0:
 			continue
-		if not ok_tehdit.is_empty() and ok_tehdit.atli < KORUMA_ATLI and karar_hazir("suvari"):
+		if not ok_tehdit.is_empty() and ok_tehdit.atli < KORUMA_ATLI * float(zorluk_profili.get("tehdit", 1.0)) and karar_hazir("suvari"):
 			_karar_ver("suvari")
 			b.emir_ver(Birlik.Emir.SALDIR)
 			_duyur("Düşman süvarisi okçularını korumak için atılıyor!", 2.0)
@@ -922,6 +928,21 @@ func _duyur(metin: String, sure := 2.5) -> void:
 ## Ölüm moral etkisi: yakındaki dostlar sarsılır, düşmanlar cesaretlenir.
 var _olu := [0, 0]
 
+## Düşman ön safından bir komutan; piyade yoksa ilk sağ kalan birlik üyesi.
+func lider_belirle() -> void:
+	var lider: Savasci
+	for s in Savasci.hepsi:
+		if s.takim != 1 or not s.savasiyor():
+			continue
+		if lider == null:
+			lider = s
+		if s.govde is Asker:
+			lider = s
+			break
+	if lider != null:
+		lider.birlik_lideri = true
+
+
 func _birisi_oldu(olen: Savasci) -> void:
 	if kurulum.has("t_takimlar"):
 		if not _turnuva_ayakta().has(olen.takim):
@@ -937,6 +958,8 @@ func _birisi_oldu(olen: Savasci) -> void:
 		if s.takim == olen.takim:
 			if olen.oyuncu_mu:
 				s.moral_degis(-20.0)
+			elif olen.birlik_lideri:
+				s.moral_degis(-14.0 if d < 20.0 else -7.0)
 			elif d < 12.0:
 				s.moral_degis(-6.0)
 		elif d < 12.0:

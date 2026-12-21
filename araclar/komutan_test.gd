@@ -25,6 +25,7 @@ func _ready() -> void:
 	_kanat(s)
 	_olcum(s)
 	_kusatma_turnuva(s)
+	_zorluk(s)
 	sahne.free()
 	print("KOMUTAN · %d denetim · %d hata" % [sayac, hata])
 	get_tree().quit(1 if hata else 0)
@@ -166,3 +167,29 @@ func _binici(s: Savas) -> void:
 	p.global_position = konum
 	var t := s.komutan_tehdidi(ok.canli_merkez())
 	denetle(t.atli > 20 and is_equal_approx(t.yaya, 15.0), "İnince oyuncu yaya sayılır, boş at tehdit oluşturmaz")
+
+
+func _zorluk(s: Savas) -> void:
+	var eski := Ayarlar.zorluk
+	var k := {"ozel": true, "muttefik": {"piyade": 2, "okcu": 1}, "dusman": {"piyade": 2, "okcu": 1, "suvari": 1, "atli_okcu": 1}, "m_boluk": Savas.BOLUK[0], "d_boluk": Savas.BOLUK[1]}
+	for tur in Ayarlar.Zorluk.KIMLIKLER:
+		Ayarlar.zorluk = tur
+		_savas(s, k)
+		var p := Ayarlar.Zorluk.profil(tur)
+		var liderler := 0
+		var roller := {}
+		for u in Savasci.hepsi:
+			if u.takim == 1:
+				denetle(u.zeka_tepki == p.tepki and u.zeka_isabet == p.isabet and u.zeka_moral == p.moral, tur + " düşmanın gerçek profili")
+				if u.birlik_lideri:
+					liderler += 1
+				roller[u.govde.get_script().resource_path] = true
+			else:
+				denetle(u.zeka_tepki == 1.0 and u.zeka_moral == 1.0, tur + " müttefik sabit")
+		denetle(liderler == 1 and roller.size() == 3, tur + " tek lider ve üç rol")
+	Ayarlar.zorluk = "cok_zor"
+	var egitim := k.duplicate(true)
+	egitim["egitim"] = true
+	_savas(s, egitim)
+	denetle(s.zorluk_profili.tepki == 1.0, "Eğitim zorluktan bağımsız")
+	Ayarlar.zorluk = eski

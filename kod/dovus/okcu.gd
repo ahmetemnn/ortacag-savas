@@ -96,7 +96,7 @@ func _physics_process(delta: float) -> void:
 	_hedef_sayac -= delta
 	if _hedef == null or not _hedef.canli() or _hedef_sayac <= 0.0:
 		_hedef = _hedef_sec()
-		_hedef_sayac = randf_range(0.8, 1.5)
+		_hedef_sayac = randf_range(0.8, 1.5) * savasci.zeka_tepki
 
 	var yon := Vector3.ZERO
 	var yakin := _en_yakin_dusman_mesafesi()
@@ -124,11 +124,11 @@ func _physics_process(delta: float) -> void:
 		yon = _yakin_dovus(yakin)
 	elif _degisim > 0.0:
 		_evre(Evre.HAZIR)
-	elif not serbest and yuvadan.length() > 1.2 and yakin >= KACIS:
+	elif not serbest and yuvadan.length() > 1.2 and yakin >= kacis_mesafesi():
 		# Emirle yer değiştir: atışı bırak, yuvaya git.
 		_evre(Evre.HAZIR)
 		yon = yuvadan.normalized()
-	elif yakin < KACIS:
+	elif yakin < kacis_mesafesi():
 		# Kılıçlı düşman yaklaştı: atışı bırak, geri kaç (yüzü düşmana dönük).
 		_evre(Evre.HAZIR)
 		if _tehlike != null:
@@ -145,10 +145,10 @@ func _physics_process(delta: float) -> void:
 		else:
 			_atis_dongusu(delta)
 
-	var bak := _tehlike if kilicta or yakin < KACIS else _hedef
+	var bak := _tehlike if kilicta or yakin < kacis_mesafesi() else _hedef
 	if bak != null and not savasci.kaciyor:
 		var ara := bak.govde.global_position - global_position
-		if yon.length_squared() > 0.01 and evre == Evre.HAZIR and yakin >= KACIS and yuvadan.length() > 3.0:
+		if yon.length_squared() > 0.01 and evre == Evre.HAZIR and yakin >= kacis_mesafesi() and yuvadan.length() > 3.0:
 			ara = yon  # uzun yürüyüşte gittiği yöne baksın
 		var istenen := atan2(-ara.x, -ara.z)
 		rotation.y = rotate_toward(rotation.y, istenen, 4.0 * delta)
@@ -176,7 +176,7 @@ func _atis_dongusu(delta: float) -> void:
 				_evre(Evre.CEK)
 		Evre.CEK:
 			if evre_suresi >= CEKME_SURESI:
-				_nisan_suresi = randf_range(0.35, 1.0)
+				_nisan_suresi = randf_range(0.35, 1.0) * savasci.zeka_tepki
 				_evre(Evre.NISAN)
 		Evre.NISAN:
 			if evre_suresi >= _nisan_suresi:
@@ -184,7 +184,7 @@ func _atis_dongusu(delta: float) -> void:
 				_evre(Evre.AT)
 		Evre.AT:
 			if evre_suresi >= ATIS_SURESI:
-				_bekleme = randf_range(0.6, 1.6)
+				_bekleme = randf_range(0.6, 1.6) / savasci.zeka_saldirganlik
 				_evre(Evre.HAZIR)
 
 func _ok_at() -> void:
@@ -200,10 +200,10 @@ func _ok_at() -> void:
 		var v := hedef_govde.velocity
 		v.y = 0
 		hedef_nokta += v * sure * randf_range(0.6, 1.1)
-	hedef_nokta -= Ok.ruzgar(get_parent()) * (0.5 * sure * sure * clampf(isabet, 0.0, 1.0))
+	hedef_nokta -= Ok.ruzgar(get_parent()) * (0.5 * sure * sure * savasci.zeka_beceri(isabet, savasci.zeka_isabet))
 	var ilk := Okcu.balistik_hiz(cikis, hedef_nokta, OK_HIZI)
 	# Beceriye bağlı sapma
-	var sapma := lerpf(3.5, 0.9, isabet)
+	var sapma := lerpf(3.5, 0.9, savasci.zeka_beceri(isabet, savasci.zeka_isabet))
 	ilk = ilk.rotated(Vector3.UP, deg_to_rad(randfn(0.0, sapma)))
 	var yan := ilk.cross(Vector3.UP).normalized()
 	ilk = ilk.rotated(yan, deg_to_rad(randfn(0.0, sapma * 0.7)))
@@ -290,6 +290,10 @@ func _hedef_sec() -> Savasci:
 
 var _yakin_tik := randi() % 3
 
+func kacis_mesafesi() -> float:
+	var yarali := savasci.can / maxf(1.0, savasci.azami_can) <= 0.28
+	return KACIS * savasci.zeka_tehdit * (1.35 if yarali else 1.0)
+
 func _en_yakin_dusman_mesafesi() -> float:
 	_yakin_tik += 1
 	if _yakin_tik % 3 == 0 or (_tehlike != null and not _tehlike.savasiyor()):
@@ -334,7 +338,7 @@ func _yakin_dovus(mesafe: float) -> Vector3:
 	if savasci.durum == Savasci.Durum.BLOK and savasci.durum_suresi > 0.42:
 		savasci.blok_birak()
 	if karsida and savasci.durum == Savasci.Durum.BOSTA and _savunma_bekle <= 0.0:
-		if _tehlike.durum == Savasci.Durum.KALDIR and mesafe < 2.6 and randf() < isabet:
+		if _tehlike.durum == Savasci.Durum.KALDIR and mesafe < 2.6 and randf() < savasci.zeka_beceri(isabet, savasci.zeka_blok):
 			savasci.blok_baslat(Savasci.dogru_blok(_tehlike.yon))
 			_savunma_bekle = 0.55
 		elif mesafe < 1.78 and not savasci.yorgun():
@@ -364,10 +368,10 @@ func _ayrilma_hesap() -> Vector3:
 		if s == savasci or not s.canli():
 			continue
 		var d := merkez - s.govde.global_position
-		if absf(d.x) >= 1.2 or absf(d.z) >= 1.2:
+		if absf(d.y) > 1.8 or absf(d.x) >= 1.2 or absf(d.z) >= 1.2:
 			continue
 		d.y = 0
 		var m := d.length()
 		if m < 1.2 and m > 0.001:
 			it += d / m * (1.2 - m) * 1.5
-	return it
+	return it.limit_length(1.5)

@@ -42,6 +42,8 @@ const Menzil := preload("res://kod/dovus/menzil_dengesi.gd")
 var menzilli_silah := "kisa_yay"
 const Binek := preload("res://kod/dovus/binek_dengesi.gd")
 var binek_turu := "hafif_savas_ati"
+const Zorluk := preload("res://kod/dovus/zorluk_dengesi.gd")
+var zorluk := "normal"
 var kamera_sarsinti := 1.0
 ## Kolay kontrol: blok yönü otomatik, kaydırmadan saldırınca açık taraf seçilir, güçlü nişan yardımı.
 var kolay_kontrol := true
@@ -56,7 +58,7 @@ func silah_indisi() -> int:
 
 const ALANLAR := ["hassasiyet", "dikey_ters", "kalite", "cozunurluk", "cimen", "golgeler", "ses",
 	"fps_goster", "kare_siniri", "otomatik_olcek", "asker_sayisi", "titresim", "kamera_sarsinti", "kolay_kontrol", "oyuncu_silah",
-	"kan_efekti", "kivilcim", "hasar_yonu", "dost_atesi", "menzilli_silah", "binek_turu"]
+	"kan_efekti", "kivilcim", "hasar_yonu", "dost_atesi", "menzilli_silah", "binek_turu", "zorluk"]
 
 func _ready() -> void:
 	var c := ConfigFile.new()
@@ -67,6 +69,8 @@ func _ready() -> void:
 			menzilli_silah = "kisa_yay"
 		if not Binek.KIMLIKLER.has(binek_turu):
 			binek_turu = "hafif_savas_ati"
+		if not Zorluk.KIMLIKLER.has(zorluk):
+			zorluk = "normal"
 		# Eski kayıt: telefon varsayılanlarını yeni (hafif) değerlere çek
 		if c.get_value("ayar", "surum", 1) < SURUM and OS.has_feature("web"):
 			cozunurluk = minf(cozunurluk, 0.7)

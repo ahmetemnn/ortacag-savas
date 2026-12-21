@@ -793,3 +793,7 @@ Atın kendi dayanıklılığı var. Dörtnalda tüketilir, düşük hızda ve bo
 ### 0.43 hazırlığı · Yaralı piyade geri çekilmesi
 
 Serbest piyade canı %28 ve altındayken beş metre içindeki aktif düşmanlardan uzaklaşmaya çalışır. Yaklaşık iki saniyelik geri çekilme ve sekiz saniye yeniden deneme aralığı vardır. Kaçan ya da ölü asker, kuşatma, koçbaşı, turnuva, eğitim ve düzen emirleri etkilenmez. Godot 4.8 başsız yaralı çekilme 7/7, düello 44/44, komutan 39/39, meydan 774/774 ve garnizon 114/114 geçti. OC-0036 beş zorluk profili aktarımı başarılı, teslim bekleniyor.
+
+## 0.43.0 · Savaş yapay zekâsı
+
+#31 OC-0036 beş zorluk profili Godot 4.8 ile doğrulandı. Oyuncu ayarlarından yeni savaş için seçilir; düşman piyade, okçu, süvari ve komutanın tepki, blok, isabet, saldırganlık, tehdit ve moral kaybı değişir. Müttefik, eğitim ve turnuva dengesi korunur. Yaralı piyade ve atlı kısa taktik çekilme sonrası yeniden hücuma döner, yaralı okçu daha mesafeli davranır. Düşmanın bir lideri var; kaybında moral sarsılır. Düşmana isabet, savaş içinde en fazla 10 tecrübe basamağı ve +0,06 beceri sağlar. Katlar arası yatay itiş önlendi, kalabalık itişi sınırlandı. Başsız zorluk dengesi 109, zeka oyun 26, profil 63, komutan 96, yaralı çekilme 7, düello 44, okçu hedef 8, binek sürüşü 56, meydan 774 ve garnizon 114 kontrolde hata yok. Fiziksel cihaz performansı ve zorluk hissi doğrulanmadı; yayın yapılmadı.

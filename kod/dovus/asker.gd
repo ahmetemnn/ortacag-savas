@@ -146,7 +146,7 @@ func _physics_process(delta: float) -> void:
 			_hedef_sayac -= delta
 			if _hedef == null or not _hedef.savasiyor() or _hedef_sayac <= 0.0:
 				_hedef = _hedef_sec(INF, global_position)
-				_hedef_sayac = randf_range(0.6, 1.2)
+				_hedef_sayac = randf_range(0.6, 1.2) * savasci.zeka_tepki
 		else:
 			# Saf düzeni: yalnızca yuvanın yakınındaki düşmanla dövüş.
 			var yuva_k := birlik.yuva_konumu(yuva)
@@ -155,7 +155,7 @@ func _physics_process(delta: float) -> void:
 			if _hedef_sayac <= 0.0 or _hedef == null or not _hedef.savasiyor() \
 					or _hedef.govde.global_position.distance_to(yuva_k) > yaricap + 2.5:
 				_hedef = _hedef_sec(yaricap, yuva_k)
-				_hedef_sayac = randf_range(0.3, 0.7)
+				_hedef_sayac = randf_range(0.3, 0.7) * savasci.zeka_tepki
 			if _hedef == null:
 				yon = _yuvaya_git(yuva_k, delta)
 				var gecit := _sur_yolu(yuva_k)
@@ -167,7 +167,7 @@ func _physics_process(delta: float) -> void:
 				if birlik.duzen == Birlik.Duzen.KALKAN_DUVARI and savasci.kalkan:
 					if savasci.durum == Savasci.Durum.BOSTA:
 						savasci.blok_baslat(Savasci.Yon.TEPE)
-				elif savasci.durum == Savasci.Durum.BLOK and savasci.tehdit_bul(savasci.menzil + 1.2) == null:
+				elif savasci.durum == Savasci.Durum.BLOK and savasci.tehdit_bul((savasci.menzil + 1.2) * savasci.zeka_tehdit) == null:
 					savasci.blok_birak()
 		if _hedef != null:
 			yon = _dovus(delta)
@@ -357,7 +357,7 @@ func _savunma(delta: float) -> void:
 	_tehdit_tik += 1
 	var t: Savasci = _tehdit
 	if _tehdit_tik % 2 == 0 or (_tehdit != null and not _tehdit.canli()):
-		t = savasci.tehdit_bul(savasci.menzil + 1.2)
+		t = savasci.tehdit_bul((savasci.menzil + 1.2) * savasci.zeka_tehdit)
 	if t != _tehdit or (t != null and t.durum == Savasci.Durum.KALDIR and t.durum_suresi < delta * 2.5 and _tehdit_sure > delta * 3.0):
 		_tehdit = t
 		_tehdit_karar = false
@@ -365,9 +365,9 @@ func _savunma(delta: float) -> void:
 	if _tehdit == null:
 		return
 	_tehdit_sure += delta
-	if not _tehdit_karar and _tehdit_sure >= tepki_suresi:
+	if not _tehdit_karar and _tehdit_sure >= tepki_suresi * savasci.zeka_tepki:
 		_tehdit_karar = true
-		var beceri := blok_becerisi
+		var beceri := savasci.zeka_beceri(blok_becerisi, savasci.zeka_blok)
 		if birlik != null and birlik.duzen == Birlik.Duzen.KALKAN_DUVARI and savasci.kalkan:
 			beceri = minf(0.9, beceri + 0.15)
 		var bloklasin := randf() < beceri
@@ -389,14 +389,14 @@ func _saldiri(delta: float, mesafe: float) -> void:
 			savasci.saldiri_birak()
 		return
 	# Kusursuz bloktan sonra becerili asker hemen karşı saldırır
-	if savasci.karsi_firsat > 0.0 and savasci.durum == Savasci.Durum.BLOK and randf() < blok_becerisi:
+	if savasci.karsi_firsat > 0.0 and savasci.durum == Savasci.Durum.BLOK and randf() < savasci.zeka_beceri(blok_becerisi, savasci.zeka_blok):
 		savasci.blok_birak()
 		_saldiri_bekleme = 0.0
 	# Tehdit geçtiyse bloğu bırak ve karşı saldırıya hazırlan
 	if savasci.durum == Savasci.Durum.BLOK and (_tehdit == null or _tehdit.durum == Savasci.Durum.TOPARLAN or _tehdit.durum == Savasci.Durum.SERSEM):
 		savasci.blok_birak()
 		_saldiri_bekleme = minf(_saldiri_bekleme, randf_range(0.05, 0.3))
-	_saldiri_bekleme -= delta * saldirganlik
+	_saldiri_bekleme -= delta * saldirganlik * savasci.zeka_saldirganlik
 	if _saldiri_bekleme > 0.0 or savasci.durum != Savasci.Durum.BOSTA:
 		return
 	if mesafe > savasci.menzil + 0.6:
@@ -464,10 +464,10 @@ func _ayrilma_hesap() -> Vector3:
 		if s == savasci or not s.canli():
 			continue
 		var d := merkez - s.govde.global_position
-		if absf(d.x) >= 1.1 or absf(d.z) >= 1.1:
+		if absf(d.y) > 1.8 or absf(d.x) >= 1.1 or absf(d.z) >= 1.1:
 			continue
 		d.y = 0
 		var m := d.length()
 		if m < 1.1 and m > 0.001:
 			it += d / m * (1.1 - m) * 1.5
-	return it
+	return it.limit_length(1.5)

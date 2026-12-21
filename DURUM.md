@@ -1,11 +1,11 @@
 # Devam noktası
 
-**0.43 hazırlığı · codex/0.43-yapay-zeka · son tamamlanan 0.42.0**
+**0.43.0 · codex/0.43-yapay-zeka · geliştirme sürümü**
 
 - Sorumlu Codex. Taban codex/0.43-yapay-zeka @ 2a8b2c85dbcc7758c53892ace4a2dd69da35677f (doğrulanan 0.42.0).
-- Etkin OC-0036. Claude ayrı claude/oc-0036-zorluk-dengesi dalında beş saf zorluk profili ve testiyle görevlendirildi; köprü c551e894879d56d18eda77f0b4b358efb77c88f4, push 50702217369 başarılı. Teslim henüz doğrulanmadı. Görevi tekrarlama.
-- Son test edilen değişiklik yaralı serbest piyade kısa süre geri çekilir ve tekrar hücuma hazırlanır. Bozgun, kuşatma, koçbaşı, turnuva, eğitim ve düzen emirleri ayrı tutuldu. Godot 4.8 başsız yaralı çekilme 7/7, düello 44/44, komutan 39/39, meydan 774/774 ve garnizon 114/114 geçti.
-- Açık dosyalar kod/dovus/asker.gd, savasci.gd, okcu.gd, atli.gd, kod/oyun/savas.gd ve ayar menüsü. Sıradaki iş tehdit, kalabalık, okçu koruması, moral, lider kaybı, tecrübe ve diğer rollere uygun geri çekilme. Claude tesliminden sonra seçim ve zorluk entegrasyonunu yap. Bu aşamanın regresyonları tamamlandı. Telefon ölçümü yok.
+- OC-0036 teslimi claude/oc-0036-zorluk-dengesi @ b121408e4fd447bc2168add4f70d83edac510104 (#31) incelendi ve entegre edildi; push 50702217369 başarılı. Etkin görev kalmadı.
+- Son test edilen değişiklik beş kaydedilen düşman zorluğu, piyade/okçu/süvari ve komutan kararları, yaralı geri çekilme ve yeniden hücum, kat farkı ve kalabalık itişi, lider kaybı ve sınırlı savaş tecrübesi. Godot 4.8 başsız zorluk dengesi 109/109, zeka oyun 26/26, profil 63/63, komutan 96/96, yaralı çekilme 7/7, düello 44/44, okçu hedef 8/8, binek sürüşü 56/56, meydan 774/774 ve garnizon 114/114. Eğitim/turnuva zorluğu korunur, müttefikler değişmez. Telefon kontrolü ve gerçek cihaz performansı doğrulanmadı.
+- Sıradaki iş 0.44 emirler ve düzenler. Doğrulanan 0.43 ucundan dal aç. Claude'a yedi ek saf düzeninin saf yuva geometrisi ve testlerini ver; Codex 20 emir, 12 düzen entegrasyonu, mobil seçici, üstten sürükleme ve yavaşlatma işini üstlensin.
 
 ### Görev paylaşımı
 

@@ -185,6 +185,30 @@ var silah_sinifi := ""
 var guc := 1.0
 ## Moral 0..100; düşünce asker bozguna uğrar ve kaçar (oyuncu hariç).
 var moral := 80.0
+var zeka_tepki := 1.0
+var zeka_blok := 1.0
+var zeka_isabet := 1.0
+var zeka_saldirganlik := 1.0
+var zeka_tehdit := 1.0
+var zeka_moral := 1.0
+var zeka_tecrube := 0
+var birlik_lideri := false
+
+func zorluk_uygula(p: Dictionary) -> void:
+	zeka_tepki = p.get("tepki", 1.0)
+	zeka_blok = p.get("blok", 1.0)
+	zeka_isabet = p.get("isabet", 1.0)
+	zeka_saldirganlik = p.get("saldirganlik", 1.0)
+	zeka_tehdit = p.get("tehdit", 1.0)
+	zeka_moral = p.get("moral", 1.0)
+
+func zeka_beceri(temel: float, carpan: float) -> float:
+	return clampf(temel * carpan + float(zeka_tecrube) * 0.006, 0.0, 1.0)
+
+func _zeka_isabet(hedef: Savasci, miktar: float) -> void:
+	if not oyuncu_mu and hedef != null and hedef.takim != takim and miktar > 0.0 and canli():
+		zeka_tecrube = mini(10, zeka_tecrube + 1)
+
 var kaciyor := false:
 	set(k):
 		if k != kaciyor:
@@ -247,6 +271,7 @@ func savusturabilir() -> bool:
 func _ready() -> void:
 	can = azami_can
 	govde = get_parent()
+	isabet_etti.connect(_zeka_isabet)
 
 func _enter_tree() -> void:
 	hepsi.append(self)
@@ -296,7 +321,7 @@ func savasiyor() -> bool:
 func moral_degis(miktar: float) -> void:
 	if oyuncu_mu or not canli():
 		return
-	moral = clampf(moral + miktar, 0.0, 100.0)
+	moral = clampf(moral + (miktar * zeka_moral if miktar < 0.0 else miktar), 0.0, 100.0)
 	if moral < 18.0 and not kaciyor:
 		kaciyor = true
 		bozguna_ugradi.emit()
