@@ -73,7 +73,8 @@ static func kur(ad: String, kiyi := 0) -> Dictionary:
 	# Çeşme
 	binalar.append({"tur": "cesme", "ana": false, "merkez": Vector2.ZERO, "boyut": Vector2(3, 3), "yon": Vector2(0, 1), "h": 1.6})
 	_evler(binalar, tezgahlar, kapilar, r)
-	return {"binalar": binalar, "kapilar": kapilar, "tezgahlar": tezgahlar, "kiyi": kiyi}
+	return {"binalar": binalar, "kapilar": kapilar, "tezgahlar": tezgahlar, "kiyi": kiyi, "koy": false,
+		"mekanlar": MEKANLAR, "yari": YARI, "giris": GIRIS, "bakis": {"kapi": Vector2(0, -1), "pazar": Vector2(1, 0)}}
 
 static func _orta(satir: int) -> float:
 	return (HUCRE[satir].x + HUCRE[satir].y) * 0.5

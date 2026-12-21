@@ -5,6 +5,8 @@ extends Node3D
 ## Giriş: SehirSahnesi.gir(yerlesim). Test: godot res://sahneler/sehir.tscn -- --sehir=Aldrenhal
 
 const Plan := preload("res://kod/sehir/sehir_plani.gd")
+const KoyPlani := preload("res://kod/sehir/koy_plani.gd")
+const KoyYasami := preload("res://kod/kampanya/koy_yasami.gd")
 const Gorsel := preload("res://kod/sehir/sehir_gorsel.gd")
 const Kisi := preload("res://kod/sehir/sehir_kisi.gd")
 const Sohbet := preload("res://kod/sehir/sohbet.gd")
@@ -47,10 +49,10 @@ var _cikiyor := false
 
 ## Oyuncunun içinde durduğu dost şehir gezilebilir. Boş dizge: uygun.
 static func engel(yer: Dictionary) -> String:
-	if yer.get("tur") != "sehir":
-		return "Yalnız şehirler gezilebilir."
-	if Kampanya.oyuncuya_dusman(Kampanya.yer_krallik(yer)):
-		return "Düşman şehrinin kapıları sana kapalı."
+	if not yer.get("tur") in ["sehir", "koy"]:
+		return "Yalnız şehir ve köyler gezilebilir."
+	if Kampanya.statu == "haydut" or Kampanya.oyuncuya_dusman(Kampanya.yer_krallik(yer)):
+		return "Burası sana düşman, kapılar kapalı."
 	return ""
 
 static func gir(agac: SceneTree, yer: Dictionary) -> String:
@@ -77,7 +79,7 @@ func _ready() -> void:
 	Ayarlar.vitrin(false)
 	var p: Vector2 = y["konum"]
 	var kultur := K.bolge(p.x, p.y)
-	plan = Plan.kur(y["ad"], kiyi_yonu(p))
+	plan = _koy_plani() if y["tur"] == "koy" else Plan.kur(y["ad"], kiyi_yonu(p))
 	var kd: Dictionary = K.kr(y["krallik"])
 	_ortam(p, kd)
 	Gorsel.new().kur(self, plan, kultur, kd["renk"], kd.get("renk2", Tema.ALTIN), hash(y["ad"]))
@@ -91,6 +93,19 @@ func _ready() -> void:
 	katman.add_child(arayuz)
 	Ses.ortam_muzik("sehir", "sakin")
 	K.pazar_hazirla(y)
+
+## Köy planına yaşayan durum eklenir: ekin boyu, sürü, yanmış evler.
+func _koy_plani() -> Dictionary:
+	var pl := KoyPlani.kur(y["ad"])
+	var k := KoyYasami.hazirla(y)
+	pl["ekin"] = float(k["ekin"])
+	pl["suru"] = int(k["suru"])
+	pl["biyom"] = Kampanya.biyom(y["konum"].x, y["konum"].y)
+	var evler: Array = pl["binalar"].filter(func(x): return x["tur"] == "ev")
+	var harap := ceili(evler.size() * float(k["hasar"]) / 100.0 * 0.7) if float(k["hasar"]) >= 5.0 else 0
+	for i in mini(harap, evler.size()):
+		evler[i]["harap"] = true
+	return pl
 
 ## Haritada şehrin doğusunda ya da batısında yakın deniz varsa liman o yana kurulur.
 static func kiyi_yonu(p: Vector2) -> int:
@@ -132,17 +147,12 @@ func _ortam(p: Vector2, kd: Dictionary) -> void:
 	_saat_uygula()
 	var biyom: String = Kampanya.biyom(p.x, p.y)
 	var cim: Color = HaritaSahne.BIYOM_RENK.get(biyom, HaritaSahne.BIYOM_RENK["ova"])
-	# Dış arazi ve sokak zemini
+	# Dış arazi
 	_zemin(Vector3(0, -0.06, 0), Vector2(320, 320), "grass_ground", cim.lightened(0.25) * 1.6, 0.25)
-	_zemin(Vector3.ZERO, Vector2(Plan.YARI * 2, Plan.YARI * 2), "rocky_trail", {"col": Color(1.5, 1.25, 0.95), "volkan": Color(0.6, 0.56, 0.55), "kar": Color(1.4, 1.45, 1.5)}.get(biyom, Color(1.05, 0.98, 0.88)), 0.35)
-	# Avlular: sokaklar taş, bina araları toprak ve ot
-	var avlu: Color = {"col": Color(1.7, 1.35, 0.95), "volkan": Color(0.5, 0.45, 0.42), "kar": Color(1.5, 1.55, 1.6)}.get(biyom, Color(1.0, 1.0, 0.8))
-	for sx in Plan.HUCRE:
-		for sz in Plan.HUCRE:
-			var r := Rect2(sx.x, sz.x, sx.y - sx.x, sz.y - sz.x)
-			if r.intersects(Plan.MEYDAN):  # meydana bakan kısmı taş kalsın
-				r = Rect2(r.position.x, r.position.y if r.get_center().y < 0.0 else 10.0, r.size.x, r.size.y - 6.0)
-			_zemin(Vector3(r.get_center().x, 0.015, r.get_center().y), r.size, "forest_ground_04", avlu, 0.3)
+	if plan["koy"]:
+		_koy_zemini(biyom)
+	else:
+		_sehir_zemini(biyom)
 	if plan["kiyi"] != 0:
 		var su := MeshInstance3D.new()
 		var pm := PlaneMesh.new()
@@ -158,6 +168,26 @@ func _ortam(p: Vector2, kd: Dictionary) -> void:
 	cs.shape = WorldBoundaryShape3D.new()
 	taban.add_child(cs)
 	add_child(taban)
+
+func _sehir_zemini(biyom: String) -> void:
+	_zemin(Vector3.ZERO, Vector2(Plan.YARI * 2, Plan.YARI * 2), "rocky_trail", {"col": Color(1.5, 1.25, 0.95), "volkan": Color(0.6, 0.56, 0.55), "kar": Color(1.4, 1.45, 1.5)}.get(biyom, Color(1.05, 0.98, 0.88)), 0.35)
+	# Avlular: sokaklar taş, bina araları toprak ve ot
+	var avlu: Color = {"col": Color(1.7, 1.35, 0.95), "volkan": Color(0.5, 0.45, 0.42), "kar": Color(1.5, 1.55, 1.6)}.get(biyom, Color(1.0, 1.0, 0.8))
+	for sx in Plan.HUCRE:
+		for sz in Plan.HUCRE:
+			var r := Rect2(sx.x, sz.x, sx.y - sx.x, sz.y - sz.x)
+			if r.intersects(Plan.MEYDAN):  # meydana bakan kısmı taş kalsın
+				r = Rect2(r.position.x, r.position.y if r.get_center().y < 0.0 else 10.0, r.size.x, r.size.y - 6.0)
+			_zemin(Vector3(r.get_center().x, 0.015, r.get_center().y), r.size, "forest_ground_04", avlu, 0.3)
+
+## Toprak yollar, meydan ve sürülmüş tarlalar.
+func _koy_zemini(biyom: String) -> void:
+	var yol: Color = {"col": Color(1.6, 1.3, 0.95), "volkan": Color(0.6, 0.55, 0.52), "kar": Color(1.4, 1.42, 1.5)}.get(biyom, Color(1.15, 1.0, 0.8))
+	for a: Rect2 in [Rect2(-2.6, -23, 5.2, 72), Rect2(-11, -10, 22, 22), Rect2(-21, -21.4, 42, 4.8), Rect2(-21, 16, 42, 5), Rect2(-21, -21.4, 5, 42), Rect2(16, -21.4, 5, 42)]:
+		_zemin(Vector3(a.get_center().x, 0.012 + absf(a.position.x) * 0.0004, a.get_center().y), a.size, "rocky_trail", yol, 0.3)
+	var kuru := KoyYasami.kurak_mi(y["konum"], Kampanya.gun())
+	for t: Rect2 in plan["tarlalar"]:
+		_zemin(Vector3(t.get_center().x, 0.02, t.get_center().y), t.size, "forest_ground_04", Color(1.3, 1.05, 0.75) if kuru else Color(0.75, 0.6, 0.45), 0.4)
 
 func _zemin(p: Vector3, boyut: Vector2, doku: String, renk: Color, olcek: float) -> void:
 	var mi := MeshInstance3D.new()
@@ -187,10 +217,10 @@ func _tabelalar() -> void:
 		var k: Vector2 = plan["kapilar"][tur]
 		# Kapı noktasından cepheye çekik ve alçak: önünde dururken de okunur
 		var h := 2.95
-		if tur not in ["kapi", "pazar", "yoksul"]:
-			k -= _yonu(tur) * 1.3
+		if not plan["bakis"].has(tur) and tur != "yoksul":
+			k -= _yonu(tur) * (0.5 if plan["koy"] else 1.3)  # alçak köy çatısı tabelayı örtmesin
 		var s := Sprite3D.new()
-		s.texture = Ikon.doku(Plan.MEKANLAR[tur][1])
+		s.texture = Ikon.doku(plan["mekanlar"][tur][1])
 		s.pixel_size = 0.7 / maxf(1.0, s.texture.get_width())
 		s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		s.modulate = Tema.ALTIN_ACIK
@@ -198,7 +228,7 @@ func _tabelalar() -> void:
 		s.visibility_range_end = 45.0
 		add_child(s)
 		var l := Label3D.new()
-		l.text = Plan.MEKANLAR[tur][0]
+		l.text = plan["mekanlar"][tur][0]
 		l.font = Tema.baslik_fontu()
 		l.font_size = 56
 		l.outline_size = 16
@@ -241,7 +271,7 @@ func _oyuncu_kur() -> void:
 	cs.position.y = 0.9
 	oyuncu.add_child(cs)
 	add_child(oyuncu)
-	oyuncu.position = Vector3(Plan.GIRIS.x, 0.05, Plan.GIRIS.y)
+	oyuncu.position = Vector3(plan["giris"].x, 0.05, plan["giris"].y)
 	_gorunum_yenile()
 	_kol = SpringArm3D.new()
 	_kol.spring_length = 4.4
@@ -267,9 +297,11 @@ func _kisileri_kur(kultur: int, kd: Dictionary) -> void:
 		_model_onbellek = [load(AskerGorsel.MODELLER["sovalye"]), load(AskerGorsel.MODELLER["paladin"])]
 	var no := 0
 	for tur in plan["kapilar"]:
+		if plan["koy"] and tur == "kapi":
+			continue  # köy yolunda nöbetçi yok
 		var k := _kisi(tur, no, kultur, kd)
 		var p: Vector2 = plan["kapilar"][tur]
-		var bak := Vector2(0, -1) if tur == "kapi" else (Vector2(1, 0) if tur == "pazar" else _yonu(tur))
+		var bak := _yonu(tur)
 		# Kapıyı kapatmasın: bir adım yanda dursun
 		# Dükkânların sergisi sağda, görevli solda; seyis çitin önünde
 		var yan := Vector2(-bak.y, bak.x) * (2.6 if tur == "kapi" else (-1.6 if tur in ["silahci", "zirhci", "demirci"] else 1.5))
@@ -279,16 +311,19 @@ func _kisileri_kur(kultur: int, kd: Dictionary) -> void:
 		k.bakis = atan2(-bak.x, -bak.y)
 		k.rotation.y = k.bakis
 		no += 1
-	var ag: Dictionary = Plan.sokak_agi()
-	for i in HALK:
+	var ag: Dictionary = KoyPlani.sokak_agi() if plan["koy"] else Plan.sokak_agi()
+	var baslar: Array = range(ag["dugum"].size()).filter(func(i): return plan["koy"] or i != 4)  # şehirde 4: çeşme
+	for i in (6 if plan["koy"] else HALK):
 		var k := _kisi("halk", no, kultur, kd)
-		k.gez(ag, [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11][i % 11])  # 4: çeşme
+		k.gez(ag, baslar[i % baslar.size()])
 		no += 1
 	# En yakın iki kişi hazır gelsin
 	for i in 2:
 		_modelleri_sec()
 
 func _yonu(tur: String) -> Vector2:
+	if plan["bakis"].has(tur):
+		return plan["bakis"][tur]
 	for b in plan["binalar"]:
 		if b["tur"] == tur and b["ana"]:
 			return b["yon"]
@@ -373,7 +408,7 @@ func _yakini_bul() -> void:
 			em = d
 			_mekan = tur
 	if _mekan != "":
-		arayuz.etkilesim_goster("%s · gir" % Plan.MEKANLAR[_mekan][0])
+		arayuz.etkilesim_goster("%s · gir" % plan["mekanlar"][_mekan][0])
 	elif _yakin != null:
 		arayuz.etkilesim_goster("%s ile konuş" % Sohbet.unvan(_yakin.rol))
 	else:
@@ -494,10 +529,10 @@ func _durum_denetle() -> void:
 func mekan_listesi() -> void:
 	_birak()
 	var d: Array = []
-	for tur in Plan.MEKANLAR:
+	for tur in plan["mekanlar"]:
 		if plan["kapilar"].has(tur) and tur != "kapi":
 			var t: String = tur
-			d.append([Plan.MEKANLAR[tur][0], func(): _isinla(t)])
+			d.append([plan["mekanlar"][tur][0], func(): _isinla(t)])
 	d.append(["Kapat", _kapat])
 	arayuz._pencere_ac("Mekânlar", "Gitmek istediğin yeri seç.", d, 13.0)
 
@@ -506,7 +541,7 @@ func _isinla(tur: String) -> void:
 	var k: Vector2 = plan["kapilar"][tur]
 	oyuncu.position = Vector3(k.x, 0.05, k.y)
 	oyuncu.velocity = Vector3.ZERO
-	var bak := -_yonu(tur) if tur != "pazar" else Vector2(1, 0)
+	var bak := -_yonu(tur)
 	oyuncu.rotation.y = atan2(-bak.x, -bak.y)
 	_aci = oyuncu.rotation.y
 	_kamera_guncelle(1.0)
@@ -519,9 +554,10 @@ func mekan_ac(tur: String, soz := "", ek := "") -> void:
 	_birak()
 	var K := Kampanya
 	if tur == "kapi":
-		arayuz._pencere_ac("Şehir kapısı", "\"%s\"" % Sohbet.selam(y, tur, 0), [["Haritaya dön", cik], ["Kal", _kapat]], 10.0)
+		arayuz._pencere_ac(plan["mekanlar"][tur][0], "\"%s\"" % Sohbet.selam(y, "koy_kapi" if plan["koy"] else tur, 0), [["Haritaya dön", cik], ["Kal", _kapat]], 10.0)
 		return
 	var metin := "\"%s\"" % (soz if soz != "" else Sohbet.selam(y, tur, 0))
+	var ng: Dictionary = K.gorev("nakliye")
 	if ek != "":
 		metin += "\n\n" + ek
 	var d: Array = []
@@ -529,6 +565,73 @@ func mekan_ac(tur: String, soz := "", ek := "") -> void:
 	var ticaret: bool = K.baslangic != "haydut"
 	if not ticaret and tur in ["pazar", "demirci", "ahir"]:
 		metin += "\n\nEski bir haydutla ticaret yapmıyorlar."
+	if tur == "pazar" and not ng.is_empty() and ng["hedef"] == y["ad"]:
+		d.append(["Köyün yükünü teslim et (+%d altın)" % int(ng["ucret"]), _sonuc.bind(tur, KoyYasami.nakliye_teslim.bind(y), "Yük teslim edildi.")])
+	if plan["koy"]:
+		metin = _koy_secenekleri(tur, metin, d, ticaret)
+	else:
+		metin = _sehir_secenekleri(tur, metin, d, ticaret)
+	d.append(["Haber sor", func(): mekan_ac(tur, Sohbet.soylenti(y, plan["mekanlar"].keys().find(tur) + 100))])
+	d.append(["Çık", _kapat])
+	arayuz._pencere_ac(Sohbet.unvan(tur), metin, d, 12.0)
+
+func _koy_secenekleri(tur: String, metin: String, d: Array, ticaret: bool) -> String:
+	var K := Kampanya
+	var k := KoyYasami.hazirla(y)
+	match tur:
+		"muhtar":
+			metin += "\n\n" + KoyYasami.ozet(y)
+			if float(k["hasar"]) >= 1.0:
+				metin += "\nBaskının yaraları sarılmadı. Onarım köyün yarasını kapatır, güvenini artırır."
+				d.append(["Onarım: %d kereste ver" % KoyYasami.ONARIM_KERESTE, _sonuc.bind(tur, KoyYasami.onar.bind(y, true), "Ustalar işe koyuldu. Köy bunu unutmayacak.")])
+				d.append(["Onarım: %d altın ver" % KoyYasami.ONARIM_ALTIN, _sonuc.bind(tur, KoyYasami.onar.bind(y, false), "Ustalar işe koyuldu. Köy bunu unutmayacak.")])
+			d.append(["Asker topla", func(): arayuz._asker_penceresi(y)])
+			if y.get("bagimsiz", false) and not K.himayede(y):
+				d.append(["Himaye teklif et (%d altın)" % K.himaye_bedeli(y), _sonuc.bind(tur, K.himaye_al.bind(y), "Meclis seni hamisi seçti.")])
+		"pazar" when ticaret:
+			d.append(["Alışveriş yap", func(): arayuz._pazar_penceresi(y)])
+			d.append(["Yiyecek al (5 gün, %d altın)" % K.yiyecek_fiyati(y, 5), _sonuc.bind(tur, K.yiyecek_al.bind(y, 5), "5 günlük yiyecek alındı.")])
+		"tarla":
+			var ekin := int(float(k["ekin"]) * 100.0)
+			if KoyYasami.mevsim_gunu(K.gun()) >= 90:
+				metin += "\n\nTarla kış uykusunda. Baharda yeniden ekilecek."
+			elif int(k.get("hasat_yil", -1)) == KoyYasami.yil():
+				metin += "\n\nBu yılın hasadı kalktı. Tarla dinleniyor."
+			else:
+				metin += "\n\nEkin %%%d olgunlaştı." % ekin
+				if KoyYasami.hasat_engeli(y) == "":
+					d.append(["Hasada yardım et (1 gün)", _hasat])
+			if KoyYasami.kurak_mi(y["konum"], K.gun()):
+				if KoyYasami.kuyu_var(y):
+					metin += "\nKuraklık sürüyor ama açtırdığın kuyu tarlayı ayakta tutuyor."
+				else:
+					metin += "\nToprak çatlıyor, yağmur yok. Kuyu açılmazsa ekin kuruyacak."
+					d.append(["Kuyu açtır (%d altın)" % KoyYasami.KUYU_ALTIN, _sonuc.bind(tur, KoyYasami.kuyu_kaz.bind(y), "Kuyudan su geldi! Köylü bayram ediyor.")])
+		"agil":
+			metin += "\n\nSürüde %d baş var." % int(k["suru"])
+			d.append(["Koyun al (%d altın, +%d erzak)" % [KoyYasami.koyun_fiyati(y), int(KoyYasami.KOYUN_ERZAK)], _sonuc.bind(tur, KoyYasami.koyun_al.bind(y), "Koyun erzak arabasına bağlandı.")])
+		"degirmen":
+			var h := KoyYasami.nakliye_engeli(y)
+			if h == "":
+				var z := KoyYasami.nakliye_hedefi(y)
+				metin += "\n\n%d birim %s %s şehrine gidecek. %d gün süren var." % [KoyYasami.NAKLIYE_ADET, String(K.MALLAR[y["uretim"][0]][0]).to_lower(), z["ad"], KoyYasami.NAKLIYE_GUN]
+				d.append(["Yükü üstlen (%d altın)" % KoyYasami.nakliye_ucreti(y), _sonuc.bind(tur, KoyYasami.nakliye_al.bind(y), "Çuvallar arabana yüklendi. Yolun açık olsun.")])
+			else:
+				metin += "\n\n" + h
+	return metin
+
+## Ordu bir gün tarlada çalışır.
+func _hasat() -> void:
+	var h := KoyYasami.hasada_yardim(y)
+	Kampanya.kaydet()
+	_saat_uygula()
+	if engel(y) != "":
+		cik()
+	else:
+		mekan_ac("tarla", h if h != "" else "Ambarlar doldu, eline sağlık! Payına düşen erzağı arabana koyduk.")
+
+func _sehir_secenekleri(tur: String, metin: String, d: Array, ticaret: bool) -> String:
+	var K := Kampanya
 	match tur:
 		"pazar" when ticaret:
 			d.append(["Alışveriş yap", func(): arayuz._pazar_penceresi(y)])
@@ -567,9 +670,7 @@ func mekan_ac(tur: String, soz := "", ek := "") -> void:
 			metin += "\n\n%s" % ("%d esir lordun burada tutuluyor." % n if n > 0 else "Esirin yok. Yendiğin lordlar burada tutulur.")
 			if n > 0:
 				d.append(["Esirler", func(): arayuz._esir_penceresi()])
-	d.append(["Haber sor", func(): mekan_ac(tur, Sohbet.soylenti(y, Plan.MEKANLAR.keys().find(tur) + 100))])
-	d.append(["Çık", _kapat])
-	arayuz._pencere_ac(Sohbet.unvan(tur), metin, d, 12.0)
+	return metin
 
 func _sonuc(tur: String, f: Callable, basari: String) -> void:
 	var hata: String = f.call()

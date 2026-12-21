@@ -54,7 +54,10 @@ func kur(ebeveyn: Node3D, plan: Dictionary, kultur: int, r1: Color, r2: Color, t
 	renk2 = r2
 	var r := RandomNumberGenerator.new()
 	r.seed = tohum
-	_surlar(plan["kiyi"])
+	if plan["koy"]:
+		_koy_cevresi(plan, r)
+	else:
+		_surlar(plan["kiyi"])
 	for bina in plan["binalar"]:
 		_bina(bina, r)
 	for t in plan["tezgahlar"]:
@@ -180,6 +183,12 @@ func _bina(p: Dictionary, r: RandomNumberGenerator) -> void:
 		carpisma(_m + Vector3(0, 0.8, 0), Vector3(2.8, 1.6, 2.8))
 		return
 	carpisma(_m + Vector3(0, h * 0.5, 0), Vector3(p["boyut"].x, h, p["boyut"].y))
+	if p.get("harap", false):
+		_harabe(en, der, h, r)
+		return
+	if tur == "degirmen":
+		_degirmen(h)
+		return
 	if tur == "ev" and b["ev"] == "cadir":
 		var yr := minf(en, der) * 0.5
 		HaritaSahne.silindir(sa, _m, yr, 2.0, duvar, 12)
@@ -354,6 +363,152 @@ func _liman(der: float) -> void:
 		_k(sa, j * 4.2, 1.8, bas - 7.0, Vector3(0.08, 2.6, 2.8), renk if j < 0.0 else Color(0.85, 0.8, 0.68))
 	for i in 4:
 		_k(sa, -4.2 + i * 0.95, 0, der * 0.5 + 0.7, Vector3(0.8, 0.8, 0.8), tahta * (0.9 + 0.08 * i))
+
+## Baskında yanan ev: kararmış yarım duvarlar, çökmüş kirişler.
+func _harabe(en: float, der: float, h: float, r: RandomNumberGenerator) -> void:
+	var is_rengi: Color = b["duvar"].lerp(Color(0.1, 0.09, 0.08), 0.7)
+	for i in [-1.0, 1.0]:
+		_k(st, i * (en * 0.5 - 0.2), 0, 0, Vector3(0.4, h * r.randf_range(0.35, 0.8), der), is_rengi)
+		_k(st, 0, 0, i * (der * 0.5 - 0.2), Vector3(en, h * r.randf_range(0.25, 0.6), 0.4), is_rengi.lightened(0.04))
+	for i in 4:
+		var p := _nokta(r.randf_range(-0.3, 0.3) * en, 0.5 + i * 0.25, r.randf_range(-0.3, 0.3) * der)
+		HaritaSahne.kutu(sa, p, Vector3(en * 0.7, 0.22, 0.22), Color(0.12, 0.1, 0.09), r.randf() * PI)
+
+func _degirmen(h: float) -> void:
+	HaritaSahne.silindir(st, _m, 3.0, h, b["duvar"], 10)
+	HaritaSahne.koni(sa, _m + Vector3(0, h, 0), 3.4, 2.6, b["cati"], 10)
+	_k(sa, 0, 0, 3.0, Vector3(1.5, 2.4, 0.3), Color(0.2, 0.14, 0.09))
+	var goz := _nokta(0, h - 0.6, 3.5)
+	_k(sa, 0, h - 0.75, 3.2, Vector3(0.3, 0.3, 1.0), Color(0.3, 0.21, 0.13))
+	for i in 4:
+		var a := i * PI / 2 + 0.4
+		for j in 5:
+			var u := 0.9 + j * 0.75
+			HaritaSahne.kutu(sa, goz + _sag * cos(a) * u + Vector3(0, sin(a) * u, 0), Vector3(0.62, 0.62, 0.08) if absf(_on.z) > 0.5 else Vector3(0.08, 0.62, 0.62), Color(0.8, 0.74, 0.6) if j > 0 else Color(0.35, 0.25, 0.15))
+	for i in 3:
+		_k(sa, 1.9 + i * 0.7, 0, 3.4, Vector3(0.6, 0.55, 0.6), Color(0.72, 0.62, 0.42))
+
+func _cit(a: Vector2, c: Vector2) -> void:
+	var uz := a.distance_to(c)
+	var n := maxi(1, int(uz / 2.4))
+	var tahta := Color(0.42, 0.31, 0.2)
+	var aci := -atan2(c.y - a.y, c.x - a.x)
+	_parca_sec((a + c) * 0.5)
+	for i in n + 1:
+		var p := a.lerp(c, float(i) / n)
+		HaritaSahne.kutu(sa, Vector3(p.x, 0.55, p.y), Vector3(0.14, 1.1, 0.14), tahta.darkened(0.1))
+	var o := (a + c) * 0.5
+	for y in [0.5, 0.9]:
+		HaritaSahne.kutu(sa, Vector3(o.x, y, o.y), Vector3(uz, 0.1, 0.07), tahta, aci)
+	carpisma(Vector3(o.x, 0.8, o.y), Vector3(absf(c.x - a.x) + 0.2, 1.6, absf(c.y - a.y) + 0.2))
+
+## Köy çevresi: tarlalar, ağıl, sürü, sınır çiti ve ağaçlar.
+func _koy_cevresi(plan: Dictionary, r: RandomNumberGenerator) -> void:
+	var Y: float = plan["yari"]
+	for k in [[Vector2(-Y, -Y), Vector2(Y, -Y)], [Vector2(-Y, -Y), Vector2(-Y, Y)], [Vector2(Y, -Y), Vector2(Y, Y)], [Vector2(-Y, Y), Vector2(-3.5, Y)], [Vector2(3.5, Y), Vector2(Y, Y)]]:
+		_cit(k[0], k[1])
+		# Çitin üstünden atlanmaz
+		var o: Vector2 = (k[0] + k[1]) * 0.5
+		carpisma(Vector3(o.x, 3, o.y), Vector3(absf(k[1].x - k[0].x) + 0.4, 6, absf(k[1].y - k[0].y) + 0.4))
+	carpisma(Vector3(0, 3, Y + 0.6), Vector3(8, 6, 0.4))
+	var a: Rect2 = plan["agil"]
+	var kose := [a.position, Vector2(a.end.x, a.position.y), a.end, Vector2(a.position.x, a.end.y)]
+	for i in 4:
+		_cit(kose[i], kose[(i + 1) % 4])
+	_agaclar(plan, r)
+	_ekinler(plan["tarlalar"], float(plan.get("ekin", 0.0)), r)
+	_suru(a, int(plan.get("suru", 0)), r)
+
+func _coklu(mesh: Mesh, yerler: Array[Transform3D], ad: String) -> void:
+	if yerler.is_empty():
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = yerler.size()
+	for i in yerler.size():
+		mm.set_instance_transform(i, yerler[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = HaritaSahne.renkli_malzeme()
+	mmi.name = ad
+	kok.add_child(mmi)
+
+## Çit dışında koruluk, içeride birkaç gölgelik ağaç. Biyoma göre sıklık.
+func _agaclar(plan: Dictionary, r: RandomNumberGenerator) -> void:
+	var tur: String = plan.get("biyom", "ova")
+	var sik: int = {"orman": 90, "dag": 60, "kar": 50, "kiyi": 45, "ova": 40, "bozkir": 14, "col": 8, "volkan": 8}.get(tur, 30)
+	var cam := tur in ["dag", "kar", "kiyi"]
+	var y := SurfaceTool.new()
+	y.begin(Mesh.PRIMITIVE_TRIANGLES)
+	HaritaSahne.silindir(y, Vector3.ZERO, 0.2, 2.2, Color(0.33, 0.24, 0.16), 6)
+	var yaprak: Color = {"col": Color(0.5, 0.52, 0.3), "volkan": Color(0.28, 0.24, 0.2), "bozkir": Color(0.45, 0.5, 0.25)}.get(tur, Color(0.24, 0.38, 0.17))
+	if cam:
+		for i in 3:
+			HaritaSahne.koni(y, Vector3(0, 1.4 + i * 1.3, 0), 1.7 - i * 0.4, 2.0, yaprak.darkened(0.15 - 0.05 * i), 7)
+	else:
+		HaritaSahne.kure(y, Vector3(0, 3.4, 0), 1.7, yaprak)
+		HaritaSahne.kure(y, Vector3(0.9, 2.8, 0.4), 1.1, yaprak.darkened(0.08))
+		HaritaSahne.kure(y, Vector3(-0.8, 2.9, -0.5), 1.2, yaprak.lightened(0.06))
+	var yerler: Array[Transform3D] = []
+	var Y: float = plan["yari"]
+	for i in sik:
+		var a := r.randf() * TAU
+		var p := Vector2(cos(a), sin(a)) * r.randf_range(Y * 1.45, Y * 2.0)
+		if absf(p.x) < 6.0 and p.y > 0.0:
+			continue
+		yerler.append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.9, 1.6)), Vector3(p.x, 0, p.y)))
+	for i in 60:
+		if yerler.size() >= sik + 7:
+			break
+		var p := Vector2(r.randf_range(-43, 43), r.randf_range(-43, 43))
+		var alan := Rect2(p - Vector2(1.6, 1.6), Vector2(3.2, 3.2))
+		if maxf(absf(p.x), absf(p.y)) < 23.0 or absf(p.x) < 6.0 or plan["tarlalar"].any(func(t): return t.intersects(alan)) or plan["agil"].intersects(alan) or plan["binalar"].any(func(x): return Plan.alan(x).grow(1.0).intersects(alan)) or plan["kapilar"].values().any(func(k): return k.distance_to(p) < 3.0):
+			continue
+		yerler.append(Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * r.randf_range(0.8, 1.1)), Vector3(p.x, 0, p.y)))
+		carpisma(Vector3(p.x, 1.0, p.y), Vector3(0.5, 2.0, 0.5))
+	_coklu(y.commit(), yerler, "Agaclar")
+
+## Ekin öbekleri: boyu ve rengi olgunluğa göre (yeşil filizden altın başağa).
+func _ekinler(tarlalar: Array, ekin: float, r: RandomNumberGenerator) -> void:
+	if ekin < 0.04:
+		return
+	var y := SurfaceTool.new()
+	y.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var c := Color(0.34, 0.52, 0.2).lerp(Color(0.86, 0.68, 0.26), smoothstep(0.45, 0.95, ekin))
+	# Öbek başına ince saplar; olgunlaşınca uçlarda başak
+	for i in 9:
+		var x := (i % 3 - 1) * 0.36 + (0.12 if i / 3 == 1 else 0.0)
+		var z := (i / 3 - 1) * 0.42
+		var boy := lerpf(0.15, 1.1, ekin) * (0.85 + 0.07 * (i * 5 % 4))
+		HaritaSahne.prizma(y, Vector3(x, 0, z), Vector3(0.1, boy, 0.16), c.darkened(0.05 * (i % 4)), i * 0.7)
+		if ekin > 0.6:
+			HaritaSahne.kutu(y, Vector3(x, boy * 0.95, z), Vector3(0.1, 0.24, 0.1), c.lightened(0.12), i * 0.7)
+	var yerler: Array[Transform3D] = []
+	for t: Rect2 in tarlalar:
+		var z := t.position.y + 1.0
+		while z < t.end.y - 0.5:
+			var x := t.position.x + 1.0
+			while x < t.end.x - 0.5:
+				yerler.append(Transform3D(Basis(Vector3.UP, r.randf_range(-0.25, 0.25)).scaled(Vector3(1, r.randf_range(0.8, 1.15), 1)), Vector3(x, 0.02, z)))
+				x += 1.35
+			z += 1.7
+	_coklu(y.commit(), yerler, "Ekin")
+
+func _suru(a: Rect2, adet: int, r: RandomNumberGenerator) -> void:
+	var y := SurfaceTool.new()
+	y.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var yun := Color(0.88, 0.85, 0.78)
+	HaritaSahne.kure(y, Vector3(0, 0.62, 0.12), 0.36, yun)
+	HaritaSahne.kure(y, Vector3(0, 0.62, -0.22), 0.34, yun.darkened(0.04))
+	HaritaSahne.kutu(y, Vector3(0, 0.78, -0.62), Vector3(0.2, 0.24, 0.32), Color(0.25, 0.21, 0.18))
+	for i in 4:
+		HaritaSahne.kutu(y, Vector3(0.16 * (1 if i % 2 == 0 else -1), 0.17, 0.26 if i < 2 else -0.3), Vector3(0.09, 0.36, 0.09), Color(0.25, 0.21, 0.18))
+	var yerler: Array[Transform3D] = []
+	for i in mini(adet, 30):
+		var p := Vector2(r.randf_range(a.position.x + 1.2, a.end.x - 1.2), r.randf_range(a.position.y + 1.2, a.end.y - 1.2))
+		yerler.append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.85, 1.1)), Vector3(p.x, 0, p.y)))
+	_coklu(y.commit(), yerler, "Suru")
 
 func _tezgah(p: Dictionary, r: RandomNumberGenerator) -> void:
 	_parca_sec(p["merkez"])

@@ -1698,7 +1698,7 @@ func _gonullu_yenile(y: Dictionary, ilk := false) -> void:
 		y["gonullu"] = {"piyade": 0, "okcu": 0, "suvari": 0, "atli_okcu": 0}
 	var g: Dictionary = y["gonullu"]
 	var oran: Array = kr(y["krallik"])["oran"]
-	var azami: int = {"koy": 7, "sehir": 9, "kale": 5}[y["tur"]]
+	var azami: int = {"koy": 7, "sehir": 9, "kale": 5}[y["tur"]] + (0 if ilk else KoyYasami.ek_gonullu(y))
 	var ekle: int = azami if ilk else randi_range(1, 3)
 	for i in ekle:
 		if toplam(g) >= azami:
@@ -1724,7 +1724,7 @@ func gonullu_fiyat(y: Dictionary, tur: String) -> int:
 	var f := float(FIYAT[tur]) * (2.2 if gonullu_kademe(y) == 1 else 1.0)
 	if baslangic == "haydut":
 		f *= 1.5
-	return int(f * (1.0 - perk("asker_fiyat")))
+	return int(f * (1.0 - perk("asker_fiyat")) * KoyYasami.fiyat_carpani(y))
 
 func asker_al(y: Dictionary, tur: String) -> String:
 	var o := oyuncu()
@@ -1743,7 +1743,7 @@ func asker_al(y: Dictionary, tur: String) -> String:
 
 func yiyecek_al(y: Dictionary, gun: int) -> String:
 	var miktar := gunluk_yemek() * gun
-	var fiyat := int(ceil(miktar * (6.0 if y["tur"] == "koy" else 8.0)))
+	var fiyat := yiyecek_fiyati(y, gun)
 	if altin < fiyat:
 		return "Yeterli altının yok (%d altın)" % fiyat
 	altin -= fiyat
@@ -1751,7 +1751,7 @@ func yiyecek_al(y: Dictionary, gun: int) -> String:
 	return ""
 
 func yiyecek_fiyati(y: Dictionary, gun: int) -> int:
-	return int(ceil(gunluk_yemek() * gun * (6.0 if y["tur"] == "koy" else 8.0)))
+	return int(ceil(gunluk_yemek() * gun * (6.0 if y["tur"] == "koy" else 8.0) * KoyYasami.fiyat_carpani(y)))
 
 ## Zamanı ilerletir; her yeni günde maaş, yiyecek, moral, gelir ve gönüllüler işlenir.
 func saat_ekle(dt: float) -> void:
@@ -1769,6 +1769,7 @@ func _gun_gecti() -> void:
 	_gorev_gunu()
 	_insaat_gunu()
 	_refah_gunu()
+	KoyYasami.gunluk()
 	konsey_gunu()
 	_pazar_gunu()
 	_diplomasi_gunu()
@@ -2928,6 +2929,7 @@ func oyuncu_yendi(d: Dictionary) -> void:
 	if d["tur"] == "haydut":
 		var p: Vector2 = d["konum"]
 		iliski_degistir(bolge(p.x, p.y), 2)
+		KoyYasami.cete_yenildi(p)
 		return
 	var k: int = d["krallik"]
 	if k < 0:
@@ -3051,6 +3053,7 @@ func _lord_katil(d: Dictionary) -> void:
 	haber("Gün %d: %s, %s'den ayrılıp sana katıldı!" % [gun(), d["ad"], kr(eski)["ad"]])
 
 const Aileler := preload("res://kod/kampanya/aileler.gd")
+const KoyYasami := preload("res://kod/kampanya/koy_yasami.gd")
 
 ## Başka krallığın lordunu ikna et: toprağı az, krallığı yorgun olan daha kolay kabul eder.
 func ikna_sansi(d: Dictionary) -> float:
@@ -3811,7 +3814,7 @@ func gorev_ipucu(g: Dictionary) -> String:
 		for o in ordular:
 			if o.get("id", -1) == g["hedef"]:
 				return "En son %s yakınlarında görüldüler." % _yakin_yerlesim_adi(o["konum"])
-	if g["tur"] == "borc":
+	if g["tur"] in ["borc", "nakliye"]:
 		return "Kalan süre: %d gün" % maxi(0, int(g["bitis"]) - gun())
 	return ""
 

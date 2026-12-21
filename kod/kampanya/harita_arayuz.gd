@@ -604,6 +604,14 @@ func yerlesim_ac(y: Dictionary) -> void:
 		dugmeler.append(["Mektubu teslim et", func():
 			kisa_mesaj(K.gorev_tamamla("mektup"))
 			yerlesim_ac(y), "haber"])
+	if y["tur"] == "koy":
+		metin += "\n" + K.KoyYasami.ozet(y)
+	var ng: Dictionary = K.gorev("nakliye")
+	if not ng.is_empty() and ng["hedef"] == y["ad"]:
+		dugmeler.append(["Köyün yükünü teslim et (+%d altın)" % int(ng["ucret"]), func():
+			var h: String = K.KoyYasami.nakliye_teslim(y)
+			kisa_mesaj(h if h != "" else "Yük teslim edildi.")
+			yerlesim_ac(y), "yuk"])
 	if y.get("bagimsiz", false) and not K.himayede(y) and K.statu != "haydut":
 		dugmeler.append(["Himaye teklif et (%d altın, günlük +%d)" % [K.himaye_bedeli(y), K.himaye_geliri(y)], func():
 			var h: String = K.himaye_al(y)
@@ -625,6 +633,11 @@ func yerlesim_ac(y: Dictionary) -> void:
 			dugmeler.append(["Şehir yönetimi", func(): _sehir_yonet(y), "kale"])
 		if K.pazar_var(y) and K.baslangic != "haydut":
 			dugmeler.append(["Pazar", func(): _pazar_penceresi(y), "pazar"])
+		if y["tur"] == "koy" and K.statu != "haydut":
+			dugmeler.append(["Köyde dolaş", func():
+				var hata: String = SehirSahnesi.gir(get_tree(), y)
+				if hata != "":
+					kisa_mesaj(hata), "koy"])
 		if y["tur"] == "sehir":
 			dugmeler.append(["Şehirde dolaş", func():
 				var hata: String = SehirSahnesi.gir(get_tree(), y)
