@@ -1,11 +1,12 @@
 # Devam noktası
 
-**0.41 hazırlığı · codex/0.41-menzilli · son tamamlanan 0.40.0**
+**0.41.0 · codex/0.41-menzilli · geliştirme sürümü**
 
-- Sorumlu Codex. Kaynak codex/0.41-menzilli @ bab947491b969214a7e720c32e34cbce3e97c3bf.
+- Sorumlu Codex. Kaynak codex/0.41-menzilli @ ea94bb0e4c1a6604c3cad2635672fc8e8e23be31.
 - OC-0034 teslimi claude/oc-0034-menzil-dengesi @ 5bcde7b858ae8f01ce8a97d8117f1d2206136305 (#29) incelendi ve bu aşamaya alındı. Etkin görev kalmadı.
 - Son test edilen değişiklik okçu hedef önceliği (okçu, süvari, kaçan hedef ayrımı) ve dört parçalı balistik hat denetimi. Dost veya duvarla kapanan hedef yerine açık hedef seçiliyor. Godot 4.8 başsız okçu hedef 8/8, atış hattı 19/19 ve menzil oyun 105/105 geçti.
-- Devredilebilir iş değişen okçu davranışının meydan, garnizon ve ok havuzu regresyonunu tamamla. Gövde ve binek çarpışmaları, silah pozları ve HUD için fiziksel telefon testi ayrıca gerekli. 0.41 tamamlanmadan dal açma.
+- Son regresyon Godot 4.8 başsız meydan 774/774, garnizon 114/114, ok havuzu 101/101; iki savaşın havuz açık/kapalı izleri aynı. 0.41 geliştirme sürümü tamamlandı. Telefon testi, eldeki silah pozları ve gerçek cihaz performansı açık.
+- Sıradaki iş 0.42 binekler. Doğrulanan 0.41 ucundan yeni dal aç, Claude'a bağımsız on binek denge profili ve testini ver, Codex hareket, zırh, yorgunluk, çamur, eğim, düşüş ve yeniden binme entegrasyonunu üstlensin. Ana dala/yayına dokunma.
 
 ### Görev paylaşımı
 

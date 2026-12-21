@@ -777,3 +777,7 @@ Godot 4.8 başsız menzil oyun 105/105 ve profil 59/59 geçti. Önceki atış ha
 ### 0.41 hazırlığı · Yapay zekâ atış hattı
 
 Okçular menzil içindeki en iyi dört adayı değerlendirir, düşman okçularına ve atlılara öncelik verir, kaçan düşmana önceliği düşürür. Tahmini parabol dört parça üzerinden sorgulanır. Duvar ve dost askerin gövdesi hat üzerindeyse açık hedef seçilir; atış öncesi gerçek ilk hızla tekrar denetlenir. Godot 4.8 başsız okçu hedef 8, atış hattı 19, menzil oyun 105 kontrolde hata yok. Yaklaşık hat kontrolü, aday sınırı ve gerçek cihaz performansı ayrıca değerlendirilmelidir.
+
+## 0.41.0 · Menzilli savaş
+
+Godot 4.8 başsız son regresyon: okçu hedef 8, atış hattı 19, menzil oyun 105, profil 59, menzil dengesi 382, silah dengesi 383, rüzgâr 330, nefes 9, ok sahası 4, erişim 14, süvari 14, düello 44, talim 10, meydan 774, garnizon 114, ok havuzu 101. Hata yok. Havuzlu ve havuzsuz savaşlarda 436 atış, yeni ok sayısı 436→217, iki ardışık savaşın oyun izleri aynı. Başsız test ortamında kare medyanı 20,913→21,423 ms, p95 31,513→32,740 ms; bu değişken süreler telefon sonucu veya performans iyileşmesi kanıtı değildir. Silah duruşları, dokunma hissi ve gerçek cihaz ölçümü ayrıca gerekli. Mağaza veya web yayını yapılmadı.
