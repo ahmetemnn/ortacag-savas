@@ -318,24 +318,91 @@ func _kopru_kur(p: Vector2, yon: Vector2) -> Dictionary:
 		uclar.append(uc)
 	return {"orta": (uclar[0] + uclar[1]) * 0.5, "a": uclar[0], "b": uclar[1]}
 
-## Krallık bölge sınırı parçaları (kara üzerinde): ardışık nokta çiftleri [a0, b0, a1, b1, ...].
-## Yalnız araziden deterministik; bir kez hesaplanır, kayda girmez.
+## Krallık sınır parçaları (kara üzerinde): ardışık nokta çiftleri [a0, b0, a1, b1, ...].
+## Fetihle değişir: her ızgara noktası kendi taban bölgesindeki en yakın krallık yerleşimine aittir;
+## o yerleşim el değiştirince o parça yeni sahibe geçer. Bölge ve en yakın yer ızgarası bir kez
+## hesaplanır (pahalı); sahiplik değişince yalnız ucuz yeniden çizim yapılır. Kayda girmez.
 const SINIR_ADIM := 3.0
 var _sinir_onbellek := PackedVector2Array()
+var _sinir_imza_son := -1
+var _sinir_taban := PackedInt32Array()   # taban bölge, -1 su
+var _sinir_yakin_ad: Array = []          # ızgara noktası başına en yakın yerleşimin adı ("" yok)
+var _sinir_yer_imza := -1
+
+func _sinir_boyut() -> Vector2i:
+	return Vector2i(int(YARI.x * 2 / SINIR_ADIM) + 1, int(YARI.y * 2 / SINIR_ADIM) + 1)
+
+## Sahiplik imzası: krallık yerleşimlerinin sahibi değişince değişir (harita bununla yeniden çizer).
+func sinir_imzasi() -> int:
+	var dizi: Array = []
+	for y in yerlesimler:
+		if not y.get("bagimsiz", false):
+			dizi.append(y["ad"])
+			dizi.append(int(y["krallik"]))
+	return hash(dizi)
+
+func _sinir_izgarasi() -> void:
+	var boy := _sinir_boyut()
+	if _sinir_taban.is_empty():
+		_sinir_taban.resize(boy.x * boy.y)
+		for j in boy.y:
+			for i in boy.x:
+				var x := -YARI.x + i * SINIR_ADIM
+				var z := -YARI.y + j * SINIR_ADIM
+				_sinir_taban[j * boy.x + i] = bolge(x, z) if yukseklik(x, z) > 0.3 else -1
+	var adlar: Array = []
+	for y in yerlesimler:
+		if not y.get("bagimsiz", false):
+			adlar.append(y["ad"])
+	var imza := hash(adlar)
+	if imza == _sinir_yer_imza:
+		return
+	_sinir_yer_imza = imza
+	# Taban bölgeye göre yerleşim kümeleri (yerleşimin kendi taban bölgesi)
+	var kume: Dictionary = {}
+	for y in yerlesimler:
+		if y.get("bagimsiz", false):
+			continue
+		var p: Vector2 = y["konum"]
+		var tb := bolge(p.x, p.y)
+		if not kume.has(tb):
+			kume[tb] = []
+		kume[tb].append([p, y["ad"]])
+	_sinir_yakin_ad.resize(boy.x * boy.y)
+	for j in boy.y:
+		for i in boy.x:
+			var n := j * boy.x + i
+			var tb := _sinir_taban[n]
+			var en := ""
+			if tb >= 0 and kume.has(tb):
+				var q := Vector2(-YARI.x + i * SINIR_ADIM, -YARI.y + j * SINIR_ADIM)
+				var en_d := INF
+				for c in kume[tb]:
+					var d: float = q.distance_squared_to(c[0])
+					if d < en_d:
+						en_d = d
+						en = c[1]
+			_sinir_yakin_ad[n] = en
 
 func sinir_parcalari() -> PackedVector2Array:
-	if not _sinir_onbellek.is_empty():
+	var imza := sinir_imzasi()
+	if imza == _sinir_imza_son and not _sinir_onbellek.is_empty():
 		return _sinir_onbellek
+	_sinir_izgarasi()
+	var boy := _sinir_boyut()
+	var nx := boy.x
+	var nz := boy.y
 	var s := SINIR_ADIM
-	var nx := int(YARI.x * 2 / s) + 1
-	var nz := int(YARI.y * 2 / s) + 1
+	var sahip: Dictionary = {}
+	for y in yerlesimler:
+		if not y.get("bagimsiz", false):
+			sahip[y["ad"]] = int(y["krallik"])
 	var b := PackedInt32Array()
 	b.resize(nx * nz)
-	for j in nz:
-		for i in nx:
-			var x := -YARI.x + i * s
-			var z := -YARI.y + j * s
-			b[j * nx + i] = bolge(x, z) if yukseklik(x, z) > 0.3 else -1
+	for n in nx * nz:
+		var tb := _sinir_taban[n]
+		var ad: String = _sinir_yakin_ad[n]
+		b[n] = tb if tb < 0 or ad == "" else int(sahip.get(ad, tb))
 	# Kare yürüyüşü: hücre kenarlarında krallık değişiyorsa kenar ortalarını birleştir (merdivensiz çizgi)
 	var sonuc := PackedVector2Array()
 	for j in nz - 1:
@@ -362,7 +429,22 @@ func sinir_parcalari() -> PackedVector2Array:
 					sonuc.append(orta[e])
 					sonuc.append(p + Vector2(s, s) * 0.5)
 	_sinir_onbellek = sonuc
+	_sinir_imza_son = imza
 	return sonuc
+
+## Bir noktanın güncel sınır sahibi (test ve arayüz için): -1 su.
+func sinir_sahibi(p: Vector2) -> int:
+	sinir_parcalari()
+	var boy := _sinir_boyut()
+	var i := clampi(roundi((p.x + YARI.x) / SINIR_ADIM), 0, boy.x - 1)
+	var j := clampi(roundi((p.y + YARI.y) / SINIR_ADIM), 0, boy.y - 1)
+	var n := j * boy.x + i
+	var tb := _sinir_taban[n]
+	var ad: String = _sinir_yakin_ad[n]
+	if tb < 0 or ad == "":
+		return tb
+	var y := yerlesim_bul(ad)
+	return tb if y.is_empty() else int(y["krallik"])
 
 ## Sığ geçit: nehirden yürüyerek (yavaş) geçilebilir.
 func nehirde(p: Vector2) -> bool:
@@ -2107,6 +2189,24 @@ func himaye_al(y: Dictionary) -> String:
 	un += 3
 	haber("Gün %d: %s seni hamisi seçti. Günlük %d altın haraç ödeyecek." % [gun(), y["ad"], himaye_geliri(y)])
 	return ""
+
+## Haraç ödeyen meclisler haydutları çeker: gezintide %25 olasılıkla menzildeki en yakın himayeli yer.
+const HIMAYE_AV_MENZIL := 60.0
+const HIMAYE_AV_OLASILIK := 0.25
+
+func himaye_av_hedefi(d: Dictionary, zar := -1.0) -> Dictionary:
+	if (randf() if zar < 0.0 else zar) >= HIMAYE_AV_OLASILIK:
+		return {}
+	var en := {}
+	var en_d := HIMAYE_AV_MENZIL
+	for y in yerlesimler:
+		if not himayede(y):
+			continue
+		var dd: float = (y["konum"] as Vector2).distance_to(d["konum"])
+		if dd < en_d:
+			en_d = dd
+			en = y
+	return en
 
 func _himaye_gunu() -> void:
 	for y in yerlesimler:

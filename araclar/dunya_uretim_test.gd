@@ -202,34 +202,46 @@ func _kopru() -> void:
 			onceki = p
 		denetle(not yol.is_empty() and uz <= k["a"].distance_to(k["b"]) * 1.6 + 2.0, "yol köprüden geçer (%.1f)" % uz)
 
-## Sınır parçaları: çift sayıda nokta, iki yanı farklı krallık ve kara, deterministik.
+## Sınır parçaları: çift sayıda nokta, iki yanı farklı sahip, deterministik, fetihle değişir.
 func _sinir() -> void:
 	var t := Time.get_ticks_msec()
 	var pr: PackedVector2Array = K.sinir_parcalari()
-	var sure := Time.get_ticks_msec() - t
-	denetle(pr.size() > 0 and pr.size() % 2 == 0, "sınır parçaları var: %d (%d ms, sunucu CPU)" % [pr.size() / 2, sure])
+	var ilk_ms := Time.get_ticks_msec() - t
+	denetle(pr.size() > 0 and pr.size() % 2 == 0, "sınır parçaları var: %d (ilk %d ms, sunucu CPU)" % [pr.size() / 2, ilk_ms])
 	var eski := pr.duplicate()
 	K._sinir_onbellek = PackedVector2Array()
 	denetle(K.sinir_parcalari() == eski, "sınır deterministik")
 	var hatali := 0
-	for i in range(0, pr.size(), 2):
-		var m := (pr[i] + pr[i + 1]) * 0.5
-		var d := (pr[i + 1] - pr[i]).normalized()
-		var n := Vector2(-d.y, d.x) * K.SINIR_ADIM * 0.7
-		var a := K.bolge(m.x + n.x, m.y + n.y)
-		var b := K.bolge(m.x - n.x, m.y - n.y)
-		if a == b:
-			hatali += 1
-	denetle(hatali * 20 <= pr.size() / 2, "parçaların en az %%95'inin iki yanı farklı krallık (hatalı %d / %d)" % [hatali, pr.size() / 2])
 	var ciftler := {}
 	for i in range(0, pr.size(), 2):
 		var m := (pr[i] + pr[i + 1]) * 0.5
 		var d := (pr[i + 1] - pr[i]).normalized()
-		var n := Vector2(-d.y, d.x) * K.SINIR_ADIM * 0.5
-		var a := K.bolge(m.x + n.x, m.y + n.y)
-		var b := K.bolge(m.x - n.x, m.y - n.y)
+		var n := Vector2(-d.y, d.x) * K.SINIR_ADIM * 0.7
+		var a := K.sinir_sahibi(m + n)
+		var b := K.sinir_sahibi(m - n)
+		if a == b:
+			hatali += 1
 		ciftler["%d-%d" % [mini(a, b), maxi(a, b)]] = true
+	denetle(hatali * 20 <= pr.size() / 2, "parçaların en az %%95'inin iki yanı farklı sahip (hatalı %d / %d)" % [hatali, pr.size() / 2])
 	denetle(ciftler.size() >= 7, "en az 7 komşu krallık çifti: %d" % ciftler.size())
+	# Fetih: bir kale başka krallığa geçince çevresi yeni sahibe döner, uzak bölgeler değişmez
+	var kale: Dictionary = K.yerlesimler.filter(func(y): return y["tur"] == "kale" and int(y["krallik"]) == 0 and not y.has("bagimsiz"))[0]
+	var yeni_k := 3
+	var uzak := Vector2(K.KRALLIKLAR[6]["merkez"])
+	var uzak_once := K.sinir_sahibi(uzak)
+	denetle(K.sinir_sahibi(kale["konum"]) == 0, "fetih öncesi kale bölgesi kendi krallığı")
+	var imza_once := K.sinir_imzasi()
+	kale["krallik"] = yeni_k
+	denetle(K.sinir_imzasi() != imza_once, "sahiplik imzası değişti")
+	t = Time.get_ticks_msec()
+	var yeni: PackedVector2Array = K.sinir_parcalari()
+	var yeniden_ms := Time.get_ticks_msec() - t
+	denetle(yeni != eski, "fetihten sonra sınır değişti")
+	denetle(K.sinir_sahibi(kale["konum"]) == yeni_k, "fethedilen kale çevresi yeni sahibe geçti")
+	denetle(K.sinir_sahibi(uzak) == uzak_once, "uzak bölge değişmedi")
+	denetle(yeniden_ms <= ilk_ms, "yeniden çizim ilk hesaptan ucuz (%d ms ≤ %d ms)" % [yeniden_ms, ilk_ms])
+	kale["krallik"] = 0
+	denetle(K.sinir_parcalari() == eski, "geri alınınca sınır eski haline döner")
 
 ## Himaye: engeller, bedel, günlük gelir, haydut tehdidiyle bozulma, kayıt.
 func _himaye() -> void:
@@ -262,6 +274,11 @@ func _himaye() -> void:
 		"hedef": b["konum"], "yol": PackedVector2Array(), "birlik": {"piyade": 5, "okcu": 0, "suvari": 0, "atli_okcu": 0},
 		"durum": "bekle", "bekle": 99.0, "takip": -1, "kacis": 0.0, "dirilis": 0.0, "lord_no": -1}
 	K.ordular.append(hd)
+	denetle(K.himaye_av_hedefi(hd, 0.1) == b, "haydut himayeli yeri hedefler")
+	denetle(K.himaye_av_hedefi(hd, 0.9).is_empty(), "olasılık dışında hedef yok")
+	var uzak_hd := hd.duplicate()
+	uzak_hd["konum"] = b["konum"] + Vector2(K.HIMAYE_AV_MENZIL + 5.0, 0)
+	denetle(K.himaye_av_hedefi(uzak_hd, 0.1).is_empty() or K.himaye_av_hedefi(uzak_hd, 0.1) != b, "menzil dışı hedeflenmez")
 	var un_once: int = K.un
 	for i in K.HIMAYE_SABIR - 1:
 		K._himaye_gunu()
