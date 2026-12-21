@@ -298,7 +298,7 @@ func _draw() -> void:
 			if s.kurulum.has("t_takimlar") and t < Kampanya.TURNUVA_RENKLERI.size():
 				return Color(Kampanya.TURNUVA_RENKLERI[t].lightened(0.4), a)  # turnuvada takım rengi
 			return renkler[mini(t, 1)]
-		var parcalar := [[k[2], trk.call(k[3])], [" ⚔ ", Color(1, 1, 1, a)], [k[0], trk.call(k[1])]]
+		var parcalar := [[k[2], trk.call(k[3])], [" › ", Color(1, 1, 1, a)], [k[0], trk.call(k[1])]]
 		for p in parcalar:
 			var w := font.get_string_size(p[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 			x -= w

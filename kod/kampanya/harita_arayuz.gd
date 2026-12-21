@@ -838,7 +838,7 @@ func _pazar_penceresi(y: Dictionary, kaydirma := 0) -> void:
 		cerceve.add_child(resim)
 		satir.add_child(cerceve)
 		var ad := Label.new()
-		ad.text = K.MALLAR[m][0] + (" ★" if y["uretim"].has(m) else "")
+		ad.text = K.MALLAR[m][0] + (" (yerli)" if y["uretim"].has(m) else "")
 		var yon: float = K.Ticaret.egilim(y, m) if sehir else 1.0
 		if yon > 1.1:
 			ad.text += " ▲"
@@ -886,7 +886,7 @@ func _pazar_penceresi(y: Dictionary, kaydirma := 0) -> void:
 		_agirlik_penceresi(y, func(): _pazar_penceresi(y, yer)))
 	_dugme(alt, "Geri", func(): yerlesim_ac(y))
 	var not_ := Label.new()
-	not_.text = "★ burada üretilir. " + ("▲ pahalılaşıyor, ▼ ucuzluyor. Fiyat geçmişi için malın adına dokun. " if sehir else "") + "Çok alırsan fiyat yükselir, çok satarsan düşer."
+	not_.text = "Yerli mal burada üretilir. " + ("▲ pahalılaşıyor, ▼ ucuzluyor. Fiyat geçmişi için malın adına dokun. " if sehir else "") + "Çok alırsan fiyat yükselir, çok satarsan düşer."
 	not_.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	not_.add_theme_font_size_override("font_size", int(u * 0.27))
 	v.add_child(not_)
@@ -1396,7 +1396,7 @@ func _birlik_karti(ebeveyn: Control, id: String, o: Dictionary, y: Dictionary, b
 	orta.add_theme_constant_override("separation", 0)
 	h.add_child(orta)
 	var ad := Label.new()
-	ad.text = "%s  %s" % [B.ad(id), "★" if B.komutan_mi(id) else "◆".repeat(kd + 1)]
+	ad.text = "%s  %s" % [B.ad(id), "Komutan" if B.komutan_mi(id) else "◆".repeat(kd + 1)]
 	ad.add_theme_font_override("font", Tema.kalin_font())
 	ad.add_theme_font_size_override("font_size", int(u * 0.28))
 	ad.add_theme_color_override("font_color", K.kr(B.kultur(id))["renk"].lightened(0.55))
@@ -1903,7 +1903,7 @@ func _krallik_penceresi() -> void:
 	for k in K.krallik_sayisi():
 		var kd: Dictionary = K.kr(k)
 		var ad := Label.new()
-		ad.text = kd["ad"] + (" (yıkıldı)" if not K.yasiyor(k) else "") + (" ★" if k == K.oyuncu_krallik else "")
+		ad.text = kd["ad"] + (" (yıkıldı)" if not K.yasiyor(k) else "") + (" (seninki)" if k == K.oyuncu_krallik else "")
 		ad.modulate = (kd["renk"] as Color).lerp(Color.WHITE, 0.45)
 		g.add_child(ad)
 		var toprak := Label.new()
