@@ -31,6 +31,7 @@ const LISTE := {
 	"darbe3": [SS % "impact (3)", false, true],
 	"tekme": [SS % "kick", false, true],
 	"zafer": [SS % "idle (2)", false, true],
+	"kilic_cek": ["res://assets/animasyon/kilic_kalkan/draw sword 1.fbx", false, true],
 	# iki elli kılıç
 	"ik_bekle": [GS % "idle", true, true],
 	"ik_yuru": [GS % "walk", true, true],
@@ -48,8 +49,10 @@ const LISTE := {
 	"ik_atak_sag": [GS % "slash", false, true],
 	"ik_atak_durt": [GS % "attack", false, true],
 	"ik_zafer": [GS % "idle (2)", false, true],
+	"ik_kilic_cek": ["res://assets/animasyon/iki_elli/draw a great sword 1.fbx", false, true],
 	# okçu
 	"ok_bekle": [LB % "idle 01", true, true],
+	"ok_kus": [LB % "equip bow", false, true],
 	"serbest": [OK % "unarmed idle 01", true, true],
 	"incele": [LB % "idle 03 examine", true, true],
 	"bakin": [LB % "idle 02 looking", true, true],

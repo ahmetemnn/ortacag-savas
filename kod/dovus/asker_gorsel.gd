@@ -54,6 +54,10 @@ var _yeni_anim := false
 var _son_aralik := 1
 var _dt := 0.0
 var _onceki_sure := 0.0
+## Yalnız görsel silah değişimi: saldırı/darbe/ölüm her zaman öncelikli, gecikme yok.
+var _silah_gecis := ""
+var _silah_gecis_kalan := 0.0
+var _silah_gecis_yeni := false
 
 ## Animasyon anahtarını savaşçının kümesine göre çevirir (iki elli için "ik_" önekli).
 func _k(ad: String) -> String:
@@ -128,6 +132,7 @@ func _hareket_anim_mi(a: String) -> bool:
 
 ## Oyuncu ve yaya okçularda silah değişimi. Kısa kılıcı yalnız gerektiğinde üret.
 func yay_kus(acik: bool) -> void:
+	var degisti := okcu_mu != acik
 	if _yay_ek == null:
 		var tur := (govde as Oyuncu).menzil_turu if govde is Oyuncu else "kisa_yay"
 		var sag := tur in ["cirit", "firlatma_baltasi"]
@@ -145,6 +150,40 @@ func yay_kus(acik: bool) -> void:
 	_anim = ""
 	_onceki_durum = -1
 	_oynat("ok_bekle" if acik else "bekle", 0.2)
+	_silah_gecis = ""
+	_silah_gecis_kalan = 0.0
+	_silah_gecis_yeni = false
+	if degisti and is_instance_valid(savasci) and is_instance_valid(govde) and not binici:
+		var anahtar := "ok_kus" if acik else _k("kilic_cek")
+		# Cirit/balta gibi yayı fiziksel olarak takmayan menzilli silahlar için yay animasyonu yok.
+		var yay_mi := not govde is Oyuncu or (govde as Oyuncu).menzil_turu.ends_with("yay") or (govde as Oyuncu).menzil_turu.ends_with("yayi")
+		if (not acik or yay_mi) and Anims.kutuphane.has_animation(anahtar):
+			_silah_gecis = anahtar
+			_silah_gecis_kalan = 0.55 if acik else 0.38
+			_silah_gecis_yeni = true
+
+## Görsel geçişi yalnız hazır durumda sürdür. Savaşçı durumu ve okçu evresi değiştirilmez.
+func _silah_gecis_uygula() -> bool:
+	if _silah_gecis.is_empty():
+		return false
+	var v := govde.velocity if is_instance_valid(govde) else Vector3.ZERO
+	var ev = govde.get("evre") if is_instance_valid(govde) and okcu_mu else null
+	if binici or savasci.durum != Savasci.Durum.BOSTA or (ev != null and ev != Okcu.Evre.HAZIR) or Vector2(v.x, v.z).length() > 2.8:
+		_silah_gecis_kalan = 0.0
+	if _silah_gecis_kalan <= 0.0:
+		_silah_gecis = ""
+		_silah_gecis_yeni = false
+		return false
+	if _silah_gecis_yeni:
+		_silah_gecis_yeni = false
+		_hemen = true
+		_yeni_anim = true
+		_oynat(_silah_gecis, 0.10)
+		var uzunluk := Anims.kutuphane.get_animation(_silah_gecis).length
+		oynatici.speed_scale = clampf(uzunluk / _silah_gecis_kalan, 0.8, 2.2)
+	_silah_gecis_kalan = maxf(0.0, _silah_gecis_kalan - _dt)
+	return true
+
 
 func _tak(kemik: String, parca: Node3D, konum: Vector3, aci: Vector3) -> BoneAttachment3D:
 	var ek := BoneAttachment3D.new()
@@ -332,6 +371,8 @@ func _durum_guncelle() -> void:
 	var d := savasci.durum
 	_atak_hedef = -1.0
 	if _zafer_kutlamasi(d):
+		return
+	if _silah_gecis_uygula():
 		return
 	# Aynı duruma yeniden geçiş (sersemken yeni darbe) yalnız sürenin sıfırlanmasından
 	# anlaşılır: Savasci.durum_suresi yalnız _gec'te sıfırlanır.

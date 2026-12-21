@@ -1,16 +1,22 @@
 # Devam noktası
 
-**0.47.0 · codex/0.47-karakter-gorunum**
+**0.48 hazırlığı · codex/0.48-animasyon-ik · son tamamlanan 0.47.0**
 
-- Sorumlu Codex. Kaynak dal codex/0.47-karakter-gorunum @ efe2023ffc099295ed867e046c96ae0442e161a3. Claude OC-0040 PR #35 @ fe490b8a46cbc7d12860fbacd483f4aba473e65b entegre. Köprü 37f30f46717d1d88168121c32846c5ca57ad68c8, push 50736919456 başarılı; görevi tekrarlama.
-- Son test edilen değişiklik: iki model ve gerçek destek denetimi, beden/yaş/saç/sakal/yara/ifade sınırları, 8 kültür ve 3 rütbe hazır görünümü, kültür donanımı önizlemesi, miğfer/ek çakışma önleme, eski v3 kayıt güvenliği. Dört ifade paladin yüz dokusunda küçük UV biçimlemesi kullanır; şövalye desteklenmeyen tercihleri silmez. Godot 4.8: görünüm profili 1.510, gerçek görünüm sahnesi/kayıt 14, zırh 20, kimlik 15, menü 8, profil 63, meydan 774, mobil 34, animasyon 10 denetim geçti.
-- Açık dosya yok. Devredilebilir sonraki iş 0.48 animasyon ve IK (PLAN_1_0.md). Fiziksel telefon/GPU görsel ve FPS doğrulaması yok; ifadeye yeni yüz iskeleti/morph eklenmedi, önizleme rütbesi gerçek donanım istatistiğini değiştirmez. Derleme/yayın yok.
+- Sorumlu Codex. Kaynak dal codex/0.48-animasyon-ik @ 48765b5d9a2adaa5578daf32ebeafb1e41476bd7 (doğrulanan 0.47.0).
+- Etkin OC-0041. Claude ayrı claude/oc-0041-iki-kemik-ik dalında saf iki kemik IK geometrisi ve testle görevlendirildi. Köprü f38b14baf334ad6985b2d196cbdd469d22b9749d, push 50743884865 başarılı; teslim bekleniyor, görevi tekrarlama.
+- Son test edilen değişiklik: mevcut tek/çift elli kılıç çekme ve yay kuşanma klipleri yerinde oynatılır. Yalnız hazır durum, 0,38/0,55 saniye görsel geçiş; saldırı/germe/darbe/ölüm/hızlı hareket ve biniş öncelikli, gerçek silah değişimi gecikmez. Godot 4.8 silah geçişi 68, animasyon 10, temas animasyonu 13 (585 döngü), menzil oyun 105, okçu hedef 8 denetim geçti.
+- Açık dosyalar: kod/anim_db.gd, kod/dovus/asker_gorsel.gd, kod/oyuncu/oyuncu.gd, ilgili fizik/savaş sahnesi. Devredilebilir sonraki iş: Claude IK modülünü inceleyip test et, ayak/zemin ve kemik dönüşlerine yakın mesafe bütçesiyle bağla. Koşu/geri adım, iniş/düşüş/kalkış, biniş ve jest geçişlerini tamamla; gerçek oynanış ve LOD regresyonu yap. 0.48 henüz bitmedi; telefon/GPU/yayın yok.
 
 ### Görev paylaşımı
 
 Codex ana kod, birleştirme ve regresyondan sorumlu. Claude her sürümde ayrı modül ve test üstlenir. Gemini yalnız ihtiyaç doğduğunda genel kurgu, diyalog, görev veya eğitim metni taslağı hazırlar. Depo içeriği gönderilmez. Günlük işlerde GPT-6.2 Sol ve Claude Sonnet 5.5 tercih edilir. Gerçek model seçimi mümkünse zor sorunlarda GPT-6.3 Astra kullan, iş bitince Sol’a dön. Karmaşık Claude görevlerinde Opus 5.5 tercih edilir. Uzun kurgu için Gemini 4 Argon tercih edilir. Otomatik içerik köprüsü Gemini 4 Hydrogen kullanacak şekilde ayarlandı. Bunlar tercihtir. İş akışını değiştirme veya ücretli kullanım açma.
 
 ## Önceki sürümler
+
+**0.47.0 · codex/0.47-karakter-gorunum @ 48765b5d9a2adaa5578daf32ebeafb1e41476bd7**
+
+OC-0040 PR #35 entegre. 2 model, 4 ifade (doku UV), 8 kültür × 3 rütbe hazır görünümü, beden/yaş/saç/sakal/yara, gerçek kültür donanımı önizlemesi, kask uyumu ve v3 kayıt güvenliği. Godot 4.8 görünüm 1.510, gerçek sahne/kayıt 14 ve ilgili regresyonlar geçti. GPU/telefon görsel doğrulaması yok; yayın yok.
+
 
 **0.46.0 · codex/0.46-mevsim-hava @ 1911c49e5bbaf7c3f835e2f6f61cc8b8a91edfba**
 
