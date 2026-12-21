@@ -840,7 +840,7 @@ var secili_grup := 0
 var devir_adayi: Asker = null
 const GRUPLAR := ["", "piyade", "okcu", "suvari"]
 const GRUP_ADLARI := ["Hepsi", "Piyade", "Okçu", "Süvari"]
-const EMIR_ADLARI := ["Tut", "İlerle", "Saldır", "Takip", "Çekil", "Toplan", "Yavaş ilerle", "Hızlı ilerle"]
+const EMIR_ADLARI := ["Tut", "İlerle", "Saldır", "Takip", "Çekil", "Toplan", "Yavaş ilerle", "Hızlı ilerle", "Odaklan", "Sol kanat", "Sağ kanat", "Okçu koru", "Mevzi al", "Savun", "Açık ilerle", "Yedek kal", "Ok hattı", "Kuşatma", "Koruma", "Yönel"]
 
 func grup_ek_emri(g: int) -> int:
 	for b in muttefik_birlikleri:
@@ -928,8 +928,36 @@ func ek_emir_ver(e: int) -> void:
 	var hedef := _secili_birlikler().filter(func(b): return b._canli_sayisi() > 0 and not b.sur_hatti)
 	if hedef.is_empty():
 		return
-	if e < 4 or e > 7:
+	if e < 4 or e >= EMIR_ADLARI.size():
 		return
+	if e >= 9 and e <= 11:
+		taktik_ver(e - 9)
+		return
+	if not is_instance_valid(oyuncu):
+		return
+	if e == 17 and not kurulum.get("kusatma", false):
+		_duyur("Kuşatma emri yalnız kale savaşında kullanılabilir.")
+		return
+	if e == 16:
+		hedef = hedef.filter(func(b): return b.tur == "okcu")
+		if hedef.is_empty():
+			_duyur("Ok hattı için okçu seç.")
+			return
+	var odak: Savasci
+	if e == 8:
+		# Oyuncunun baktığı yöne en yakın etkin düşman; arkadaki adaylar yedek.
+		var en := INF
+		var bakis := -oyuncu.global_transform.basis.z
+		for s in Savasci.hepsi:
+			if s.takim == oyuncu.savasci.takim or not s.savasiyor():
+				continue
+			var ara := s.govde.global_position - oyuncu.global_position
+			var puan := ara.length() + 40.0 * (1.0 - bakis.dot(ara.normalized()))
+			if puan < en:
+				en = puan
+				odak = s
+		if odak == null:
+			return
 	for b in hedef:
 		match e:
 			4:
@@ -942,10 +970,62 @@ func ek_emir_ver(e: int) -> void:
 			6, 7:
 				b.emir_ver(Birlik.Emir.ILERLE)
 				b.ilerleme_carpani = 0.6 if e == 6 else 1.5
+			8:
+				b.emir_ver(Birlik.Emir.SALDIR)
+				b.odak = odak
+			12:
+				b.emir_ver(Birlik.Emir.TUT)
+				var yer := oyuncu.global_position - oyuncu.global_transform.basis.z * 12.0
+				b.merkez = _emir_konumu(yer + (b.canli_merkez() - hedef[0].canli_merkez()) * 0.5)
+			13:
+				b.emir_ver(Birlik.Emir.TUT)
+				b.merkez = b.canli_merkez()
+				if b.tur == "piyade":
+					b.duzen_ver(Birlik.Duzen.KALKAN_DUVARI)
+			14:
+				b.emir_ver(Birlik.Emir.ILERLE)
+				if b.tur != "suvari":
+					b.duzen_ver(Birlik.Duzen.DAGINIK)
+			15:
+				b.emir_ver(Birlik.Emir.TUT)
+				b.merkez = _emir_konumu(oyuncu.global_position + oyuncu.global_transform.basis.z * 12.0 + (b.canli_merkez() - hedef[0].canli_merkez()) * 0.5)
+			16:
+				var d: Savasci = b._en_yakin_dusman()
+				if d == null:
+					continue
+				var ara: Vector3 = b.canli_merkez() - d.govde.global_position
+				ara.y = 0.0
+				var geri: Vector3 = ara.normalized() if ara.length_squared() > 0.01 else -b.ileri()
+				b.emir_ver(Birlik.Emir.TUT)
+				b.merkez = _emir_konumu(d.govde.global_position + geri * 28.0)
+				b.yon = atan2(geri.x, geri.z)
+			17:
+				# Mevcut kuşatma yol bulma ve koç ekibi mantığı saldırıyı yönetir.
+				b.emir_ver(Birlik.Emir.SALDIR)
+				if b.tur == "okcu":
+					b.duzen_ver(Birlik.Duzen.DAGINIK)
+				elif b.tur == "piyade":
+					b.duzen_ver(Birlik.Duzen.KAMA)
+			18:
+				b.emir_ver(Birlik.Emir.TAKIP)
+				if b.tur == "piyade":
+					b.duzen_ver(Birlik.Duzen.KALKAN_DUVARI)
+			19:
+				var d: Savasci = b._en_yakin_dusman()
+				if d == null:
+					continue
+				b.emir_ver(Birlik.Emir.TUT)
+				b.merkez = b.canli_merkez()
+				var ara: Vector3 = d.govde.global_position - b.merkez
+				if Vector2(ara.x, ara.z).length_squared() > 0.01:
+					b.yon = atan2(-ara.x, -ara.z)
 		b.ek_emir = e
 	if secili_grup == 0:
 		emir = hedef[0].emir
 	_duyur(EMIR_ADLARI[e], 1.6)
+
+func _emir_konumu(p: Vector3) -> Vector3:
+	return Vector3(clampf(p.x, -42.0, 42.0), 0.0, clampf(p.z, -39.0, 39.0))
 
 ## Seçili grubun saf düzenini sırayla değiştir (süvaride düzen yok).
 func duzen_degistir() -> void:
@@ -954,11 +1034,11 @@ func duzen_degistir() -> void:
 		_duyur("Süvaride saf düzeni yok" if secili_grup == 3 else "Düzen alacak asker yok", 1.2)
 		return
 	var yeni := (grup_duzeni(secili_grup) + 1) % Birlik.Duzen.size()
-	if yeni == Birlik.Duzen.KALKAN_DUVARI and not hedef.any(func(b): return b.tur == "piyade"):
-		yeni = Birlik.Duzen.DAGINIK
+	if yeni in [Birlik.Duzen.KALKAN_DUVARI, Birlik.Duzen.KAPLUMBAGA] and not hedef.any(func(b): return b.tur == "piyade"):
+		yeni += 1
 	for b in hedef:
 		var d := yeni
-		if b.tur == "okcu" and d == Birlik.Duzen.KALKAN_DUVARI:
+		if b.tur == "okcu" and d in [Birlik.Duzen.KALKAN_DUVARI, Birlik.Duzen.KAPLUMBAGA]:
 			d = Birlik.Duzen.SAF
 		b.duzen_ver(d)
 	_duyur("Düzen: " + Birlik.duzen_adi(yeni), 1.6)

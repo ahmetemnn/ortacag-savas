@@ -65,6 +65,17 @@ func _ready() -> void:
 	dokun(4, g.emir_alani(0).get_center(), false)
 	g.emir_secimi = -1
 	g.emir_sayfasi = 0
+	denetle(g.emir_sayfa_sayisi() == 5, "Beş emir sayfası")
+	for sayfa in range(1, 5):
+		g.komut_acik = true
+		dokun(3, g.emir_sayfa_alani().get_center(), true)
+		dokun(3, g.emir_sayfa_alani().get_center(), false)
+		denetle(g.emir_sayfasi == sayfa, "Sayfaya dokunarak geç")
+	dokun(4, g.emir_alani(3).get_center(), true)
+	denetle(g.emir_secimi == 19 and not g.komut_acik, "Son emir dokunarak")
+	dokun(4, g.emir_alani(3).get_center(), false)
+	g.emir_secimi = -1
+	g.emir_sayfasi = 0
 	var o := Oyuncu.new()
 	o.savasci = Savasci.new()
 	o.add_child(o.savasci)

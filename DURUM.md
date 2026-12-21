@@ -2,10 +2,10 @@
 
 **0.44 hazırlığı · codex/0.44-emir-duzen · son tamamlanan 0.43.0**
 
-- Sorumlu Codex. Taban codex/0.44-emir-duzen @ 1b50c78aedc9177a3d0946c6511781c4157e6fc1 (doğrulanan 0.43.0).
-- Etkin OC-0037. Claude ayrı claude/oc-0037-duzen-geometrisi dalında yedi yeni saf düzeni ve testleriyle görevlendirildi; köprü 72a3e536dfb6e879ebf90ea6411e6a6ae17ae4b1, push 50708570493 başarılı. Teslim henüz doğrulanmadı. Görevi tekrarlama.
-- Son test edilen değişiklik çekilme, toplanma, yavaş/hızlı ilerleme ve mobil emir sayfası. Temel emir ve otomatik hücum hız emrini iptal eder. Godot 4.8 başsız komutan 105/105, mobil 28/28 ve meydan 774/774 geçti.
-- Açık dosyalar kod/oyun/birlik.gd, savas.gd, hud.gd, mevzi.gd, kod/oyuncu/dokunmatik.gd. Devredilebilir iş 20 emir hedefini tamamla (şu an sekiz doğrudan emir, ayrıca üç eski manevra), odak, mevzi, kanat, koruma ve kuşatma komutları; Claude teslimini kontrol et ve 12 düzeni entegre et. Üstten savaş içi sürükleme ve isteğe bağlı yavaşlatma, HUD/input/regresyon. Gerçek telefon testi yapılmadı.
+- Sorumlu Codex. Kaynak dal codex/0.44-emir-duzen @ cf304eedd9eee02ea6c70e6018bdff9f3a386b25 (sekiz emirli ara kayıt), 0.43.0 tabanı 1b50c78aedc9177a3d0946c6511781c4157e6fc1.
+- OC-0037 teslimi PR #32 @ d8ecd3e516d043cc26ec0b61947760c4f00f718b; geometri ve testleri incelendi, yedi düzen Birlik ve HUD komutlarına bağlandı. Köprü 72a3e536dfb6e879ebf90ea6411e6a6ae17ae4b1, push 50708570493 başarılı. Görevi tekrarlama.
+- Son test edilen değişiklik 20 emir, 12 düzen, odak hedefi ve beş mobil komut sayfası. Godot 4.8 başsız geometri 74.474, düzen 4.618, komutan 124, mobil 34, meydan 774, garnizon 114 denetimde hata yok.
+- Açık dosyalar kod/oyun/savas.gd, hud.gd, mevzi.gd, kod/oyuncu/dokunmatik.gd ve kod/ayarlar.gd. Devredilebilir sıradaki iş savaş içi üstten grup seçimi ve sürükleme, isteğe bağlı yavaşlatma ve kapanışta zaman ölçeğini geri alma. Komut-paneli/HUD/input/regresyon testleri tamamlanınca 0.44 sürümünü doğrula. Fiziksel telefon testi yapılmadı.
 
 ### Görev paylaşımı
 

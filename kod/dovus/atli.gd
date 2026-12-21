@@ -495,6 +495,8 @@ func _hedef_sec(yaricap: float, merkez: Vector3) -> Savasci:
 		if d > yaricap:
 			continue
 		var puan := global_position.distance_to(s.govde.global_position) + randf_range(0.0, 6.0)
+		if birlik != null and s == birlik.odak_hedefi():
+			puan -= 200.0
 		# Süvari okçuları ve dağınık yayaları sever; atlı okçu herkesi
 		if tur == Tur.HUCUM and s.govde is Okcu:
 			puan -= 8.0

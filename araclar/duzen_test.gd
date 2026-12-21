@@ -38,6 +38,9 @@ func _ready() -> void:
 	s.duzen_degistir()
 	denetle(Birlik.duzen_adi(p.duzen) == "Kama" and p.yuva_konumu(0) == p.merkez, "Kama ucu")
 	denetle(p.yuva_konumu(2).is_equal_approx(p.merkez - p.ileri() * p.sira_araligi), "Kamanın dönen ekseni")
+	for d in range(Birlik.Duzen.CEMBER, Birlik.Duzen.size()):
+		s.duzen_degistir()
+		denetle(p.duzen == d and not Birlik.duzen_adi(d).is_empty(), "Yeni düzen geçişi")
 	s.duzen_degistir()
 	denetle(p.duzen == Birlik.Duzen.SAF and is_equal_approx(p.aralik, aralik), "Saf geri geldi")
 	s.grup_sec(2)
@@ -58,8 +61,8 @@ func _ready() -> void:
 	denetle(s.grup_duzeni(0) == o.duzen, "Piyade dağılınca okçu göstergesi")
 	s.duzen_degistir()
 	denetle(o.duzen == Birlik.Duzen.KAMA, "Okçu kama")
-	s.duzen_degistir()
-	s.duzen_degistir()
+	for i in 8:
+		s.duzen_degistir()
 	denetle(o.duzen == Birlik.Duzen.DAGINIK and p.duzen == Birlik.Duzen.KADEMELI, "Dağılan grup emri engellemez")
 	var kalabalik := Birlik.new()
 	add_child(kalabalik)
@@ -85,6 +88,20 @@ func _ready() -> void:
 			var x := kalabalik.yuva_konumu(i)
 			denetle(x.is_finite() and not noktalar.has(x), "Tekil kama yuvası")
 			noktalar[x] = true
+		for d in range(Birlik.Duzen.CEMBER, Birlik.Duzen.size()):
+			kalabalik.duzen_ver(d)
+			kalabalik.yon = PI / 3
+			noktalar.clear()
+			for i in n:
+				var x := kalabalik.yuva_konumu(i)
+				denetle(x.is_finite() and not noktalar.has(x), "Yeni düzen tekil yuva")
+				noktalar[x] = true
+		kalabalik.yon = 0.0
+	denetle(Birlik.Duzen.size() == 12, "On iki düzen")
+	kalabalik.sur_hatti = true
+	for d in range(Birlik.Duzen.size()):
+		kalabalik.duzen_ver(d)
+		denetle(kalabalik.yuva_konumu(1).x == Birlik.sur_x(1), "Sur yuvası değişmez")
 	kalabalik.free()
 	print("DÜZEN · %d denetim · %d hata" % [sayi, hata])
 	get_tree().quit(1 if hata else 0)

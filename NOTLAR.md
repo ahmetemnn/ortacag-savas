@@ -801,3 +801,8 @@ Serbest piyade canı %28 ve altındayken beş metre içindeki aktif düşmanlard
 ### 0.44 hazırlığı · Ek emirler ve mobil sayfalama
 
 Mobil komut panelindeki sayfa düğmesi dört temel emre çekilme, toplanma, yavaş ve hızlı ilerleme ekler. Klavyede Page Down ile sayfa değişir. Seçili grup emri alır; yeni temel emir veya otomatik hücum hız çarpanını sıfırlar. Sur üzerindeki birimler yeni yer değiştirme emirlerinden korunur. Godot 4.8 başsız komutan 105, mobil 28 ve meydan 774 kontrolde hata yok. 0.43 kat farkı düzeltmesine göre eski mobil testin beklentisi güncellendi, aynı katta itiş ayrıca sınandı. OC-0037 aktarımı başarılı, teslim bekleniyor. 0.44 henüz tamamlanmadı, fiziksel telefon denemesi yapılmadı.
+
+
+### 0.44 hazırlığı · 20 emir ve 12 düzen
+
+OC-0037 (PR #32) saf geometri teslimi oyun içi birlik düzenlerine bağlandı. Çember, kare, hilal, kaplumbağa, mızrak, bölme ve sütun mevcut beş düzene eklendi. Sur yuvaları korunur; kaplumbağa piyadede kalkan davranışı kullanır. Odaklanma, kanatlar, okçu koruma, mevzi, savunma, açık ilerleme, yedek, ok hattı, kuşatma, koruma ve yönelme komutları beş sayfalı panelden erişilebilir. Odak hedefi geçersizleştiğinde normal hedef seçimi devam eder. Godot 4.8 başsız geometri 74.474, düzen 4.618, komutan 124, mobil 34, meydan 774 ve garnizon 114 denetimde hata yok. Üstten sürükleme ve isteğe bağlı yavaşlatma henüz açık; 0.44 sürümü tamamlanmadı. Fiziksel cihaz doğrulaması, derleme ve yayın yok.

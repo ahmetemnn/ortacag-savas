@@ -8,7 +8,8 @@ enum Emir { TUT, ILERLE, SALDIR, TAKIP }
 ## Saf düzeni: sık saf, kalkan duvarı (omuz omuza, kalkanlar kalkık; oklara karşı),
 ## dağınık (geniş aralık; ok yağmurunda daha az kayıp, ama tek tek kalırlar).
 ## Kademeli düzende arka sıra öndekilerin arasından görüş kazanır.
-enum Duzen { SAF, KALKAN_DUVARI, DAGINIK, KADEMELI, KAMA }
+enum Duzen { SAF, KALKAN_DUVARI, DAGINIK, KADEMELI, KAMA, CEMBER, KARE, HILAL, KAPLUMBAGA, MIZRAK, BOLME, SUTUN }
+const Geometri := preload("res://kod/oyun/duzen_geometrisi.gd")
 const Kama := preload("res://kod/oyun/kama.gd")
 ## Birliğin türü (emir verirken seçmek için).
 var tur := "piyade"
@@ -84,6 +85,10 @@ var okcu_birligi := false
 var ilerleme_hizi := 1.5
 var ilerleme_carpani := 1.0
 var ek_emir := -1
+var odak: Savasci
+
+func odak_hedefi() -> Savasci:
+	return odak if is_instance_valid(odak) and odak.savasiyor() and odak.takim != takim else null
 ## ILERLE emrinde düşmana bu kadar yaklaşınca SALDIR'a geçer.
 var hucum_mesafesi := 14.0
 
@@ -120,6 +125,9 @@ func yuva_konumu(i: int) -> Vector3:
 	var toplam := _canli_sayisi()
 	if duzen == Duzen.KAMA:
 		var yer := Kama.yuva(i, toplam)
+		return merkez + sag * yer.x * aralik - ileri() * yer.y * sira_araligi
+	if duzen >= Duzen.CEMBER and toplam <= Geometri.MAKS_TOPLAM:
+		var yer := Geometri.yuva(Geometri.KIMLIKLER[duzen - Duzen.CEMBER], i, toplam, sutun)
 		return merkez + sag * yer.x * aralik - ileri() * yer.y * sira_araligi
 	var genislik := sutun
 	if duzen == Duzen.KADEMELI:
@@ -175,6 +183,7 @@ func emir_ver(e: int) -> void:
 	if e < 0 or e >= Emir.size():
 		return
 	ek_emir = -1
+	odak = null
 	ilerleme_carpani = 1.0
 	if korunan != null:
 		duzen_ver(Duzen.SAF)
@@ -183,6 +192,8 @@ func emir_ver(e: int) -> void:
 	emir = e
 
 func duzen_ver(d: int) -> void:
+	if d < 0 or d >= Duzen.size():
+		return
 	if _temel_aralik < 0.0:
 		_temel_aralik = aralik
 		_temel_sira = sira_araligi
@@ -203,10 +214,13 @@ func duzen_ver(d: int) -> void:
 
 ## Kalkan duvarında saf yavaş yürür.
 func hiz_carpani() -> float:
-	return 0.6 if duzen == Duzen.KALKAN_DUVARI else 1.0
+	return 0.6 if kalkan_duzeni() else 1.0
+
+func kalkan_duzeni() -> bool:
+	return duzen == Duzen.KALKAN_DUVARI or duzen == Duzen.KAPLUMBAGA
 
 static func duzen_adi(d: int) -> String:
-	return ["Sık saf", "Kalkan duvarı", "Dağınık", "Kademeli", "Kama"][d]
+	return ["Sık saf", "Kalkan duvarı", "Dağınık", "Kademeli", "Kama", "Çember", "Kare", "Hilal", "Kaplumbağa", "Mızrak", "Bölme", "Sütun"][d] if d >= 0 and d < Duzen.size() else ""
 
 static func tur_adi(t: String) -> String:
 	return {"piyade": "Piyade", "okcu": "Okçular", "suvari": "Süvari"}.get(t, t)
@@ -214,6 +228,9 @@ static func tur_adi(t: String) -> String:
 func _physics_process(delta: float) -> void:
 	if Savas.ornek == null or not Savas.ornek.savasiyor():
 		return
+	if ek_emir == 8 and odak_hedefi() == null:
+		odak = null
+		ek_emir = -1
 	if kanat or korunan != null:
 		_manevra(delta)
 	match emir:

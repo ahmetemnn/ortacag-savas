@@ -164,7 +164,7 @@ func _physics_process(delta: float) -> void:
 					_yuz(yon, delta)
 				h = _yuva_hizi(yuva_k) * birlik.hiz_carpani()
 				# Kalkan duvarı: yerindeki asker kalkanını kaldırır (önden gelen okları tutar)
-				if birlik.duzen == Birlik.Duzen.KALKAN_DUVARI and savasci.kalkan:
+				if birlik.kalkan_duzeni() and savasci.kalkan:
 					if savasci.durum == Savasci.Durum.BOSTA:
 						savasci.blok_baslat(Savasci.Yon.TEPE)
 				elif savasci.durum == Savasci.Durum.BLOK and savasci.tehdit_bul((savasci.menzil + 1.2) * savasci.zeka_tehdit) == null:
@@ -368,7 +368,7 @@ func _savunma(delta: float) -> void:
 	if not _tehdit_karar and _tehdit_sure >= tepki_suresi * savasci.zeka_tepki:
 		_tehdit_karar = true
 		var beceri := savasci.zeka_beceri(blok_becerisi, savasci.zeka_blok)
-		if birlik != null and birlik.duzen == Birlik.Duzen.KALKAN_DUVARI and savasci.kalkan:
+		if birlik != null and birlik.kalkan_duzeni() and savasci.kalkan:
 			beceri = minf(0.9, beceri + 0.15)
 		var bloklasin := randf() < beceri
 		if savasci.durum == Savasci.Durum.KALDIR and randf() < 0.5:
@@ -434,6 +434,8 @@ func _hedef_sec(yaricap: float, merkez: Vector3) -> Savasci:
 		if yaricap < INF and s.govde.global_position.distance_to(merkez) > yaricap:
 			continue
 		var puan := global_position.distance_to(s.govde.global_position) + randf_range(0.0, 2.0)
+		if birlik != null and s == birlik.odak_hedefi():
+			puan -= 200.0
 		if Dunya.kusatma != "" and Dunya.taraf(global_position) != Dunya.taraf(s.govde.global_position):
 			puan += 25.0
 		elif Dunya.kusatma != "" and Dunya.taraf(global_position) == 1 and Dunya.sur_merdiveni(global_position.x) != Dunya.sur_merdiveni(s.govde.global_position.x):

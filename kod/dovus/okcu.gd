@@ -264,6 +264,8 @@ func _hedef_sec() -> Savasci:
 		if not s.canli():
 			continue
 		var puan := global_position.distance_to(s.govde.global_position)
+		if birlik != null and s == birlik.odak_hedefi():
+			puan -= 200.0
 		if s.kaciyor:
 			puan += 20.0
 		elif s.tur_adi == "Okçu":
