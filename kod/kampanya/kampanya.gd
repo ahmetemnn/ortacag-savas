@@ -1451,7 +1451,7 @@ func renk2(o: Dictionary) -> Color:
 ## Savaş sahnesinden dönüş: kayıp oranlarını gerçek ordulara uygula.
 func savas_sonucu(kazandi: bool, m_oran: float, d_oran: float) -> void:
 	var o := oyuncu()
-	Ikmal.savas_bitti(o, kazandi)
+	Ikmal.savas_bitti(o, toplam((bekleyen_savas.get("kurulum", {}) as Dictionary).get("dusman", {})), kazandi)
 	if bekleyen_savas.has("yerlesim"):
 		var y := yerlesim_bul(bekleyen_savas["yerlesim"])
 		bekleyen_savas = {}
@@ -1611,10 +1611,10 @@ func gunluk_maas() -> int:
 	for k in o["kademe"]:
 		for i in 3:
 			m += o["kademe"][k][i] * MAAS[k] * KADEME_MAAS[i]
-	m += Birlikler.ek_maas(o) + Birlikler.garnizon_maasi()
+	m += Birlikler.ek_maas(o)
 	if statu == "kral" and yasa == "sefer":
 		m *= 0.85
-	m *= Ikmal.maas_carpani()
+	m = m * Ikmal.maas_carpani() + Birlikler.garnizon_maasi()  # maaş düzeyi yalnız yanındaki orduya
 	return int(ceil(m * (1.0 - yetenek_al("liderlik") * 0.002) * (1.0 - perk("maas"))))
 
 func gunluk_yemek() -> float:
@@ -1807,10 +1807,11 @@ func yiyecek_fiyati(y: Dictionary, gun: int) -> int:
 	return int(ceil(gunluk_yemek() * gun * (6.0 if y["tur"] == "koy" else 8.0) * KoyYasami.fiyat_carpani(y)))
 
 ## Zamanı ilerletir; her yeni günde maaş, yiyecek, moral, gelir ve gönüllüler işlenir.
-func saat_ekle(dt: float) -> void:
+## dinlenme: 12 saatten uzun atlamalarda saatte azalan yorgunluk (kuşatma hazırlığı ve ağır işte 2)
+func saat_ekle(dt: float, dinlenme := 8.0) -> void:
 	saat += dt
 	if dt >= 12.0 and not ordular.is_empty():
-		Ikmal.yuru(dt, false, "ova", true, false)  # handa ya da konakta geçen gece
+		Ikmal.dinlen(dt, dinlenme)
 	while gun() > _son_gun:
 		_son_gun += 1
 		_gun_gecti()
@@ -1847,7 +1848,9 @@ func _gun_gecti() -> void:
 		if m_ != "":
 			haber("Gün %d: %s" % [gun(), m_])
 	var ogun: Array = Ikmal.ogun(o, gunluk_yemek())
-	moral += ogun[1] + Ikmal.maas_morali() - 4.0 * Ikmal.yorgunluk_etkisi()
+	moral += Ikmal.moral_payi(ogun[1] + Ikmal.maas_morali() - 4.0 * Ikmal.yorgunluk_etkisi(), moral)
+	if int(Ikmal.durum()["maas"]) == 0 and Birlikler.parali_dagil(o) > 0:
+		haber("Gün %d: Paralı askerler yarım maaşı kabul etmedi, gittiler." % gun())
 	if not ogun[0]:
 		haber("Gün %d: Yiyecek bitti! Askerlerin aç." % gun())
 	moral = clampf(moral + (70.0 + perk("moral") - moral) * 0.05, 0.0, 100.0)

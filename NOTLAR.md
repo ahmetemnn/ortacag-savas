@@ -879,3 +879,7 @@ Yürüyüş emri yalnız `HaritaSahne.emri_iptal()` ile iptal edilir; yalnız `y
 ### 0.55.0 · Kültürel birlikler
 
 Kadro `{kimlik: [adet, gazi, paralı]}`; her birlik bir (tür, kademe) yuvasına oturur, `kademe_esitle` kaybı kadroya oranla dağıtır. Birlik gücü can ve beceriden türer (en çok 1,25 kat). Yerleşimin gönüllü kültürü `bolge()` ile kurucu kültürdür, fetihle değişmez. Okçu hedef seçimi görünen ada değil sınıfa bakar.
+
+### 0.56.0 · İkmal
+
+`saat_ekle(dt, dinlenme)` 12 saatten uzun atlamalarda yorgunluğu düşürür; kuşatma hazırlığı ve ağır işte 2/saat, handa ve beklemede 8/saat. Ok tüketimi düşman sayısının %75'iyle sınırlıdır. Haydut başlangıcı ok ve ağırlığı köyden alır, köyü üs yapabilir.

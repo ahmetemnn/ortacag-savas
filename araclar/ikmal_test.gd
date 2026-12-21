@@ -108,7 +108,10 @@ func _ok() -> void:
 	var o := _temiz({"okcu": 20, "piyade": 0})
 	denetle(int(I.durum()["ok"]) == 40 and I.ok_orani(o) == 1.0, "eski kayıt iki savaşlık okla başlar")
 	var g := K.guc(o)
-	I.ok_harca(o, 20, true)
+	I.ok_harca(20, 4, true)
+	denetle(int(I.durum()["ok"]) == 38, "küçük çeteye az ok gider")
+	I.durum()["ok"] = 40
+	I.ok_harca(20, 60, true)
 	denetle(int(I.durum()["ok"]) == 26, "kazanınca okun üçte biri toplanır")
 	I.durum()["ok"] = 0
 	denetle(K.guc(o) < g * 0.65 and I.ok_gucu(o) == 0.55, "boş sadak okçuyu zayıflatır")
@@ -155,6 +158,10 @@ func _yorgunluk() -> void:
 	denetle(is_equal_approx(I.durum()["yorgun"], 40.0), "on saat kamp dinlendirir")
 	K.saat_ekle(24.0)
 	denetle(float(I.durum()["yorgun"]) == 0.0, "yerleşimde bir gün yeter")
+	I.durum()["yorgun"] = 100.0
+	K.saat_ekle(24.0, 2.0)
+	denetle(float(I.durum()["yorgun"]) == 52.0, "kuşatma hazırlığı tam dinlendirmez")
+	denetle("bitkin" in I.uyari(o) or "yorgun" in I.uyari(o), "savaş penceresi yorgunluğu söyler")
 
 func _us() -> void:
 	var o := _temiz()
@@ -175,14 +182,45 @@ func _us() -> void:
 	c["konum"] = Vector2(-9999, 0)
 	o["konum"] = y["konum"] + Vector2(200, 0)
 	denetle("uzakta" in I.us_gunu(), "menzil dışına ikmal gitmez")
+	K.statu = "haydut"
+	var koy: Dictionary = K.yerlesimler.filter(func(x): return x["tur"] == "koy")[0]
+	o["konum"] = koy["konum"]
+	denetle(I.us_engeli(koy) == "", "haydut köyü üs yapabilir")
+	K.statu = "bagimsiz"
 	K.altin = 0
 	o["konum"] = y["konum"]
 	denetle("altın" in I.us_gunu(), "parasız ikmal yok")
 
 func _maas() -> void:
+	var o := _temiz()
+	# Moral dengesi: sofra ve maaş fark yaratır, yarım maaş sürdürülemez
+	var denge := func(cesit: int, duzey: int) -> float:
+		var m := 70.0
+		for i in 120:
+			m = clampf(m + I.moral_payi(1.0 + [0, 0, 1, 2, 3][cesit] + I.MAAS_MORAL[duzey], m) + (70.0 - m) * 0.05, 0.0, 100.0)
+		return m
+	denetle(denge.call(0, 1) < denge.call(2, 1) - 2.0 and denge.call(2, 1) < denge.call(4, 1) - 2.0 and denge.call(4, 2) < 97.0, "çeşit moralde fark yaratır: %.0f %.0f %.0f" % [denge.call(0, 1), denge.call(2, 1), denge.call(4, 2)])
+	denetle(denge.call(4, 0) < 20.0, "yarım maaş uzun süre taşınmaz")
+	# Nakliye emaneti yenmez, bozulmaz
+	o["yuk"] = {"uzum": 8}
+	K.gorevler = [{"tur": "nakliye", "durum": "aktif", "mal": "uzum", "ad": "Deneme", "hedef": "x", "koy": "y"}]
+	I.durum()["sofra"] = true
+	I.durum()["bozulma"] = true
+	K.yiyecek = 0.0
+	for i in 12:
+		I.boz(o)
+		I.ogun(o, 2.0)
+	denetle(o["yuk"]["uzum"] == 8 and I.sofra(o).is_empty(), "emanet yüke dokunulmaz")
+	K.gorevler = []
 	_temiz()
 	var tam := K.gunluk_maas()
 	I.durum()["maas"] = 0
+	var kale: Dictionary = K.yerlesimler.filter(func(x): return x["tur"] == "kale")[0]
+	kale["sahip"] = "Sen"
+	kale["garnizon_kadro"] = {"ald_muhafiz": [10, 0, 0]}
+	denetle(K.gunluk_maas() >= ceili(tam * 0.5) + 15, "garnizon maaşı yarıya inmez")
+	kale.erase("garnizon_kadro")
+	kale["sahip"] = ""
 	denetle(K.gunluk_maas() == ceili(tam * 0.5) and I.maas_morali() < 0.0, "yarım maaş")
 	I.durum()["maas"] = 2
 	denetle(K.gunluk_maas() > tam and I.maas_morali() > 0.0, "cömert maaş")

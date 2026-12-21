@@ -1,5 +1,14 @@
 # Devam noktası
 
+**0.56.0 · claude/0.56-ikmal → geliştirme dalı**
+
+- `kod/kampanya/ikmal.gd` (durum `Kampanya.ikmal`): yükten çeşitli sofra ve memleket yemeği, isteğe bağlı bozulma (yeni oyunda açık, eski kayıtta kapalı), ok demeti, araba, yedek at, yürüyüş yorgunluğu, ikmal üssü ve maaş düzeyi. Nakliye emaneti yenmez ve bozulmaz.
+- Moral artışı 60'ın üstünde küçülür; sofra ve maaş artık 100'de doymaz. Yarım maaş kısa süreliktir, paralılar kabul etmez.
+- İncelemede doğrulanan bulgular giderildi. Godot 4.8 başsız ikmal testi ve regresyonlar hatasız. Telefon yok.
+- Sıradaki: 0.57 yaralanma, hekim, hastane, esir lord, zindan, fidye ve ganimet.
+
+## Önceki devam noktası
+
 **0.55.0 · claude/0.55-birlikler → geliştirme dalı**
 
 - `kod/kampanya/birlikler.gd`: sekiz kültüre onar birlik (80), dallanan terfi, elitlere teçhizat malı (bir yük dört asker), gazi, hanlarda paralı bölük, 12 askere bir komutan. `o["kadro"]` eski birlik/kademe tablosunun üstünde katmandır; kadrosuz eski kayıt aynen çalışır.

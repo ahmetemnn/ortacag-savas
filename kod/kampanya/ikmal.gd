@@ -25,7 +25,7 @@ const US_PAY := 1.25
 
 const MAAS_AD := ["Yarım", "Tam", "Cömert"]
 const MAAS_CARPAN := [0.5, 1.0, 1.3]
-const MAAS_MORAL := [-5.0, 0.0, 2.0]
+const MAAS_MORAL := [-9.0, 0.0, 2.0]
 
 static func durum() -> Dictionary:
 	var K := Kampanya
@@ -49,8 +49,15 @@ const AZAMI_ARABA := 6
 
 ## Yükteki yenebilir çeşitler
 static func sofra(o: Dictionary) -> Array:
-	var yk: Dictionary = Kampanya.yuk(o)
-	return GIDA.keys().filter(func(m): return int(yk.get(m, 0)) > 0)
+	return GIDA.keys().filter(func(m): return serbest(o, m) > 0)
+
+## Nakliye görevinin emaneti yenmez ve bozulmaz; kalanı serbesttir.
+static func serbest(o: Dictionary, m: String) -> int:
+	var n := int(Kampanya.yuk(o).get(m, 0))
+	var g: Dictionary = Kampanya.gorev("nakliye")
+	if not g.is_empty() and g.get("mal", "") == m:
+		n -= Kampanya.KoyYasami.NAKLIYE_ADET
+	return maxi(0, n)
 
 ## Ordudaki en kalabalık kültürün memleket yemeği sofrada mı
 static func memleket_yemegi(o: Dictionary) -> String:
@@ -87,7 +94,7 @@ static func ogun(o: Dictionary, yemek: float) -> Array:
 	var sayac: Dictionary = d["sayac"]
 	for m in (sofra(o) if d["sofra"] else []):
 		sayac[m] = float(sayac.get(m, 0.0)) + yemek * 0.12
-		while float(sayac[m]) >= float(GIDA[m][0]) and int(K.yuk(o).get(m, 0)) > 0:
+		while float(sayac[m]) >= float(GIDA[m][0]) and serbest(o, m) > 0:
 			sayac[m] = float(sayac[m]) - float(GIDA[m][0])
 			_ye(o, m)
 			K.yiyecek += float(GIDA[m][0])  # sofraya çıkan yük azığa sayılır
@@ -118,11 +125,11 @@ static func boz(o: Dictionary) -> String:
 	var giden: Array[String] = []
 	var sayac: Dictionary = d["sayac"]
 	for m in GIDA:
-		if int(GIDA[m][1]) == 0 or int(yk.get(m, 0)) <= 0:
+		if int(GIDA[m][1]) == 0 or serbest(o, m) <= 0:
 			continue
 		var a: String = "boz_" + m
-		sayac[a] = float(sayac.get(a, 0.0)) + yavas * maxf(1.0, int(yk[m]) / 6.0) / float(GIDA[m][1])
-		while float(sayac[a]) >= 1.0 and int(yk.get(m, 0)) > 0:
+		sayac[a] = float(sayac.get(a, 0.0)) + yavas * maxf(1.0, serbest(o, m) / 6.0) / float(GIDA[m][1])
+		while float(sayac[a]) >= 1.0 and serbest(o, m) > 0:
 			sayac[a] = float(sayac[a]) - 1.0
 			_ye(o, m)
 			if not K.MALLAR[m][0].to_lower() in giden:
@@ -130,6 +137,20 @@ static func boz(o: Dictionary) -> String:
 	return "" if giden.is_empty() else "Yükte bozulan oldu: %s." % ", ".join(giden)
 
 # ---------------------------------------------------------------- cephane
+
+## Kötü moral kolay toparlanır, iyi moral zor yükselir: artışlar 60'tan sonra küçülür.
+## Böylece çeşitli sofra ve cömert maaş 100'e yapışmış moralde de fark yaratır.
+static func moral_payi(artis: float, moral: float) -> float:
+	return artis * clampf((100.0 - moral) / 40.0, 0.0, 1.0) if artis > 0.0 else artis
+
+## Savaş penceresindeki uyarı satırı
+static func uyari(o: Dictionary, yorgun_da := true) -> String:
+	var s := ""
+	if ok_orani(o) < 1.0:
+		s += "\nOkun az: %d okçuya %d demet. Seyrek atarlar." % [ok_ihtiyaci(o), int(durum()["ok"])]
+	if yorgun_da and yorgunluk_etkisi() > 0.0:
+		s += "\nOrdun %s: gücü ve morali düşük." % yorgunluk_adi().to_lower()
+	return s
 
 ## Bir savaşlık ok: her okçuya bir demet
 static func ok_ihtiyaci(o: Dictionary) -> int:
@@ -144,9 +165,10 @@ static func ok_gucu(o: Dictionary) -> float:
 	return lerpf(0.55, 1.0, ok_orani(o))
 
 ## Savaştan sonra: harcananın üçte biri kazanılan sahadan toplanır.
-static func ok_harca(o: Dictionary, okcu: int, kazandi: bool) -> void:
+## Küçük çeteye karşı az ok gider.
+static func ok_harca(okcu: int, dusman: int, kazandi: bool) -> void:
 	var d := durum()
-	var n := mini(int(d["ok"]), okcu)
+	var n := mini(int(d["ok"]), mini(okcu, ceili(dusman * 0.75)))
 	d["ok"] = int(d["ok"]) - n + (n / 3 if kazandi else 0)
 
 static func ok_al(n: int) -> String:
@@ -193,6 +215,10 @@ static func at_al() -> String:
 	return ""
 
 ## Yürüyüş hızı çarpanı: yorgunluk, engebede araba. Yedek at atlı oranına sayılır (Kampanya.hiz).
+## Büyük zaman atlamalarında (han, bekleme, kuşatma hazırlığı) dinlenme
+static func dinlen(saat: float, saatte: float) -> void:
+	durum()["yorgun"] = clampf(float(durum()["yorgun"]) - saat * saatte, 0.0, 100.0)
+
 static func hiz_carpani(b: String) -> float:
 	var d := durum()
 	var c := 1.0 - 0.25 * yorgunluk_etkisi()
@@ -240,7 +266,7 @@ static func us_engeli(y: Dictionary) -> String:
 	var K := Kampanya
 	if y.is_empty():
 		return "Üssün yok."
-	if K.oyuncuya_dusman(K.yer_krallik(y)):
+	if K.oyuncuya_dusman(K.yer_krallik(y)) and not (K.statu == "haydut" and y["tur"] == "koy"):
 		return "%s artık düşman toprağı." % y["ad"]
 	if (y["konum"] as Vector2).distance_to(K.oyuncu()["konum"]) > US_MENZIL:
 		return "%s çok uzakta, arabalar yetişemiyor." % y["ad"]
@@ -295,13 +321,15 @@ static func bozgun() -> void:
 	d["ok"] = int(d["ok"]) / 2
 
 ## Savaş bitince, kayıplar düşülmeden çağrılır.
-static func savas_bitti(o: Dictionary, kazandi: bool) -> void:
-	ok_harca(o, ok_ihtiyaci(o), kazandi)
+static func savas_bitti(o: Dictionary, dusman: int, kazandi: bool) -> void:
+	ok_harca(ok_ihtiyaci(o), dusman, kazandi)
+	if ok_orani(o) < 1.0:
+		Kampanya.haber("Gün %d: Ok azaldı, %d demet kaldı. Pazardan al ya da keresteden yont." % [Kampanya.gun(), int(durum()["ok"])])
 	durum()["yorgun"] = minf(100.0, float(durum()["yorgun"]) + 10.0)
 
 ## Yükteki yiyecekle birlikte kaç gün dayanır
 static func toplam_gun(o: Dictionary) -> int:
 	var t: float = Kampanya.yiyecek
 	for m in sofra(o):
-		t += float(GIDA[m][0]) * int(Kampanya.yuk(o)[m])
+		t += float(GIDA[m][0]) * serbest(o, m)
 	return int(t / Kampanya.gunluk_yemek())

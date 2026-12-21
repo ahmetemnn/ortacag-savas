@@ -122,6 +122,7 @@ func _at_oldu() -> void:
 	var yeni
 	if tur == Tur.OKCU:
 		yeni = Okcu.olustur(savasci.takim, _renk, savasci.ad, isabet)
+		yeni.sadak = sadak
 	else:
 		yeni = Asker.olustur(_model_adi, savasci.takim, _renk, savasci.ad, isabet, "kilic")
 	get_parent().add_child(yeni)
