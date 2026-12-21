@@ -1414,7 +1414,7 @@ func savas_kurulumu(d: Dictionary) -> Dictionary:
 		db = maxf(0.2, db - 0.12)
 	return {"pusu": pusu, "muttefik": o["birlik"].duplicate(), "dusman": d["birlik"].duplicate(),
 		"uzman": {"suvari": Birlikler.karma(o, "suvari", 2), "atli_okcu": Birlikler.karma(o, "atli_okcu", 2)},
-		"m_kadro": Birlikler.savas_sirasi(o), "m_komutan": Birlikler.komutan_sayisi(o),
+		"m_kadro": Birlikler.savas_sirasi(o), "m_komutan": Birlikler.etkin_komutan(o),
 		"m_renk": renk(o), "d_renk": renk(d), "m_model": model(o), "d_model": model(d),
 		"m_boluk": _boluk(o), "d_boluk": _boluk(d), "d_beceri": db, "m_beceri": 0.36 + ortalama_kademe(o) * 0.17, "m_moral": moral, "m_can": can_yuzde,
 		"biyom": biyom(p.x, p.y), "dusman_adi": d["ad"], "haydut": d["tur"] == "haydut",
@@ -1448,6 +1448,7 @@ func savas_sonucu(kazandi: bool, m_oran: float, d_oran: float) -> void:
 		oranla_kayip(o, m_oran * hekim_carpani())
 		var metin := ""
 		if kazandi:
+			tecrube_ver(o, guc(garnizon_ordusu(y)))
 			metin = kusatma_kazanildi(y) + "\nKaybın: %d asker" % (once - toplam(o["birlik"]))
 		else:
 			var g := garnizon_ordusu(y)
@@ -1598,7 +1599,7 @@ func gunluk_maas() -> int:
 	for k in o["kademe"]:
 		for i in 3:
 			m += o["kademe"][k][i] * MAAS[k] * KADEME_MAAS[i]
-	m += Birlikler.ek_maas(o)
+	m += Birlikler.ek_maas(o) + Birlikler.garnizon_maasi()
 	if statu == "kral" and yasa == "sefer":
 		m *= 0.85
 	return int(ceil(m * (1.0 - yetenek_al("liderlik") * 0.002) * (1.0 - perk("maas"))))
@@ -1932,11 +1933,15 @@ func kusatma_kurulumu(y: Dictionary) -> Dictionary:
 	m["okcu"] += m["atli_okcu"]
 	m["suvari"] = 0
 	m["atli_okcu"] = 0
+	var kadro := Birlikler.savas_sirasi(o)
+	for cift in [["piyade", "suvari"], ["okcu", "atli_okcu"]]:
+		kadro[cift[0]] += kadro[cift[1]]
+		kadro[cift[1]] = []
+		kadro[cift[0]].shuffle()
 	return {"muttefik": m, "dusman": g,
 		"m_renk": renk(o), "d_renk": kd["renk"], "m_model": model(o), "d_model": kd["model"],
 		"m_boluk": _boluk(o), "d_boluk": kd["piyade"], "d_beceri": float(kd["beceri"]) + 0.05,
-		"uzman": {"suvari": Birlikler.karma(o, "suvari", 2), "atli_okcu": Birlikler.karma(o, "atli_okcu", 2)},
-		"m_kadro": Birlikler.savas_sirasi(o), "m_komutan": Birlikler.komutan_sayisi(o),
+		"m_kadro": kadro, "m_komutan": Birlikler.etkin_komutan(o),
 		"m_beceri": 0.36 + ortalama_kademe(o) * 0.17, "m_moral": moral, "m_can": can_yuzde,
 		"biyom": biyom(y["konum"].x, y["konum"].y), "dusman_adi": y["ad"] + " garnizonu", "kusatma": true,
 		"sur_turu": y["tur"]}

@@ -118,6 +118,7 @@ func _terfi() -> void:
 	K.asker_ekle(o, "piyade", 13, 0)
 	var g := K.guc(o)
 	denetle(B.terfi_et(o, "ald_muhafiz", "piyade", 2, "ald_komutan") == "" and K.guc(o) > g * 1.02, "komutan orduyu güçlendirir")
+	denetle(B.etkin_komutan({"kadro": {"ald_komutan": [4, 0, 0]}, "birlik": {"piyade": 4}}) == 0, "askersiz komutanın etkisi yok")
 	denetle(B.terfi_et(o, "ald_muhafiz", "piyade", 2, "ald_komutan") == "" and B.terfi_et(o, "ald_muhafiz", "piyade", 2, "ald_komutan") != "", "12 askere bir komutan")
 	_tutarli(o, "komutan")
 	# Karma asker kültüre girer; yolu biten ocak askeri karma elit olabilir
@@ -125,8 +126,17 @@ func _terfi() -> void:
 	K.asker_ekle(o, "okcu", 1, 0)
 	denetle(B.terfi_et(o, "", "okcu", 0, "vel_uzunyay") == "" and B.adet(o, "vel_uzunyay") == 1 and B.karma(o, "okcu", 0) == 0, "karma asker ocağa girer")
 	o = _temiz({"ald_okcu": 1})
-	denetle(B.karma_elit(o, "ald_okcu") and B.adet(o, "ald_okcu") == 0 and o["kademe"]["okcu"] == [0, 0, 1], "yolu biten asker karma elit olur")
+	denetle(B.karma_terfi(o, "ald_okcu") and B.adet(o, "ald_okcu") == 0 and o["kademe"]["okcu"] == [0, 0, 1], "yolu biten asker karma elit olur")
+	o = _temiz({"vel_ulak": 1, "kar_kurt": 1})
+	B.kadro(o)["kar_kurt"][2] = 1
+	denetle(B.karma_terfi(o, "vel_ulak") and o["kademe"]["suvari"] == [0, 1, 0], "yolsuz atlı karma sırada yükselir")
+	denetle(not B.karma_terfi(o, "kar_kurt"), "paralı karma sıraya kaçamaz")
 	_tutarli(o, "karma")
+	for id in B.LISTE:
+		for h in B.LISTE[id][8]:
+			var g0: float = K.GUC[B.tur(id)] * (1.0 + K.KADEME_GUC[B.kademe(id)]) * B.carpan(id)
+			var g1: float = K.GUC[B.tur(h)] * (1.0 + K.KADEME_GUC[B.kademe(h)]) * B.carpan(h)
+			denetle(g1 > g0, "terfi güçlendirir: %s → %s" % [id, h])
 	# Seçkin asker daha pahalı ve daha güçlü
 	o = _temiz()
 	K.asker_ekle(o, "piyade", 10, 2)
@@ -180,11 +190,27 @@ func _garnizon() -> void:
 	var o := _temiz({"ald_muhafiz": 3})
 	B.kadro(o)["ald_muhafiz"][1] = 1
 	var once := int(K.garnizon(y)["piyade"])
-	denetle(B.garnizona_birak(o, y, "ald_muhafiz") and B.garnizona_birak(o, y, "ald_muhafiz") and B.garnizona_birak(o, y, "ald_muhafiz"), "garnizona bırakılır")
+	denetle(B.garnizona_birak(o, y, "ald_muhafiz") != "", "dolu garnizon almaz") if K.toplam(K.garnizon(y)) >= K.garnizon_siniri(y) else null
+	K.garnizon(y)["okcu"] = 0
+	K.garnizon(y)["suvari"] = 0
+	B.kadro(o)["ald_muhafiz"][2] = 1
+	denetle(B.garnizona_birak(o, y, "ald_muhafiz") == "" and B.garnizona_birak(o, y, "ald_muhafiz") == "" and B.garnizona_birak(o, y, "ald_muhafiz") != "", "paralı surda beklemez")
+	B.kadro(o)["ald_muhafiz"][2] = 0
+	denetle(K.gunluk_maas() > 6, "garnizondaki elit yarım maaş alır: %d" % K.gunluk_maas())
+	denetle(B.garnizona_birak(o, y, "ald_muhafiz") == "", "garnizona bırakılır")
 	denetle(int(K.garnizon(y)["piyade"]) == once + 3 and K.toplam(o["birlik"]) == 0, "garnizon sayısı")
 	denetle(B.garnizondan_al(o, y, "ald_muhafiz") and B.adet(o, "ald_muhafiz") == 1 and o["kademe"]["piyade"][2] == 1, "garnizondan rütbesiyle döner")
 	K.garnizon(y)["piyade"] = 1
-	denetle(int(B.garnizon_kadrosu(y)["ald_muhafiz"][0]) == 1, "garnizon kaybı kadroya yansır")
+	denetle(int(B.garnizon_kadrosu(y).get("ald_muhafiz", [0])[0]) <= 1, "garnizon kaybı kadroya yansır")
+	# Kayıp milis ve ocak askerine oranla düşer
+	var kalan := 0
+	for i in 200:
+		K.garnizon(y)["piyade"] = 20
+		y["garnizon_kadro"] = {"ald_muhafiz": [10, 0, 0]}
+		y["garnizon_sayi"] = K.garnizon(y).duplicate()
+		K.garnizon(y)["piyade"] = 10
+		kalan += int(B.garnizon_kadrosu(y).get("ald_muhafiz", [0])[0])
+	denetle(absf(kalan / 200.0 - 5.0) < 0.6, "garnizon kaybı oranlı: %.2f" % (kalan / 200.0))
 	y["sahip"] = ""
 	denetle(B.garnizon_kadrosu(y).is_empty() and not y.has("garnizon_kadro"), "yitirilen kalede kadro kalmaz")
 	_tutarli(o, "garnizon")
@@ -233,6 +259,11 @@ func _savas() -> void:
 	var d: Dictionary = K.ordular.filter(func(x): return x["tur"] == "lord" and x["krallik"] == 5)[0]
 	var kur := K.savas_kurulumu(d)
 	denetle(kur["m_kadro"]["piyade"].size() == 9 and kur["m_komutan"] == 1, "kurulumda kadro")
+	var kale: Dictionary = K.yerlesimler.filter(func(x): return x["tur"] == "kale")[3]
+	var kk := K.kusatma_kurulumu(kale)
+	for t in B.TURLER:
+		denetle(kk["m_kadro"][t].size() == int(kk["muttefik"][t]), "kuşatmada kadro sayıya uyar: " + t)
+	denetle(kk["m_kadro"]["piyade"].any(func(x): return x[0] == "ald_sovalye"), "attan inen şövalye yaya safta")
 	denetle(B.alan_adi(5, "piyade", "balta", 0) != "" and B.alan_adi(-1, "piyade", "balta", 0) == "", "düşman birlik adı")
 	K.bekleyen_savas = {"dusman_id": d["id"], "kurulum": kur}
 	var ana = load("res://sahneler/ana.tscn").instantiate()

@@ -457,6 +457,21 @@ func _giydir(g: AskerGorsel, takim: int, renk: Color) -> void:
 
 const Birlikler := preload("res://kod/kampanya/birlikler.gd")
 
+## Yaya düzeni: mızraklılar öne, iki elli ağırlar arkaya. Döner: [[er, silah], ...]
+func _yaya_sirasi(takim: int, sayi: int) -> Array:
+	var siniflar := _siniflar(takim, sayi)
+	var l: Array = []
+	var kadrolu := false
+	for i in sayi:
+		var er := _kadro_eri(takim, "piyade", i, sayi)
+		var silah: String = Birlikler.LISTE[er[0]][4] if er[0] != "" else ""
+		kadrolu = kadrolu or er[0] != ""
+		l.append([er, silah if silah != "" else siniflar[i]])
+	if kadrolu:
+		var sira := {"mizrak": 0, "kilic": 1, "topuz": 1, "balta": 2, "iki_elli": 3}
+		l.sort_custom(func(a, b): return sira.get(a[1], 1) < sira.get(b[1], 1))
+	return l
+
 ## Kampanya kadrosundan i. askerin birliği: [kimlik, gazi mi]. Karma askerde kimlik boştur.
 func _kadro_eri(takim: int, tur: String, i: int, sayi: int) -> Array:
 	if takim != 0 or bool(kurulum.get("turnuva", false)) or not kurulum.has("m_kadro"):
@@ -488,10 +503,10 @@ func _piyade(takim: int, sayi: int, merkez: Vector3, yon: float, model: String, 
 	b.sutun = 6
 	_kok.add_child(b)
 	var liste := []
-	var siniflar := _siniflar(takim, sayi)
+	var dizi := _yaya_sirasi(takim, sayi)
 	for i in sayi:
-		var er := _kadro_eri(takim, "piyade", i, sayi)
-		var silah: String = Birlikler.LISTE[er[0]][4] if er[0] != "" else siniflar[i]
+		var er: Array = dizi[i][0]
+		var silah: String = dizi[i][1]
 		var a := Asker.olustur(model, takim, renk, "%s %d" % [ad, i + 1], beceri + _kadro_becerisi(er), silah)
 		_kadro_uygula(a.savasci, er)
 		if takim == 1 and not kurulum.get("turnuva", false) and not kurulum.is_empty():

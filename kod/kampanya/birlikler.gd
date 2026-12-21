@@ -36,8 +36,8 @@ const LISTE := {
 	"kar_balta": ["Klan baltacısı", 1, "piyade", 1, "balta", 5, 0.03, "", ["kar_buzkiran", "kar_yemin"], "Baltasının sapında dedesinin çentikleri var."],
 	"kar_kalkan": ["Geçit bekçisi", 1, "piyade", 1, "kilic", 10, 0.0, "", ["kar_yemin"], "Dar geçitte bir kişi on kişiyi tutar."],
 	"kar_kurt": ["Kurt avcısı", 1, "okcu", 1, "", 5, 0.03, "", [], "Tek okla iki kurt vurduğunu anlatır, yarısı doğrudur."],
-	"kar_ayi": ["Ayı postlu atlı", 1, "suvari", 1, "", 15, 0.0, "", [], "Önce postu görünür, sonra baltası."],
-	"kar_buzkiran": ["Buzkıran", 1, "piyade", 2, "iki_elli", 20, 0.05, "kurk", ["kar_jarl"], "Kalkan taşımaz, kalkan kırar."],
+	"kar_ayi": ["Ayı postlu atlı", 1, "suvari", 1, "", 15, 0.0, "", [], "Önce postu görünür, sonra kılıcı."],
+	"kar_buzkiran": ["Buzkıran", 1, "piyade", 2, "iki_elli", 20, 0.05, "kurk", ["kar_jarl"], "Kalkan taşımaz, iki eliyle savurur."],
 	"kar_yemin": ["Yemin kardeşi", 1, "piyade", 2, "balta", 25, 0.03, "demir", ["kar_jarl"], "Yanındaki düşerse iki kişilik dövüşür."],
 	"kar_jarl": ["Klan reisi", 1, "piyade", 2, "balta", 35, 0.08, "kurk", [], "Emri bağırarak değil, öne geçerek verir."],
 	# Sereth: çöl
@@ -48,9 +48,9 @@ const LISTE := {
 	"ser_pala": ["Palalı", 2, "piyade", 1, "kilic", 0, 0.05, "", ["ser_muhafiz"], "Eğri kılıcı bir kez iner."],
 	"ser_serap": ["Serap okçusu", 2, "okcu", 1, "", 0, 0.05, "", [], "Kum kalkınca nereden attığı belli olmaz."],
 	"ser_ruzgar": ["Rüzgâr süvarisi", 2, "suvari", 1, "", 0, 0.05, "", ["ser_sahin", "ser_emir"], "Hücumdan önce toz bulutu görünür."],
-	"ser_sahin": ["Şahin atlısı", 2, "atli_okcu", 2, "", 5, 0.06, "baharat", [], "Dörtnala giderken sadağını sayar."],
+	"ser_sahin": ["Şahin atlısı", 2, "atli_okcu", 2, "", 5, 0.06, "deri", [], "Dörtnala giderken sadağını sayar."],
 	"ser_muhafiz": ["Güneş muhafızı", 2, "piyade", 2, "mizrak", 15, 0.06, "ipek", [], "Saray kapısında gölgesi bile kıpırdamaz."],
-	"ser_emir": ["Çöl emiri", 2, "suvari", 2, "", 20, 0.1, "baharat", [], "Yıldızlardan yol, yüzlerden niyet okur."],
+	"ser_emir": ["Çöl emiri", 2, "suvari", 2, "", 20, 0.1, "ipek", [], "Yıldızlardan yol, yüzlerden niyet okur."],
 	# Tuvrak: bozkır
 	"tuv_coban": ["Çoban", 3, "piyade", 0, "mizrak", 0, 0.0, "", ["tuv_oba", "tuv_yaya"], "Kurda karşı kullandığı sopaya uç takmış."],
 	"tuv_cocuk": ["Yay çırağı", 3, "okcu", 0, "", 0, 0.02, "", ["tuv_yayci"], "Yürümeden önce yay germiş."],
@@ -58,14 +58,14 @@ const LISTE := {
 	"tuv_oba": ["Oba kılıcı", 3, "piyade", 1, "kilic", 5, 0.02, "", ["tuv_demir"], "Çadırların önünde son sıradır."],
 	"tuv_yaya": ["Kementçi", 3, "piyade", 1, "mizrak", 0, 0.04, "", ["tuv_demir"], "Önce kemendi, sonra mızrağı gelir."],
 	"tuv_yayci": ["Boynuz yaylı", 3, "okcu", 1, "", 0, 0.06, "", ["tuv_golge"], "Kısa yayı uzun yaylılardan uzağa atar, dediğine göre."],
-	"tuv_akinci": ["Akıncı", 3, "atli_okcu", 1, "", 0, 0.05, "", ["tuv_golge", "tuv_tugbeyi"], "Kaçarken de vurur, asıl o zaman vurur."],
+	"tuv_akinci": ["Boz atlı", 3, "atli_okcu", 1, "", 0, 0.05, "", ["tuv_golge", "tuv_tugbeyi"], "Kaçarken de vurur, asıl o zaman vurur."],
 	"tuv_demir": ["Demir eyerli", 3, "suvari", 2, "", 20, 0.04, "deri", [], "Atı da kendisi gibi zırhlıdır."],
 	"tuv_golge": ["Boran okçusu", 3, "atli_okcu", 2, "", 10, 0.08, "deri", [], "Oku, nal sesinden önce varır."],
 	"tuv_tugbeyi": ["Tuğ beyi", 3, "atli_okcu", 2, "", 25, 0.1, "deri", [], "Tuğunu kaldırınca bütün boy döner."],
 	# Velmira: orman okçuları
 	"vel_toplayici": ["Kök toplayıcı", 4, "piyade", 0, "mizrak", 0, 0.0, "", ["vel_sazlik", "vel_korucu"], "Ormanı cebinin içi gibi bilir."],
 	"vel_fidan": ["Fidan okçusu", 4, "okcu", 0, "", 0, 0.03, "", ["vel_uzunyay", "vel_yaprak"], "Yayı boyundan uzundur."],
-	"vel_ulak": ["Geyik ulağı", 4, "suvari", 0, "", 0, 0.0, "", ["vel_korucu"], "Patikadan, yoldan giden atlıyı geçer."],
+	"vel_ulak": ["Geyik ulağı", 4, "suvari", 0, "", 0, 0.0, "", [], "Patikadan, yoldan giden atlıyı geçer."],
 	"vel_sazlik": ["Sazlık mızraklısı", 4, "piyade", 1, "mizrak", 5, 0.02, "", ["vel_yasli"], "Dizine kadar suda saf tutar."],
 	"vel_korucu": ["Korucu", 4, "piyade", 1, "kilic", 0, 0.05, "", ["vel_yasli"], "Kesilen her ağacın hesabını sorar."],
 	"vel_uzunyay": ["Uzun yaylı", 4, "okcu", 1, "", 0, 0.07, "", ["vel_porsuk"], "Porsuk ağacından yayını kendi yontar."],
@@ -81,9 +81,9 @@ const LISTE := {
 	"ost_kurekci": ["Kürekçi baltası", 5, "piyade", 1, "balta", 5, 0.03, "", ["ost_firtina"], "Kürekten inip baltaya geçer."],
 	"ost_guverte": ["Güverte okçusu", 5, "okcu", 1, "", 5, 0.03, "", [], "Dalganın iki sallantısı arasında atar."],
 	"ost_dalga": ["Dalga süvarisi", 5, "suvari", 1, "", 10, 0.02, "", [], "Kumsalda yetişilmez."],
-	"ost_duvar": ["Demir küpeşte", 5, "piyade", 2, "kilic", 30, 0.03, "balik", [], "Önünde dalga da asker de kırılır."],
+	"ost_duvar": ["Demir küpeşte", 5, "piyade", 2, "kilic", 30, 0.03, "demir", [], "Önünde dalga da asker de kırılır."],
 	"ost_firtina": ["Fırtına baltası", 5, "piyade", 2, "balta", 20, 0.05, "demir", ["ost_kaptan"], "Karaya ilk atlayan odur."],
-	"ost_kaptan": ["Savaş kaptanı", 5, "piyade", 2, "balta", 35, 0.08, "balik", [], "Gemide de karada da rotayı o çizer."],
+	"ost_kaptan": ["Savaş kaptanı", 5, "piyade", 2, "balta", 35, 0.08, "silah", [], "Gemide de karada da rotayı o çizer."],
 	# Drakmor: ağır piyade
 	"dra_ocakci": ["Ocakçı", 6, "piyade", 0, "topuz", 5, 0.0, "", ["dra_cekic", "dra_kor"], "Kor taşımaktan elleri ateşi duymaz."],
 	"dra_isci": ["Körük çırağı", 6, "okcu", 0, "", 5, 0.0, "", ["dra_kurum"], "İsten gözleri kısılmış, nişanı bozulmamış."],
@@ -244,8 +244,26 @@ static func ek_guc(o: Dictionary, k: int) -> float:
 		g += yuva * (float(l[id][0]) * (carpan(id) - 1.0) + float(l[id][1]) * GAZI_GUC)
 	return g
 
+## Her komutanın ardında 12 asker olmalı; fazlası sıradan elit gibi savaşır.
+static func etkin_komutan(o: Dictionary) -> int:
+	return mini(mini(AZAMI_KOMUTAN, komutan_sayisi(o)), Kampanya.toplam(o["birlik"]) / KOMUTAN_BASINA)
+
 static func komutan_carpani(o: Dictionary) -> float:
-	return 1.0 + KOMUTAN_GUC * mini(AZAMI_KOMUTAN, komutan_sayisi(o))
+	return 1.0 + KOMUTAN_GUC * etkin_komutan(o)
+
+## Bir askerin günlük maaşı
+static func er_maasi(id: String) -> float:
+	var K := Kampanya
+	return K.MAAS[tur(id)] * K.KADEME_MAAS[kademe(id)] * (carpan(id) + (1.0 if komutan_mi(id) else 0.0))
+
+## Garnizonda bekleyen ocak askeri yarım maaş alır.
+static func garnizon_maasi() -> float:
+	var m := 0.0
+	for y in Kampanya.yerlesimler:
+		if y.has("garnizon_kadro") and y.get("sahip") == "Sen":
+			for id in y["garnizon_kadro"]:
+				m += er_maasi(id) * 0.5 * int(y["garnizon_kadro"][id][0])
+	return m
 
 ## Karma askere göre fazladan günlük maaş: seçkin birlik ve paralı asker farkı.
 static func ek_maas(o: Dictionary) -> float:
@@ -366,12 +384,26 @@ static func terfi_et(o: Dictionary, kaynak: String, t: String, kd: int, hedef: S
 	ekle(o, hedef, 1, 1 if hal[0] else 0, 1 if hal[1] else 0)
 	return ""
 
-## Yolu biten kıdemli asker ocağından ayrılıp karma elit olabilir (gazi ve paralı kaydı silinir).
-static func karma_elit(o: Dictionary, id: String) -> bool:
-	if not var_mi(id) or kademe(id) != 1 or not LISTE[id][8].is_empty() or adet(o, id) <= 0 or not Kampanya.yukseltilebilir(o, tur(id), 1):
+## Ocağında ilerleyecek yolu olmayan asker karma sıraya geçerek yükselebilir. Gazilik silinir;
+## paralı asker geçemez, yoksa çift maaştan kurtulmanın yolu olurdu.
+static func karma_yolu(o: Dictionary, id: String) -> String:
+	if not var_mi(id) or kademe(id) >= 2 or not LISTE[id][8].is_empty():
+		return "yok"
+	var s: Array = kadro(o).get(id, [0, 0, 0])
+	if int(s[0]) - int(s[2]) <= 0:
+		return "Paralı askerler karma sıraya geçmez."
+	return "" if Kampanya.yukseltilebilir(o, tur(id), kademe(id)) else "Altın ya da tecrübe yetersiz."
+
+static func karma_terfi(o: Dictionary, id: String) -> bool:
+	if karma_yolu(o, id) != "":
 		return false
-	eksilt(o, id, true)
-	Kampanya.yukselt(o, tur(id), 1)
+	var l := kadro(o)
+	var s: Array = l[id]
+	var siradan := int(s[0]) - int(s[1]) - int(s[2])
+	l[id] = [int(s[0]) - 1, int(s[1]) - (0 if siradan > 0 else 1), s[2]]
+	if int(l[id][0]) <= 0:
+		l.erase(id)
+	Kampanya.yukselt(o, tur(id), kademe(id))
 	return true
 
 # ---------------------------------------------------------------- toplama, garnizon
@@ -395,11 +427,20 @@ static func adet_yuva_sirasi(o: Dictionary, t: String, kd: int) -> int:
 	return yuva_toplami(o, t, kd)
 
 ## Terhis ya da garnizona bırakma: kadrolu bir asker ordudan çıkar.
-static func cikar(o: Dictionary, id: String) -> Array:
+static func cikar(o: Dictionary, id: String, parali_once := true) -> Array:
 	Kampanya.kademe_esitle(o)
 	if adet(o, id) <= 0:
 		return []
-	var s := eksilt(o, id, true)
+	var s: Array
+	if parali_once:
+		s = eksilt(o, id, true)
+	else:  # paralı kalır; önce sıradan, sonra gazi
+		var l: Array = kadro(o)[id]
+		var gazi := int(l[0]) - int(l[1]) - int(l[2]) <= 0
+		s = [gazi, false]
+		kadro(o)[id] = [int(l[0]) - 1, int(l[1]) - (1 if gazi else 0), l[2]]
+		if int(l[0]) <= 1:
+			kadro(o).erase(id)
 	o["kademe"][tur(id)][kademe(id)] -= 1
 	o["birlik"][tur(id)] = int(o["birlik"][tur(id)]) - 1
 	return s
@@ -412,34 +453,57 @@ static func garnizon_kadrosu(y: Dictionary) -> Dictionary:
 	var sahte := {"kadro": y["garnizon_kadro"]}
 	if y.get("sahip") != "Sen":
 		y.erase("garnizon_kadro")
+		y.erase("garnizon_sayi")
 		return {}
+	# Son bakıştan beri düşen askerler milis ve ocak askeri arasında oranla dağıtılır
+	var son: Dictionary = y["garnizon_sayi"] if y.get("garnizon_sayi") is Dictionary else {}
 	for t in TURLER:
+		var kadrolu: Array = sahte["kadro"].keys().filter(func(id): return LISTE[id][2] == t)
 		var n := 0
-		for id in sahte["kadro"].keys():
-			if LISTE[id][2] == t:
-				n += int(sahte["kadro"][id][0])
-		for id in sahte["kadro"].keys():
-			while n > int(g.get(t, 0)) and LISTE[id][2] == t and sahte["kadro"].has(id):
-				eksilt(sahte, id)
+		for id in kadrolu:
+			n += int(sahte["kadro"][id][0])
+		var simdi := int(g.get(t, 0))
+		var mevcut := maxi(int(son.get(t, simdi)), n)
+		while mevcut > simdi and n > 0:
+			if n > simdi or randi() % mevcut < n:
+				var r := randi() % n
+				for id in kadrolu:
+					if not sahte["kadro"].has(id):
+						continue
+					r -= int(sahte["kadro"][id][0])
+					if r < 0:
+						eksilt(sahte, id)
+						break
 				n -= 1
+			mevcut -= 1
+	y["garnizon_sayi"] = g.duplicate()
 	return y["garnizon_kadro"]
 
-static func garnizona_birak(o: Dictionary, y: Dictionary, id: String) -> bool:
-	var s := cikar(o, id)
+## Döner: "" ya da neden bırakılamadığı
+static func garnizona_birak(o: Dictionary, y: Dictionary, id: String) -> String:
+	if Kampanya.toplam(Kampanya.garnizon(y)) >= Kampanya.garnizon_siniri(y):
+		return "Garnizon dolu (%d)." % Kampanya.garnizon_siniri(y)
+	var l: Array = kadro(o).get(id, [0, 0, 0])
+	if int(l[0]) > 0 and int(l[0]) <= int(l[2]):
+		return "Paralı askerler surda beklemez."
+	garnizon_kadrosu(y)
+	var s := cikar(o, id, false)
 	if s.is_empty():
-		return false
+		return "Asker yok."
 	if not y.get("garnizon_kadro") is Dictionary:
 		y["garnizon_kadro"] = {}
 	ekle_sozluk(y["garnizon_kadro"], id, s)
 	Kampanya.garnizon(y)[tur(id)] = int(Kampanya.garnizon(y)[tur(id)]) + 1
-	return true
+	y["garnizon_sayi"] = Kampanya.garnizon(y).duplicate()
+	return ""
 
 static func garnizondan_al(o: Dictionary, y: Dictionary, id: String) -> bool:
 	var gk := garnizon_kadrosu(y)
-	if not gk.has(id) or Kampanya.toplam(o["birlik"]) >= Kampanya.ordu_siniri():
+	if not gk.has(id) or Kampanya.toplam(o["birlik"]) >= Kampanya.ordu_siniri() or (komutan_mi(id) and komutan_sayisi(o) >= AZAMI_KOMUTAN):
 		return false
 	var s := eksilt({"kadro": gk}, id, true)
 	Kampanya.garnizon(y)[tur(id)] = int(Kampanya.garnizon(y)[tur(id)]) - 1
+	y["garnizon_sayi"] = Kampanya.garnizon(y).duplicate()
 	Kampanya.asker_ekle(o, tur(id), 1, kademe(id))
 	ekle(o, id, 1, 1 if s[0] else 0, 1 if s[1] else 0)
 	return true
@@ -465,7 +529,7 @@ static func parali_teklif(y: Dictionary) -> Dictionary:
 	var l: Array = LISTE.keys().filter(func(x): return kademe(x) >= 1 and not komutan_mi(x) and kultur(x) != yer_kulturu(y))
 	var id: String = l[r.randi() % l.size()]
 	var n := r.randi_range(3, 5) if kademe(id) == 1 else r.randi_range(2, 3)
-	return {"id": id, "sayi": n, "hafta": hafta, "bedel": int(n * K.FIYAT[tur(id)] * (3.0 if kademe(id) == 1 else 6.0))}
+	return {"id": id, "sayi": n, "hafta": hafta, "bedel": int(n * K.FIYAT[tur(id)] * (3.0 if kademe(id) == 1 else (6.0 if tur(id) in ["suvari", "atli_okcu"] else 10.0)))}
 
 static func parali_tut(y: Dictionary) -> String:
 	var K := Kampanya

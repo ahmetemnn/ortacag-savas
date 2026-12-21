@@ -65,8 +65,7 @@ static func ac(a) -> void:
 	liste.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	liste.add_theme_constant_override("separation", int(u * 0.05))
 	sk.add_child(liste)
-	sk.scroll_vertical = _liste_kaydirma
-	sk.get_v_scroll_bar().value_changed.connect(func(d): _liste_kaydirma = int(d))
+	HaritaArayuz.kaydirma_koru(sk, _liste_kaydirma, func(d): _liste_kaydirma = int(d))
 	# Sağ sayfa
 	var sagp := PanelContainer.new()
 	sagp.add_theme_stylebox_override("panel", Tema.panel(u * 0.7, false, 0.6))
@@ -495,6 +494,7 @@ static func _birlik_sayfasi(a, sayfa: VBoxContainer, id: String) -> void:
 		_satir(a, sayfa, "kilic", "Silahı", SILAH[b[4]][0])
 	if b[7] != "":
 		_satir(a, sayfa, "pazar", "Teçhizatı", "%s · bir yük %d askeri donatır" % [K.MALLAR[b[7]][0], B.DONANIM])
+	_satir(a, sayfa, "altin", "Maaşı", "günde %.1f altın" % B.er_maasi(id))
 	_satir(a, sayfa, "asker", "Ordunda", str(B.adet(K.oyuncu(), id)))
 	var onceki: Array = B.LISTE.keys().filter(func(x): return id in B.LISTE[x][8])
 	if not onceki.is_empty():

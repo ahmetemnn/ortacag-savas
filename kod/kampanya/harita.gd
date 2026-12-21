@@ -1491,8 +1491,9 @@ func kusatma_sec(y: Dictionary, nasil: String) -> void:
 			var once: int = Kampanya.toplam(o["birlik"])
 			var g: Dictionary = K.garnizon_ordusu(y)
 			var metin := ""
+			var once_g: float = K.guc(g)
 			if K.otomatik_coz(o, g, K.SUR_CARPANI):
-				K.tecrube_ver(o, K.guc(K.garnizon_ordusu(y)) + 10.0)
+				K.tecrube_ver(o, once_g)
 				metin = K.kusatma_kazanildi(y) + "\nKaybın: %d asker" % (once - Kampanya.toplam(o["birlik"]))
 				_yerlesimleri_yenile()
 			else:

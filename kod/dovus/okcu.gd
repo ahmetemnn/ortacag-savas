@@ -270,7 +270,7 @@ func _hedef_sec() -> Savasci:
 			puan -= 200.0
 		if s.kaciyor:
 			puan += 20.0
-		elif s.tur_adi == "Okçu":
+		elif s.govde is Okcu:
 			puan -= 8.0
 		elif s.binek_canli():
 			puan -= 4.0

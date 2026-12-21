@@ -875,3 +875,7 @@ Ekin ilkbaharda başlar, yaklaşık 60 günde olgunlaşır, yılda bir biçilir.
 ### 0.54.0 · Keşif, pusu ve yol olayları
 
 Yürüyüş emri yalnız `HaritaSahne.emri_iptal()` ile iptal edilir; yalnız `yol` silinirse "vardı" sayılıp uzaktaki pencere açılır. Yol olayı yürüyüşü silmez, zamanı durdurur. Kamp savunucuları kaçış ya da yenilgiden sonra haritadan kalkar, sonraki saldırıda tam mevcutla kurulur; yerleşik kamp pusuya düşmez. Sis derinlik sınamasız çizilir, saatle kararır.
+
+### 0.55.0 · Kültürel birlikler
+
+Kadro `{kimlik: [adet, gazi, paralı]}`; her birlik bir (tür, kademe) yuvasına oturur, `kademe_esitle` kaybı kadroya oranla dağıtır. Birlik gücü can ve beceriden türer (en çok 1,25 kat). Yerleşimin gönüllü kültürü `bolge()` ile kurucu kültürdür, fetihle değişmez. Okçu hedef seçimi görünen ada değil sınıfa bakar.
