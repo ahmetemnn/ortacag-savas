@@ -61,6 +61,12 @@ func _yerler() -> void:
 			var d: float = K.yerlesimler[i]["konum"].distance_to(K.yerlesimler[j]["konum"])
 			if d < 5.99 and not K.SINIR_KOYLERI.any(func(s): return s[0] == K.yerlesimler[i]["ad"] or s[0] == K.yerlesimler[j]["ad"]):
 				denetle(false, "yerler çok yakın: %s / %s (%.1f)" % [K.yerlesimler[i]["ad"], K.yerlesimler[j]["ad"], d])
+	for i in K.yerlesimler.size():
+		for j in i:
+			var a: Dictionary = K.yerlesimler[i]
+			var b: Dictionary = K.yerlesimler[j]
+			if a["tur"] != "koy" and b["tur"] != "koy" and a["konum"].distance_to(b["konum"]) < 15.99:
+				denetle(false, "surlu yerler iç içe: %s / %s" % [a["ad"], b["ad"]])
 	for y in K.yerlesimler:
 		denetle(K.gecilir_mi(y["konum"]), "yer yürünebilir: " + y["ad"])
 		denetle(K.kr(y["krallik"]).has("ad"), "kr() güvenli: " + y["ad"])

@@ -496,6 +496,8 @@ func _yerlesimler() -> void:
 					var a := r.randf() * TAU
 					var p := Vector3(cos(a), 0, sin(a)) * r.randf_range(7.0, 10.0)
 					var tarla := Color(0.5, 0.45, 0.22) if i % 2 == 0 else Color(0.32, 0.38, 0.17)
+					if not _tarla_uygun(y["konum"] + Vector2(p.x, p.z)):
+						continue
 					kutu(st, p + Vector3(0, -0.12, 0), Vector3(r.randf_range(3.5, 5.5), 0.4, r.randf_range(2.5, 4.0)), tarla, a)
 		# Sancak
 		var bh := 9.0 if y["tur"] == "sehir" else 8.0
@@ -523,6 +525,15 @@ func _yerlesimler() -> void:
 		l.visible = false  # adlar HaritaEtiketleri ile 2D çizilir
 		add_child(l)
 		_yerlesim_dugumleri.append(l)
+
+## Tarla suya, nehre ve köprü başına taşmaz.
+func _tarla_uygun(p: Vector2) -> bool:
+	if K.yukseklik(p.x, p.y) < 0.4 or K.nehir_uzakligi(p) < 5.0:
+		return false
+	for k in K.kopruler():
+		if (k["orta"] as Vector2).distance_to(p) < 9.0:
+			return false
+	return true
 
 func _sur(st: SurfaceTool, r: float, n: int, renk: Color, h: float) -> void:
 	for i in n:

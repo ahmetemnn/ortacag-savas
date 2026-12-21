@@ -651,10 +651,22 @@ func _ek_yerlesimleri_kur() -> void:
 			var p := merkez + Vector2(r.randf_range(-90, 90), r.randf_range(-80, 80))
 			if _gecerli_yer_mi(p, k):
 				adaylar.append(p)
+		# Surlu yerler (şehir/kale, sur yarıçapı ~9.5) önce ve geniş aralıkla, köyler sonra
+		var surlu := istenen.filter(func(x): return x["tur"] != "koy").size()
 		var secilen: Array[Vector2] = []
-		for md in [14.0, 11.0, 8.0, 6.0]:
-			secilen = DunyaKatalogu.konum_sec(adaylar, mevcut, merkez, md)
-			if secilen.size() >= istenen.size():
+		for grup in [[0, surlu, [18.0, 16.0]], [surlu, istenen.size(), [14.0, 12.0, 10.0, 8.0, 6.0]]]:
+			var gerek: int = grup[1] - grup[0]
+			if gerek <= 0:
+				continue
+			var grup_sec: Array[Vector2] = []
+			for md in grup[2]:
+				grup_sec = DunyaKatalogu.konum_sec(adaylar, mevcut, merkez, md)
+				if grup_sec.size() >= gerek:
+					break
+			grup_sec = grup_sec.slice(0, gerek)
+			secilen.append_array(grup_sec)
+			mevcut.append_array(grup_sec)
+			if grup_sec.size() < gerek:
 				break
 		var mevcut_lord: int = LORDLAR[k].size()
 		for i in mini(secilen.size(), istenen.size()):
