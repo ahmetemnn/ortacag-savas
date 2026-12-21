@@ -9,6 +9,7 @@ var _bilgi: Label
 var _etkilesim: Button
 var _liste_b: Button
 var _cik_b: Button
+var _ayar_b: Button
 var joy_aktif := false
 var joy_merkez := Vector2.ZERO
 var joy_topuz := Vector2.ZERO
@@ -29,12 +30,15 @@ func _ready() -> void:
 	var sag := HBoxContainer.new()
 	sag.anchor_left = 1.0
 	sag.anchor_right = 1.0
-	sag.offset_left = -u * 6.4
+	sag.offset_left = -u * 9.2
 	sag.offset_right = -u * 0.25
 	sag.offset_top = u * 0.2
 	sag.alignment = BoxContainer.ALIGNMENT_END
 	sag.add_theme_constant_override("separation", int(u * 0.15))
 	add_child(sag)
+	_ayar_b = _dugme(sag, "Ayarlar", func():
+		sahne._birak()
+		AyarMenusu.ac(get_parent()))
 	_liste_b = _dugme(sag, "Mekânlar", func(): sahne.mekan_listesi())
 	_cik_b = _dugme(sag, "Haritaya dön", func(): sahne.cik())
 	_etkilesim = _dugme(self, "", func(): sahne.etkiles())
@@ -62,13 +66,13 @@ func _yazi(p: Vector2, boyut: float, renk: Color) -> Label:
 func _process(delta: float) -> void:
 	var K := Kampanya
 	var serbest := not pencere_acik()
-	for d in [_liste_b, _cik_b, _yer, _bilgi]:
+	for d in [_liste_b, _cik_b, _ayar_b, _yer, _bilgi]:
 		d.visible = serbest
 	if not serbest:
 		_etkilesim.hide()
 	if sahne != null and not sahne.y.is_empty():
 		_yer.text = sahne.y["ad"]
-		_bilgi.text = "%d altın  ·  %d. gün %02d:00" % [K.altin, K.gun(), int(fmod(K.saat, 24.0))]
+		_bilgi.text = "%d altın  ·  %d. gün %02d:00  ·  moral %d  ·  %d gün yemek" % [K.altin, K.gun(), int(fmod(K.saat, 24.0)), int(K.moral), K.yiyecek_gunu()]
 	if _mesaj_sure > 0.0:
 		_mesaj_sure -= delta
 		_mesaj.modulate.a = clampf(_mesaj_sure, 0.0, 1.0)

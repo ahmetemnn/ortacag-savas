@@ -110,6 +110,21 @@ func _piramit(s: SurfaceTool, yan: float, y: float, ileri: float, en: float, yuk
 	for i in 4:
 		HaritaSahne._yuz(s, [k[i], k[(i + 1) % 4], t], c.darkened(0.06 * (i % 2)), _nokta(yan, y + yuk * 0.3, ileri))
 
+## Yalnız kamera kolu için: çatı gövdesi duvarın üstünde kaldığından yürümeyi etkilemez.
+func _cati_carpisma(yan: float, y: float, ileri: float, en: float, yuk: float, der: float, tepe_en: float) -> void:
+	if yuk < 0.4:
+		return
+	var n := PackedVector3Array()
+	for v in [[-1, -1], [1, -1], [1, 1], [-1, 1]]:
+		n.append(_nokta(yan + v[0] * en * 0.5, y, ileri + v[1] * der * 0.5))
+	for i in [-1.0, 1.0]:
+		n.append(_nokta(yan + i * maxf(0.05, tepe_en * 0.5), y + yuk, ileri))
+	var cs := CollisionShape3D.new()
+	var k := ConvexPolygonShape3D.new()
+	k.points = n
+	cs.shape = k
+	govde.add_child(cs)
+
 func _cati(yan: float, y: float, ileri: float, en: float, der: float, c: Color) -> void:
 	var tip: String = b["ev"]
 	var yuk := maxf(0.0, float(CATI[tip])) * minf(en, der)
@@ -120,8 +135,10 @@ func _cati(yan: float, y: float, ileri: float, en: float, der: float, c: Color) 
 				_k(st, yan, y, ileri + i * (der * 0.5 - 0.15), Vector3(en, 0.5, 0.3), b["duvar"].darkened(0.1))
 		"blok", "cadir":
 			_piramit(sa, yan, y, ileri, en + 0.8, yuk, der + 0.8, c)
+			_cati_carpisma(yan, y, ileri, en + 0.8, yuk, der + 0.8, 0.0)
 		_:
 			_besik(yan, y, ileri, en + 0.5, yuk, der + 1.0, c)
+			_cati_carpisma(yan, y, ileri, en + 0.5, yuk, der + 1.0, en + 0.5)
 			if tip == "tekne":
 				_k(sa, yan, y + yuk, ileri, Vector3(en + 1.8, 0.22, 0.22), c.darkened(0.3))
 
@@ -304,24 +321,37 @@ func _arena(cap: float, h: float) -> void:
 		var t := Transform3D(Basis(Vector3.UP, -a), _m + y * rr)
 		if kapi:
 			HaritaSahne.kutu(st, t.origin + Vector3(0, h - 0.5, 0), Vector3(1.6, 1.0, gen), b["tas"], -a)
+			# Parmaklıklı kapı: arenaya turnuvayla girilir
+			for j in 9:
+				HaritaSahne.kutu(st, t.origin + y.cross(Vector3.UP) * (j - 4) * gen / 9.0 + Vector3(0, (h - 1.0) * 0.5, 0), Vector3(0.1, h - 1.0, 0.1), Color(0.3, 0.31, 0.33), -a)
+			for j in 2:
+				HaritaSahne.kutu(st, t.origin + Vector3(0, 0.8 + j * 1.2, 0), Vector3(0.12, 0.12, gen), Color(0.3, 0.31, 0.33), -a)
 			continue
 		HaritaSahne.kutu(st, t.origin + Vector3(0, h * 0.5, 0), Vector3(1.6, h, gen), b["tas"] * (0.94 if i % 2 == 0 else 1.0), -a)
 		HaritaSahne.kutu(sa, t.origin + y * 0.4 + Vector3(0, h + 1.0, 0), Vector3(0.1, 2.0, 0.1), Color(0.3, 0.21, 0.13), -a)
 		HaritaSahne.kutu(sa, t.origin + y * 0.4 + Vector3(0, h + 1.5, 0), Vector3(0.08, 0.9, 1.1), renk if i % 2 == 0 else renk2, -a)
 	HaritaSahne.silindir(st, _m, rr, 0.06, Color(0.78, 0.66, 0.44), 14)
-	carpisma(_m + Vector3(0, h * 0.5, 0), Vector3(cap - 2.4, h, cap - 2.4))
+	var cs := CollisionShape3D.new()
+	var sl := CylinderShape3D.new()
+	sl.radius = rr + 0.8
+	sl.height = h
+	cs.shape = sl
+	cs.position = _m + Vector3(0, h * 0.5, 0)
+	govde.add_child(cs)
 
 func _liman(der: float) -> void:
 	# Arka tarafta rıhtım, iskele ve kayık
 	var tahta := Color(0.4, 0.3, 0.2)
-	_k(sa, 0, -0.1, -der * 0.5 - 17.0, Vector3(3.0, 0.25, 18.0), tahta)
+	# Rıhtım kenarından (surun ekseni) denize uzanır
+	var bas := -(Plan.YARI + 0.6 - absf(_m.x))
+	_k(sa, 0, -0.1, bas - 6.0, Vector3(3.0, 0.25, 12.0), tahta)
 	for i in 5:
 		for j in [-1.0, 1.0]:
-			_k(sa, j * 1.5, -1.2, -der * 0.5 - 10.0 - i * 3.6, Vector3(0.3, 2.0, 0.3), tahta.darkened(0.2))
+			_k(sa, j * 1.5, -1.2, bas - 0.8 - i * 2.6, Vector3(0.3, 2.0, 0.3), tahta.darkened(0.2))
 	for j in [-1.0, 1.0]:
-		_k(sa, j * 4.2, -0.4, -der * 0.5 - 18.0, Vector3(2.0, 0.9, 6.0), Color(0.35, 0.22, 0.13))
-		_k(sa, j * 4.2, 0.4, -der * 0.5 - 18.0, Vector3(0.18, 5.0, 0.18), tahta)
-		_k(sa, j * 4.2, 1.8, -der * 0.5 - 18.0, Vector3(0.08, 2.6, 2.8), renk if j < 0.0 else Color(0.85, 0.8, 0.68))
+		_k(sa, j * 4.2, -0.4, bas - 7.0, Vector3(2.0, 0.9, 6.0), Color(0.35, 0.22, 0.13))
+		_k(sa, j * 4.2, 0.4, bas - 7.0, Vector3(0.18, 5.0, 0.18), tahta)
+		_k(sa, j * 4.2, 1.8, bas - 7.0, Vector3(0.08, 2.6, 2.8), renk if j < 0.0 else Color(0.85, 0.8, 0.68))
 	for i in 4:
 		_k(sa, -4.2 + i * 0.95, 0, der * 0.5 + 0.7, Vector3(0.8, 0.8, 0.8), tahta * (0.9 + 0.08 * i))
 

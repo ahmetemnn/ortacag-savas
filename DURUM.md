@@ -1,5 +1,15 @@
 # Devam noktası
 
+**0.52.0 · claude/0.52-gezilebilir-sehir**
+
+- Sorumlu Claude (kullanıcı isteğiyle). Kaynak codex/0.50-dunya-haritasi @ bd83ef9 (PR #38–40 birleşik; 0.50 ve 0.51 işleri dahil). Sürüm numarası 0.49.0'dan 0.52.0'a alındı.
+- Gezilebilir şehir (`kod/sehir/`, `sahneler/sehir.tscn`): haritadaki dost şehir penceresinde "Şehirde dolaş". 32 şehre deterministik ve farklı plan, sekiz kültürün mimarisi, 12 mekân ve kıyı şehirlerinde liman, 9 gezen halk. İşlemler mevcut kampanya pencereleriyle yapılır; handa gün geçer, yoksul mahallede sadaka (günde bir, ilişki en çok 15'e kadar). Söylentiler gerçek oyun verisinden üretilir (fiyat farkı, çete yönü, savaş, turnuva, kaynak bağı).
+- Bağımsız inceleme bulguları giderildi: pencere kapanınca ve uygulama arka plana atılınca kayıt, handa gerçek moral/açlık bilgisi, haydut kökenliye ticaret yasağı, çeşme/arena/çatı/iskele çarpışmaları, ışınlanmada kamera, düşük kalitede gölge mesafesi, dört zemin dokusunda mipmap (savaş ve harita da kullanır).
+- Godot 4.8 başsız şehir gezisi 986 denetim ve ilgili regresyonlar geçti. Şehir ve savaş lavapipe görüntüsünde kontrol edildi. Telefon, GPU ve gerçek dokunmatik doğrulaması yok; binaların içi yok, mekânlar kapıda açılır. Test kapanırken zararsız "material is null" satırları basılır.
+- Sıradaki: PR incelemesi, telefonda şehir kare süresi ve dokunma denemesi; ardından 0.53 gezilebilir köy.
+
+## Önceki devam noktası
+
 **0.50 hazırlığı · codex/0.50-dunya-haritasi**
 
 - Sorumlu Codex; kaynak 0.50 dalı @ 117c23d65cc64c01eca813d711a65573e2d23348 (doğrulanan 0.49.0). OC-0043 tamamlandı ve entegre; Claude bağımsız dünya isim kataloğu/testi; köprü 38fc3e5e783a9ff186d94c84635aa736d0d0aa57, push 50762965708 başarılı; teslim alındı. Yeniden gönderme.

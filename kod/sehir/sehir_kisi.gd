@@ -18,7 +18,7 @@ var gorsel: AskerGorsel
 var acik := false
 var konusuyor := false
 var _dugum := -1
-var _onceki := -1
+var _sonraki := -1
 var _hedef := Vector2.ZERO
 var _serit := 0.0
 var _dur := 0.0
@@ -35,24 +35,36 @@ func gez(ag: Dictionary, bas: int) -> void:
 	agi = ag
 	_dugum = bas
 	_serit = _r.randf_range(1.9, 2.9)
-	var p := _serit_noktasi(bas, bas)
+	_sonraki = _komsu_sec(bas, -1)
+	var p: Vector2 = (agi["dugum"][bas] as Vector2) + _sag(_yon(bas, _sonraki)) * _serit
 	position = Vector3(p.x, 0, p.y)
 	_yeni_hedef()
 
-## Sokağın sağından yürü: karşıdan gelenle ve çeşmeyle çakışmaz.
-func _serit_noktasi(nereden: int, nereye: int) -> Vector2:
-	var d: Array = agi["dugum"]
-	var h: Vector2 = d[nereye]
-	var yon: Vector2 = (h - (d[nereden] as Vector2)).normalized() if nereden != nereye else Vector2(0, 1)
-	return h + Vector2(-yon.y, yon.x) * _serit
+static func _sag(yon: Vector2) -> Vector2:
+	return Vector2(-yon.y, yon.x)
 
+func _yon(a: int, b: int) -> Vector2:
+	return ((agi["dugum"][b] as Vector2) - (agi["dugum"][a] as Vector2)).normalized()
+
+## Sokağın sağından yürü. Kavşakta hedef, gelinen ve gidilecek şeritlerin kesişimidir:
+## dönüşler çeşmenin ve köşe binalarının içinden geçmez.
 func _yeni_hedef() -> void:
-	var k: Array = agi["komsu"][_dugum]
-	var sec: Array = k.filter(func(x): return x != _onceki) if k.size() > 1 else k
-	var yeni: int = sec[_r.randi() % sec.size()]
-	_onceki = _dugum
-	_dugum = yeni
-	_hedef = _serit_noktasi(_onceki, yeni)
+	if _sonraki < 0:
+		_sonraki = _komsu_sec(_dugum, -1)
+	var onceki := _dugum
+	_dugum = _sonraki
+	_sonraki = _komsu_sec(_dugum, onceki)
+	var gelen := _yon(onceki, _dugum)
+	var giden := _yon(_dugum, _sonraki)
+	var s := _sag(gelen)
+	if absf(gelen.dot(giden)) < 0.5:
+		s += _sag(giden)
+	_hedef = (agi["dugum"][_dugum] as Vector2) + s * _serit
+
+func _komsu_sec(d: int, haric: int) -> int:
+	var k: Array = agi["komsu"][d]
+	var sec: Array = k.filter(func(x): return x != haric) if k.size() > 1 else k
+	return sec[_r.randi() % sec.size()]
 
 func model_ac(ac: bool) -> void:
 	if ac == acik:

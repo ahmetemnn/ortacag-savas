@@ -24,7 +24,7 @@ const MEKANLAR := {
 	"kisla": ["Kışla", "asker", 14.0, 9.0, 4.6],
 	"liman": ["Liman", "balik", 11.0, 8.0, 4.4],
 	"yoksul": ["Yoksul mahalle", "el", 4.0, 4.0, 2.4],
-	"zindan": ["Zindan", "kapat", 10.0, 10.0, 5.0],
+	"zindan": ["Zindan", "kale", 10.0, 10.0, 5.0],
 }
 
 ## kiyi: 1 doğuda deniz, -1 batıda deniz, 0 yok (liman kurulmaz).

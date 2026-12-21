@@ -178,10 +178,35 @@ func _sahne() -> void:
 		b.pressed.emit()
 		denetle(s.arayuz.pencere_acik(), "%s işlemi pencere açar" % cift[0])
 		s.arayuz._pencere_kapat()
+	# Pencere kapanınca kaydedilir
+	s.mekan_ac("pazar")
+	s._pencere_izle()
+	K.altin = 4321
+	s.arayuz._pencere_kapat()
+	s._pencere_izle()
+	K.altin = 1
+	denetle(K.yukle(YUVA) and K.altin == 4321, "pencere kapanınca şehir işlemleri kaydedilir")
+	y = K.yerlesim_bul("Aldrenhal")
+	s.y = y
+	# Haydut kökenli kral ticaret yapamaz (haritadaki kural)
+	K.baslangic = "haydut"
+	for cift in [["pazar", "Alışveriş"], ["demirci", "Atölye"], ["ahir", "Kervan"]]:
+		s.mekan_ac(cift[0])
+		denetle(_dugme(s, cift[1]) == null, "haydut kökenliye ticaret kapalı: " + cift[0])
+	K.baslangic = "tuccar"
+	s.arayuz._pencere_kapat()
+	# Halk çeşmeye girmez
+	var en_yakin := INF
+	for k in s.kisiler.filter(func(x): return x.rol == "halk"):
+		for i in 9000:
+			k.ilerle(0.1, Vector3(0, 0, 500))
+			en_yakin = minf(en_yakin, Vector2(k.position.x, k.position.z).length())
+	denetle(en_yakin > 1.6, "halk çeşmenin içinden geçmez: %.2f" % en_yakin)
 	# Sadaka: bedel, etki, günde bir
 	K.altin = 1000
 	var refah: float = K.refah(y)
-	var il := int(K.iliski[0])
+	K.iliski[0] = 0
+	var il := 0
 	denetle(s.sadaka_ver() == "" and K.altin == 950 and K.refah(y) > refah and int(K.iliski[0]) == il + 1, "sadaka etkisi")
 	denetle(s.sadaka_ver() != "" and K.altin == 950, "sadaka günde bir")
 	# Han: gün geçer, bedel düşer
@@ -191,6 +216,14 @@ func _sahne() -> void:
 	s._gecele()
 	denetle(K.gun() == gun + 1 and ucret > 0, "handa bir gün geçer")
 	denetle(not s.sadaka_verildi(), "ertesi gün yeniden sadaka")
+	K.iliski[0] = SehirSahnesi.SADAKA_ILISKI_SINIRI
+	K.altin = 500
+	denetle(s.sadaka_ver() == "" and int(K.iliski[0]) == SehirSahnesi.SADAKA_ILISKI_SINIRI, "sadakayla ilişki sınırlı")
+	K.yiyecek = 0.0
+	K.moral = 70.0
+	s._gecele()
+	var yazi := " ".join(s.arayuz._pencere.find_children("*", "Label", true, false).map(func(l): return l.text))
+	denetle("Yiyecek bitti" in yazi and "Moral -" in yazi, "han aç geçen geceyi gizlemez")
 	K.altin = 0
 	gun = K.gun()
 	s._gecele()
