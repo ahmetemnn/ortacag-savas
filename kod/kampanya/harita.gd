@@ -10,6 +10,7 @@ const BIYOM_RENK := {
 	"kiyi": Color(0.38, 0.43, 0.3), "dag": Color(0.36, 0.4, 0.26),
 }
 const ADIM := 1.5
+const Mimari := preload("res://kod/kampanya/mimari.gd")
 
 static var ornek: HaritaSahne
 static var _renkli: StandardMaterial3D
@@ -398,16 +399,43 @@ func _sinirlar() -> void:
 	if pr.is_empty():
 		_sinir_mi.mesh = null
 		return
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Parça başına iki üçgen; yükseklik nokta başına bir kez hesaplanır
+	var koseler := PackedVector3Array()
+	var normaller := PackedVector3Array()
+	var renkler := PackedColorArray()
 	var renk := Color(0.32, 0.12, 0.1)
 	for i in range(0, pr.size(), 2):
 		var a: Vector2 = pr[i]
 		var b: Vector2 = pr[i + 1]
-		var m := (a + b) * 0.5
-		var h: float = maxf(0.0, K.yukseklik(m.x, m.y)) + 0.35
-		kutu(st, Vector3(m.x, h, m.y), Vector3(a.distance_to(b) + 0.2, 0.12, 0.45), renk, -atan2(b.y - a.y, b.x - a.x))
-	_sinir_mi.mesh = st.commit()
+		var yon := (b - a).normalized()
+		var dik := Vector2(-yon.y, yon.x) * 0.24
+		var ya := _sinir_yuksekligi(a)
+		var yb := _sinir_yuksekligi(b)
+		a -= yon * 0.1
+		b += yon * 0.1
+		var k0 := Vector3(a.x - dik.x, ya, a.y - dik.y)
+		var k1 := Vector3(a.x + dik.x, ya, a.y + dik.y)
+		var k2 := Vector3(b.x + dik.x, yb, b.y + dik.y)
+		var k3 := Vector3(b.x - dik.x, yb, b.y - dik.y)
+		for v in [k0, k3, k2, k0, k2, k1]:
+			koseler.append(v)
+			normaller.append(Vector3.UP)
+			renkler.append(renk)
+	var dizi := []
+	dizi.resize(Mesh.ARRAY_MAX)
+	dizi[Mesh.ARRAY_VERTEX] = koseler
+	dizi[Mesh.ARRAY_NORMAL] = normaller
+	dizi[Mesh.ARRAY_COLOR] = renkler
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dizi)
+	_sinir_mi.mesh = am
+
+var _sinir_h := {}
+
+func _sinir_yuksekligi(p: Vector2) -> float:
+	if not _sinir_h.has(p):
+		_sinir_h[p] = maxf(0.0, K.yukseklik(p.x, p.y)) + 0.4
+	return _sinir_h[p]
 
 func _sinir_denetle(delta: float) -> void:
 	_sinir_denetim -= delta
@@ -477,91 +505,90 @@ func _agaclar() -> void:
 
 # ---------------------------------------------------------------- yerleşimler
 
-var _yerlesim_dugumleri: Array[Node] = []
+var _yerlesim_dugumleri := {}  # ad -> [mesh, etiket]
+var _yer_v3_onbellek := {}  # ad -> Vector3; konum sabit, arazi gürültüsü her karede hesaplanmasın
+var _sur_olcekleri := {}
+var _surlar: Array = []  # [konum, yarıçap]
+
+func yer_v3(y: Dictionary) -> Vector3:
+	var p = _yer_v3_onbellek.get(y["ad"])
+	if p == null:
+		p = _v3(y["konum"])
+		_yer_v3_onbellek[y["ad"]] = p
+	return p
 
 func _yerlesimleri_yenile() -> void:
-	for n in _yerlesim_dugumleri:
-		n.queue_free()
-	_yerlesim_dugumleri.clear()
 	_yerlesimler()
 
 func _yerlesimler() -> void:
-	var r := RandomNumberGenerator.new()
+	for ad in _yerlesim_dugumleri:
+		for n in _yerlesim_dugumleri[ad]:
+			n.queue_free()
+	_yerlesim_dugumleri.clear()
+	_yer_v3_onbellek.clear()
+	_sur_olcekleri = Mimari.olcekler(K.yerlesimler)
+	_surlar.clear()
 	for y in K.yerlesimler:
-		r.seed = hash(y["ad"])
-		var kr: Dictionary = K.kr(y["krallik"])
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var tas := Color(0.62, 0.58, 0.5)
-		if kr["biyom"] == "col":
-			tas = Color(0.82, 0.72, 0.55)
-		elif kr["biyom"] == "volkan":
-			tas = Color(0.3, 0.27, 0.26)
-		var cati := Color(0.55, 0.25, 0.18)
-		if kr["biyom"] in ["kar", "dag", "kiyi", "orman"]:
-			cati = Color(0.35, 0.28, 0.22)
-		elif kr["biyom"] == "col":
-			cati = Color(0.85, 0.78, 0.62)
-		match y["tur"]:
-			"sehir":
-				_sur(st, 9.5, 14, tas, 1.6)
-				for i in 16:
-					var a := r.randf() * TAU
-					var d := r.randf_range(1.5, 7.5)
-					_ev(st, Vector3(cos(a) * d, 0, sin(a) * d), r, cati, tas.lightened(0.15))
-				silindir(st, Vector3.ZERO, 1.6, 6.0, tas, 8)
-				koni(st, Vector3(0, 6.0, 0), 2.0, 2.6, kr["renk"], 8)
-			"kale":
-				var k := 5.0
-				for i in 4:
-					var a := PI / 4 + i * PI / 2
-					var p := Vector3(cos(a), 0, sin(a)) * k * 1.41
-					silindir(st, p, 1.1, 4.2, tas, 8)
-					koni(st, p + Vector3(0, 4.2, 0), 1.3, 1.8, kr["renk"], 8)
-				for i in 4:
-					var a := i * PI / 2
-					kutu(st, Vector3(cos(a) * k, 1.4, sin(a) * k), Vector3(0.7 if i % 2 == 0 else k * 2, 2.8, k * 2 if i % 2 == 0 else 0.7), tas)
-				kutu(st, Vector3(0, 2.6, 0), Vector3(4.0, 5.2, 4.0), tas.darkened(0.08))
-				kutu(st, Vector3(0, 5.5, 0), Vector3(4.4, 0.6, 4.4), tas.darkened(0.15))
-			_:
-				for i in 7:
-					var a := r.randf() * TAU
-					var d := r.randf_range(1.0, 5.0)
-					_ev(st, Vector3(cos(a) * d, 0, sin(a) * d), r, Color(0.5, 0.38, 0.22) if kr["biyom"] != "col" else cati, Color(0.62, 0.52, 0.38))
-				# Tarlalar
-				for i in 4:
-					var a := r.randf() * TAU
-					var p := Vector3(cos(a), 0, sin(a)) * r.randf_range(7.0, 10.0)
-					var tarla := Color(0.5, 0.45, 0.22) if i % 2 == 0 else Color(0.32, 0.38, 0.17)
-					if not _tarla_uygun(y["konum"] + Vector2(p.x, p.z)):
-						continue
-					kutu(st, p + Vector3(0, -0.12, 0), Vector3(r.randf_range(3.5, 5.5), 0.4, r.randf_range(2.5, 4.0)), tarla, a)
-		# Sancak
-		var bh := 9.0 if y["tur"] == "sehir" else 8.0
-		kutu(st, Vector3(0, bh * 0.5, 0) + (Vector3(0, 0, 0) if y["tur"] != "koy" else Vector3(0, -2, 0)), Vector3(0.18, bh, 0.18), Color(0.3, 0.22, 0.15))
-		kutu(st, Vector3(1.3, bh - 1.0 - (2.0 if y["tur"] == "koy" else 0.0), 0), Vector3(2.4, 1.5, 0.08), kr["renk"])
-		var mi := MeshInstance3D.new()
-		mi.mesh = st.commit()
-		mi.material_override = renkli_malzeme()
-		var p3 := _v3(y["konum"])
-		mi.position = p3 - Vector3(0, 0.3, 0)
-		add_child(mi)
-		_yerlesim_dugumleri.append(mi)
-		var l := Label3D.new()
-		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		l.fixed_size = true
-		l.pixel_size = 0.0012
-		l.font_size = 28 if y["tur"] != "koy" else 22
-		l.outline_size = 10
-		l.no_depth_test = true
-		l.modulate = Color(1, 0.96, 0.85) if y["tur"] != "koy" else Color(0.92, 0.92, 0.88)
-		l.text = y["ad"]
-		l.position = p3 + Vector3(0, 11.0 if y["tur"] == "sehir" else 8.0, 0)
-		if y["tur"] == "koy":
-			l.visibility_range_end = 150.0
-		l.visible = false  # adlar HaritaEtiketleri ile 2D çizilir
-		add_child(l)
-		_yerlesim_dugumleri.append(l)
+		if _sur_olcekleri.has(y["ad"]):
+			_surlar.append([y["konum"], Mimari.DIS_R[y["tur"]] * _sur_olcekleri[y["ad"]]])
+	for y in K.yerlesimler:
+		_yerlesim_kur(y)
+
+## Fetihte yalnız el değiştiren yerleşim yeniden kurulur (tümünü kurmak oyunu duraksatıyordu).
+func _yerlesim_yenile(y: Dictionary) -> void:
+	for n in _yerlesim_dugumleri.get(y["ad"], []):
+		n.queue_free()
+	_yerlesim_kur(y)
+
+func _yerlesim_kur(y: Dictionary) -> void:
+	var r := RandomNumberGenerator.new()
+	var olcekler := _sur_olcekleri
+	var surlar := _surlar
+	r.seed = hash(y["ad"])
+	var kr: Dictionary = K.kr(y["krallik"])
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var renk: Color = Color(0.5, 0.5, 0.52) if y.get("bagimsiz", false) else kr["renk"]
+	var konum: Vector2 = y["konum"]
+	var taban_y := _v3(konum).y
+	var olcek_var := olcekler.has(y["ad"])
+	var olcek: float = olcekler.get(y["ad"], 1.0)
+	Mimari.kur(st, y["tur"], K.bolge(konum.x, konum.y), renk, r, func(p: Vector2) -> bool: return _ev_uygun(konum + p * olcek, taban_y) and (olcek_var or _sur_disi(konum + p, surlar, 1.5)))
+	if y["tur"] == "koy":
+		# Tarlalar
+		for i in 4:
+			var a := r.randf() * TAU
+			var p := Vector3(cos(a), 0, sin(a)) * r.randf_range(7.0, 10.0)
+			var tarla := Color(0.5, 0.45, 0.22) if i % 2 == 0 else Color(0.32, 0.38, 0.17)
+			if not _tarla_uygun(konum + Vector2(p.x, p.z)) or not _sur_disi(konum + Vector2(p.x, p.z), surlar, 3.0):
+				continue
+			kutu(st, p + Vector3(0, -0.12, 0), Vector3(r.randf_range(3.5, 5.5), 0.4, r.randf_range(2.5, 4.0)), tarla, a)
+	# Sancak
+	var bh := 9.0 if y["tur"] == "sehir" else 8.0
+	kutu(st, Vector3(0, bh * 0.5, 0) + (Vector3(0, 0, 0) if y["tur"] != "koy" else Vector3(0, -2, 0)), Vector3(0.18, bh, 0.18), Color(0.3, 0.22, 0.15))
+	kutu(st, Vector3(1.3, bh - 1.0 - (2.0 if y["tur"] == "koy" else 0.0), 0), Vector3(2.4, 1.5, 0.08), renk)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = renkli_malzeme()
+	var p3 := yer_v3(y)
+	mi.position = p3 - Vector3(0, 0.3, 0)
+	mi.scale = Vector3.ONE * olcek
+	add_child(mi)
+	var l := Label3D.new()
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.fixed_size = true
+	l.pixel_size = 0.0012
+	l.font_size = 28 if y["tur"] != "koy" else 22
+	l.outline_size = 10
+	l.no_depth_test = true
+	l.modulate = Color(1, 0.96, 0.85) if y["tur"] != "koy" else Color(0.92, 0.92, 0.88)
+	l.text = y["ad"]
+	l.position = p3 + Vector3(0, 11.0 if y["tur"] == "sehir" else 8.0, 0)
+	if y["tur"] == "koy":
+		l.visibility_range_end = 150.0
+	l.visible = false  # adlar HaritaEtiketleri ile 2D çizilir
+	add_child(l)
+	_yerlesim_dugumleri[y["ad"]] = [mi, l]
 
 ## Tarla suya, nehre ve köprü başına taşmaz.
 func _tarla_uygun(p: Vector2) -> bool:
@@ -572,24 +599,17 @@ func _tarla_uygun(p: Vector2) -> bool:
 			return false
 	return true
 
-func _sur(st: SurfaceTool, r: float, n: int, renk: Color, h: float) -> void:
-	for i in n:
-		var a0 := i * TAU / n
-		var a1 := (i + 1) * TAU / n
-		var p0 := Vector3(cos(a0), 0, sin(a0)) * r
-		var p1 := Vector3(cos(a1), 0, sin(a1)) * r
-		var m := (p0 + p1) * 0.5
-		kutu(st, m + Vector3(0, h, 0), Vector3(p0.distance_to(p1) + 0.3, h * 2.0, 0.6), renk, -atan2(p1.z - p0.z, p1.x - p0.x))
-		if i % 3 == 0:
-			silindir(st, p0, 0.9, h * 2.0 + 1.2, renk.darkened(0.05), 7)
+## Köy evi ve tarlası komşu şehrin surlarına girmez.
+static func _sur_disi(p: Vector2, surlar: Array, pay: float) -> bool:
+	for s in surlar:
+		if p.distance_to(s[0]) < s[1] + pay:
+			return false
+	return true
 
-func _ev(st: SurfaceTool, p: Vector3, r: RandomNumberGenerator, cati: Color, duvar: Color) -> void:
-	var w := r.randf_range(1.2, 2.0)
-	var d := r.randf_range(1.4, 2.4)
-	var h := r.randf_range(1.0, 1.6)
-	var a := r.randf() * PI
-	kutu(st, p + Vector3(0, h * 0.5, 0), Vector3(w, h, d), duvar * r.randf_range(0.9, 1.05), a)
-	prizma(st, p + Vector3(0, h, 0), Vector3(w * 1.15, h * 0.7, d * 1.1), cati * r.randf_range(0.85, 1.1), a)
+## Ev suya konmaz, yerleşim zemininden çok alçakta havada kalmaz.
+func _ev_uygun(p: Vector2, taban_y: float) -> bool:
+	var h: float = K.yukseklik(p.x, p.y)
+	return h > 0.3 and taban_y - h < 1.6
 
 # ---------------------------------------------------------------- geometri yardımcıları
 
@@ -1004,9 +1024,15 @@ func _process(delta: float) -> void:
 			continue
 		var f: HaritaOrdu = _figurler[d["id"]]
 		var p := _v3(d["konum"])
-		f.guncelle(p, _ordu_metni(d), kamera.global_position.distance_to(p) < yakin_esik, delta)
 		# Yerleşimde duran lordlar içeride sayılır: haritayı kalabalıklaştırmasın
-		f.visible = not (d["tur"] == "lord" and d["yol"].is_empty() and _yerlesimde(d["konum"]))
+		var iceride := false
+		if d["tur"] == "lord" and d["yol"].is_empty():
+			if f.durak != d["konum"]:  # aynı yerde beklerken 215 yerleşimi her karede tarama
+				f.durak = d["konum"]
+				f.durak_iceride = _yerlesimde(d["konum"])
+			iceride = f.durak_iceride
+		f.visible = not iceride
+		f.guncelle(p, _ordu_metni(d), not iceride and kamera.global_position.distance_to(p) < yakin_esik, delta)
 	_hedef_isareti.visible = not o["yol"].is_empty()
 	if _hedef_isareti.visible:
 		var son: Vector2 = o["yol"][o["yol"].size() - 1]
@@ -1042,15 +1068,15 @@ func _oyuncu_yuru(o: Dictionary, dt_h: float) -> void:
 		_arayuz.yerlesim_ac(y)
 
 func _yz(d: Dictionary, dt_h: float, karar: bool) -> void:
-	if d.has("kamp_koyu") or d.get("taht", false):
+	if d.has("kamp_koyu") or d.has("himaye_avi") or d.get("taht", false):
 		return
 	if d.get("durum", "") == "yenik":
 		if K.saat >= d["dirilis"]:
-			var baskent: Array = K.yerlesimler.filter(func(y): return y["krallik"] == d["krallik"])
+			var baskent: Array = K.yerlesimler.filter(func(y): return K.yer_krallik(y) == d["krallik"])
 			if baskent.is_empty():
 				return  # krallığın hiç toprağı kalmadı
 			d["konum"] = baskent[0]["konum"] + Vector2(3, 2)
-			d["birlik"] = K.krallik_birligi(d["krallik"], 20)
+			d["birlik"] = K.krallik_birligi(d["krallik"], K.lord_donus_askeri(d))
 			d["durum"] = "bekle"
 			d["yol"] = PackedVector2Array()
 		return
@@ -1065,7 +1091,7 @@ func _yz(d: Dictionary, dt_h: float, karar: bool) -> void:
 				K.kervan_ticaret(d)
 		return
 	# Lordlar zamanla asker toplar
-	if d["tur"] == "lord" and randf() < dt_h / 24.0 * 3.0 and Kampanya.toplam(d["birlik"]) < 70:
+	if d["tur"] == "lord" and randf() < dt_h / 24.0 * 3.0 and Kampanya.toplam(d["birlik"]) < K.lord_asker_siniri(d):
 		var ek: Dictionary = K.krallik_birligi(d["krallik"], 4)
 		for k in ek:
 			d["birlik"][k] += ek[k]
@@ -1079,7 +1105,6 @@ func _yz(d: Dictionary, dt_h: float, karar: bool) -> void:
 	if d["durum"] == "kusat":
 		_yz_kusatma(d, dt_h)
 		return
-	var v: float = K.hiz(d)
 	if d["durum"] == "kovala":
 		var h: Dictionary = K.ordu_bul(d["takip"])
 		if h.is_empty() or h.get("durum", "") == "yenik" or h.get("esir", false) or not K.dusman_mi(d, h) or (h["tur"] == "oyuncu" and h["kacis"] > K.saat):
@@ -1087,9 +1112,9 @@ func _yz(d: Dictionary, dt_h: float, karar: bool) -> void:
 			d["yol"] = PackedVector2Array()
 		elif d["yol"].is_empty() or (d["yol"][d["yol"].size() - 1] as Vector2).distance_to(h["konum"]) > 4.0:
 			d["yol"] = K.yol_bul(d["konum"], h["konum"])
-	if d["kacis"] > K.saat:
-		v *= 0.0  # kaçan oyuncudan sonra kısa süre sersem
-	_yuru(d, v * dt_h)
+	# Kaçan oyuncudan sonra kısa süre sersem; duran ordu için arazi hızı hesaplanmaz
+	if d["kacis"] <= K.saat and not d["yol"].is_empty():
+		_yuru(d, K.hiz(d) * dt_h)
 	if d["durum"] != "kovala" and d["yol"].is_empty():
 		d["bekle"] -= dt_h
 		if d["bekle"] <= 0.0:
@@ -1116,7 +1141,7 @@ func _yz_kusatma(d: Dictionary, dt_h: float) -> void:
 	var g: Dictionary = K.garnizon_ordusu(y)
 	if K.otomatik_coz(d, g, K.SUR_CARPANI):
 		K.yz_ele_gecir(d, y)
-		_yerlesimleri_yenile()
+		_yerlesim_yenile(y)
 	else:
 		y["garnizon"] = g["birlik"]
 		K.haber("Gün %d: %s'in %s kuşatması başarısız oldu." % [K.gun(), d["ad"], y["ad"]])
@@ -1181,14 +1206,15 @@ func _yz_karar(d: Dictionary) -> void:
 	var tehdit := {}
 	var risk := 0.0
 	var emir: String = d.get("emir", "serbest")
-	var merkez: Vector2 = d.konum
+	var konum: Vector2 = d["konum"]
+	var merkez := konum
 	var sinir := INF
 	if emir == "takip":
 		merkez = K.oyuncu().konum
 		sinir = 10.0
 	elif emir.begins_with("koru:"):
 		var yer: Dictionary = K.yerlesim_bul(emir.substr(5))
-		if yer.is_empty() or yer.krallik != d.krallik:
+		if yer.is_empty() or K.yer_krallik(yer) != d.krallik:
 			d.emir = "serbest"
 			d.yol = PackedVector2Array()
 			d.bekle = 0.0
@@ -1196,11 +1222,11 @@ func _yz_karar(d: Dictionary) -> void:
 			merkez = yer.konum
 			sinir = 14.0
 	for e in K.ordular:
-		if e == d or e.get("durum", "") == "yenik" or e.get("esir", false) or not K.dusman_mi(d, e):
+		# Ucuz mesafe elemesi önce: 120 orduda karar karesi ~8 kat hafifler
+		var dist2: float = konum.distance_squared_to(e["konum"])
+		if dist2 > 900.0 or is_same(e, d) or e.get("durum", "") == "yenik" or e.get("esir", false) or not K.dusman_mi(d, e):
 			continue
-		var dist: float = (e["konum"] as Vector2).distance_to(d["konum"])
-		if dist > 30.0:
-			continue
+		var dist := sqrt(dist2)
 		var ge: float = K.guc(e)
 		if e["tur"] == "oyuncu" and e["kacis"] > K.saat:
 			continue
@@ -1233,11 +1259,19 @@ func _yz_karar(d: Dictionary) -> void:
 
 func _carpismalar() -> void:
 	var liste: Array = K.ordular.filter(func(x): return x.get("durum", "") != "yenik")
-	for i in liste.size():
-		var a: Dictionary = liste[i]
-		for j in range(i + 1, liste.size()):
+	var n := liste.size()
+	var yerler := PackedVector2Array()
+	yerler.resize(n)
+	for i in n:
+		yerler[i] = liste[i]["konum"]
+	for i in n:
+		var ak := yerler[i]
+		for j in range(i + 1, n):
+			if ak.distance_squared_to(yerler[j]) > 7.84:
+				continue
+			var a: Dictionary = liste[i]
 			var b: Dictionary = liste[j]
-			if (a["konum"] as Vector2).distance_to(b["konum"]) > 2.8 or not K.dusman_mi(a, b):
+			if not K.dusman_mi(a, b):
 				continue
 			if a["tur"] == "oyuncu" or b["tur"] == "oyuncu":
 				var dusman: Dictionary = b if a["tur"] == "oyuncu" else a
@@ -1251,14 +1285,15 @@ func _carpismalar() -> void:
 			var kaybeden := b if a_kazandi else a
 			if kazanan["tur"] == "lord" or kaybeden["tur"] == "lord":
 				K.haber("Gün %d: %s, %s ordusunu yendi." % [K.gun(), kazanan["ad"], kaybeden["ad"]])
-			if kaybeden["tur"] == "lord":
+			# Küçük bölüklerin yenilgisi krallığı yormaz; eşikler üç büyük lorda göre ayarlı
+			if kaybeden["tur"] == "lord" and not K.ek_lord(kaybeden):
 				K.yorgunluk_ekle(kaybeden["krallik"], 1)
 			K.yenildi(kaybeden)
 			if Kampanya.toplam(kazanan["birlik"]) <= 0:
 				K.yenildi(kazanan)
 			return
 	# Haydutlar azaldıysa yenileri çıkar
-	if K.ordular.filter(func(x): return x["tur"] == "haydut" and not x.has("kamp_koyu") and not x.has("taht")).size() < 10 and randf() < 0.02:
+	if K.ordular.filter(func(x): return x["tur"] == "haydut" and not x.has("kamp_koyu") and not x.has("himaye_avi") and not x.has("taht")).size() < 10 and randf() < 0.02:
 		K._haydut_cikar()
 
 func _karsilasma(d: Dictionary) -> void:

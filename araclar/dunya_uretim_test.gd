@@ -27,6 +27,9 @@ func _ready() -> void:
 	_kopru()
 	_sinir()
 	_himaye()
+	_av_cetesi()
+	_tarafsizlik()
+	_ek_lordlar()
 	_kayit()
 	_eski_kayit()
 	_bagimsiz_yikilis()
@@ -291,3 +294,64 @@ func _himaye() -> void:
 		K._himaye_gunu()
 	denetle(not K.himayede(b) and K.un == un_once - 5, "korunmayan meclis himayeyi bozar, -5 ün")
 	K.ordular.erase(hd)
+
+## Haraç avcıları: himayeli yere konar, lordlar karışmaz, himaye bitince dağılır.
+func _av_cetesi() -> void:
+	var b: Dictionary = K.yerlesimler.filter(func(y): return y.has("bagimsiz"))[1]
+	b["hami"] = "Sen"
+	b["himaye_tehdit"] = 0
+	var c := K.av_cetesi_kur(b)
+	denetle((c["konum"] as Vector2).distance_to(b["konum"]) <= K.HIMAYE_TEHDIT_MESAFE, "çete tehdit menzilinde")
+	var lord: Dictionary = K.ordular.filter(func(o): return o["tur"] == "lord")[0]
+	denetle(not K.dusman_mi(lord, c) and K.dusman_mi(K.oyuncu(), c), "çeteyle yalnız oyuncu savaşır")
+	K._himaye_gunu()
+	denetle(int(b["himaye_tehdit"]) == 1, "çete tehdit sayılır")
+	K.yenildi(c)
+	K._himaye_gunu()
+	denetle(int(b["himaye_tehdit"]) == 0, "çete yenilince tehdit biter")
+	c = K.av_cetesi_kur(b)
+	b.erase("hami")
+	K._av_cetesi_gunu()
+	denetle(not K.ordular.has(c), "himaye bitince çete dağılır")
+
+func _tarafsizlik() -> void:
+	var b: Dictionary = K.yerlesimler.filter(func(y): return y.has("bagimsiz") and K.krallik_savasta(y["krallik"]))[0]
+	var once := K.refah(b)
+	K._refah_gunu()
+	denetle(K.refah(b) > once, "bölge krallığının savaşı bağımsız yerin refahını düşürmez")
+	for v in K.SINIR_KOYLERI:
+		for y in K.yerlesimler:
+			if y["ad"] == v[0] or K.YER_ADLARI.any(func(l): return l.has(y["ad"])):
+				continue
+			if y["konum"].distance_to(v[2]) < 11.0 or y["konum"].distance_to(v[2] + Vector2(12, 12)) < 11.0:
+				denetle(false, "%s sınır köyü/kampı %s üstünde" % [y["ad"], v[0]])
+
+## Ek lordlar küçük kalır; toprağı kalmayan krallığın lordu bağımsız yerde dirilmez.
+func _ek_lordlar() -> void:
+	var h: Node3D = preload("res://kod/kampanya/harita.gd").new()
+	h.K = K
+	var lordlar := K.ordular.filter(func(o): return o["tur"] == "lord" and o["krallik"] == 7)
+	var ana: Dictionary = lordlar.filter(func(o): return o["lord_no"] == 1)[0]
+	var ek: Dictionary = lordlar.filter(func(o): return o["lord_no"] == 5)[0]
+	for d in [ana, ek]:
+		d["durum"] = "bekle"
+		d["bekle"] = 1.0e9
+		for i in 60:
+			h._yz(d, 24.0, false)
+	denetle(K.toplam(ek["birlik"]) <= K.EK_LORD_ASKER + 4, "ek lord küçük kalır: %d" % K.toplam(ek["birlik"]))
+	denetle(K.toplam(ana["birlik"]) >= K.LORD_ASKER, "ana lord büyür: %d" % K.toplam(ana["birlik"]))
+	var eski := {}
+	for y in K.yerlesimler:
+		if K.yer_krallik(y) == 7:
+			eski[y["ad"]] = true
+			y["krallik"] = 0
+	K.yenildi(ana)
+	ana["dirilis"] = 0.0
+	h._yz(ana, 0.1, false)
+	denetle(ana["durum"] == "yenik", "topraksız krallığın lordu bağımsız yerde dirilmez")
+	for y in K.yerlesimler:
+		if eski.has(y["ad"]):
+			y["krallik"] = 7
+	h._yz(ana, 0.1, false)
+	denetle(ana["durum"] == "bekle" and K.toplam(ana["birlik"]) > 0, "toprak varken dirilir")
+	h.free()

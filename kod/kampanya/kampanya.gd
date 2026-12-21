@@ -610,6 +610,7 @@ func yeni_oyun(bas: String, krallik := -1, hemen_kaydet := true) -> void:
 	saat = 8.0
 	_akis_yollari.clear()
 	yerlesimler.clear()
+	_kultur_doygunluk = PackedFloat32Array()
 	ordular.clear()
 	olaylar.clear()
 	gunluk = []
@@ -677,6 +678,14 @@ const SINIR_KOYLERI := [
 	["Yelkonak", 3, Vector2(102, -48)],
 	["Kırkçeşme", 7, Vector2(-2, -44)]
 ]
+
+## Sonradan eklenen sınır köyleri ve kampları: üretilen yerleşimler bunların üstüne binmesin.
+func _sinir_noktalari() -> Array[Vector2]:
+	var s: Array[Vector2] = []
+	for v in SINIR_KOYLERI:
+		s.append(v[2])
+		s.append(v[2] + Vector2(12, 12))
+	return s
 
 ## Eski kayıtların ticaret yolları yerleşim indekslerine bağlı. Yalnız sona ekle.
 func _sinirlari_kur() -> void:
@@ -772,6 +781,7 @@ func _ek_yerlesimleri_kur() -> void:
 		var mevcut: Array[Vector2] = []
 		for y in yerlesimler:
 			mevcut.append(y["konum"])
+		mevcut.append_array(_sinir_noktalari())
 		var r := RandomNumberGenerator.new()
 		r.seed = 7770 + k
 		var adaylar: Array[Vector2] = []
@@ -810,6 +820,7 @@ func _bagimsiz_yerlesimleri_kur() -> void:
 	var mevcut: Array[Vector2] = []
 	for y in yerlesimler:
 		mevcut.append(y["konum"])
+	mevcut.append_array(_sinir_noktalari())
 	var r := RandomNumberGenerator.new()
 	r.seed = 4343
 	var adaylar: Array[Vector2] = []
@@ -849,6 +860,19 @@ func lord_adi(k: int, l: int) -> String:
 		return mevcut[l]
 	var ek := DunyaKatalogu.lord_adlari(k)
 	return ek[(l - mevcut.size()) % ek.size()] if not ek.is_empty() else mevcut[l % mevcut.size()]
+
+## Ek lordlar (lord_no >= 3) küçük bölük sahibidir: krallık gücü ve savaş temposu 24 lordlu dengeye yakın kalır.
+const LORD_ASKER := 70
+const EK_LORD_ASKER := 25
+
+func ek_lord(d: Dictionary) -> bool:
+	return int(d.get("lord_no", -1)) >= 3
+
+func lord_asker_siniri(d: Dictionary) -> int:
+	return EK_LORD_ASKER if ek_lord(d) else LORD_ASKER
+
+func lord_donus_askeri(d: Dictionary) -> int:
+	return 12 if ek_lord(d) else 20
 
 func _lord_cikar(k: int, l: int, ilk: bool) -> void:
 	var evler := yerlesimler.filter(func(y): return yer_krallik(y) == k)
@@ -919,7 +943,8 @@ func dusman_mi(a: Dictionary, b: Dictionary) -> bool:
 			return true
 		return oyuncuya_dusman(digeri["krallik"])
 	if ta == "haydut" or tb == "haydut":
-		return true
+		# Haraç avcılarıyla uğraşmak haminin işidir, lordlar karışmaz
+		return not a.has("himaye_avi") and not b.has("himaye_avi")
 	return savasta(a["krallik"], b["krallik"])
 
 static func toplam(b: Dictionary) -> int:
@@ -928,14 +953,51 @@ static func toplam(b: Dictionary) -> int:
 		t += int(b[k])
 	return t
 
+## Krallık başına stratejik mal doygunluğu (0..1). Günde bir hesaplanır, kayda girmez.
+var _kultur_doygunluk := PackedFloat32Array()
+
+func kultur_doygunlugu(k: int) -> float:
+	if k < 0 or k >= KRALLIKLAR.size():
+		return 0.0
+	if _kultur_doygunluk.size() != KRALLIKLAR.size():
+		kultur_doygunlugu_hesapla()
+	return _kultur_doygunluk[k]
+
+func kultur_doygunlugu_hesapla() -> void:
+	_kultur_doygunluk.resize(KRALLIKLAR.size())
+	for k in KRALLIKLAR.size():
+		var mal: String = Kultur.uzmanlik(k)["mal"]
+		var toplam_oran := 0.0
+		var n := 0
+		for y in yerlesimler:
+			if yer_krallik(y) != k or y["tur"] == "koy" or not pazar_var(y):
+				continue
+			pazar_hazirla(y)  # deterministik ve tekrar güvenli; açılmamış pazar ilk kez kurulur
+			if not (y["stok"] is Dictionary):
+				continue
+			var hedef := _stok_hedefi(y, mal)
+			if hedef <= 0.0:
+				continue
+			toplam_oran += minf(1.0, _stok(y, mal) / hedef)
+			n += 1
+		_kultur_doygunluk[k] = toplam_oran / n if n > 0 else 0.5
+
+## Birlik türünün kültür çarpanı (1.0 = bonus yok).
+func kultur_carpani(k: int, tur: String) -> float:
+	if k < 0 or k >= KRALLIKLAR.size():
+		return 1.0
+	return 1.0 + Kultur.bonus(k, tur, kultur_doygunlugu(k))
+
 func guc(o: Dictionary) -> float:
 	var g := 0.0
+	# Oyuncu ordusunun "krallik" alanı başlangıçta kalır; güncel bağlılık oyuncu_krallik'tedir
+	var kk: int = oyuncu_krallik if o.get("tur") == "oyuncu" else (int(o.get("krallik", -1)) if o.get("tur") != "haydut" else -1)
 	for k in o["birlik"]:
-		g += float(o["birlik"][k]) * GUC[k]
+		g += float(o["birlik"][k]) * GUC[k] * kultur_carpani(kk, k)
 	if o.has("kademe"):
 		kademe_esitle(o)
 		for k in o["kademe"]:
-			g += float(o["kademe"][k][1]) * GUC[k] * KADEME_GUC[1] + float(o["kademe"][k][2]) * GUC[k] * KADEME_GUC[2]
+			g += (float(o["kademe"][k][1]) * KADEME_GUC[1] + float(o["kademe"][k][2]) * KADEME_GUC[2]) * GUC[k] * kultur_carpani(kk, k)
 	var beceri := 0.4 if o["tur"] == "haydut" else (0.55 if o["krallik"] < 0 else float(kr(o["krallik"])["beceri"]))
 	if o["tur"] == "oyuncu":
 		g += 4.0
@@ -1238,6 +1300,7 @@ func yukle(y := -1) -> bool:
 	destek = clampi(d.destek, 0, 100) if d.get("destek") is int else 60
 	oylama_gunu = clampi(d.oylama_gunu, -10, gun()) if d.get("oylama_gunu") is int else -10
 	yerlesimler = d["yerlesimler"]
+	_kultur_doygunluk = PackedFloat32Array()
 	ordular = d["ordular"]
 	sonraki_id = d["sonraki_id"]
 	olaylar = d["olaylar"]
@@ -1710,6 +1773,7 @@ func _gun_gecti() -> void:
 	_pazar_gunu()
 	_diplomasi_gunu()
 	_lord_gunu()
+	_av_cetesi_gunu()
 	_himaye_gunu()
 	var g := gunluk_gelir() + _atolye_gunu()
 	var m := gunluk_maas()
@@ -1788,7 +1852,7 @@ func krallik_savasta(k: int) -> bool:
 func _refah_gunu() -> void:
 	for y in yerlesimler:
 		var taban: float = {"sehir": 4000.0, "kale": 1400.0, "koy": 380.0}[y["tur"]]
-		var deg := 0.004 if not krallik_savasta(y["krallik"]) else -0.002
+		var deg := 0.004 if not krallik_savasta(yer_krallik(y)) else -0.002
 		if y.get("kamp_var", false):
 			deg -= 0.006
 		if y.tur == "sehir":
@@ -2083,6 +2147,7 @@ func yuk_kaybet(o: Dictionary, oran: float) -> int:
 const HavaProfili := preload("res://kod/oyun/hava.gd")
 
 func _pazar_gunu() -> void:
+	_kultur_doygunluk = PackedFloat32Array()  # yeni günün stoklarıyla tembel yeniden hesap
 	for y in yerlesimler:
 		if not pazar_var(y) or not y.has("stok"):
 			continue
@@ -2153,7 +2218,7 @@ func yer_krallik(y: Dictionary) -> int:
 ## Hami, meclisi haydutlardan korumak zorundadır: art arda HIMAYE_SABIR gün yakınında haydut kalırsa
 ## meclis himayeyi bozar. Alanlar yerleşim sözlüğünde ("hami", "himaye_tehdit") saklanır; eski kayıtta yoktur.
 const HIMAYE_UN := 15
-const HIMAYE_SABIR := 3
+const HIMAYE_SABIR := 4
 const HIMAYE_TEHDIT_MESAFE := 14.0
 
 func himaye_bedeli(y: Dictionary) -> int:
@@ -2207,6 +2272,32 @@ func himaye_av_hedefi(d: Dictionary, zar := -1.0) -> Dictionary:
 			en_d = dd
 			en = y
 	return en
+
+## Haraç avcıları: himayeli bir meclisin yanına konan, yalnız oyuncunun kovabileceği çete.
+## Lordların haydutları temizlemesine kalmadan himaye görevini canlı tutar. Aynı anda en çok iki tane.
+const AV_CETESI_OLASILIK := 0.04
+const AV_CETESI_AZAMI := 2
+
+func av_cetesi_kur(y: Dictionary) -> Dictionary:
+	var p := _bos_kara(y["konum"], 9.0)
+	if p.distance_to(y["konum"]) > HIMAYE_TEHDIT_MESAFE - 1.0:
+		p = y["konum"] + Vector2(3, 3)
+	var sayi := randi_range(8, 16)
+	var o := _ordu("haydut", "Haraç avcıları", -1, p, {"piyade": int(sayi * 0.7), "okcu": sayi - int(sayi * 0.7), "suvari": 0, "atli_okcu": 0})
+	o["himaye_avi"] = y["ad"]
+	ordular.append(o)
+	return o
+
+func _av_cetesi_gunu() -> void:
+	# Himaye bittiyse çete dağılır
+	for o in ordular.filter(func(x): return x.has("himaye_avi")):
+		if not himayede(yerlesim_bul(o["himaye_avi"])):
+			ordular.erase(o)
+	for y in yerlesimler:
+		if himayede(y) and randf() < AV_CETESI_OLASILIK:
+			var ceteler := ordular.filter(func(x): return x.has("himaye_avi"))
+			if ceteler.size() < AV_CETESI_AZAMI and not ceteler.any(func(x): return x["himaye_avi"] == y["ad"]):
+				av_cetesi_kur(y)
 
 func _himaye_gunu() -> void:
 	for y in yerlesimler:
@@ -2959,14 +3050,20 @@ func _lord_katil(d: Dictionary) -> void:
 			y["krallik"] = OYUNCU_K
 	haber("Gün %d: %s, %s'den ayrılıp sana katıldı!" % [gun(), d["ad"], kr(eski)["ad"]])
 
+const Aileler := preload("res://kod/kampanya/aileler.gd")
+
 ## Başka krallığın lordunu ikna et: toprağı az, krallığı yorgun olan daha kolay kabul eder.
 func ikna_sansi(d: Dictionary) -> float:
-	var fief := yerlesimler.filter(func(y): return y["sahip"] == d["ad"]).size()
+	# Şehir ve kale sahibi lord daha bağlıdır
+	var fief := 0.0
+	for y in yerlesimler:
+		if y["sahip"] == d["ad"]:
+			fief += {"sehir": 0.30, "kale": 0.22, "koy": 0.15}[y["tur"]]
 	var yorg := 0
 	for s in savaslar:
 		if s[0] == d["krallik"]: yorg += s[3]
 		elif s[1] == d["krallik"]: yorg += s[4]
-	return clampf(0.55 - 0.18 * fief + 0.04 * yorg + 0.004 * float(iliski[d["krallik"]]), 0.05, 0.85)
+	return clampf(0.55 - fief + 0.04 * yorg + 0.004 * float(iliski[d["krallik"]]) + Aileler.ikna_etkisi(d["ad"]), 0.05, 0.85)
 
 func lord_ikna(d: Dictionary) -> String:
 	if statu != "kral":
@@ -3704,8 +3801,8 @@ func _gorev_gunu() -> void:
 		un = maxi(0, un - 15)
 		var y := yerlesim_bul(g["hedef"])
 		if not y.is_empty():
-			iliski_degistir(y["krallik"], -15)
-		g["sonuc"] = "Borcunu ödemedin. Tefeciler adını her yere yaydı: -15 ün, ilişki -15."
+			iliski_degistir(yer_krallik(y), -15)
+		g["sonuc"] = "Borcunu ödemedin. Tefeciler adını her yere yaydı: -15 ün%s." % (", ilişki -15" if not y.is_empty() and yer_krallik(y) >= 0 else "")
 		haber("Gün %d: Görev başarısız: %s" % [gun(), g["ad"]])
 
 ## Görev haydudunun yaklaşık yeri (günlükte ipucu olarak gösterilir).

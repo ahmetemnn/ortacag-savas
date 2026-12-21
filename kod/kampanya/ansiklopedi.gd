@@ -105,14 +105,14 @@ static func ac(a) -> void:
 		"yerlesim":
 			var yl: Array = K.yerlesimler.duplicate()
 			var sira := {"sehir": 0, "kale": 1, "koy": 2}
-			yl.sort_custom(func(x, y): return x["krallik"] < y["krallik"] or (x["krallik"] == y["krallik"] and (sira[x["tur"]] < sira[y["tur"]] or (x["tur"] == y["tur"] and x["ad"] < y["ad"]))))
+			yl.sort_custom(func(x, y): return K.yer_krallik(x) < K.yer_krallik(y) or (K.yer_krallik(x) == K.yer_krallik(y) and (sira[x["tur"]] < sira[y["tur"]] or (x["tur"] == y["tur"] and x["ad"] < y["ad"]))))
 			if secim == null:
 				secim = yl[0]["ad"]
 			var son := -2
 			for y in yl:
-				if y["krallik"] != son:
-					son = y["krallik"]
-					_grup(liste, K.kr(son)["ad"], u)
+				if K.yer_krallik(y) != son:
+					son = K.yer_krallik(y)
+					_grup(liste, K.kr(son)["ad"] if son >= 0 else "Bağımsız", u)
 				var simge: String = {"sehir": "sehir", "kale": "kale", "koy": "koy"}[y["tur"]]
 				_oge(a, liste, Ikon.kutu(simge, u * 0.36), y["ad"], YER_TUR[y["tur"]], y["ad"] == secim, "yerlesim", y["ad"])
 			_yerlesim_sayfasi(a, sayfa, String(secim))
@@ -124,7 +124,7 @@ static func ac(a) -> void:
 			_asker_sayfasi(a, sayfa, String(secim))
 
 static func _topraklar(k: int) -> Array:
-	return Kampanya.yerlesimler.filter(func(y): return y["krallik"] == k)
+	return Kampanya.yerlesimler.filter(func(y): return Kampanya.yer_krallik(y) == k)
 
 static func _grup(liste: VBoxContainer, metin: String, u: float) -> void:
 	var l := Label.new()
@@ -381,8 +381,12 @@ static func _lord_sayfasi(a, sayfa: VBoxContainer, ad: String) -> void:
 	var kd: Dictionary = K.kr(k)
 	var hukumdar: bool = k < K.LORDLAR.size() and K.LORDLAR[k][0] == ad
 	var rol := "Hükümdar" if hukumdar else ("Senin lordun" if k == K.OYUNCU_K else "Lord")
-	_ust(a, sayfa, Arma.yeni(k, u * 1.4), ad, "%s · %s" % [rol, kd["ad"]], kd["renk"].lightened(0.45))
+	var hane_armasi: Arma = K.Aileler.arma(ad, u * 1.4)
+	_ust(a, sayfa, hane_armasi if hane_armasi != null else Arma.yeni(k, u * 1.4), ad, "%s · %s" % [rol, kd["ad"]], kd["renk"].lightened(0.45))
 	_satir(a, sayfa, "krallik", "Krallığı", kd["ad"], Tema.YAZI, "krallik", k)
+	var aile: Dictionary = K.Aileler.bul(ad)
+	if not aile.is_empty():
+		_satir(a, sayfa, "krallik", "Hanesi", "%s%s" % [aile["ad"], " · hükümdar hanesi" if aile["hane"] == 0 else ""])
 	var esir: bool = o.get("esir", false)
 	var durum: String = "Senin esirin" if esir else DURUM.get(o.get("durum", ""), "—")
 	_satir(a, sayfa, "hedef", "Ne yapıyor", durum, Tema.KIRMIZI if esir else Tema.YAZI)
@@ -401,6 +405,14 @@ static func _lord_sayfasi(a, sayfa: VBoxContainer, ad: String) -> void:
 				_satir(a, sayfa, TUR_SIMGE[t], "   " + K.TUR_ADI[t], str(b[t]), Tema.YAZI)
 		var gm: String = a._guc_metni(K.oyuncu(), o)
 		_satir(a, sayfa, "taktik", "Güç", gm.trim_prefix("Onlar ").trim_suffix("."), Tema.KIRMIZI if "güçlü" in gm else Tema.YESIL)
+	var akraba: Array = K.Aileler.akrabalar(ad)
+	if not akraba.is_empty():
+		_bolum(a, sayfa, "Akrabaları")
+		_baglantilar(a, sayfa, akraba.map(func(x): return [x["ad"], "karakter", "lord", x["ad"]]))
+		if K.statu == "kral" and k != K.OYUNCU_K:
+			var pay := roundi(K.Aileler.ikna_etkisi(ad) * 100.0)
+			if pay != 0:
+				_metin(a, sayfa, "Aile bağının ikna şansına etkisi: %+d puan." % pay)
 	_bolum(a, sayfa, "Toprakları")
 	var tp: Array = K.yerlesimler.filter(func(y): return y["sahip"] == ad)
 	_baglantilar(a, sayfa, tp.map(func(y): return [y["ad"], {"sehir": "sehir", "kale": "kale", "koy": "koy"}[y["tur"]], "yerlesim", y["ad"]]))
@@ -421,8 +433,13 @@ static func _yerlesim_sayfasi(a, sayfa: VBoxContainer, ad: String) -> void:
 	resim.renk = kd["renk"]
 	resim.biyom = K.biyom(y["konum"].x, y["konum"].y)
 	resim.tohum = hash(y["ad"])
-	_ust(a, sayfa, resim, y["ad"], "%s · %s" % [YER_TUR[y["tur"]], kd["ad"]], kd["renk"].lightened(0.45))
-	_satir(a, sayfa, "krallik", "Krallığı", kd["ad"], Tema.YAZI, "krallik", y["krallik"])
+	var bagimsiz: bool = K.yer_krallik(y) < 0
+	_ust(a, sayfa, resim, y["ad"], "%s · %s" % [YER_TUR[y["tur"]], "Bağımsız" if bagimsiz else kd["ad"]], Tema.YAZI if bagimsiz else kd["renk"].lightened(0.45))
+	if bagimsiz:
+		_satir(a, sayfa, "krallik", "Krallığı", "Bağımsız")
+	else:
+		_satir(a, sayfa, "krallik", "Krallığı", kd["ad"], Tema.YAZI, "krallik", y["krallik"])
+	_satir(a, sayfa, "kale", "Mimarisi", HaritaSahne.Mimari.bicim(K.bolge(y["konum"].x, y["konum"].y))["ad"])
 	var sahip: String = y["sahip"]
 	if K.ordular.any(func(o): return o["tur"] == "lord" and o["ad"] == sahip):
 		_satir(a, sayfa, "karakter", "Sahibi", sahip, Tema.YAZI, "lord", sahip)
@@ -434,7 +451,10 @@ static func _yerlesim_sayfasi(a, sayfa: VBoxContainer, ad: String) -> void:
 		_satir(a, sayfa, "kalkan", "Garnizon", "%d asker" % Kampanya.toplam(K.garnizon(y)))
 	if y.has("gonullu") and not K.oyuncuya_dusman(K.yer_krallik(y)):
 		_satir(a, sayfa, "moral", "Gönüllüler", str(Kampanya.toplam(y["gonullu"])))
-	_satir(a, sayfa, "altin", "Vergi geliri", "günde ~%d altın" % int(K.vergi_geliri(y)))
+	if bagimsiz:
+		_satir(a, sayfa, "altin", "Himaye haracı", "günde %d altın%s" % [K.himaye_geliri(y), " · himayende" if K.himayede(y) else ""])
+	else:
+		_satir(a, sayfa, "altin", "Vergi geliri", "günde ~%d altın" % int(K.vergi_geliri(y)))
 	K.pazar_hazirla(y)
 	var ur: Array = []
 	for m in y.get("uretim", []):
@@ -443,8 +463,8 @@ static func _yerlesim_sayfasi(a, sayfa: VBoxContainer, ad: String) -> void:
 	_satir(a, sayfa, "harita", "Arazi", {"ova": "Ova", "orman": "Orman", "dag": "Dağlık", "kar": "Karlı dağ", "col": "Çöl", "bozkir": "Bozkır", "kiyi": "Kıyı", "volkan": "Volkanik"}.get(resim.biyom, resim.biyom))
 	if K.turnuva_var_mi(y):
 		_satir(a, sayfa, "kupa", "Turnuva", "%d. güne kadar" % int(K.turnuvalar[y["ad"]]), Tema.ALTIN_ACIK)
-	_satir(a, sayfa, "krallik", "Durum", "Savaşta" if K.krallik_savasta(y["krallik"]) else "Barışta",
-		Tema.KIRMIZI if K.krallik_savasta(y["krallik"]) else Tema.YESIL)
+	_satir(a, sayfa, "krallik", "Durum", "Tarafsız" if bagimsiz else ("Savaşta" if K.krallik_savasta(y["krallik"]) else "Barışta"),
+		Tema.KIRMIZI if not bagimsiz and K.krallik_savasta(y["krallik"]) else Tema.YESIL)
 	_bolum(a, sayfa, "Yakındaki yerleşimler")
 	var yakin: Array = K.yerlesimler.filter(func(z): return z != y and z["konum"].distance_to(y["konum"]) < 32.0)
 	yakin.sort_custom(func(p, q): return p["konum"].distance_to(y["konum"]) < q["konum"].distance_to(y["konum"]))

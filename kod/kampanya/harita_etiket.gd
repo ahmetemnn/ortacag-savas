@@ -48,7 +48,7 @@ func _draw() -> void:
 		var koy: bool = y["tur"] == "koy"
 		if koy and not yakin and h.etiket_filtre != HaritaSahne.EtiketFiltre.TICARET:
 			continue
-		var p3: Vector3 = h._v3(y["konum"]) + Vector3(0, 11.0 if y["tur"] == "sehir" else 8.0, 0)
+		var p3: Vector3 = h.yer_v3(y) + Vector3(0, 11.0 if y["tur"] == "sehir" else 8.0, 0)
 		if kam.is_position_behind(p3):
 			continue
 		var m := kam.unproject_position(p3)
@@ -131,8 +131,8 @@ func _ticaret_baglari(h: HaritaSahne, alan: Rect2) -> void:
 			break
 		var a: Dictionary = K.yerlesimler[bag[0]]
 		var b: Dictionary = K.yerlesimler[bag[1]]
-		var a3 := h._v3(a.konum) + Vector3(0, 4, 0)
-		var b3 := h._v3(b.konum) + Vector3(0, 4, 0)
+		var a3 := h.yer_v3(a) + Vector3(0, 4, 0)
+		var b3 := h.yer_v3(b) + Vector3(0, 4, 0)
 		if kam.is_position_behind(a3) or kam.is_position_behind(b3):
 			continue
 		var ap := kam.unproject_position(a3)

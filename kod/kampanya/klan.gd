@@ -265,6 +265,8 @@ static func _gelir(a, sayfa: VBoxContainer) -> void:
 	for y in K.yerlesimler:
 		if y["sahip"] == "Sen":
 			gelir.append(["%s vergisi" % y["ad"], int(K.vergi_geliri(y))])
+		elif K.himayede(y):
+			gelir.append(["%s haracı" % y["ad"], int(K.himaye_geliri(y))])
 	if K.statu == "parali":
 		gelir.append(["Paralı asker ücreti", K.parali_ucret()])
 	for y in K.yerlesimler:
@@ -366,7 +368,7 @@ static func _krallik(a, sayfa: VBoxContainer) -> void:
 	var k: int = K.oyuncu_krallik
 	var kd: Dictionary = K.kr(k)
 	Ansiklopedi._ust(a, sayfa, Arma.yeni(k, u * 1.3), kd["ad"], a._statu_metni(), kd["renk"].lightened(0.45))
-	var topr: Array = K.yerlesimler.filter(func(y): return y["krallik"] == k)
+	var topr: Array = K.yerlesimler.filter(func(y): return K.yer_krallik(y) == k)
 	Ansiklopedi._satir(a, sayfa, "sehir", "Topraklar", "%d şehir · %d kale · %d köy" % [topr.filter(func(y): return y["tur"] == "sehir").size(),
 		topr.filter(func(y): return y["tur"] == "kale").size(), topr.filter(func(y): return y["tur"] == "koy").size()])
 	Ansiklopedi._satir(a, sayfa, "kalkan", "Toplam güç", str(int(K.krallik_gucu(k))))
