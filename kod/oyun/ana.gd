@@ -4,8 +4,7 @@ extends Node3D
 ## Otomatik test: `godot -- --otomatik=klasor` ile çalıştırılırsa oyuncu kendi kendine
 ## dövüşür ve belirli anlarda ekran görüntüsü kaydedilir.
 
-const SURUM := "0.45.0"
-const Hava := preload("res://kod/oyun/hava.gd")
+const SURUM := "0.46.0"
 ## Ana menüden nasıl gelindi: "" (doğrudan), "hizli", "ozel"
 static var mod := ""
 static var ozel_kurulum := {}
@@ -101,8 +100,7 @@ func _ready() -> void:
 	add_child(girdi)
 	_savas = Savas.new()
 	if kampanya_savasi:
-		_savas.ok_ruzgari = Ok.cephe_ruzgari(Kampanya.saat, Dunya.biyom)
-		_savas.camur = Savas.hava_camuru(Hava.durum(Kampanya.saat, Dunya.biyom), Dunya.biyom)
+		_savas.hava_uygula(Kampanya.saat, Dunya.biyom)
 		_savas.kurulum = Kampanya.bekleyen_savas["kurulum"]
 	elif mod == "egitim":
 		_savas.kurulum = {"ozel": true, "egitim": true, "muttefik": {}, "dusman": {"piyade": 1},

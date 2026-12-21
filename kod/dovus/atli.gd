@@ -343,7 +343,7 @@ func _okcu_hareketi() -> Array:
 	var teget := hedefe.cross(Vector3.UP) * _donme_yonu
 	if m < 15.0:
 		return [(-hedefe * 0.8 + teget * 0.6).normalized(), OKCU_HIZ * 1.2]
-	if m > 30.0:
+	if m > maxf(16.0, 30.0 * Savas.gorus_orani()):
 		return [(hedefe * 0.8 + teget * 0.3).normalized(), OKCU_HIZ]
 	return [(teget + hedefe * (m - 22.0) * 0.05).normalized(), OKCU_HIZ * 0.75]
 
@@ -438,7 +438,7 @@ func _ok_dongusu(delta: float) -> void:
 	match evre:
 		Okcu.Evre.HAZIR:
 			_bekleme -= delta
-			if _bekleme <= 0.0 and _hedef != null and global_position.distance_to(_hedef.govde.global_position) < 42.0:
+			if _bekleme <= 0.0 and _hedef != null and global_position.distance_to(_hedef.govde.global_position) < 42.0 * Savas.gorus_orani():
 				_evre(Okcu.Evre.CEK)
 		Okcu.Evre.CEK:
 			if evre_suresi >= Okcu.CEKME_SURESI:
@@ -459,6 +459,8 @@ func _evre(e: int) -> void:
 
 func _ok_at() -> void:
 	if _hedef == null or not _hedef.canli():
+		return
+	if Savas.gorus_orani() < 1.0 and global_position.distance_to(_hedef.govde.global_position) > 42.0 * Savas.gorus_orani():
 		return
 	var cikis := global_position + Vector3.UP * 2.3
 	var hg := _hedef.govde as CharacterBody3D

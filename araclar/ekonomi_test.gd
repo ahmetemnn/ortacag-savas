@@ -24,6 +24,7 @@ func _ready() -> void:
 	for y in K.yerlesimler:
 		if K.pazar_var(y):
 			K.pazar_hazirla(y)
+	_iklim_uretimi()
 	_sinirlar()
 	_arbitraj()
 	_akis()
@@ -291,3 +292,21 @@ func _kota() -> void:
 	K._pazar_gunu()
 	denetle(K.yerlesimler[1].stok is Dictionary, "Bozuk pazar günlük yenilenir")
 	K.yerlesimler = eski
+
+## Üretici pazarın gerçek günlük ikmali, mevsim profiliyle değişir.
+func _iklim_uretimi() -> void:
+	var onceki := K.yerlesimler
+	var saat_once: float = K.saat
+	var y: Dictionary = _sehirler()[0].duplicate(true)
+	K.yerlesimler = [y]
+	var mal: String = y.uretim[0]
+	for saat in [45.0 * 24, 105.0 * 24]:
+		K.saat = saat
+		y.stok[mal] = 0.0
+		var p: Vector2 = y.konum
+		var hava := K.HavaProfili.durum(saat, K.biyom(p.x, p.y))
+		var beklenen: float = K._stok_hedefi(y, mal) * hava.uretim * 0.12
+		K._pazar_gunu()
+		denetle(is_equal_approx(y.stok[mal], beklenen), "Mevsimlik gerçek pazar ikmali")
+	K.saat = saat_once
+	K.yerlesimler = onceki

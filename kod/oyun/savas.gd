@@ -67,12 +67,29 @@ var mevzi: RefCounted
 var _kok: Node3D
 var ok_ruzgari := Vector3.ZERO
 var camur := 0.0
+var gorus := 1.0
+const Hava := preload("res://kod/oyun/hava.gd")
+
+static func gorus_orani() -> float:
+	return ornek.gorus if is_instance_valid(ornek) else 1.0
+
+func hava_uygula(saat: float, biyom: String) -> void:
+	var h := Hava.durum(saat, biyom)
+	camur = hava_camuru(h, biyom)
+	gorus = h.gorus
+	ok_ruzgari = Ok.cephe_ruzgari(saat, biyom)
+	if is_instance_valid(_kok):
+		_kok.set_meta(&"ok_ruzgari", ok_ruzgari)
 
 static func camur_orani() -> float:
 	return ornek.camur if ornek != null else 0.0
 
 static func hava_camuru(hava: Dictionary, biyom: String) -> float:
-	if hava.get("tur", "") != "yagmur" or biyom in ["col", "volkan", "kar"]:
+	if biyom in ["col", "volkan", "kar"]:
+		return 0.0
+	if hava.has("camur"):
+		return clampf(float(hava.camur), 0.0, 1.0)
+	if hava.get("tur", "") != "yagmur":
 		return 0.0
 	return clampf(float(hava.get("yogunluk", 0.0)), 0.0, 1.0)
 

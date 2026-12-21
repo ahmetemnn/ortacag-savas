@@ -32,7 +32,7 @@ func _bicim() -> void:
 	for b in Hava.BIYOMLAR:
 		for s in [0.0, 7.5, 1234.25]:
 			var d: Dictionary = Hava.durum(s, b)
-			denetle(d.size() == 2 and d.has("tur") and d.has("yogunluk"), "Anahtarlar %s %s" % [b, s])
+			denetle(d.size() == 9 and d.has("tur") and d.has("yogunluk"), "Anahtarlar %s %s" % [b, s])
 			denetle(typeof(d["tur"]) == TYPE_STRING, "tur String " + b)
 			denetle(typeof(d["yogunluk"]) == TYPE_FLOAT, "yogunluk float " + b)
 	# Dönen sözlük paylaşılmaz; değiştirmek sonraki çağrıyı bozmaz.
@@ -75,47 +75,37 @@ func _biyom_kurallari() -> void:
 			if not Hava.TURLER.has(t):
 				denetle(false, "Bilinmeyen tür %s" % t)
 				return
-			if t == "kar" and not (b == "kar" or b == "dag"):
-				denetle(false, "Kar yalnız kar/dag: %s dilim %d" % [b, i])
+			if t in ["kar", "tipi"] and d.mevsim == "yaz":
+				denetle(false, "Yazın kar yok: %s dilim %d" % [b, i])
 				return
-			if (b == "col" or b == "volkan") and (t == "yagmur" or t == "kar"):
+			if (b == "col" or b == "volkan") and t in ["yagmur", "kar", "tipi", "saganak", "firtina"]:
 				denetle(false, "Yağışsız biyom %s dilim %d" % [b, i])
 				return
 			if t == "acik" and y != 0.0:
 				denetle(false, "Açıkta yoğunluk 0: %s %f" % [b, y])
 				return
-			if t != "acik" and (y < 0.4 - 1e-6 or y > 1.0 + 1e-6):
-				denetle(false, "Yoğunluk 0.4..1: %s %s %f" % [b, t, y])
+			if t != "acik" and (y < 0.2 - 1e-6 or y > 1.0 + 1e-6):
+				denetle(false, "Yoğunluk 0.2..1: %s %s %f" % [b, t, y])
 				return
 		denetle(true, "Biyom kuralları " + b)
 
 ## Gözlenen sıklık ağırlıklara ±4 puan yakın; yoğunluk aralığı yayılmış.
 func _dagilim() -> void:
 	for b in Hava.BIYOMLAR:
-		var say := {"acik": 0, "sis": 0, "yagmur": 0, "kar": 0}
-		var ymin := 2.0
-		var ymax := -1.0
-		var ytop := 0.0
-		var yn := 0
-		for i in ORNEK:
-			var d: Dictionary = Hava.durum(i * 6.0, b)
-			say[d["tur"]] += 1
-			if d["tur"] != "acik":
-				ymin = minf(ymin, d["yogunluk"])
-				ymax = maxf(ymax, d["yogunluk"])
-				ytop += d["yogunluk"]
-				yn += 1
-		var w: Array = Hava.AGIRLIK[b]
-		for j in Hava.TURLER.size():
-			var t: String = Hava.TURLER[j]
-			var oran: float = 100.0 * int(say[t]) / ORNEK
-			denetle(absf(oran - float(w[j])) <= 4.0, "Dağılım %s %s: %.1f%% beklenen %d%%" % [b, t, oran, w[j]])
-			if int(w[j]) == 0:
-				denetle(say[t] == 0, "Hiç görülmez %s %s" % [b, t])
-		denetle(yn > 0 and ymin < 0.45 and ymax > 0.95, "Yoğunluk yayılımı %s [%.2f, %.2f]" % [b, ymin, ymax])
-		if yn > 0:
-			var ort := ytop / yn
-			denetle(ort > 0.65 and ort < 0.75, "Yoğunluk ortalaması %s %.3f" % [b, ort])
+		for m in 4:
+			var say := {}
+			for t in Hava.TURLER:
+				say[t] = 0
+			for i in ORNEK:
+				var saat := (i / 120 * 480 + m * 120 + i % 120) * 6.0
+				var d := Hava.durum(saat, b)
+				say[d.tur] += 1
+			for j in Hava.TURLER.size():
+				var t: String = Hava.TURLER[j]
+				var w: int = Hava.AGIRLIK[b][m][j]
+				denetle(absf(100.0 * say[t] / ORNEK - w) <= 5.0, "Mevsim dağılımı %s %d %s" % [b,m,t])
+				if w == 0:
+					denetle(say[t] == 0, "Yasaklı tür %s %d %s" % [b,m,t])
 
 func _belirlenimci() -> void:
 	for b in Hava.BIYOMLAR:

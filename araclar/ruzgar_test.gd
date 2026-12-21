@@ -15,7 +15,7 @@ func _ready() -> void:
 	for biyom in Ok.Hava.BIYOMLAR:
 		for saat in range(0, 240, 6):
 			var ivme := Ok.cephe_ruzgari(saat, biyom)
-			denetle(ivme.is_finite() and ivme.y == 0 and ivme.length() <= 2.001, "Rüzgâr sınırı")
+			denetle(ivme.is_finite() and ivme.y == 0 and ivme.length() <= 3.001, "Rüzgâr sınırı")
 	var kok := Node3D.new()
 	add_child(kok)
 	var atan := Savasci.new()

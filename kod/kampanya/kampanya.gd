@@ -1786,13 +1786,19 @@ func yuk_kaybet(o: Dictionary, oran: float) -> int:
 	return deger
 
 ## Günlük pazar: üretim/tüketimle stoklar dengeye döner, sonra mal komşu pazarlara akar.
+const HavaProfili := preload("res://kod/oyun/hava.gd")
+
 func _pazar_gunu() -> void:
 	for y in yerlesimler:
 		if not pazar_var(y) or not y.has("stok"):
 			continue
 		pazar_hazirla(y)
+		var konum: Vector2 = y["konum"]
+		var iklim := HavaProfili.durum(saat, biyom(konum.x, konum.y))
 		for m in MALLAR:
 			var h := _stok_hedefi(y, m)
+			if y["uretim"].has(m):
+				h *= float(iklim.uretim)
 			var s := _stok(y, m)
 			y["stok"][m] = maxf(0.0, s + (h - s) * 0.12)
 	ticaret_akisi()

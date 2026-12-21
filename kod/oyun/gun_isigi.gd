@@ -47,7 +47,7 @@ func uygula(saat: float, hava: Dictionary, golge: bool) -> void:
 	var gun := smoothstep(-0.23, 0.35, yukseklik)
 	var kizil := 1.0 - smoothstep(0.0, 0.45, absf(yukseklik))
 	var kapali := clampf(hava.yogunluk, 0.0, 1.0)
-	var sis := kapali if hava.tur == "sis" else kapali * 0.28
+	var sis := clampf((1.0 - float(hava.get("gorus", 1.0))) * 1.5, 0.0, 1.0) if hava.has("gorus") else (kapali if hava.tur == "sis" else kapali * 0.28)
 	var gece := Color("9abafa")
 	gunes.light_color = gece.lerp(ilk_renk, gun).lerp(Color("ffab6d"), kizil * 0.8)
 	gunes.light_energy = ilk_enerji * lerpf(0.24, 1.0, gun) * (1.0 - kapali * 0.55)
@@ -57,5 +57,9 @@ func uygula(saat: float, hava: Dictionary, golge: bool) -> void:
 	ortam.ambient_light_energy = ilk_ortam * lerpf(0.52, 1.0, gun)
 	ortam.background_energy_multiplier = lerpf(0.17, 1.0, gun) * (1.0 - kapali * 0.32)
 	ortam.fog_light_color = Color("354865").lerp(ilk_sis_renk, gun).lerp(Color("dc956b"), kizil * 0.38)
+	if hava.tur == "toz":
+		ortam.fog_light_color = ortam.fog_light_color.lerp(Color("c9a478"), kapali * 0.7)
+	elif hava.tur in ["kar", "tipi"]:
+		ortam.fog_light_color = ortam.fog_light_color.lerp(Color("b3c4d9"), kapali * 0.6)
 	ortam.fog_density = ilk_sis * (1.0 + 3.0 * sis)
 	ortam.fog_sky_affect = 0.08 + 0.64 * kapali

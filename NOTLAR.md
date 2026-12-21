@@ -826,3 +826,8 @@ OC-0038 (PR #33) çiftlik/harabe görsel modülü incelenip sekiz biyomda Dunya'
 ### 0.46 hazırlığı · Mevsime göre güneş
 
 0.45.0 doğrulanan 9522ba70e26d3a3a89323494ab85b0b895f75c1d üzerinden codex/0.46-mevsim-hava açıldı. OC-0039 saf dört mevsim ve on hava profili Claude'a iletildi; push 50729264835 başarılı. Teslim bekleniyor. GunIsigi şimdi 120 günlük sürekli güneş döngüsüyle yazın 15, kışın 9 saat gündüz ve mevsime göre doğuş/batış hesaplıyor. Godot 4.8 başsız ışık 1.416, mevcut hava 19.432 ve rüzgâr 330 denetim geçti. Yeni mevsim/hava profilinin bütünleştirilmesi, canlı savaş saati, görsel hava, iz, üretim ve görüş etkileri açık; 0.46 tamamlanmadı. Fiziksel telefon ve yayın yok.
+
+
+### 0.46.0 · Mevsim ve canlı hava
+
+OC-0039 PR #34 saf hava profili incelendi; açık havada mevsim üretim tabanı düzeltildi. Hava artık tüm çağıranlar için tek profil. 120 günlük dört mevsim ve 10 tür; harita ve kampanya savaşında kar/tipi, yağmur/sağanak/fırtına, toz, sis ve düşük yoğunluklu seyrek şimşek. Savaş saati aktif savaşta 60 oyun saniyesinde bir kampanya saati ilerler; kalıcı kampanya saatini değiştirmez. Mevsim ve ıslaklık zemin tonunu değiştirir, yaya oyuncu 64 yuvalı tek MultiMesh ile ıslak/karlı zeminde iz bırakır. Çamur, ok sapması ve okçu/atlı okçu görüş menzili hava profiline bağlı. Üretici yerleşimin günlük stok ikmali yerel hava/mevsim çarpanını kullanır. Godot 4.8 başsız testleri: mevsim 186.160, hava 19.800, ışık/sahne 1.413, rüzgâr 330, ekonomi 7.562, ticaret 103, atölye 8, şehir 20, okçu 8, ok sahası 4, hedef, meydan 774, mobil 34, arazi sahnesi 552; hata yok. Fiziksel cihaz/GPU ve FPS doğrulanmadı. İzler yaya oyuncuyla sınırlı, hızlı savaş havası değişmedi. Derleme/yayın yok.

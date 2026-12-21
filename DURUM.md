@@ -1,11 +1,10 @@
 # Devam noktası
 
-**0.46 hazırlığı · codex/0.46-mevsim-hava · son tamamlanan 0.45.0**
+**0.46.0 · codex/0.46-mevsim-hava**
 
-- Sorumlu Codex. Kaynak dal codex/0.46-mevsim-hava @ 9522ba70e26d3a3a89323494ab85b0b895f75c1d (doğrulanan 0.45.0).
-- Etkin OC-0039. Claude ayrı claude/oc-0039-mevsim-hava-profili dalında dört mevsim ve on hava saf profili/testiyle görevlendirildi. Köprü 28fb4e770f83070721168bbbafbdf5d5406e460c, push 50729264835 başarılı. Teslim bekleniyor, görevi tekrarlama.
-- Son test edilen değişiklik GunIsigi: 120 günlük sürekli döngü, yaz gündüzü 15 saat ve kış 9 saat, mevsime göre güneş doğuş/batışı; harita ve savaş mevcut ışık sistemine bağlı. Godot 4.8 başsız ışık 1.416, mevcut hava 19.432, rüzgâr 330 denetim geçti.
-- Açık dosyalar kod/oyun/hava.gd, gun_isigi.gd, yagis.gd, dunya.gd, savas.gd, kod/dovus/ok.gd, kod/kampanya/kampanya.gd. Devredilebilir sıradaki iş Claude profilini incele ve on hava türünü mevcut tüm çağıranlara, yağış/sis/toz/şimşek, mevsim görselleri, canlı savaş saati, zemin izleri, kampanya üretimi ve savaş görüş/çamur/rüzgâr etkilerine bağla. 0.46 henüz bitmedi; telefon/GPU ve yayın yok.
+- Sorumlu Codex. Kaynak dal codex/0.46-mevsim-hava @ d96dc1112eda7aecd313be042a1efc9663eed981; Claude OC-0039 PR #34 @ 56f8fa1bfd33ad561a7a2d3d13978cdb4aee4e25 entegre. Köprü 28fb4e770f83070721168bbbafbdf5d5406e460c, push 50729264835 başarılı. Görevi tekrarlama.
+- Son test edilen değişiklik: dört mevsim, 10 hava, gündüz/gece, yağış/toz/seyrek şimşek, değişen savaş saati, zemin rengi, sabit 64 oyuncu ayak izi, yerleşim üretim ikmali, okçu görüşü, çamur ve rüzgâr. Açıkta üretim çarpanı hatası giderildi. Godot 4.8: mevsim 186.160, hava 19.800, ışık 1.413, rüzgâr 330, ekonomi 7.562, ticaret 103, atölye 8, şehir 20, okçu 8, ok sahası 4, hedef, meydan 774, mobil 34, arazi sahnesi 552 denetimleri geçti.
+- Açık dosya yok. Devredilebilir sonraki iş 0.47 karakter görünümü (PLAN_1_0.md). Fiziksel telefon/GPU görsel ve FPS doğrulaması yok; derleme/yayın yok. İzler oyuncunun yaya hareketiyle sınırlı, hızlı savaş varsayılan havası korunuyor.
 
 ### Görev paylaşımı
 

@@ -25,7 +25,7 @@ static func cephe_ruzgari(saat: float, biyom: String) -> Vector3:
 	var hava := Hava.durum(saat, biyom)
 	var dilim := int(saat / Hava.DILIM_SAAT)
 	var aci := float((dilim * 37 + Hava.BIYOMLAR.find(biyom) * 71) % 360) * PI / 180.0
-	return Vector3(cos(aci), 0, sin(aci)) * (0.4 + 1.6 * float(hava.yogunluk))
+	return Vector3(cos(aci), 0, sin(aci)) * clampf((0.4 + 1.1 * float(hava.yogunluk)) * float(hava.ruzgar), 0.3, 3.0)
 
 static func ruzgar(kok: Node) -> Vector3:
 	if not is_instance_valid(kok):

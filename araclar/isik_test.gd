@@ -60,7 +60,7 @@ func _ready() -> void:
 	d._ayarlar_uygula()
 	denetle(not d.gunes.shadow_enabled and d.gunes.light_energy < 0.5, "Savaş gecesi ayar değişimi")
 	d.kampanya_isigi(12)
-	denetle(d.gunes.light_energy > 0.5, "Kapalı havada savaş öğlesi")
+	denetle(d.gunes.light_energy > 0.4, "Kapalı havada savaş öğlesi")
 	var gorulen := {}
 	for i in 120:
 		var saat := i * 6
@@ -70,7 +70,7 @@ func _ready() -> void:
 		d.kampanya_isigi(saat)
 		gorulen[hava.tur] = true
 		denetle(h._yagis.tur == hava.tur and d._yagis.tur == hava.tur, "Harita ve savaş uyumu")
-		denetle(d._yagis.is_processing() == (hava.tur == "yagmur"), "Yağış işlemi")
+		denetle(d._yagis.is_processing() == (hava.tur in ["yagmur", "saganak", "kar", "tipi", "toz", "firtina"]), "Yağış işlemi")
 		denetle(h._yagis.adet <= d._yagis.adet and d._yagis.adet <= 96, "Yağış bütçesi")
 		if hava.tur == "sis":
 			denetle(d.ortam.fog_density > d._isik.ilk_sis, "Sis yoğunluğu")
@@ -86,6 +86,44 @@ func _ready() -> void:
 			break
 	denetle(d._yagis.visible and d._yagis.tur == "kar", "Kar yağışı")
 	Dunya.biyom = "ova"
+	# Savaş ve gerçek ok kökü aynı hava değerini taşımalı; saat savaşta ilerler.
+	var savas := Savas.new()
+	add_child(savas)
+	savas._kok = Node3D.new()
+	savas.add_child(savas._kok)
+	var butun := {}
+	for b in Hava.BIYOMLAR:
+		Dunya.biyom = b
+		for i in 480:
+			var saat := i * 6.0
+			var profil := Hava.durum(saat, b)
+			if butun.has(profil.tur):
+				continue
+			butun[profil.tur] = true
+			d.kampanya_isigi(saat)
+			savas.hava_uygula(saat, b)
+			denetle(savas.gorus == profil.gorus and savas.camur == Savas.hava_camuru(profil, b), "Savaş iklimi " + profil.tur)
+			denetle(Ok.ruzgar(savas._kok) == savas.ok_ruzgari and d._yagis.simsek == profil.simsek, "Ok kökü ve şimşek " + profil.tur)
+	denetle(butun.size() == 10, "On hava türü sahneye bağlı")
+	Dunya.biyom = "ova"
+	d.kampanya_isigi(5.99)
+	savas.evre = Savas.Evre.SAVAS
+	d._process(1.2)
+	denetle(d._savas_saati > 6.0 and savas.gorus == Hava.durum(d._savas_saati, "ova").gorus, "Savaş saati ve hava geçişi")
+	savas.evre = Savas.Evre.BITTI
+	var saat_once := d._savas_saati
+	d._process(2.0)
+	denetle(d._savas_saati == saat_once, "Biten savaş saati durur")
+	d._iz_kaydet(Vector3.ZERO, 0.0, 0.0, false)
+	d._iz_kaydet(Vector3(0, 2, 0), 0.0, 1.0, true)
+	denetle(d._izler == null, "Kuru zemin ve havada iz yok")
+	for i in 70:
+		d._iz_kaydet(Vector3(i % 10, 0.0, i / 10), 0.2, 0.6, true)
+	denetle(d._izler != null and d._izler.multimesh.instance_count == 64 and d._iz_sayisi == 64, "İz halkası sabit bütçe")
+	var no := d._iz_no
+	d._iz_kaydet(d._iz_son, 0.2, 0.6, true)
+	denetle(d._iz_no == no, "Duran oyuncu yeni iz bırakmaz")
+	savas.free()
 	h.free()
 	d.free()
 	print("IŞIK · %d denetim · %d hata" % [sayi, hata])

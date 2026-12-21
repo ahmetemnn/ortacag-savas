@@ -238,6 +238,90 @@ var _isik: GunIsigi
 const Yagis := preload("res://kod/oyun/yagis.gd")
 var _yagis: Yagis
 var _savas_saati := 12.0
+var _saat_birikim := 0.0
+const Hava := preload("res://kod/oyun/hava.gd")
+const IZ_SINIRI := 64
+var _izler: MultiMeshInstance3D
+var _iz_no := 0
+var _iz_sayisi := 0
+var _iz_son := Vector3.INF
+var _iz_sayac := 0.0
+var _iz_oyuncu := 0
+var _hava: Dictionary = {}
+
+## Tek MultiMesh, sabit bellek; eski izlerin üzerine yazılır.
+func _iz_kaydet(p: Vector3, yon: float, guc: float, kar: bool) -> void:
+	if guc <= 0.0 or not p.is_finite():
+		return
+	var y := yukseklik(p.x, p.z)
+	# Köprü, duvar, su yatağı ve havadaki oyuncu iz bırakmaz.
+	if y < -0.08 or absf(p.y - y) > 0.15:
+		return
+	if _iz_son.distance_squared_to(p) < 0.65 * 0.65:
+		return
+	if _izler == null:
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = 1.0
+		mesh.bottom_radius = 1.0
+		mesh.height = 0.01
+		mesh.radial_segments = 8
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = mesh
+		mm.instance_count = IZ_SINIRI
+		mm.visible_instance_count = 0
+		_izler = MultiMeshInstance3D.new()
+		_izler.multimesh = mm
+		var mat := StandardMaterial3D.new()
+		mat.vertex_color_use_as_albedo = true
+		mat.roughness = 1.0
+		_izler.material_override = mat
+		_izler.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_izler)
+	var basis := Basis(Vector3.UP, yon).scaled(Vector3(0.085, 1.0, 0.15) * Vector3(0.8 + guc * 0.2, 1.0, 0.8 + guc * 0.2))
+	var yan := Basis(Vector3.UP, yon).x * (0.10 if _iz_no % 2 == 0 else -0.10)
+	var merkez := p + yan
+	merkez.y = yukseklik(merkez.x, merkez.z) + 0.012
+	var mm := _izler.multimesh
+	mm.set_instance_transform(_iz_no, Transform3D(basis, merkez))
+	mm.set_instance_color(_iz_no, Color("8996a1") if kar else Color("47372a"))
+	_iz_son = p
+	_iz_no = (_iz_no + 1) % IZ_SINIRI
+	_iz_sayisi = mini(IZ_SINIRI, _iz_sayisi + 1)
+	mm.visible_instance_count = _iz_sayisi
+
+func _iz_guncelle(s: Savas, delta: float) -> void:
+	if not is_instance_valid(s.oyuncu):
+		return
+	if _iz_oyuncu != s.oyuncu.get_instance_id():
+		_iz_oyuncu = s.oyuncu.get_instance_id()
+		_iz_no = 0
+		_iz_sayisi = 0
+		_iz_son = Vector3.INF
+		if _izler != null:
+			_izler.multimesh.visible_instance_count = 0
+	_iz_sayac += delta
+	if _iz_sayac < 0.2:
+		return
+	_iz_sayac = 0.0
+	if s.oyuncu.is_on_floor() and not s.oyuncu.atta:
+		_iz_kaydet(s.oyuncu.global_position, s.oyuncu.rotation.y, float(_hava.get("iz", 0.0)), _hava.get("tur", "") in ["kar", "tipi"])
+
+func _process(delta: float) -> void:
+	if _isik == null or not is_instance_valid(Savas.ornek):
+		return
+	var s := Savas.ornek
+	if s.get_parent() != get_parent() or not s.savasiyor():
+		return
+	_iz_guncelle(s, delta)
+	_saat_birikim += delta
+	if _saat_birikim >= 1.0:
+		var saat := _savas_saati + _saat_birikim / 60.0
+		_saat_birikim = 0.0
+		kampanya_isigi(saat)
+		s.hava_uygula(saat, biyom)
+
 
 func kampanya_isigi(saat: float) -> void:
 	_savas_saati = saat
@@ -246,6 +330,12 @@ func kampanya_isigi(saat: float) -> void:
 		_yagis = Yagis.new()
 		add_child(_yagis)
 	_yagis.uygula(_isik, saat, biyom)
+	_hava = Hava.durum(saat, biyom)
+	if _zemin_mat != null:
+		var h := _hava
+		var ton: Vector3 = {"ilkbahar": Vector3(0.95, 1.05, 0.95), "yaz": Vector3(1.07, 1.0, 0.87), "sonbahar": Vector3(1.13, 0.86, 0.66), "kis": Vector3(0.88, 0.94, 1.12)}[h.mevsim]
+		_zemin_mat.set_shader_parameter("renk_ayar", ton * (1.0 - 0.24 * float(h.camur)))
+
 
 func _ayarlar_uygula() -> void:
 	if _vitrin and Ayarlar.kalite == 2:

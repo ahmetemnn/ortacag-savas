@@ -139,7 +139,7 @@ func _physics_process(delta: float) -> void:
 		var ara := _hedef.govde.global_position - global_position
 		ara.y = 0
 		var mesafe := ara.length()
-		if mesafe > MENZIL and evre == Evre.HAZIR:
+		if mesafe > MENZIL * Savas.gorus_orani() and evre == Evre.HAZIR:
 			if serbest:
 				yon = ara / mesafe
 		else:
@@ -189,6 +189,8 @@ func _atis_dongusu(delta: float) -> void:
 
 func _ok_at() -> void:
 	if _hedef == null or not _hedef.canli():
+		return
+	if Savas.gorus_orani() < 1.0 and global_position.distance_to(_hedef.govde.global_position) > MENZIL * Savas.gorus_orani():
 		return
 	var ileri := -global_transform.basis.z
 	var cikis := global_position + Vector3.UP * 1.45 + ileri * 0.6
@@ -285,7 +287,7 @@ func _hedef_sec() -> Savasci:
 	var bas := global_position + Vector3.UP * 1.45
 	for s in adaylar:
 		var hedef := s.govde.global_position + Vector3.UP * 1.15
-		if bas.distance_to(hedef) <= MENZIL and _atis_hatti(bas, balistik_hiz(bas, hedef, OK_HIZI), hedef):
+		if bas.distance_to(hedef) <= MENZIL * Savas.gorus_orani() and _atis_hatti(bas, balistik_hiz(bas, hedef, OK_HIZI), hedef):
 			return s
 	# Açık hedef yoksa yaklaşmayı sürdür. Atış anında hat yeniden denetlenir.
 	return adaylar[0]
