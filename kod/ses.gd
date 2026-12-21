@@ -35,6 +35,17 @@ const SEVIYE := {
 
 const Denge := preload("res://kod/oyun/ses_dengesi.gd")
 const HAVUZ_3D := 24
+const ORTAM_TURLERI := ["sehir", "pazar", "kamp"]
+const MUZIK_TURLERI := ["sakin", "savas", "gerilim"]
+const ORTAM_DB := -22.0
+const MUZIK_DB := -26.0
+const GECIS_SN := 0.65
+## Altı önceden sentezlenmiş mono akış; sahne geçişinde DSP yok.
+var _donguler := {}
+var _katmanlar: Array[AudioStreamPlayer] = []
+var _hedefler: Array[String] = ["", ""]
+var _calanlar: Array[String] = ["", ""]
+var _agirliklar: Array[float] = [0.0, 0.0]
 ## Telefonda (web, tek iş parçacığı) ses karıştırma ana döngüde yapılır: aynı anda
 ## daha az ses, süzgeç yok, uzaktaki ve art arda gelen aynı sesler atlanır.
 var _telefon := false
@@ -80,6 +91,42 @@ func _ready() -> void:
 	add_child(_arayuz)
 	_ruzgar = _dongu("ruzgar", -16.0)
 	_ugultu = _dongu("savas_ugultusu", -80.0)
+	for i in 2:
+		var turler := ORTAM_TURLERI if i == 0 else MUZIK_TURLERI
+		var onek := "ortam_" if i == 0 else "muzik_"
+		for tur in turler:
+			var akis := load(KLASOR % (onek + tur)) as AudioStreamWAV
+			if akis != null:
+				akis = akis.duplicate()
+				akis.loop_mode = AudioStreamWAV.LOOP_FORWARD
+				akis.loop_begin = 0
+				akis.loop_end = int(round(akis.get_length() * akis.mix_rate))
+				_donguler[onek + tur] = akis
+		var p := AudioStreamPlayer.new()
+		p.volume_db = -80.0
+		add_child(p)
+		_katmanlar.append(p)
+
+## İki sabit oynatıcı: eski akışı sessizleştir, sonra yenisini aç.
+## Aynı hedefler yeniden seçildiğinde akış başa dönmez; son istek geçerlidir.
+func ortam_muzik(ortam: String, muzik: String) -> void:
+	_hedefler[0] = ortam if ortam in ORTAM_TURLERI else ""
+	_hedefler[1] = muzik if muzik in MUZIK_TURLERI else ""
+
+func _katman_adimi(i: int, delta: float) -> void:
+	var p := _katmanlar[i]
+	var ayni := _calanlar[i] == _hedefler[i]
+	var hedef := 1.0 if ayni and not _calanlar[i].is_empty() else 0.0
+	_agirliklar[i] = move_toward(_agirliklar[i], hedef, delta / GECIS_SN)
+	var db := ORTAM_DB if i == 0 else MUZIK_DB
+	p.volume_db = db + linear_to_db(maxf(_agirliklar[i], 0.0001))
+	if not ayni and _agirliklar[i] <= 0.0:
+		p.stop()
+		_calanlar[i] = _hedefler[i]
+		p.stream = _donguler.get(("ortam_" if i == 0 else "muzik_") + _calanlar[i])
+		if p.stream != null and DisplayServer.get_name() != "headless":
+			p.play()
+
 
 func _dongu(dosya: String, db: float) -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new()
@@ -155,5 +202,7 @@ func savas_ugultusu(acik: bool) -> void:
 	_ugultu_hedef = -14.0 if acik else -80.0
 
 func _process(delta: float) -> void:
+	for i in _katmanlar.size():
+		_katman_adimi(i, delta)
 	if _ugultu != null:
 		_ugultu.volume_db = move_toward(_ugultu.volume_db, _ugultu_hedef, delta * 20.0)

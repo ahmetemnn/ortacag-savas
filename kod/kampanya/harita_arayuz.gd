@@ -281,6 +281,7 @@ func _pencere_kapat() -> void:
 	if _pencere != null:
 		_pencere.queue_free()
 		_pencere = null
+	Ses.ortam_muzik("", "sakin")
 
 ## Pencere. tam=true: ekranı kaplayan, başlık çubuklu ve kapatma düğmeli tam ekran;
 ## sekme verilirse üstte Karakter / Yetenekler / Ordu / Krallık sekmeleri çıkar.
@@ -371,6 +372,7 @@ func _pencere_ac(baslik: String, metin: String, dugmeler: Array, genislik := 10.
 ## secenekler: [metin, işlev, simge]
 func _oyun_menusu(y: Dictionary, metin: String, secenekler: Array) -> void:
 	_pencere_kapat()
+	Ses.ortam_muzik("sehir" if y["tur"] == "sehir" else "", "sakin")
 	var K = Kampanya
 	var perde := ColorRect.new()
 	perde.color = Color(0.02, 0.015, 0.01, 0.6)
@@ -465,6 +467,7 @@ func karsilasma_ac(d: Dictionary) -> void:
 		["Otomatik çöz", func(): _pencere_kapat(); h.savas_sec(d, "otomatik")],
 		["Kaç", func(): _pencere_kapat(); h.savas_sec(d, "kac")],
 	] + ([["Konuş", func(): _krallik_gorusme(d["krallik"], d)]] if d["tur"] == "lord" and (K.statu == "kral" or K.statu == "bagimsiz") else []), 12.0)
+	Ses.ortam_muzik("", "gerilim")
 
 static func _biyom_adi(b: String) -> String:
 	return {"ova": "ova", "orman": "orman", "bozkir": "bozkır", "col": "çöl", "kar": "karlı dağ", "volkan": "volkanik kül toprağı", "kiyi": "soğuk kıyı", "dag": "dağlık"}.get(b, b)
@@ -602,6 +605,7 @@ func _sehir_yonet(y: Dictionary, klandan := false) -> void:
 	else:
 		secimler.append(["Geri", func(): yerlesim_ac(y)])
 	_pencere_ac(y.ad + " · Şehir yönetimi", metin, secimler, 13.0)
+	Ses.ortam_muzik("sehir" if y["tur"] == "sehir" else "", "sakin")
 
 func _kusatma_penceresi(y: Dictionary) -> void:
 	var K = Kampanya
@@ -621,6 +625,7 @@ func _kusatma_penceresi(y: Dictionary) -> void:
 			h.kusatma_sec(y, "otomatik")],
 		["Vazgeç", _pencere_kapat],
 	], 13.0)
+	Ses.ortam_muzik("kamp", "gerilim")
 
 func _pazar_penceresi(y: Dictionary, kaydirma := 0) -> void:
 	var K = Kampanya
@@ -631,6 +636,7 @@ func _pazar_penceresi(y: Dictionary, kaydirma := 0) -> void:
 	if not sehir:
 		bilgi += "\nKöyde yalnız yerel ürünler alınır; satmak için şehre git."
 	var v := _pencere_ac("%s — Pazar" % y["ad"], bilgi, [], 15.5, true)
+	Ses.ortam_muzik("pazar", "sakin")
 	var sc := ScrollContainer.new()
 	sc.custom_minimum_size = Vector2(u * 15.0, u * 5.8)
 	v.add_child(sc)
@@ -1021,6 +1027,7 @@ func _taverna_penceresi(y: Dictionary) -> void:
 			_taverna_penceresi(y)])
 	dugmeler.append(["Geri", func(): yerlesim_ac(y)])
 	_pencere_ac("%s — Taverna" % y["ad"], metin, dugmeler, 12.0)
+	Ses.ortam_muzik("sehir", "sakin")
 
 func _lordlar_penceresi() -> void:
 	var K = Kampanya

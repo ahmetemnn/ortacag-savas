@@ -21,6 +21,8 @@ const DUZENLER := [["Krallığın ordusu", []], ["Piyade ağırlıklı", [0.75, 
 const ARAZILER := [["ova", "Ova"], ["orman", "Orman"], ["bozkir", "Bozkır"], ["col", "Çöl"], ["kar", "Karlı dağ"], ["volkan", "Volkanik"]]
 
 func _ready() -> void:
+	Ses.savas_ugultusu(false)
+	Ses.ortam_muzik("kamp", "sakin")
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--menu_eylem="):
 			_test = a.get_slice("=", 1)

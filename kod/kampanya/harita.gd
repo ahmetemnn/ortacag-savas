@@ -44,6 +44,8 @@ var _test_sure := 0.0
 var _test_adim := 0
 
 func _ready() -> void:
+	Ses.savas_ugultusu(false)
+	Ses.ortam_muzik("", "sakin")
 	ornek = self
 	K = Kampanya
 	if OS.get_cmdline_user_args().has("--yol_testi"):

@@ -1,11 +1,10 @@
 # Devam noktası
 
-**0.49 hazırlığı · codex/0.49-ses-muzik · son tamamlanan 0.48.0**
+**0.49.0 · codex/0.49-ses-muzik**
 
-- Sorumlu Codex. Kaynak codex/0.49-ses-muzik @ 516fe0792b8eb492bdbeb2abd42c8ef50e31ceaa (doğrulanan 0.48.0).
-- Etkin OC-0042. Claude ayrı claude/oc-0042-ortam-muzik dalında özgün şehir/pazar/kamp ambiyansı, sakin/savaş/gerilim müzik döngüleri, test ve lisans kaydıyla görevli. Köprü aa8cfa1ce27e648e596b3bb1fec2ea633007729b, push 50753527724 başarılı; teslim bekleniyor, görevi tekrarlama.
-- Son test edilen değişiklik: gerçek eşya/zırh bölgesi, kalkan, taş sur ve ahşap kapı için ayrı özgün PCM temas sesleri; 5 malzeme × 2 varyant, mevcut 3D havuz ve mobil tekrar sınırları. Ok ve koçbaşı/mancınık temasları da bağlı. Godot 4.8 başsız temas sesi 70, ses dengesi 3766, havuz 3, darbe 18, zırh 20, ok sahası 4, gedik 21 denetim geçti.
-- Açık dosyalar: kod/ses.gd, kampanya/savaş/şehir/pazar/kamp sahne geçişleri. Devredilebilir sıradaki iş: Claude teslimini incele, Godot 4.8 ile test et; ambiyans ve müziği tek önbellek/sınırlı oynatıcı bütçesi ve yumuşak geçişle bağla, mevcut ayarları koru, gerçek sahne ve ses havuzu regresyonlarını çalıştır. Telefon/gerçek dinleme doğrulanmadı; 0.49 henüz tamamlanmadı, yayın yok.
+- Sorumlu Codex. Kaynak codex/0.49-ses-muzik @ d6acaf5ad9575bca6a29b75faabdf3639280e2b5; OC-0042 PR #37 @ fe9cb232df1538cb17f9e415169665159c53959b incelendi ve entegre edildi. Köprü aa8cfa1ce27e648e596b3bb1fec2ea633007729b, push 50753527724 başarılı.
+- Son test edilen değişiklik: 5 malzeme × 2 temas, şehir/pazar/kamp ortamı ve sakin/gerilim/savaş müziği; altı özgün 16 kHz mono PCM döngü çevrimdışı üretildi, 1.536.000 PCM baytı, iki sabit oynatıcı, 0,65 sn kapatma/açma ve master ses ayarı. Godot 4.8 başsız sentez 122, entegrasyon 29, ses dengesi 3766, havuz 3, temas 70, menü 8, şehir 20, meydan 774, mobil 34 denetim geçti.
+- Açık dosya yok. Devredilebilir sonraki iş: 0.50 dünya haritası, yerleşim/lord ölçeği, bağımsız yerleşimler, köprüler, ticaret katmanı, filtre ve yakınlaştırma. 0.49 fiziksel cihaz/dinleme doğrulaması ve yayın yok. Kullanıcının ayrı isteğiyle 0.48 web yayınlandı.
 
 ### Görev paylaşımı
 

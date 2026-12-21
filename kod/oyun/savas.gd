@@ -118,6 +118,7 @@ func bitti() -> bool: return evre == Evre.BITTI
 var zirh_tonlari := [{}, {}, {}]
 
 func baslat() -> void:
+	Ses.ortam_muzik("", "gerilim" if not kurulum.get("egitim", false) else "sakin")
 	if is_instance_valid(Dokunmatik.ornek):
 		Dokunmatik.ornek.harita_kapat()
 	for ton in zirh_tonlari:
@@ -1205,6 +1206,7 @@ func _process(delta: float) -> void:
 				if not kurulum.get("egitim", false):
 					_duyur(plan_adi(), 2.5)
 				Ses.savas_ugultusu(true)
+				Ses.ortam_muzik("", "savas" if not kurulum.get("egitim", false) else "sakin")
 		Evre.SAVAS:
 			if kurulum.get("egitim", false) and ders == 0:
 				var fark := oyuncu.global_position - ders_baslangic
@@ -1273,6 +1275,7 @@ func _bitir(k: bool) -> void:
 	evre = Evre.BITTI
 	evre_suresi = 0.0
 	Ses.savas_ugultusu(false)
+	Ses.ortam_muzik("", "sakin")
 	Ses.cal_2d("zafer" if k else "yenilgi")
 
 ## Kampanya için kayıp oranları [müttefik, düşman]: ölenler / sahaya çıkanlar.

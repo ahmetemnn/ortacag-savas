@@ -106,6 +106,8 @@ var _arma: Arma
 var _ad_etiket: Label
 
 func _ready() -> void:
+	Ses.savas_ugultusu(false)
+	Ses.ortam_muzik("", "sakin")
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var b := get_viewport().get_visible_rect().size
 	_u = b.y / 10.0
