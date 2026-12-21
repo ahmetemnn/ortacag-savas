@@ -133,7 +133,7 @@ func ciz(h: Hud, s: Savas) -> void:
 	if Dunya.kusatma != "":
 		h.draw_line(nokta(Vector2(-42, Dunya.SUR_Z)), nokta(Vector2(42, Dunya.SUR_Z)), Color("b5a898"), u * 2)
 	h.draw_rect(harita, ALTIN.darkened(0.45), false, 1.5)
-	for b in s.muttefik_birlikleri + s.dusman_birlikleri:
+	for b in s.muttefik_birlikleri + s.gorunen_dusman():
 		var dost := s.muttefik_birlikleri.has(b)
 		var renk := (ALTIN if b == secim else MAVI) if dost else KIZIL
 		for a in b.uyeler:

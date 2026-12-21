@@ -634,7 +634,7 @@ func _skor_tablosu(s: Savas, r: Rect2, u: float) -> float:
 	var y := r.position.y + u * 0.25
 	var yarim := r.size.x
 	for taraf in 2:
-		var liste: Array = s.muttefik_birlikleri if taraf == 0 else s.dusman_birlikleri
+		var liste: Array = s.muttefik_birlikleri if taraf == 0 else s.gorunen_dusman()
 		var renk: Color = MUTTEFIK_RENK if taraf == 0 else DUSMAN_RENK
 		draw_rect(Rect2(r.position.x, y - u * 0.22, yarim, u * 0.3), Color(renk, 0.35))
 		_baslik_yazi("Ordun" if taraf == 0 else "Düşman", Vector2(r.position.x + u * 0.1, y), int(u * 0.22), renk.lightened(0.45), u * 2.5)
@@ -706,7 +706,7 @@ func _mini_harita(s: Savas, u: float, r: Rect2) -> void:
 	var kon := u * 0.6
 	draw_colored_polygon(PackedVector2Array([m, m + Vector2(-kon * 0.6, -kon), m + Vector2(kon * 0.6, -kon)]), Color(1, 1, 1, 0.08))
 	for taraf in 2:
-		var liste: Array = s.muttefik_birlikleri if taraf == 0 else s.dusman_birlikleri
+		var liste: Array = s.muttefik_birlikleri if taraf == 0 else s.gorunen_dusman()
 		var renk: Color = MUTTEFIK_RENK.lightened(0.25) if taraf == 0 else DUSMAN_RENK.lightened(0.15)
 		for bl in liste:
 			for uy in bl.uyeler:
@@ -725,7 +725,7 @@ func _sancaklar(s: Savas, u: float) -> void:
 	if kam == null:
 		return
 	for taraf in 2:
-		var liste: Array = s.muttefik_birlikleri if taraf == 0 else s.dusman_birlikleri
+		var liste: Array = s.muttefik_birlikleri if taraf == 0 else s.gorunen_dusman()
 		var renk: Color = MUTTEFIK_RENK if taraf == 0 else DUSMAN_RENK
 		for bl in liste:
 			if s.kurulum.has("t_takimlar"):
@@ -797,6 +797,8 @@ func _can_cubuklari(s: Savas, u: float) -> void:
 func _arena_sayilari(s: Savas) -> Array[int]:
 	var adet: Array[int] = [0, 0, 0, 0]
 	for sv in Savasci.hepsi:
+		if sv.govde.has_meta("gizli"):
+			continue
 		if sv.canli() and sv.takim >= 0 and sv.takim < s.kurulum.t_takimlar.size():
 			adet[sv.takim] += 1
 	return adet

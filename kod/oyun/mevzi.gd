@@ -115,10 +115,14 @@ func ciz(h: Hud, s: Savas) -> void:
 	h.draw_rect(harita, Color("927950"), false, 1.5)
 	h.draw_rect(bolge, MAVI, false, 1.5)
 	yaz(h, "DÜŞMAN", Rect2(harita.position, Vector2(84, 6) * u), KIZIL, 2.8)
+	for t in Dunya.tepeler:
+		for i in 3:
+			h.draw_circle(nokta(Vector2(t.x, t.y)), t.z * (1.0 - i * 0.28) * u, Color(0.62, 0.56, 0.38, 0.28))
+		yaz(h, "TEPE", Rect2(nokta(Vector2(t.x, t.y)) - Vector2(10, 2) * u, Vector2(20, 4) * u), ALTIN, 2.2)
 	for e in Dunya.engeller:
 		if ALAN.has_point(e[0]):
 			h.draw_circle(nokta(e[0]), e[1] * u, Color("967451"))
-	for b in s.dusman_birlikleri:
+	for b in s.gorunen_dusman():
 		for a in b.uyeler:
 			var p: Vector3 = a.global_position
 			var pos := nokta(Vector2(p.x, p.z))

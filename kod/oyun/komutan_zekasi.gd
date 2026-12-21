@@ -128,17 +128,26 @@ func _yedek_ayir(b: Birlik, geri: Vector3) -> void:
 ## Pusu kolu yan ağaçların arasında başlar; oyuncunun süvarisinin karşı yanında.
 func _pusuya_koy() -> void:
 	var yan := -1.0 if AraziProfili.akarsu_x(Dunya.arazi_tohumu, 0.0) > 0.0 else 1.0
-	_yedek.merkez = Vector3(yan * 30.0, 0, 3)
+	_yedek.merkez = Vector3(yan * 45.0, 0, -4)  # ağaç çizgisine en yakın yer, yerleştirme alanının dışı
+	_yedek.set_meta("gizli", true)
 	_yedek.yon = PI * 0.5 * yan
 	for u in _yedek.uyeler:
 		u.global_position = Dunya.zemine(_yedek.yuva_konumu(u.yuva) + Vector3(0, 0.2, 0), 0.3)
 		u.rotation.y = _yedek.yon
+		u.set_meta("gizli", true)
+		u.visible = false
 
 func _yedek_sur(metin: String) -> void:
 	if _yedek == null or not is_instance_valid(_yedek) or _yedek.emir == Birlik.Emir.SALDIR:
 		return
 	_yedek.emir_ver(Birlik.Emir.SALDIR)
 	_yedek.remove_meta("yedek")
+	if _yedek.has_meta("gizli"):
+		_yedek.remove_meta("gizli")
+		for u in _yedek.uyeler:
+			if is_instance_valid(u):
+				u.visible = true
+				u.remove_meta("gizli")
 	s._duyur(metin, 2.5)
 
 func _sars(yaricap: float, miktar: float, nokta: Vector3) -> void:
@@ -196,7 +205,7 @@ func _iki_kanat() -> void:
 	s._duyur("Düşman atlıları iki kanattan geliyor!" if l.size() > 1 else "Düşman süvarisi kanattan dolaşıyor!", 2.5)
 
 func _kurnaz(b: Birlik, yakin: float, t: float) -> void:
-	if _yedek != null and _yedek.has_meta("yedek") and (yakin < 9.0 or t > 14.0 or _yakin_mi(_yedek.canli_merkez(), 8.0)):
+	if _yedek != null and _yedek.has_meta("yedek") and (yakin < 9.0 or t > 14.0 or _yakin_mi(_yedek.canli_merkez(), 12.0)):
 		_yedek_sur("Pusu! Ağaçların arasından adamlar çıkıyor!")
 		_sars(14.0, 8.0, _yedek.canli_merkez())
 	match evre:
