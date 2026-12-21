@@ -22,6 +22,7 @@ func _ready() -> void:
 	K.yeni_oyun("tuccar", 2, false)
 	_yerler()
 	_lordlar()
+	_bagimsiz_kurallari()
 	_kayit()
 	K.kayit_sil(YUVA)
 	print("dunya_uretim_test: %d denetim, %d hata" % [sayac, hata])
@@ -87,3 +88,19 @@ func _kayit() -> void:
 	denetle(K.yukle(YUVA), "kayıt yüklendi")
 	denetle(K.yerlesimler.size() == n and K.ordular.size() == o, "yerleşim/ordu sayısı korundu")
 	denetle(K.yerlesimler.filter(func(y): return y.has("bagimsiz")).size() == 12, "bağımsız bayrağı kayıtta")
+
+## Bağımsız yerleşim tarafsızdır: düşman sayılmaz, ticaret yolu savaşta kapanmaz.
+func _bagimsiz_kurallari() -> void:
+	var b: Dictionary = K.yerlesimler.filter(func(y): return y.has("bagimsiz"))[0]
+	denetle(K.yer_krallik(b) == -1, "bağımsız yer_krallik -1")
+	var normal: Dictionary = K.yerlesimler[0]
+	denetle(K.yer_krallik(normal) == int(normal["krallik"]), "normal yer krallığı korunur")
+	for k in K.KRALLIKLAR.size():
+		K.savaslar.append([K.oyuncu_krallik if K.oyuncu_krallik >= 0 else 0, k])
+	denetle(not K.oyuncuya_dusman(K.yer_krallik(b)), "bağımsız yer düşman sayılmaz")
+	var ob := b.duplicate()
+	var dusman_yer := normal.duplicate()
+	for k in K.KRALLIKLAR.size():
+		if k != int(b["krallik"]):
+			dusman_yer["krallik"] = k
+			denetle(K.akis_acik(ob, dusman_yer), "bağımsızla ticaret savaşta açık (krallık %d)" % k)

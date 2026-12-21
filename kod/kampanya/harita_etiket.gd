@@ -65,9 +65,12 @@ func _draw() -> void:
 		var top := gw + kr_ * 2.6 + u * 0.2
 		var yuk := u * (0.44 if not koy else 0.34)
 		var sol := m - Vector2(top * 0.5, yuk * 0.5)
-		var dusman: bool = K.oyuncuya_dusman(y["krallik"])
+		var dusman: bool = K.oyuncuya_dusman(K.yer_krallik(y))
 		_levha(sol, top, yuk, y["sahip"] == "Sen")
-		_kalkan(sol + Vector2(kr_ + u * 0.08, yuk * 0.42), kr_, kd["renk"], kd.get("renk2", Tema.ALTIN))
+		if y.get("bagimsiz", false):
+			_kalkan(sol + Vector2(kr_ + u * 0.08, yuk * 0.42), kr_, Color(0.5, 0.5, 0.52), Color(0.82, 0.82, 0.84))
+		else:
+			_kalkan(sol + Vector2(kr_ + u * 0.08, yuk * 0.42), kr_, kd["renk"], kd.get("renk2", Tema.ALTIN))
 		var yr := Color(1, 0.7, 0.62) if dusman else (Tema.ALTIN_ACIK if not koy else Tema.YAZI)
 		draw_string_outline(f, sol + Vector2(kr_ * 2.3 + u * 0.12, yuk * 0.72), ad, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(2, fs / 6), Color(0, 0, 0, 0.8))
 		draw_string(f, sol + Vector2(kr_ * 2.3 + u * 0.12, yuk * 0.72), ad, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, yr)

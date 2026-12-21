@@ -1600,7 +1600,7 @@ func garnizon_ordusu(y: Dictionary) -> Dictionary:
 func kusatilabilir(y: Dictionary) -> bool:
 	if y["tur"] == "koy":
 		return false
-	return oyuncuya_dusman(y["krallik"])
+	return oyuncuya_dusman(yer_krallik(y))
 
 func kusatma_kurulumu(y: Dictionary) -> Dictionary:
 	var o := oyuncu()
@@ -1936,9 +1936,13 @@ func akis_yollari() -> Array:
 					_akis_yollari.append([i, j, false])
 	return _akis_yollari
 
+## Bağımsız yerleşim hiçbir krallığa bağlı değildir: savaş/düşmanlık ve ticaret kapanması uygulanmaz (-1).
+func yer_krallik(y: Dictionary) -> int:
+	return -1 if y.get("bagimsiz", false) else int(y["krallik"])
+
 func akis_acik(a: Dictionary, b: Dictionary) -> bool:
-	var ka := int(a["krallik"])
-	var kb := int(b["krallik"])
+	var ka := yer_krallik(a)
+	var kb := yer_krallik(b)
 	return ka < 0 or kb < 0 or ka == kb or not savasta(ka, kb)
 
 ## Bir gün boyunca komşu pazarlar arasında mal taşır. Toplam stok korunur.
@@ -2022,7 +2026,7 @@ func atolye_kar(y: Dictionary, tur: String) -> int:
 	return roundi(tam * adet / ATOLYE_URETIM * (1.0 + perk("atolye_kar")))
 
 func atolye_kapali(y: Dictionary) -> bool:
-	return oyuncuya_dusman(y["krallik"])
+	return oyuncuya_dusman(yer_krallik(y))
 
 func atolye_kur(y: Dictionary, tur: String) -> String:
 	if y.has("atolye"):
@@ -2705,7 +2709,7 @@ func _lord_gunu() -> void:
 
 func _yerlesimde(o: Dictionary) -> bool:
 	for y in yerlesimler:
-		if (y["konum"] as Vector2).distance_to(o["konum"]) < 1.2 and not oyuncuya_dusman(y["krallik"]):
+		if (y["konum"] as Vector2).distance_to(o["konum"]) < 1.2 and not oyuncuya_dusman(yer_krallik(y)):
 			return true
 	return false
 
@@ -3147,7 +3151,7 @@ const TURNUVA_UCRETI := 100
 const TURNUVA_ODULU := 600
 
 func turnuva_var_mi(y: Dictionary) -> bool:
-	return y["tur"] == "sehir" and int(turnuvalar.get(y["ad"], 0)) >= gun() and not oyuncuya_dusman(y["krallik"])
+	return y["tur"] == "sehir" and int(turnuvalar.get(y["ad"], 0)) >= gun() and not oyuncuya_dusman(yer_krallik(y))
 
 func _turnuva_ac() -> void:
 	var adaylar := yerlesimler.filter(func(y): return y["tur"] == "sehir" and int(turnuvalar.get(y["ad"], 0)) < gun())

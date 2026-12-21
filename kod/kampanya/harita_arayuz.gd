@@ -568,10 +568,12 @@ func yerlesim_ac(y: Dictionary) -> void:
 	var kr: Dictionary = K.kr(y["krallik"])
 	var tur: String = {"sehir": "Şehir", "kale": "Kale", "koy": "Köy"}[y["tur"]]
 	var metin: String = "%s · %s krallığı · Sahibi: %s\n%s" % [tur, kr["ad"], y["sahip"], kr["tarif"]]
+	if y.get("bagimsiz", false):
+		metin = "%s · Bağımsız yerleşim · Yönetim: %s\nHiçbir krallığa bağlı değil; savaşta tarafsız, pazarı her zaman açık." % [tur, y["sahip"]]
 	var kesif: String = K.kesfet(y)
 	if not kesif.is_empty():
 		metin += "\n" + kesif
-	var dusman: bool = K.oyuncuya_dusman(y["krallik"])
+	var dusman: bool = K.oyuncuya_dusman(K.yer_krallik(y))
 	var dugmeler := []
 	if y.get("kamp_var", false):
 		metin += "\nYakındaki haydut kampı köyü yoksullaştırıyor."
@@ -1846,11 +1848,11 @@ func bilgi_karti(nesne: Dictionary, yerlesim: bool, ekran: Vector2) -> void:
 		satir.call("asker", "Milis", str(K.milis(y)))
 		if y["tur"] != "koy":
 			satir.call("kalkan", "Garnizon", "%d asker" % Kampanya.toplam(K.garnizon(y)))
-		if not K.oyuncuya_dusman(y["krallik"]) and y.has("gonullu"):
+		if not K.oyuncuya_dusman(K.yer_krallik(y)) and y.has("gonullu"):
 			satir.call("moral", "Gönüllüler", str(Kampanya.toplam(y["gonullu"])))
 		satir.call("krallik", "Durum", "Savaşta" if K.krallik_savasta(y["krallik"]) else "Barışta",
 			Tema.KIRMIZI if K.krallik_savasta(y["krallik"]) else Tema.YESIL)
-		if K.oyuncuya_dusman(y["krallik"]):
+		if K.oyuncuya_dusman(K.yer_krallik(y)):
 			satir.call("", "Sana karşı", "Düşman", Tema.KIRMIZI)
 		if K.turnuva_var_mi(y):
 			satir.call("kupa", "Turnuva", "%d. güne kadar" % int(K.turnuvalar[y["ad"]]), Tema.ALTIN_ACIK)
