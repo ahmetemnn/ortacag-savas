@@ -1,0 +1,89 @@
+extends Node
+## godot --headless res://araclar/dunya_uretim_test.tscn
+## OC-0043 entegrasyonu: 8 krallıkta 32 şehir / 48 kale / 120 köy, 12 bağımsız yerleşim, 104 lord,
+## benzersiz adlar, mesafe, kayıt/yükleme. Yalnız ayrılmış test yuvasını kullanır.
+const YUVA := 902043
+var K := Kampanya
+var sayac := 0
+var hata := 0
+
+func denetle(kosul: bool, notu: String) -> void:
+	sayac += 1
+	if not kosul:
+		hata += 1
+		printerr("BAŞARISIZ · ", notu)
+
+func _ready() -> void:
+	if K.kayit_var(YUVA):
+		printerr("Test yuvası dolu, işlem yapılmadı.")
+		get_tree().quit(2)
+		return
+	K.yuva = YUVA
+	K.yeni_oyun("tuccar", 2, false)
+	_yerler()
+	_lordlar()
+	_kayit()
+	K.kayit_sil(YUVA)
+	print("dunya_uretim_test: %d denetim, %d hata" % [sayac, hata])
+	get_tree().quit(1 if hata else 0)
+
+func _yerler() -> void:
+	var say := {}
+	var adlar := {}
+	var bagimsiz := 0
+	for y in K.yerlesimler:
+		denetle(not adlar.has(y["ad"]), "ad benzersiz: " + y["ad"])
+		adlar[y["ad"]] = true
+		denetle(y["krallik"] >= 0 and y["krallik"] < K.KRALLIKLAR.size(), "krallik geçerli: " + y["ad"])
+		if y.has("bagimsiz"):
+			bagimsiz += 1
+			continue
+		if K.SINIR_KOYLERI.any(func(s): return s[0] == y["ad"]):
+			continue
+		var kt: String = "%d/%s" % [y["krallik"], y["tur"]]
+		say[kt] = int(say.get(kt, 0)) + 1
+	for k in K.KRALLIKLAR.size():
+		denetle(int(say.get("%d/sehir" % k, 0)) == 4, "krallık %d: 4 şehir (%s)" % [k, say.get("%d/sehir" % k, 0)])
+		denetle(int(say.get("%d/kale" % k, 0)) == 6, "krallık %d: 6 kale (%s)" % [k, say.get("%d/kale" % k, 0)])
+		denetle(int(say.get("%d/koy" % k, 0)) == 15, "krallık %d: 15 köy (%s)" % [k, say.get("%d/koy" % k, 0)])
+		# Mevcut adlar ve sıra korunur
+		for i in K.YER_ADLARI[k].size():
+			var y: Dictionary = K.yerlesim_bul(K.YER_ADLARI[k][i])
+			denetle(not y.is_empty(), "mevcut yer korundu: " + K.YER_ADLARI[k][i])
+	denetle(bagimsiz == 12, "12 bağımsız yerleşim: %d" % bagimsiz)
+	for i in K.yerlesimler.size():
+		for j in i:
+			var d: float = K.yerlesimler[i]["konum"].distance_to(K.yerlesimler[j]["konum"])
+			if d < 5.99 and not K.SINIR_KOYLERI.any(func(s): return s[0] == K.yerlesimler[i]["ad"] or s[0] == K.yerlesimler[j]["ad"]):
+				denetle(false, "yerler çok yakın: %s / %s (%.1f)" % [K.yerlesimler[i]["ad"], K.yerlesimler[j]["ad"], d])
+	for y in K.yerlesimler:
+		denetle(K.gecilir_mi(y["konum"]), "yer yürünebilir: " + y["ad"])
+		denetle(K.kr(y["krallik"]).has("ad"), "kr() güvenli: " + y["ad"])
+
+func _lordlar() -> void:
+	var lordlar := K.ordular.filter(func(o): return o["tur"] == "lord")
+	denetle(lordlar.size() >= 100, "en az 100 lord: %d" % lordlar.size())
+	var adlar := {}
+	for o in lordlar:
+		denetle(not adlar.has(o["ad"]), "lord adı benzersiz: " + o["ad"])
+		adlar[o["ad"]] = true
+	for k in K.KRALLIKLAR.size():
+		var kl := lordlar.filter(func(o): return o["krallik"] == k)
+		denetle(kl.size() == 13, "krallık %d: 13 lord (%d)" % [k, kl.size()])
+		for l in K.LORDLAR[k].size():
+			denetle(kl.any(func(o): return o["lord_no"] == l and o["ad"] == K.LORDLAR[k][l]), "mevcut lord indeksi korundu %d/%d" % [k, l])
+	var ek := lordlar.filter(func(o): return o["lord_no"] >= 3)
+	var toplam := 0
+	for o in lordlar:
+		toplam += K.toplam(o["birlik"])
+	denetle(toplam > 0 and ek.size() == 80, "80 ek lord, toplam asker %d" % toplam)
+
+func _kayit() -> void:
+	var n := K.yerlesimler.size()
+	var o := K.ordular.size()
+	denetle(K.kaydet(), "kayıt yazıldı")
+	K.yerlesimler = []
+	K.ordular = []
+	denetle(K.yukle(YUVA), "kayıt yüklendi")
+	denetle(K.yerlesimler.size() == n and K.ordular.size() == o, "yerleşim/ordu sayısı korundu")
+	denetle(K.yerlesimler.filter(func(y): return y.has("bagimsiz")).size() == 12, "bağımsız bayrağı kayıtta")

@@ -59,7 +59,7 @@ func _lordlar() -> Array:
 ## Gerçek kampanyada her lord, farklı güçlerle: sonuç eski güvenlik koşullarını sağlar.
 func _eski_kosullar() -> void:
 	var lordlar := _lordlar()
-	denetle(lordlar.size() == K.KRALLIKLAR.size() * 3, "Kampanyada lordlar kuruldu")
+	denetle(lordlar.size() == K.KRALLIKLAR.size() * DunyaKatalogu.LORD_HEDEF, "Kampanyada lordlar kuruldu")
 	var bulunan := 0
 	for carpan in [1, 3, 8]:
 		for d in lordlar:

@@ -435,7 +435,7 @@ func yeni_oyun(bas: String, krallik := -1, hemen_kaydet := true) -> void:
 	for y in yerlesimler:
 		_gonullu_yenile(y, true)
 	for k in KRALLIKLAR.size():
-		for l in 3:
+		for l in DunyaKatalogu.LORD_HEDEF:
 			_lord_cikar(k, l, true)
 	for i in 12:
 		_haydut_cikar()
@@ -552,6 +552,75 @@ func _yerlesimleri_kur() -> void:
 			konumlar.append(p)
 			yerlesimler.append({"ad": adlar[konumlar.size() - 1], "tur": turler[konumlar.size() - 1], "krallik": k,
 				"konum": p, "sahip": LORDLAR[k][(konumlar.size() - 1) % 3]})
+	_ek_yerlesimleri_kur()
+	_bagimsiz_yerlesimleri_kur()
+
+func _gecerli_yer_mi(p: Vector2, k: int) -> bool:
+	var h := yukseklik(p.x, p.y)
+	return gecilir_mi(p) and h <= 7.0 and h >= 0.4 and (k < 0 or bolge(p.x, p.y) == k)
+
+## DunyaKatalogu ek adlarıyla krallık başına 4 şehir, 6 kale, 15 köy'e tamamlar. Mevcut yerleşimler ve sıraları değişmez.
+func _ek_yerlesimleri_kur() -> void:
+	for k in KRALLIKLAR.size():
+		var sayi := {"sehir": 0, "kale": 0, "koy": 0}
+		var ilk_yer := yerlesimler.size()
+		for y in yerlesimler:
+			if y["krallik"] == k and not y.has("bagimsiz"):
+				sayi[y["tur"]] += 1
+		var hedef := {"sehir": DunyaKatalogu.SEHIR_HEDEF, "kale": DunyaKatalogu.KALE_HEDEF, "koy": DunyaKatalogu.KOY_HEDEF}
+		var istenen: Array = []
+		for tur in ["sehir", "kale", "koy"]:
+			var adlar := DunyaKatalogu.yer_adlari(k, tur)
+			for i in mini(maxi(hedef[tur] - sayi[tur], 0), adlar.size()):
+				istenen.append({"ad": adlar[i], "tur": tur})
+		if istenen.is_empty():
+			continue
+		var merkez: Vector2 = KRALLIKLAR[k]["merkez"]
+		var mevcut: Array[Vector2] = []
+		for y in yerlesimler:
+			mevcut.append(y["konum"])
+		var r := RandomNumberGenerator.new()
+		r.seed = 7770 + k
+		var adaylar: Array[Vector2] = []
+		for i in 1600:
+			var p := merkez + Vector2(r.randf_range(-90, 90), r.randf_range(-80, 80))
+			if _gecerli_yer_mi(p, k):
+				adaylar.append(p)
+		var secilen: Array[Vector2] = []
+		for md in [14.0, 11.0, 8.0, 6.0]:
+			secilen = DunyaKatalogu.konum_sec(adaylar, mevcut, merkez, md)
+			if secilen.size() >= istenen.size():
+				break
+		var mevcut_lord: int = LORDLAR[k].size()
+		for i in mini(secilen.size(), istenen.size()):
+			var sahip: String = lord_adi(k, mevcut_lord + i % DunyaKatalogu.lord_adlari(k).size())
+			yerlesimler.append({"ad": istenen[i]["ad"], "tur": istenen[i]["tur"], "krallik": k,
+				"konum": secilen[i], "sahip": sahip})
+		if secilen.size() < istenen.size():
+			push_warning("Krallık %d: %d ek yer yerleştirilemedi" % [k, istenen.size() - secilen.size()])
+
+## Krallıklara bağlı olmayan 12 bağımsız yerleşim. "krallik" bulunduğu bölge (kr() güvenli), "bagimsiz" bayrağı ve kendi sahibi var.
+func _bagimsiz_yerlesimleri_kur() -> void:
+	var adlar := DunyaKatalogu.bagimsiz_adlari()
+	var mevcut: Array[Vector2] = []
+	for y in yerlesimler:
+		mevcut.append(y["konum"])
+	var r := RandomNumberGenerator.new()
+	r.seed = 4343
+	var adaylar: Array[Vector2] = []
+	for i in 3000:
+		var p := Vector2(r.randf_range(-230, 230), r.randf_range(-170, 170))
+		if _gecerli_yer_mi(p, -1):
+			adaylar.append(p)
+	var secilen: Array[Vector2] = []
+	for md in [24.0, 18.0, 12.0, 8.0]:
+		secilen = DunyaKatalogu.konum_sec(adaylar, mevcut, Vector2.ZERO, md)
+		if secilen.size() >= adlar.size():
+			break
+	for i in mini(secilen.size(), adlar.size()):
+		var p := secilen[i]
+		yerlesimler.append({"ad": adlar[i], "tur": "koy", "krallik": bolge(p.x, p.y), "konum": p,
+			"sahip": adlar[i] + " Meclisi", "bagimsiz": true})
 
 func _ordu(tur: String, ad: String, krallik: int, konum: Vector2, birlik: Dictionary) -> Dictionary:
 	var o := {"id": sonraki_id, "ad": ad, "tur": tur, "krallik": krallik, "konum": konum, "hedef": konum,
@@ -568,13 +637,23 @@ func krallik_birligi(k: int, sayi: int) -> Dictionary:
 		b[turler[i]] = int(round(sayi * oran[i]))
 	return b
 
+## Lord adı: ilk üç indeks mevcut LORDLAR'dan, sonrası DunyaKatalogu ek adlarından.
+func lord_adi(k: int, l: int) -> String:
+	var mevcut: Array = LORDLAR[k]
+	if l < mevcut.size():
+		return mevcut[l]
+	var ek := DunyaKatalogu.lord_adlari(k)
+	return ek[(l - mevcut.size()) % ek.size()] if not ek.is_empty() else mevcut[l % mevcut.size()]
+
 func _lord_cikar(k: int, l: int, ilk: bool) -> void:
 	var evler := yerlesimler.filter(func(y): return y["krallik"] == k)
 	var ev: Dictionary = evler[l % evler.size()] if ilk else evler[0]
 	var sayi := randi_range(28, 48) if ilk else 18
+	if l >= LORDLAR[k].size():
+		sayi = randi_range(14, 24) if ilk else 12  # ek lordlar küçük bölük: mobilde ordu maliyeti düşük
 	if l == 0:
 		sayi += 12
-	var o := _ordu("lord", LORDLAR[k][l], k, ev["konum"] + Vector2(randf_range(-4, 4), randf_range(-4, 4)), krallik_birligi(k, sayi))
+	var o := _ordu("lord", lord_adi(k, l), k, ev["konum"] + Vector2(randf_range(-4, 4), randf_range(-4, 4)), krallik_birligi(k, sayi))
 	o["lord_no"] = l
 	ordular.append(o)
 
