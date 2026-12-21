@@ -285,6 +285,8 @@ static func _gelir(a, sayfa: VBoxContainer) -> void:
 	var ek := int(ceil(K.Birlikler.ek_maas(o) * indirim + K.Birlikler.garnizon_maasi() * kidem))
 	if ek > 0:
 		gider.append(["Seçkin, komutan, paralı ve garnizon farkı", ek])
+	if K.Sifa.gunluk_gider() > 0:
+		gider.append(["Hekim ve esir ağırlama", int(ceil(K.Sifa.gunluk_gider() * kidem))])
 	var tg := 0
 	for g in gelir:
 		tg += int(g[1])
