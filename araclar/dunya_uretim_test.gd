@@ -23,6 +23,7 @@ func _ready() -> void:
 	_yerler()
 	_lordlar()
 	_bagimsiz_kurallari()
+	_yollar()
 	_kayit()
 	_eski_kayit()
 	_bagimsiz_yikilis()
@@ -148,3 +149,15 @@ func _bagimsiz_yikilis() -> void:
 	K.saat_ekle(24.0)
 	denetle(K.yikik.has(k), "yalnız bağımsız yer kalan krallık %d yıkılır" % k)
 	denetle(K.yerlesimler.has(b) and b["krallik"] == k, "bağımsız yer yerinde kalır")
+
+## Her yerleşime krallığın ilk yerleşiminden (bağımsızlar için en yakın krallık yerinden) kara yolu var.
+func _yollar() -> void:
+	var ulasilamaz: Array = []
+	for y in K.yerlesimler:
+		var baslangic: Dictionary = K.yerlesim_bul(K.YER_ADLARI[y["krallik"]][0])
+		if baslangic.is_empty() or is_same(baslangic, y):
+			continue
+		var yol: PackedVector2Array = K.yol_bul(baslangic["konum"], y["konum"])
+		if yol.is_empty() or yol[-1].distance_to(y["konum"]) >= 8.0:
+			ulasilamaz.append(y["ad"])
+	denetle(ulasilamaz.is_empty(), "tüm yerleşimlere yol var, ulaşılamayan: %s" % [ulasilamaz])
