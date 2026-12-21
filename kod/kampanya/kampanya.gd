@@ -318,6 +318,52 @@ func _kopru_kur(p: Vector2, yon: Vector2) -> Dictionary:
 		uclar.append(uc)
 	return {"orta": (uclar[0] + uclar[1]) * 0.5, "a": uclar[0], "b": uclar[1]}
 
+## Krallık bölge sınırı parçaları (kara üzerinde): ardışık nokta çiftleri [a0, b0, a1, b1, ...].
+## Yalnız araziden deterministik; bir kez hesaplanır, kayda girmez.
+const SINIR_ADIM := 3.0
+var _sinir_onbellek := PackedVector2Array()
+
+func sinir_parcalari() -> PackedVector2Array:
+	if not _sinir_onbellek.is_empty():
+		return _sinir_onbellek
+	var s := SINIR_ADIM
+	var nx := int(YARI.x * 2 / s) + 1
+	var nz := int(YARI.y * 2 / s) + 1
+	var b := PackedInt32Array()
+	b.resize(nx * nz)
+	for j in nz:
+		for i in nx:
+			var x := -YARI.x + i * s
+			var z := -YARI.y + j * s
+			b[j * nx + i] = bolge(x, z) if yukseklik(x, z) > 0.3 else -1
+	# Kare yürüyüşü: hücre kenarlarında krallık değişiyorsa kenar ortalarını birleştir (merdivensiz çizgi)
+	var sonuc := PackedVector2Array()
+	for j in nz - 1:
+		for i in nx - 1:
+			var c := [b[j * nx + i], b[j * nx + i + 1], b[(j + 1) * nx + i + 1], b[(j + 1) * nx + i]]
+			if c.has(-1) or (c[0] == c[1] and c[1] == c[2] and c[2] == c[3]):
+				continue
+			var p := Vector2(-YARI.x + i * s, -YARI.y + j * s)
+			var orta := [p + Vector2(s * 0.5, 0), p + Vector2(s, s * 0.5), p + Vector2(s * 0.5, s), p + Vector2(0, s * 0.5)]
+			var farkli: Array = []
+			for e in 4:
+				if c[e] != c[(e + 1) % 4]:
+					farkli.append(e)
+			if farkli.size() == 2:
+				sonuc.append(orta[farkli[0]])
+				sonuc.append(orta[farkli[1]])
+			elif farkli.size() == 4 and c[0] == c[2] and c[1] == c[3]:
+				sonuc.append(orta[0])
+				sonuc.append(orta[3])
+				sonuc.append(orta[1])
+				sonuc.append(orta[2])
+			else:
+				for e in farkli:
+					sonuc.append(orta[e])
+					sonuc.append(p + Vector2(s, s) * 0.5)
+	_sinir_onbellek = sonuc
+	return sonuc
+
 ## Sığ geçit: nehirden yürüyerek (yavaş) geçilebilir.
 func nehirde(p: Vector2) -> bool:
 	var h := yukseklik(p.x, p.y)

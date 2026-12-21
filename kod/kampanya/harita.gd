@@ -82,6 +82,7 @@ func _ready() -> void:
 	_deniz()
 	_agaclar()
 	_kopruler()
+	_sinirlar()
 	kamera = Camera3D.new()
 	kamera.fov = 42.0
 	kamera.far = 900.0
@@ -374,6 +375,26 @@ func _kopruler() -> void:
 		adet += 1
 	if adet == 0:
 		return
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = renkli_malzeme()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+## Krallık sınırları: araziye yakın ince koyu şerit, tek mesh. Yakından bakınca görünür.
+func _sinirlar() -> void:
+	var pr: PackedVector2Array = K.sinir_parcalari()
+	if pr.is_empty():
+		return
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var renk := Color(0.32, 0.12, 0.1)
+	for i in range(0, pr.size(), 2):
+		var a: Vector2 = pr[i]
+		var b: Vector2 = pr[i + 1]
+		var m := (a + b) * 0.5
+		var h: float = maxf(0.0, K.yukseklik(m.x, m.y)) + 0.35
+		kutu(st, Vector3(m.x, h, m.y), Vector3(a.distance_to(b) + 0.2, 0.12, 0.45), renk, -atan2(b.y - a.y, b.x - a.x))
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.material_override = renkli_malzeme()

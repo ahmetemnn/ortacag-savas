@@ -25,6 +25,7 @@ func _ready() -> void:
 	_bagimsiz_kurallari()
 	_yollar()
 	_kopru()
+	_sinir()
 	_kayit()
 	_eski_kayit()
 	_bagimsiz_yikilis()
@@ -199,3 +200,32 @@ func _kopru() -> void:
 			uz += onceki.distance_to(p)
 			onceki = p
 		denetle(not yol.is_empty() and uz <= k["a"].distance_to(k["b"]) * 1.6 + 2.0, "yol köprüden geçer (%.1f)" % uz)
+
+## Sınır parçaları: çift sayıda nokta, iki yanı farklı krallık ve kara, deterministik.
+func _sinir() -> void:
+	var t := Time.get_ticks_msec()
+	var pr: PackedVector2Array = K.sinir_parcalari()
+	var sure := Time.get_ticks_msec() - t
+	denetle(pr.size() > 0 and pr.size() % 2 == 0, "sınır parçaları var: %d (%d ms, sunucu CPU)" % [pr.size() / 2, sure])
+	var eski := pr.duplicate()
+	K._sinir_onbellek = PackedVector2Array()
+	denetle(K.sinir_parcalari() == eski, "sınır deterministik")
+	var hatali := 0
+	for i in range(0, pr.size(), 2):
+		var m := (pr[i] + pr[i + 1]) * 0.5
+		var d := (pr[i + 1] - pr[i]).normalized()
+		var n := Vector2(-d.y, d.x) * K.SINIR_ADIM * 0.7
+		var a := K.bolge(m.x + n.x, m.y + n.y)
+		var b := K.bolge(m.x - n.x, m.y - n.y)
+		if a == b:
+			hatali += 1
+	denetle(hatali * 20 <= pr.size() / 2, "parçaların en az %%95'inin iki yanı farklı krallık (hatalı %d / %d)" % [hatali, pr.size() / 2])
+	var ciftler := {}
+	for i in range(0, pr.size(), 2):
+		var m := (pr[i] + pr[i + 1]) * 0.5
+		var d := (pr[i + 1] - pr[i]).normalized()
+		var n := Vector2(-d.y, d.x) * K.SINIR_ADIM * 0.5
+		var a := K.bolge(m.x + n.x, m.y + n.y)
+		var b := K.bolge(m.x - n.x, m.y - n.y)
+		ciftler["%d-%d" % [mini(a, b), maxi(a, b)]] = true
+	denetle(ciftler.size() >= 7, "en az 7 komşu krallık çifti: %d" % ciftler.size())
