@@ -59,6 +59,8 @@ func kur(ebeveyn: Node3D, plan: Dictionary, kultur: int, r1: Color, r2: Color, t
 	else:
 		_surlar(plan["kiyi"])
 	for bina in plan["binalar"]:
+		# Her binanın kendi tohumu: ekin ya da sürü değişince evler değişmez
+		r.seed = hash([tohum, bina["merkez"]])
 		_bina(bina, r)
 	for t in plan["tezgahlar"]:
 		_tezgah(t, r)
@@ -415,11 +417,13 @@ func _koy_cevresi(plan: Dictionary, r: RandomNumberGenerator) -> void:
 	var kose := [a.position, Vector2(a.end.x, a.position.y), a.end, Vector2(a.position.x, a.end.y)]
 	for i in 4:
 		_cit(kose[i], kose[(i + 1) % 4])
+	r.seed = hash([plan["agil"], "agac"])
 	_agaclar(plan, r)
 	_ekinler(plan["tarlalar"], float(plan.get("ekin", 0.0)), r)
+	r.seed = 77
 	_suru(a, int(plan.get("suru", 0)), r)
 
-func _coklu(mesh: Mesh, yerler: Array[Transform3D], ad: String) -> void:
+func _coklu(mesh: Mesh, yerler: Array[Transform3D], ad: String, golge := true) -> void:
 	if yerler.is_empty():
 		return
 	var mm := MultiMesh.new()
@@ -432,6 +436,8 @@ func _coklu(mesh: Mesh, yerler: Array[Transform3D], ad: String) -> void:
 	mmi.multimesh = mm
 	mmi.material_override = HaritaSahne.renkli_malzeme()
 	mmi.name = ad
+	if not golge:
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	kok.add_child(mmi)
 
 ## Çit dışında koruluk, içeride birkaç gölgelik ağaç. Biyoma göre sıklık.
@@ -482,10 +488,11 @@ func _ekinler(tarlalar: Array, ekin: float, r: RandomNumberGenerator) -> void:
 		var z := (i / 3 - 1) * 0.42
 		var boy := lerpf(0.15, 1.1, ekin) * (0.85 + 0.07 * (i * 5 % 4))
 		HaritaSahne.prizma(y, Vector3(x, 0, z), Vector3(0.1, boy, 0.16), c.darkened(0.05 * (i % 4)), i * 0.7)
-		if ekin > 0.6:
+		if ekin > 0.6 and Ayarlar.kalite > 0:
 			HaritaSahne.kutu(y, Vector3(x, boy * 0.95, z), Vector3(0.1, 0.24, 0.1), c.lightened(0.12), i * 0.7)
-	var yerler: Array[Transform3D] = []
+	var mesh := y.commit()
 	for t: Rect2 in tarlalar:
+		var yerler: Array[Transform3D] = []
 		var z := t.position.y + 1.0
 		while z < t.end.y - 0.5:
 			var x := t.position.x + 1.0
@@ -493,7 +500,8 @@ func _ekinler(tarlalar: Array, ekin: float, r: RandomNumberGenerator) -> void:
 				yerler.append(Transform3D(Basis(Vector3.UP, r.randf_range(-0.25, 0.25)).scaled(Vector3(1, r.randf_range(0.8, 1.15), 1)), Vector3(x, 0.02, z)))
 				x += 1.35
 			z += 1.7
-	_coklu(y.commit(), yerler, "Ekin")
+		# Tarla başına ayrı parça: görüş dışındaki çizilmez; ince saplar gölge düşürmez
+		_coklu(mesh, yerler, "Ekin", false)
 
 func _suru(a: Rect2, adet: int, r: RandomNumberGenerator) -> void:
 	var y := SurfaceTool.new()

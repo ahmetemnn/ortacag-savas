@@ -25,6 +25,7 @@ const ROLLER := {
 	"tarla": ["Çiftçi", ["Toprak yalan söylemez, ne verirsen onu verir.", "Göğe bakmadan söz vermem."]],
 	"agil": ["Çoban", ["Kurt dumanlı havayı sever, çeteler de.", "Her birinin adını bilirim."]],
 	"degirmen": ["Değirmenci", ["Taş döndükçe ekmek var.", "Rüzgâr bedava, un değil."]],
+	"koylu": ["Köylü", ["Yolcunun duası kabul olur derler.", "Tarladan geliyorum, hâlim yok ama buyur.", "Hayırlı günler."]],
 	"halk": ["Kasabalı", ["Acelem var ama söyle.", "Hayırlı günler yolcu.", "Seni daha önce gördüm mü?"]],
 }
 

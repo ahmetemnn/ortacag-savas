@@ -61,6 +61,6 @@ static func _ekle(binalar: Array, kapilar: Dictionary, tur: String, merkez: Vect
 
 ## Meydanı çevreleyen halka yol ve köy yolu.
 static func sokak_agi() -> Dictionary:
-	var dugum: Array[Vector2] = [Vector2(-18.5, -19), Vector2(0, -19), Vector2(18.5, -19), Vector2(18.5, 18.5), Vector2(0, 18.5), Vector2(-18.5, 18.5), Vector2(0, 38)]
+	var dugum: Array[Vector2] = [Vector2(-17.5, -18), Vector2(0, -18), Vector2(17.5, -18), Vector2(17.5, 18), Vector2(0, 18), Vector2(-17.5, 18), Vector2(0, 38)]
 	var komsu := {0: [1, 5], 1: [0, 2], 2: [1, 3], 3: [2, 4], 4: [3, 5, 6], 5: [4, 0], 6: [4]}
 	return {"dugum": dugum, "komsu": komsu}

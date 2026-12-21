@@ -75,9 +75,15 @@ func _planlar() -> void:
 			for j in ag["komsu"][i]:
 				var yan: Vector2 = (ag["dugum"][j] - ag["dugum"][i]).normalized().orthogonal()
 				for s in 21:
-					for serit in [-2.9, -1.9]:
+					for serit in [-2.1, -1.5]:
 						if engel.any(func(r): return r.grow(0.25).has_point(ag["dugum"][i].lerp(ag["dugum"][j], s / 20.0) + yan * serit)):
 							temiz = false
+		# Görevlilerin durduğu yer şeridin dışında
+		for tur in ["muhtar", "agil", "degirmen"]:
+			var b: Dictionary = p["binalar"].filter(func(x): return x["tur"] == tur)[0]
+			var q: Vector2 = p["kapilar"][tur] + Vector2(-b["yon"].y, b["yon"].x) * 1.5
+			if maxf(absf(q.x), absf(q.y)) < 17.5 + 2.1 + 0.6 and maxf(absf(q.x), absf(q.y)) > 14.0:
+				temiz = false
 		denetle(temiz, "%s: halk yolu açık" % y["ad"])
 	denetle(bicim.size() > 100, "köy planları farklı: %d" % bicim.size())
 
@@ -125,6 +131,16 @@ func _hasat_ve_kuraklik() -> void:
 	K.altin = 1000
 	denetle(Koy.kuyu_kaz(y) == "" and K.altin == 1000 - Koy.KUYU_ALTIN and Koy.kuyu_var(y), "kuyu açılır")
 	denetle(Koy.kuyu_kaz(y) != "", "yılda bir kuyu")
+	# Kuyusuz kuraklık hasadı kalıcı azaltır
+	var a: Dictionary = _koyler()[5]
+	var c: Dictionary = _koyler()[6]
+	for z in [a, c]:
+		z["refah"] = 300.0
+		Koy.hazirla(z)["ekin"] = 1.0
+	Koy.hazirla(a)["kayip"] = 20 * Koy.KURAK_KAYIP
+	Koy.hasat(a, 1.0)
+	Koy.hasat(c, 1.0)
+	denetle(K.refah(a) < K.refah(c) - 5.0, "kuraklık hasadı eksiltir: %.0f / %.0f" % [K.refah(a), K.refah(c)])
 	K.saat = saat
 
 func _baskin() -> void:
@@ -160,15 +176,19 @@ func _nakliye() -> void:
 	K.altin = 2000
 	denetle(Koy.nakliye_al(y) == "", "yük alınır")
 	var g: Dictionary = K.gorev("nakliye")
+	denetle(K.altin == 2000 - int(g["guvence"]) and int(g["guvence"]) > 0, "güvence alınır")
 	denetle(int(o["yuk"].get(g["mal"], 0)) == Koy.NAKLIYE_ADET, "mal yüke girer")
 	denetle(Koy.nakliye_al(_koyler()[4]) != "", "aynı anda tek nakliye")
 	denetle(Koy.nakliye_teslim(K.yerlesimler.filter(func(z): return z["tur"] == "sehir" and z["ad"] != g["hedef"])[0]) != "", "yanlış şehirde teslim yok")
 	var guven := Koy.guven(y)
 	var altin := K.altin
-	denetle(Koy.nakliye_teslim(K.yerlesim_bul(g["hedef"])) == "" and K.altin == altin + int(g["ucret"]) and o["yuk"].is_empty() and Koy.guven(y) > guven, "teslim ödenir")
+	denetle(Koy.nakliye_teslim(K.yerlesim_bul(g["hedef"])) == "" and K.altin == altin + int(g["ucret"]) + int(g["guvence"]) and o["yuk"].is_empty() and Koy.guven(y) > guven, "teslim ödenir")
 	denetle(K.gorev("nakliye").is_empty(), "görev kapanır")
 	# Satıp kaçan tazminat öder
+	denetle(Koy.nakliye_al(y) != "", "aynı köy hemen yeni yük vermez")
+	Koy.hazirla(y)["nakliye_gun"] = -100
 	denetle(Koy.nakliye_al(y) == "", "yeni yük")
+	denetle(K.gorevler.filter(func(x): return x["tur"] == "nakliye").size() == 1, "biten nakliyeler birikmez")
 	g = K.gorev("nakliye")
 	o["yuk"] = {}
 	altin = K.altin
@@ -214,6 +234,18 @@ func _sahne() -> void:
 		s.etkiles()
 		denetle(s.arayuz.pencere_acik(), "%s penceresi" % tur)
 		s.arayuz._pencere_kapat()
+	# Hasat ve onarım sahnede görünür
+	K.oyuncu()["birlik"]["piyade"] = 20
+	K.altin = 5000
+	K.yiyecek = 500.0
+	k["ekin"] = 0.95
+	var yanik: int = s.plan["binalar"].filter(func(b): return b.get("harap", false)).size()
+	s._sonuc("muhtar", Koy.onar.bind(y, false), "")
+	denetle(s.plan["binalar"].filter(func(b): return b.get("harap", false)).size() < yanik, "onarım görünür")
+	s._hasat()
+	await get_tree().process_frame
+	denetle(s.find_child("Ekin", true, false) == null, "biçilen tarla boşalır")
+	s.arayuz._pencere_kapat()
 	s.oyuncu.position = Vector3(0, 0.05, 40)
 	s._girdi = Vector2(0, 1)
 	for i in 150:

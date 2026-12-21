@@ -82,7 +82,7 @@ func _ready() -> void:
 	plan = _koy_plani() if y["tur"] == "koy" else Plan.kur(y["ad"], kiyi_yonu(p))
 	var kd: Dictionary = K.kr(y["krallik"])
 	_ortam(p, kd)
-	Gorsel.new().kur(self, plan, kultur, kd["renk"], kd.get("renk2", Tema.ALTIN), hash(y["ad"]))
+	_gorsel_kur()
 	_tabelalar()
 	_oyuncu_kur()
 	_kisileri_kur(kultur, kd)
@@ -93,6 +93,30 @@ func _ready() -> void:
 	katman.add_child(arayuz)
 	Ses.ortam_muzik("sehir", "sakin")
 	K.pazar_hazirla(y)
+
+var _yapi: Node3D
+var _yapi_imza := 0
+
+func _gorsel_kur() -> void:
+	var p: Vector2 = y["konum"]
+	var kd: Dictionary = Kampanya.kr(y["krallik"])
+	var g := Gorsel.new()
+	g.kur(self, plan, Kampanya.bolge(p.x, p.y), kd["renk"], kd.get("renk2", Tema.ALTIN), hash(y["ad"]))
+	if _yapi != null:
+		_yapi.queue_free()
+	_yapi = g.kok
+	_yapi_imza = _koy_imzasi()
+
+func _koy_imzasi() -> int:
+	return hash([roundi(float(plan.get("ekin", 0.0)) * 20.0), plan.get("suru", 0), plan["binalar"].filter(func(b): return b.get("harap", false)).size()])
+
+## Hasat, onarım ya da koyun alımından sonra köy yeni haliyle çizilir.
+func _koy_yenile() -> void:
+	if not plan["koy"]:
+		return
+	plan = _koy_plani()
+	if _koy_imzasi() != _yapi_imza:
+		_gorsel_kur()
 
 ## Köy planına yaşayan durum eklenir: ekin boyu, sürü, yanmış evler.
 func _koy_plani() -> Dictionary:
@@ -315,6 +339,7 @@ func _kisileri_kur(kultur: int, kd: Dictionary) -> void:
 	var baslar: Array = range(ag["dugum"].size()).filter(func(i): return plan["koy"] or i != 4)  # şehirde 4: çeşme
 	for i in (6 if plan["koy"] else HALK):
 		var k := _kisi("halk", no, kultur, kd)
+		k.serit = Vector2(1.5, 2.1) if plan["koy"] else Vector2(1.9, 2.9)
 		k.gez(ag, baslar[i % baslar.size()])
 		no += 1
 	# En yakın iki kişi hazır gelsin
@@ -410,7 +435,7 @@ func _yakini_bul() -> void:
 	if _mekan != "":
 		arayuz.etkilesim_goster("%s · gir" % plan["mekanlar"][_mekan][0])
 	elif _yakin != null:
-		arayuz.etkilesim_goster("%s ile konuş" % Sohbet.unvan(_yakin.rol))
+		arayuz.etkilesim_goster("%s ile konuş" % Sohbet.unvan(_rol(_yakin.rol)))
 	else:
 		arayuz.etkilesim_goster("")
 
@@ -512,9 +537,12 @@ func etkiles() -> void:
 	elif _yakin != null:
 		konus(_yakin)
 
+func _rol(r: String) -> String:
+	return "koylu" if r == "halk" and plan["koy"] else r
+
 func konus(k: Node3D) -> void:
 	_birak()
-	arayuz._pencere_ac(Sohbet.unvan(k.rol), "\"%s\"\n\n\"%s\"" % [Sohbet.selam(y, k.rol, k.no), Sohbet.soylenti(y, k.no)],
+	arayuz._pencere_ac(Sohbet.unvan(_rol(k.rol)), "\"%s\"\n\n\"%s\"" % [Sohbet.selam(y, _rol(k.rol), k.no), Sohbet.soylenti(y, k.no)],
 		[["Hoşça kal", _kapat]], 11.0)
 
 ## Pencere kapandıktan sonra durum değişmiş olabilir (savaş ilanı, geçen gün).
@@ -599,13 +627,16 @@ func _koy_secenekleri(tur: String, metin: String, d: Array, ticaret: bool) -> St
 				metin += "\n\nBu yılın hasadı kalktı. Tarla dinleniyor."
 			else:
 				metin += "\n\nEkin %%%d olgunlaştı." % ekin
-				if KoyYasami.hasat_engeli(y) == "":
+				var he := KoyYasami.hasat_engeli(y)
+				if he != "":
+					metin += " %s Yüzde %d olunca biçilir." % [he, int(KoyYasami.HASAT_ESIK * 100.0)] if ekin < int(KoyYasami.HASAT_ESIK * 100.0) else " " + he
+				else:
 					d.append(["Hasada yardım et (1 gün)", _hasat])
 			if KoyYasami.kurak_mi(y["konum"], K.gun()):
 				if KoyYasami.kuyu_var(y):
 					metin += "\nKuraklık sürüyor ama açtırdığın kuyu tarlayı ayakta tutuyor."
 				else:
-					metin += "\nToprak çatlıyor, yağmur yok. Kuyu açılmazsa ekin kuruyacak."
+					metin += "\nToprak çatlıyor, yağmur yok. Kuyu açılmazsa her gün hasattan eksiliyor."
 					d.append(["Kuyu açtır (%d altın)" % KoyYasami.KUYU_ALTIN, _sonuc.bind(tur, KoyYasami.kuyu_kaz.bind(y), "Kuyudan su geldi! Köylü bayram ediyor.")])
 		"agil":
 			metin += "\n\nSürüde %d baş var." % int(k["suru"])
@@ -615,20 +646,30 @@ func _koy_secenekleri(tur: String, metin: String, d: Array, ticaret: bool) -> St
 			if h == "":
 				var z := KoyYasami.nakliye_hedefi(y)
 				metin += "\n\n%d birim %s %s şehrine gidecek. %d gün süren var." % [KoyYasami.NAKLIYE_ADET, String(K.MALLAR[y["uretim"][0]][0]).to_lower(), z["ad"], KoyYasami.NAKLIYE_GUN]
-				d.append(["Yükü üstlen (%d altın)" % KoyYasami.nakliye_ucreti(y), _sonuc.bind(tur, KoyYasami.nakliye_al.bind(y), "Çuvallar arabana yüklendi. Yolun açık olsun.")])
+				d.append(["Yükü üstlen (ücret %d, güvence %d altın)" % [KoyYasami.nakliye_ucreti(y), KoyYasami.depozito(y)], _sonuc.bind(tur, KoyYasami.nakliye_al.bind(y), "Çuvallar arabana yüklendi. Yolun açık olsun.")])
 			else:
 				metin += "\n\n" + h
 	return metin
 
 ## Ordu bir gün tarlada çalışır.
 func _hasat() -> void:
+	var once := Kampanya.moral
 	var h := KoyYasami.hasada_yardim(y)
 	Kampanya.kaydet()
 	_saat_uygula()
+	_koy_yenile()
 	if engel(y) != "":
 		cik()
 	else:
-		mekan_ac("tarla", h if h != "" else "Ambarlar doldu, eline sağlık! Payına düşen erzağı arabana koyduk.")
+		mekan_ac("tarla", h if h != "" else "Ambarlar doldu, eline sağlık! Payına düşen erzağı arabana koyduk.", _gun_ozeti(once) if h == "" else "")
+
+## Geçen günün gerçek bilançosu: açlık, ödenmeyen maaş ya da firar gizlenmesin.
+func _gun_ozeti(once: float) -> String:
+	var K := Kampanya
+	var metin := "Bir gün geçti. Moral %+d (%d)." % [roundi(K.moral - once), int(K.moral)]
+	for h in K.olaylar.filter(func(o): return String(o).begins_with("Gün %d:" % K.gun())).slice(0, 4):
+		metin += "\n" + h
+	return metin
 
 func _sehir_secenekleri(tur: String, metin: String, d: Array, ticaret: bool) -> String:
 	var K := Kampanya
@@ -674,6 +715,7 @@ func _sehir_secenekleri(tur: String, metin: String, d: Array, ticaret: bool) -> 
 
 func _sonuc(tur: String, f: Callable, basari: String) -> void:
 	var hata: String = f.call()
+	_koy_yenile()
 	arayuz.kisa_mesaj(hata if hata != "" else basari)
 	mekan_ac(tur, hata if hata != "" else basari)
 
@@ -706,10 +748,7 @@ func _gecele() -> void:
 	K.moral = minf(100.0, K.moral + 5.0)
 	K.kaydet()
 	_saat_uygula()
-	# Gecenin gerçek bilançosu: açlık, ödenmeyen maaş ya da firar gizlenmesin
-	var metin := "Bir gün geçti. Moral %+d (%d)." % [roundi(K.moral - once), int(K.moral)]
-	for h in K.olaylar.filter(func(o): return String(o).begins_with("Gün %d:" % K.gun())).slice(0, 4):
-		metin += "\n" + h
+	var metin := _gun_ozeti(once)
 	if engel(y) != "":
 		cik()
 	else:

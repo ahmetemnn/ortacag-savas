@@ -6,3 +6,4 @@
 4. Tamamlanan her işte DURUM.md içindeki son değişikliği, test sonucunu ve sıradaki somut adımı güncelle. Diğer belgeleri yalnızca ilgili bilgiler değiştiğinde düzenle. Uzun günlükleri sohbete veya depoya ekleme.
 5. Kodla beraber notları geliştirme dalına kaydet. GitHub dal ucunu ve değişen dosyaları doğrula. Eşzamanlı değişiklikleri ezme. Yeni dal açıldıysa kullanıcıya dal adını bildir.
 6. Türkçe ve kısa rapor ver. Değişikliği, test sonucunu, kalan riski ve GitHub bağlantısını paylaş. Derleme, GitHub kaydı ve canlı yayın durumlarını ayrı belirt.
+7. Projeyi tek başına Claude yürütür. Geliştirme `claude/` dallarında yapılır, testten sonra PR ile `codex/0.50-dunya-haritasi` geliştirme dalına birleştirilir. `main`, yayın, iş akışları ve sırlar yalnız kullanıcının açık isteğiyle değişir.

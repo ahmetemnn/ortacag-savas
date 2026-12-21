@@ -7,7 +7,7 @@ extends RefCounted
 const GUVEN_ILK := 30.0
 const GUVEN_DOST := 60.0
 const EKIN_GUN := 62.0          # ilkbaharda ekilen tarla yaz sonunda olgunlaşır
-const HASAT_ESIK := 0.75        # oyuncu bu orandan sonra hasada yardım edebilir
+const HASAT_ESIK := 0.85        # oyuncu bu orandan sonra hasada yardım edebilir
 const BASKIN_MENZIL := 10.0
 const BASKIN_SANS := 0.22
 const BASKIN_ARA := 8           # aynı köye iki baskın arasında en az gün
@@ -15,10 +15,12 @@ const KURAK_SANS := 28          # yüzde: bir bölgenin yazı kurak geçer
 const ONARIM_ALTIN := 120
 const ONARIM_KERESTE := 4
 const KUYU_ALTIN := 150
-const KOYUN_ALTIN := 20
+const KOYUN_ALTIN := 65
 const KOYUN_ERZAK := 14.0
 const NAKLIYE_GUN := 12
 const NAKLIYE_ADET := 8
+const NAKLIYE_ARA := 15         # aynı köy bu kadar gün sonra yeni yük verir
+const KURAK_KAYIP := 0.022      # kuyusuz her kurak gün hasattan kalıcı düşer
 
 static func hazirla(y: Dictionary) -> Dictionary:
 	if not y.get("koy") is Dictionary:
@@ -72,8 +74,9 @@ static func mevsim_gunu(gun: int) -> int:
 
 static func gunluk() -> void:
 	var K := Kampanya
-	var ceteler := K.ordular.filter(func(o): return o["tur"] == "haydut" and not o.has("himaye_avi") and K.toplam(o["birlik"]) > 0)
+	var ceteler := K.ordular.filter(func(o): return o["tur"] == "haydut" and not o.has("himaye_avi") and not o.has("gorev") and not o.has("kamp_koyu") and not o.get("taht", false) and K.toplam(o["birlik"]) > 0)
 	var g := mevsim_gunu(K.gun())
+	var bicen: Array = []
 	for y in K.yerlesimler:
 		if not koy_mu(y):
 			continue
@@ -85,12 +88,15 @@ static func gunluk() -> void:
 		else:
 			var uretim := float(K.HavaProfili.durum(K.saat, K.biyom(konum.x, konum.y)).uretim)
 			var hiz := uretim / EKIN_GUN * (1.0 - 0.6 * float(k["hasar"]) / 100.0)
-			if kurak:
-				hiz *= 0.8 if kuyu_var(y) else 0.3
+			if kurak and not kuyu_var(y):
+				hiz *= 0.3
+				k["kayip"] = minf(0.5, float(k.get("kayip", 0.0)) + KURAK_KAYIP)
 			k["ekin"] = minf(1.0, float(k["ekin"]) + hiz)
 			# Olgun tarla biçilir; sonbahar sonunda yarım ekin de toplanır
 			if float(k["ekin"]) >= 1.0 or (g == 89 and float(k["ekin"]) > 0.2):
 				hasat(y, 1.0)
+				if ilgili(y):
+					bicen.append(y["ad"])
 		if kurak and not kuyu_var(y):
 			y["refah"] = maxf(114.0, K.refah(y) * 0.997)
 		if float(k["hasar"]) > 0.0:
@@ -101,6 +107,8 @@ static func gunluk() -> void:
 		# İlgilenilmeyen köyde güven yavaşça ilk düzeye döner
 		k["guven"] = move_toward(float(k["guven"]), GUVEN_ILK, 0.08)
 		_baskin_denetle(y, k, ceteler)
+	if not bicen.is_empty():
+		K.haber("Gün %d: Hasat kalktı: %s%s." % [K.gun(), ", ".join(bicen.slice(0, 3)), " ve %d köy daha" % (bicen.size() - 3) if bicen.size() > 3 else ""])
 	_nakliye_gunu()
 
 static func suru_siniri(y: Dictionary) -> int:
@@ -113,15 +121,14 @@ static func kuyu_var(y: Dictionary) -> bool:
 static func hasat(y: Dictionary, verim: float) -> void:
 	var K := Kampanya
 	var k := hazirla(y)
-	var oran := float(k["ekin"]) * verim
+	var oran := float(k["ekin"]) * (1.0 - float(k.get("kayip", 0.0))) * verim
+	k["kayip"] = 0.0
 	y["refah"] = minf(608.0, K.refah(y) * (1.0 + 0.07 * oran))
 	K.pazar_hazirla(y)
 	for m in y["uretim"]:
 		y["stok"][m] = minf(60.0, K._stok(y, m) + 10.0 * oran)
 	k["ekin"] = 0.0
 	k["hasat_yil"] = yil()
-	if ilgili(y):
-		K.haber("Gün %d: %s hasadı kaldırdı%s." % [K.gun(), y["ad"], ", bereketli bir yıl" if oran >= 0.95 else ""])
 
 ## Haberi oyuncuyu ilgilendiren köy: kendi köyü, himayesi ya da dostu.
 static func ilgili(y: Dictionary) -> bool:
@@ -140,7 +147,9 @@ static func _baskin_denetle(y: Dictionary, k: Dictionary, ceteler: Array) -> voi
 		var o: Dictionary = K.oyuncu()
 		if K.statu != "haydut" and (o["konum"] as Vector2).distance_to(konum) < 8.0 and K.guc(o) > K.guc(c) * 0.8:
 			return
-		if ilgili(y):
+		# Aynı çete için bir kez uyar; himayeli yerde himaye uyarısı zaten var
+		if ilgili(y) and not K.himayede(y) and int(k.get("uyari", -1)) != int(c["id"]):
+			k["uyari"] = int(c["id"])
 			K.haber("Gün %d: %s yakınında %d kişilik bir çete dolaşıyor, köylü tedirgin." % [K.gun(), y["ad"], K.toplam(c["birlik"])])
 		if K.gun() - int(k["baskin"]) >= BASKIN_ARA and randf() < BASKIN_SANS:
 			baskin(y, c)
@@ -253,34 +262,45 @@ static func nakliye_engeli(y: Dictionary) -> String:
 		return "Zaten bir nakliye işin var."
 	if guven(y) < 15.0:
 		return "Köylü malını sana emanet etmiyor."
+	var kalan := int(hazirla(y).get("nakliye_gun", -100)) + NAKLIYE_ARA - K.gun()
+	if kalan > 0:
+		return "Ambar yeni boşaldı. %d gün sonra yeniden yük olur." % kalan
 	K.pazar_hazirla(y)
 	var m: String = y["uretim"][0]
 	var o: Dictionary = K.oyuncu()
+	if K.altin < depozito(y):
+		return "Köy, yük için %d altın güvence istiyor." % depozito(y)
 	if K.yuk_agirligi(o) + NAKLIYE_ADET * int(K.MALLAR[m][2]) > K.kapasite(o):
 		return "Yükünde %d birim için yer yok." % (NAKLIYE_ADET * int(K.MALLAR[m][2]))
 	if nakliye_hedefi(y).is_empty():
 		return "Yakında gidilecek bir şehir yok."
 	return ""
 
-## Düşman olmayan en yakın şehir.
+## Yükün değerinin yarısı güvence olarak alınır, teslimde geri verilir.
+static func depozito(y: Dictionary) -> int:
+	Kampanya.pazar_hazirla(y)
+	return int(NAKLIYE_ADET * int(Kampanya.MALLAR[y["uretim"][0]][1]) * 0.5)
+
+static func _yol_var(a: Vector2, b: Vector2) -> bool:
+	var yol := Kampanya.yol_bul(a, b)
+	return not yol.is_empty() and yol[yol.size() - 1].distance_to(b) < 8.0
+
+## Düşman olmayan ve karadan ulaşılan en yakın şehir.
 static func nakliye_hedefi(y: Dictionary) -> Dictionary:
-	var en := {}
-	var ed := INF
-	for z in Kampanya.yerlesimler:
-		if z["tur"] != "sehir" or Kampanya.oyuncuya_dusman(Kampanya.yer_krallik(z)):
-			continue
-		var d: float = (z["konum"] as Vector2).distance_to(y["konum"])
-		if d < ed:
-			ed = d
-			en = z
-	return en
+	var sehirler: Array = Kampanya.yerlesimler.filter(func(z): return z["tur"] == "sehir" and not Kampanya.oyuncuya_dusman(Kampanya.yer_krallik(z)))
+	var p: Vector2 = y["konum"]
+	sehirler.sort_custom(func(a, b): return p.distance_squared_to(a["konum"]) < p.distance_squared_to(b["konum"]))
+	for z in sehirler.slice(0, 6):
+		if _yol_var(p, z["konum"]):
+			return z
+	return {}
 
 static func nakliye_ucreti(y: Dictionary) -> int:
 	var K := Kampanya
 	K.pazar_hazirla(y)
 	var z := nakliye_hedefi(y)
 	var d: float = (z["konum"] as Vector2).distance_to(y["konum"]) if not z.is_empty() else 0.0
-	return 60 + int(NAKLIYE_ADET * int(K.MALLAR[y["uretim"][0]][1]) * 0.2 + d * 1.5)
+	return 50 + int(NAKLIYE_ADET * int(K.MALLAR[y["uretim"][0]][1]) * 0.08 + d * 1.6)
 
 static func nakliye_al(y: Dictionary) -> String:
 	var h := nakliye_engeli(y)
@@ -292,10 +312,15 @@ static func nakliye_al(y: Dictionary) -> String:
 	var yk: Dictionary = K.yuk(K.oyuncu())
 	yk[m] = int(yk.get(m, 0)) + NAKLIYE_ADET
 	var ucret := nakliye_ucreti(y)
+	var guvence := depozito(y)
+	K.altin -= guvence
+	hazirla(y)["nakliye_gun"] = K.gun()
+	# Biten nakliyeler günlükte birikmesin
+	K.gorevler = K.gorevler.filter(func(g): return g["tur"] != "nakliye" or g["durum"] == "aktif")
 	K.gorevler.append({"tur": "nakliye", "ad": "%s yükü" % y["ad"], "durum": "aktif", "hedef": z["ad"], "koy": y["ad"],
-		"mal": m, "adet": NAKLIYE_ADET, "ucret": ucret, "bitis": K.gun() + NAKLIYE_GUN,
-		"metin": "%s köyünün %d birim %s yükünü %d. güne kadar %s şehrine götür. Ücret %d altın. Yükü satar ya da kaybedersen köy bunu unutmaz." % [
-			y["ad"], NAKLIYE_ADET, String(K.MALLAR[m][0]).to_lower(), K.gun() + NAKLIYE_GUN, z["ad"], ucret]})
+		"mal": m, "adet": NAKLIYE_ADET, "ucret": ucret, "guvence": guvence, "bitis": K.gun() + NAKLIYE_GUN,
+		"metin": "%s köyünün %d birim %s yükünü %d. güne kadar %s şehrine götür. Ücret %d altın; verdiğin %d altın güvence teslimde geri ödenir. Yükü satar ya da kaybedersen bedelini de ödersin." % [
+			y["ad"], NAKLIYE_ADET, String(K.MALLAR[m][0]).to_lower(), K.gun() + NAKLIYE_GUN, z["ad"], ucret, guvence]})
 	K.haber("Gün %d: %s köyünün yükünü %s şehrine götürüyorsun." % [K.gun(), y["ad"], z["ad"]])
 	return ""
 
@@ -311,7 +336,7 @@ static func nakliye_teslim(sehir: Dictionary) -> String:
 	yk[g["mal"]] = int(yk[g["mal"]]) - int(g["adet"])
 	if int(yk[g["mal"]]) <= 0:
 		yk.erase(g["mal"])
-	K.altin += int(g["ucret"])
+	K.altin += int(g["ucret"]) + int(g.get("guvence", 0))
 	g["durum"] = "tamam"
 	g["sonuc"] = "Yük teslim edildi: +%d altın, köyün güveni arttı." % int(g["ucret"])
 	var y: Dictionary = K.yerlesim_bul(g["koy"])
@@ -333,8 +358,10 @@ static func _nakliye_gunu() -> void:
 	var eksik := maxi(0, int(g["adet"]) - int(yk.get(g["mal"], 0)))
 	yk[g["mal"]] = maxi(0, int(yk.get(g["mal"], 0)) - int(g["adet"]))
 	# Satılan yükün bedeli tazmin edilir; nakliye bedava mal kapısı olmasın
-	var tazmin := mini(K.altin, int(eksik * int(K.MALLAR[g["mal"]][1]) * 1.5))
+	var tazmin := mini(K.altin, int(eksik * int(K.MALLAR[g["mal"]][1])))  # güvence de yanar
 	K.altin -= tazmin
+	if eksik == 0:
+		K.altin += int(g.get("guvence", 0))
 	if int(yk[g["mal"]]) <= 0:
 		yk.erase(g["mal"])
 	K.un = maxi(0, K.un - 3)
