@@ -586,3 +586,25 @@ static func etki_uygula(e: Dictionary, p: Vector2) -> String:
 		K.saat_ekle(float(e["saat"]))
 		dokum.append("%d saat geçti" % int(e["saat"]))
 	return "\n\n" + " · ".join(dokum) if not dokum.is_empty() else ""
+
+# ---------------------------------------------------------------- düşman komutanları
+
+## Yenilen lordun nasıl savaştığı unutulmaz.
+static func komutan_tanindi(d: Dictionary) -> void:
+	if d.get("tur", "") != "lord":
+		return
+	if not durum().get("komutan") is Dictionary:
+		durum()["komutan"] = {}
+	durum()["komutan"][d["ad"]] = true
+
+## Savaş penceresindeki satır: tanıdığın, gözcünün ya da izcinin izlediği komutanın huyu bilinir.
+static func komutan_bilgisi(d: Dictionary) -> String:
+	var K := Kampanya
+	var tip: String = K.Komutan.kisilik(d)
+	if tip == "":
+		return ""
+	var taninan = durum().get("komutan")
+	if (taninan is Dictionary and taninan.has(d["ad"])) or gozcu_kalan() > 0.0 or K.Yoldas.etki("izci") > 0.0:
+		var k: Array = K.Komutan.KISILIK[tip]
+		return "\n\nKomutanı %s. %s" % [String(k[0]).to_lower(), k[1]]
+	return "\n\nKomutanının nasıl savaştığını bilmiyorsun. Gözcü ya da izci öğrenebilir."

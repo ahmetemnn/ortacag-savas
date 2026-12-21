@@ -44,3 +44,29 @@ static func su_kenarlari(tohum: int, z: float) -> Vector2:
 	var x := akarsu_x(tohum, z)
 	var uc := 1.0 - smoothstep(UZUNLUK - 6.0, UZUNLUK, absf(z))
 	return Vector2(x - SU_YARI * uc, x + SU_YARI * uc)
+
+## Savaş alanındaki tepeler: Vector3(x, z, yarıçap). Tek tepe yüksek mevzi, iki tepe aralarında dar geçittir.
+## Ordugâhların, safların ve akarsuyun yerine taşmaz.
+const TEPE_H := 2.6
+const TEPE_SANSI := {"dag": 80, "orman": 50, "kar": 55, "volkan": 60, "col": 40, "bozkir": 35, "ova": 35, "kiyi": 30}
+
+static func tepeler(tohum: int, biyom: String) -> Array[Vector3]:
+	var l: Array[Vector3] = []
+	var h := posmod(hash([tohum, "tepe"]), 1000)
+	var sans := int(TEPE_SANSI.get(biyom, 0)) * 10
+	if h >= sans:
+		return l
+	if h < sans * 0.35:
+		l.append(Vector3(-18.5, -1.0, 9.5))
+		l.append(Vector3(18.5, -1.0, 9.5))
+	else:
+		l.append(Vector3(14.0 if h % 2 == 0 else -14.0, -2.0, 10.5))
+	return l
+
+static func tepe_yuksekligi(l: Array[Vector3], x: float, z: float) -> float:
+	var y := 0.0
+	for t in l:
+		var d := Vector2(x - t.x, z - t.y).length() / t.z
+		if d < 1.0:
+			y = maxf(y, TEPE_H * (1.0 - smoothstep(0.3, 1.0, d)))
+	return y

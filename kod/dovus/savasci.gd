@@ -588,6 +588,7 @@ func _isabet_coz() -> void:
 	var acik := hedef.durum == Durum.SERSEM or hedef.durum == Durum.KALDIR
 	if acik:
 		miktar *= 1.15
+	miktar *= yamac_carpani(govde.global_position.y - hedef.govde.global_position.y)
 	var kritik := Kritik.carpan(guc, dayaniklilik, _karsi_atak, arkadan, acik)
 	miktar *= kritik
 	Ses.cal(hedef.bolge_sesi(_bolge(oran, arkadan)), hedef._ses_noktasi(1.2))
@@ -596,6 +597,12 @@ func _isabet_coz() -> void:
 	isabet_etti.emit(hedef, miktar)
 	if kritik > 1.0:
 		kritik_vurdu.emit(hedef, miktar)
+
+## Yamaçta yukarıdan vuran üstündür. Sur ve merdivende geçerli değildir.
+static func yamac_carpani(fark: float) -> float:
+	if Dunya.tepeler.is_empty() or not is_finite(fark):
+		return 1.0
+	return 1.0 + 0.15 * clampf(fark / 0.8, -1.0, 1.0)
 
 ## Saldıran, hedefin önündeki ~140°'lik yayın dışında mı?
 func _arkadan_mi(hedef: Savasci) -> bool:

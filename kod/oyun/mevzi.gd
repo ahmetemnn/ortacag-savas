@@ -93,7 +93,7 @@ func uygula(s: Savas) -> void:
 		var p := hedefler[i]
 		b.merkez = Vector3(p.x, 0, p.y)
 		for a in b.uyeler:
-			a.global_position = b.yuva_konumu(a.yuva) + Vector3.UP * 0.1
+			a.global_position = Dunya.zemine(b.yuva_konumu(a.yuva) + Vector3.UP * 0.1, 0.2)
 			a.reset_physics_interpolation()
 
 func yaz(h: Hud, metin: String, r: Rect2, renk: Color, olcu := 3.3) -> void:

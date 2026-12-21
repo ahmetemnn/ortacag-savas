@@ -108,7 +108,7 @@ func _oldu(_s: Savasci) -> void:
 	var konum := global_position + global_transform.basis.x * 0.9
 	var yon := global_rotation.y
 	gorsel.reparent(get_parent())
-	gorsel.global_position = Vector3(konum.x, 0.0, konum.z)
+	gorsel.global_position = Dunya.zemine(Vector3(konum.x, 0.0, konum.z), 0.0)
 	gorsel.reset_physics_interpolation()
 	gorsel.global_rotation = Vector3(0, yon, 0)
 	gorsel.scale = Vector3.ONE
@@ -127,7 +127,7 @@ func _at_oldu() -> void:
 		yeni = Asker.olustur(_model_adi, savasci.takim, _renk, savasci.ad, isabet, "kilic")
 	get_parent().add_child(yeni)
 	var yan := global_transform.basis.x * (-at._olum_yan)
-	yeni.global_position = Dunya.engelden_cik(global_position + yan * 1.3 + Vector3.UP * 0.1, 0.35)
+	yeni.global_position = Dunya.zemine(Dunya.engelden_cik(global_position + yan * 1.3 + Vector3.UP * 0.1, 0.35), 0.2)
 	yeni.rotation.y = rotation.y
 	yeni.reset_physics_interpolation()
 	var ys: Savasci = yeni.savasci

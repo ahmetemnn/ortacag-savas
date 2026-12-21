@@ -271,7 +271,7 @@ static func kan_golu(konum: Vector3) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	kok.add_child(mi)
 	mi.add_to_group("darbe_kan_efekti")
-	mi.global_position = Vector3(konum.x, 0.025 + randf() * 0.01, konum.z)
+	mi.global_position = Dunya.zemine(Vector3(konum.x, 0.025, konum.z), 0.03) + Vector3(0, randf() * 0.01, 0)
 	mi.rotation.y = randf() * TAU
 	var son := randf_range(0.7, 1.2)
 	mi.scale = Vector3.ONE * 0.1

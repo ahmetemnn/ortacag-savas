@@ -568,7 +568,7 @@ func karsilasma_ac(d: Dictionary) -> void:
 	var metin := "%s\n%d asker: %s\n\nSenin ordun: %d asker\n%s\n\nSavaş alanı: %s" % [
 		kim, Kampanya.toplam(d["birlik"]), birlik_metni(d["birlik"]), Kampanya.toplam(o["birlik"]),
 		_guc_metni(o, d), _biyom_adi(K.biyom(o["konum"].x, o["konum"].y))]
-	metin += K.Ikmal.uyari(o)
+	metin += K.Kesif.komutan_bilgisi(d) + K.Ikmal.uyari(o)
 	var h := HaritaSahne.ornek
 	var pusu: bool = K.Kesif.pusuya_dustu(d)
 	if pusu:

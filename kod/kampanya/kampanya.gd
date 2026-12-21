@@ -1426,7 +1426,7 @@ func savas_kurulumu(d: Dictionary) -> Dictionary:
 	var pusu := Kesif.pusuya_dustu(d)
 	if pusu:
 		db = maxf(0.2, db - 0.12)
-	return {"m_dal": Yoldas.savas_dallari(), "m_ok": Ikmal.ok_orani(o), "m_yorgun": Ikmal.yorgunluk_etkisi(), "pusu": pusu, "muttefik": o["birlik"].duplicate(), "dusman": d["birlik"].duplicate(),
+	return {"d_komutan": Komutan.kisilik(d), "m_dal": Yoldas.savas_dallari(), "m_ok": Ikmal.ok_orani(o), "m_yorgun": Ikmal.yorgunluk_etkisi(), "pusu": pusu, "muttefik": o["birlik"].duplicate(), "dusman": d["birlik"].duplicate(),
 		"uzman": {"suvari": Birlikler.karma(o, "suvari", 2), "atli_okcu": Birlikler.karma(o, "atli_okcu", 2)},
 		"m_kadro": Birlikler.savas_sirasi(o), "m_komutan": Birlikler.etkin_komutan(o),
 		"m_renk": renk(o), "d_renk": renk(d), "m_model": model(o), "d_model": model(d),
@@ -3044,6 +3044,7 @@ func baris_teklif(k: int, harac_ode: bool) -> String:
 ## Oyuncu bir orduyu yendi: ilişkiler ve savaş yorgunluğu değişir.
 func oyuncu_yendi(d: Dictionary) -> void:
 	Yoldas.oldu("zafer", 1.0 if d["tur"] == "lord" else 0.4)
+	Kesif.komutan_tanindi(d)
 	if d.has("gorev"):
 		d["oyuncu_yendi"] = true
 		gorev_tamamla(d["gorev"])
@@ -3181,6 +3182,7 @@ const Birlikler := preload("res://kod/kampanya/birlikler.gd")
 const Ikmal := preload("res://kod/kampanya/ikmal.gd")
 const Sifa := preload("res://kod/kampanya/sifa.gd")
 const Yoldas := preload("res://kod/kampanya/yoldas.gd")
+const Komutan := preload("res://kod/oyun/komutan_zekasi.gd")
 
 ## Başka krallığın lordunu ikna et: toprağı az, krallığı yorgun olan daha kolay kabul eder.
 func ikna_sansi(d: Dictionary) -> float:

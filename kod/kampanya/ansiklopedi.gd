@@ -393,6 +393,9 @@ static func _lord_sayfasi(a, sayfa: VBoxContainer, ad: String) -> void:
 	var aile: Dictionary = K.Aileler.bul(ad)
 	if not aile.is_empty():
 		_satir(a, sayfa, "krallik", "Hanesi", "%s%s" % [aile["ad"], " · hükümdar hanesi" if aile["hane"] == 0 else ""])
+	if k != K.OYUNCU_K:
+		var bilgi: String = K.Kesif.komutan_bilgisi(o).strip_edges()
+		_satir(a, sayfa, "taktik", "Savaşta", K.Komutan.KISILIK[K.Komutan.kisilik(o)][0] if bilgi.begins_with("Komutanı ") else "Bilinmiyor")
 	var esir: bool = o.get("esir", false)
 	var durum: String = "Senin esirin" if esir else DURUM.get(o.get("durum", ""), "—")
 	_satir(a, sayfa, "hedef", "Ne yapıyor", durum, Tema.KIRMIZI if esir else Tema.YAZI)
