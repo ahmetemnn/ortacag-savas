@@ -1,0 +1,439 @@
+extends RefCounted
+## 0.52 şehir planını yürünebilir ölçekte çizer: hücre başına iki malzeme (taş/sıva, ahşap/saz),
+## az çizim çağrısı. Biçim ve renkler kampanya haritasındaki kültür mimarisinden (mimari.gd) gelir.
+## Çarpışma kutuları ayrı StaticBody3D altında toplanır.
+
+const Plan := preload("res://kod/sehir/sehir_plani.gd")
+const Mimari := preload("res://kod/kampanya/mimari.gd")
+const PARCA := 36.0
+const CATI := {"besik": 0.45, "uzun": 0.75, "tekne": 0.5, "dik": 0.95, "sira": 0.26, "cadir": 0.4, "blok": 0.35, "duz": 0.0}
+
+static var _malzemeler := {}
+
+var kok: Node3D
+var govde: StaticBody3D
+var b: Dictionary          # kültür biçimi
+var renk: Color
+var renk2: Color
+var tas_st := {}           # parça anahtarı -> SurfaceTool
+var ahsap_st := {}
+var st: SurfaceTool
+var sa: SurfaceTool
+# Yerel eksen: etkin binanın merkezi, baktığı yön, sağı
+var _m := Vector3.ZERO
+var _on := Vector3.BACK
+var _sag := Vector3.RIGHT
+
+static func malzeme(ad: String) -> StandardMaterial3D:
+	if not _malzemeler.has(ad):
+		var m := StandardMaterial3D.new()
+		m.vertex_color_use_as_albedo = true
+		m.vertex_color_is_srgb = true
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.roughness = 0.92
+		m.uv1_triplanar = true
+		m.uv1_world_triplanar = true
+		var doku := "rocky_trail" if ad == "tas" else "pine_bark"
+		m.albedo_texture = load("res://assets/doga/dokular/%s_diff.jpg" % doku)
+		m.normal_enabled = true
+		m.normal_texture = load("res://assets/doga/dokular/%s_nor_gl.jpg" % doku)
+		m.normal_scale = 0.7
+		m.uv1_scale = Vector3.ONE * (0.4 if ad == "tas" else 0.55)
+		# Doku koyu; açık köşe renkleri görünür kalsın
+		m.albedo_color = Color(1.45, 1.5, 1.6) if ad == "tas" else Color(1.7, 1.85, 2.1)
+		_malzemeler[ad] = m
+	return _malzemeler[ad]
+
+func kur(ebeveyn: Node3D, plan: Dictionary, kultur: int, r1: Color, r2: Color, tohum: int) -> void:
+	kok = Node3D.new()
+	ebeveyn.add_child(kok)
+	govde = StaticBody3D.new()
+	kok.add_child(govde)
+	b = Mimari.bicim(kultur)
+	renk = r1
+	renk2 = r2
+	var r := RandomNumberGenerator.new()
+	r.seed = tohum
+	_surlar(plan["kiyi"])
+	for bina in plan["binalar"]:
+		_bina(bina, r)
+	for t in plan["tezgahlar"]:
+		_tezgah(t, r)
+	_bitir()
+
+func _parca_sec(p: Vector2) -> void:
+	var a := Vector2i(floori(p.x / PARCA), floori(p.y / PARCA))
+	if not tas_st.has(a):
+		for s in [tas_st, ahsap_st]:
+			var y := SurfaceTool.new()
+			y.begin(Mesh.PRIMITIVE_TRIANGLES)
+			s[a] = y
+	st = tas_st[a]
+	sa = ahsap_st[a]
+
+func _bitir() -> void:
+	for cift in [[tas_st, "tas"], [ahsap_st, "ahsap"]]:
+		for a in cift[0]:
+			var mesh: ArrayMesh = cift[0][a].commit()
+			if mesh == null or mesh.get_surface_count() == 0:
+				continue
+			var mi := MeshInstance3D.new()
+			mi.mesh = mesh
+			mi.material_override = malzeme(cift[1])
+			kok.add_child(mi)
+
+func carpisma(orta: Vector3, boyut: Vector3) -> void:
+	var cs := CollisionShape3D.new()
+	var k := BoxShape3D.new()
+	k.size = boyut
+	cs.shape = k
+	cs.position = orta
+	govde.add_child(cs)
+
+## Yerel koordinatta kutu: yan (cephe boyunca), y (taban), ileri (cepheye doğru +); boyut (en, yükseklik, derinlik)
+func _k(s: SurfaceTool, yan: float, y: float, ileri: float, boyut: Vector3, c: Color) -> void:
+	var p := _m + _sag * yan + _on * ileri + Vector3(0, y + boyut.y * 0.5, 0)
+	HaritaSahne.kutu(s, p, boyut if absf(_on.z) > 0.5 else Vector3(boyut.z, boyut.y, boyut.x), c)
+
+func _nokta(yan: float, y: float, ileri: float) -> Vector3:
+	return _m + _sag * yan + _on * ileri + Vector3(0, y, 0)
+
+## Mahya cepheye paralel beşik çatı
+func _besik(yan: float, y: float, ileri: float, en: float, yuk: float, der: float, c: Color) -> void:
+	HaritaSahne.prizma(sa, _nokta(yan, y, ileri), Vector3(der, yuk, en), c, PI / 2 if absf(_on.z) > 0.5 else 0.0)
+
+func _piramit(s: SurfaceTool, yan: float, y: float, ileri: float, en: float, yuk: float, der: float, c: Color) -> void:
+	var t := _nokta(yan, y + yuk, ileri)
+	var k := []
+	for v in [[-1, -1], [1, -1], [1, 1], [-1, 1]]:
+		k.append(_nokta(yan + v[0] * en * 0.5, y, ileri + v[1] * der * 0.5))
+	for i in 4:
+		HaritaSahne._yuz(s, [k[i], k[(i + 1) % 4], t], c.darkened(0.06 * (i % 2)), _nokta(yan, y + yuk * 0.3, ileri))
+
+## Yalnız kamera kolu için: çatı gövdesi duvarın üstünde kaldığından yürümeyi etkilemez.
+func _cati_carpisma(yan: float, y: float, ileri: float, en: float, yuk: float, der: float, tepe_en: float) -> void:
+	if yuk < 0.4:
+		return
+	var n := PackedVector3Array()
+	for v in [[-1, -1], [1, -1], [1, 1], [-1, 1]]:
+		n.append(_nokta(yan + v[0] * en * 0.5, y, ileri + v[1] * der * 0.5))
+	for i in [-1.0, 1.0]:
+		n.append(_nokta(yan + i * maxf(0.05, tepe_en * 0.5), y + yuk, ileri))
+	var cs := CollisionShape3D.new()
+	var k := ConvexPolygonShape3D.new()
+	k.points = n
+	cs.shape = k
+	govde.add_child(cs)
+
+func _cati(yan: float, y: float, ileri: float, en: float, der: float, c: Color) -> void:
+	var tip: String = b["ev"]
+	var yuk := maxf(0.0, float(CATI[tip])) * minf(en, der)
+	match tip:
+		"duz":
+			for i in [-1.0, 1.0]:
+				_k(st, yan + i * (en * 0.5 - 0.15), y, ileri, Vector3(0.3, 0.5, der), b["duvar"].darkened(0.1))
+				_k(st, yan, y, ileri + i * (der * 0.5 - 0.15), Vector3(en, 0.5, 0.3), b["duvar"].darkened(0.1))
+		"blok", "cadir":
+			_piramit(sa, yan, y, ileri, en + 0.8, yuk, der + 0.8, c)
+			_cati_carpisma(yan, y, ileri, en + 0.8, yuk, der + 0.8, 0.0)
+		_:
+			_besik(yan, y, ileri, en + 0.5, yuk, der + 1.0, c)
+			_cati_carpisma(yan, y, ileri, en + 0.5, yuk, der + 1.0, en + 0.5)
+			if tip == "tekne":
+				_k(sa, yan, y + yuk, ileri, Vector3(en + 1.8, 0.22, 0.22), c.darkened(0.3))
+
+## Kapı ve pencereler cephede; ana mekânlarda daha geniş kapı.
+func _cephe(en: float, der: float, h: float, genis_kapi: bool) -> void:
+	var kg := 2.2 if genis_kapi else 1.2
+	var f := der * 0.5
+	_k(sa, 0, 0, f + 0.04, Vector3(kg + 0.35, 2.65, 0.14), Color(0.3, 0.21, 0.13))
+	_k(sa, 0, 0, f + 0.1, Vector3(kg, 2.4, 0.12), Color(0.17, 0.11, 0.07))
+	var n := int((en - kg - 1.0) / 2.4)
+	for kat in (2 if h > 5.0 else 1):
+		var py := 1.35 + kat * 2.7
+		for i in maxi(1, n):
+			var x := (kg * 0.5 + 1.1 + i * 1.2) * (1.0 if i % 2 == 0 else -1.0)
+			if absf(x) > en * 0.5 - 0.6:
+				continue
+			_k(sa, x, py, f + 0.04, Vector3(0.95, 1.05, 0.12), Color(0.33, 0.23, 0.14))
+			_k(st, x, py + 0.12, f + 0.09, Vector3(0.68, 0.8, 0.08), Color(0.12, 0.11, 0.1))
+
+func _bina(p: Dictionary, r: RandomNumberGenerator) -> void:
+	_parca_sec(p["merkez"])
+	_m = Vector3(p["merkez"].x, 0, p["merkez"].y)
+	_on = Vector3(p["yon"].x, 0, p["yon"].y)
+	_sag = Vector3(-_on.z, 0, _on.x)
+	var en: float = p["boyut"].y if p["yon"].x != 0.0 else p["boyut"].x
+	var der: float = p["boyut"].x if p["yon"].x != 0.0 else p["boyut"].y
+	var h: float = p["h"]
+	var tur: String = p["tur"]
+	var ton := r.randf_range(0.9, 1.06)
+	var duvar: Color = b["duvar"] * ton
+	var cati: Color = b["cati"] * r.randf_range(0.88, 1.1)
+	if tur == "arena":
+		_arena(en, h)
+		return
+	if tur == "cesme":
+		HaritaSahne.silindir(st, _m, 1.5, 0.7, b["tas"], 10)
+		HaritaSahne.silindir(st, _m, 0.3, 1.6, b["tas"].darkened(0.1), 6)
+		HaritaSahne.silindir(st, _m + Vector3(0, 0.71, 0), 1.25, 0.02, Color(0.2, 0.36, 0.42), 10)
+		carpisma(_m + Vector3(0, 0.8, 0), Vector3(2.8, 1.6, 2.8))
+		return
+	carpisma(_m + Vector3(0, h * 0.5, 0), Vector3(p["boyut"].x, h, p["boyut"].y))
+	if tur == "ev" and b["ev"] == "cadir":
+		var yr := minf(en, der) * 0.5
+		HaritaSahne.silindir(sa, _m, yr, 2.0, duvar, 12)
+		HaritaSahne.koni(sa, _m + Vector3(0, 2.0, 0), yr * 1.08, 1.5, cati, 12)
+		_k(sa, 0, 0, yr, Vector3(1.0, 1.8, 0.2), renk.darkened(0.2))
+		return
+	if tur == "yoksul":
+		_k(sa, 0, 0, 0, Vector3(en * 0.9, h, der * 0.85), Color(0.42, 0.33, 0.24) * ton)
+		_besik(0, h, 0, en, 0.9, der, Color(0.46, 0.4, 0.26) * ton)
+		_k(sa, 0, 0, der * 0.43, Vector3(1.0, 1.8, 0.08), Color(0.25, 0.2, 0.17))
+		return
+	var tasli: bool = tur in ["zindan", "saray", "kisla"] or b["ev"] in ["duz", "blok", "sira"]
+	var gs: SurfaceTool = st if tasli or b["ev"] != "uzun" else sa
+	# Taş temel ve gövde
+	_k(st, 0, 0, 0, Vector3(en + 0.2, 0.5, der + 0.2), b["tas"].darkened(0.15))
+	_k(gs, 0, 0, 0, Vector3(en, h, der), b["tas"] if tur in ["zindan", "saray"] else duvar)
+	if not tasli and b["ev"] in ["besik", "dik", "tekne"]:
+		# Ahşap karkas
+		var kiris := Color(0.3, 0.21, 0.13)
+		for i in [-1.0, 1.0]:
+			for j in [-1.0, 0.0, 1.0]:
+				_k(sa, i * en * 0.5, 0, j * (der * 0.5 - 0.1), Vector3(0.16, h, 0.24), kiris)
+			for j in [-1.0, 1.0]:
+				_k(sa, i * (en * 0.5 - 0.1), 0, j * der * 0.5, Vector3(0.24, h, 0.16), kiris)
+		_k(sa, 0, h * 0.55, 0, Vector3(en + 0.12, 0.2, der + 0.12), kiris)
+		_k(sa, 0, h - 0.2, 0, Vector3(en + 0.12, 0.2, der + 0.12), kiris)
+	_cephe(en, der, h, tur != "ev")
+	match tur:
+		"saray": _saray(en, der, h)
+		"zindan": _zindan(en, der, h)
+		_: _cati(0, h, 0, en, der, renk.lerp(cati, 0.55) if tur in ["kisla", "han"] else cati)
+	match tur:
+		"silahci", "zirhci": _sundurma(en, der, tur == "silahci")
+		"demirci": _demirci(en, der, h)
+		"han": _han(en, der, h)
+		"ahir": _ahir(en, der)
+		"kisla": _kisla(en, der)
+		"liman": _liman(der)
+
+## Dükkân önü sundurması ve sergi
+func _sundurma(en: float, der: float, silah: bool) -> void:
+	var f := der * 0.5
+	var yan := en * 0.32
+	_k(sa, yan, 2.5, f + 0.7, Vector3(2.6, 0.12, 1.4), renk)
+	for i in [-1.0, 1.0]:
+		_k(sa, yan + i * 1.2, 0, f + 1.3, Vector3(0.12, 2.5, 0.12), Color(0.3, 0.21, 0.13))
+	_k(sa, yan, 0, f + 0.8, Vector3(2.2, 0.9, 0.6), Color(0.4, 0.28, 0.17))
+	for i in 4:
+		if silah:
+			_k(st, yan - 0.8 + i * 0.5, 0.95, f + 0.8, Vector3(0.07, 0.95, 0.05), Color(0.75, 0.77, 0.8))
+			_k(sa, yan - 0.8 + i * 0.5, 1.15, f + 0.8, Vector3(0.24, 0.06, 0.06), Color(0.3, 0.2, 0.1))
+		elif i < 3:
+			_k(st, yan - 0.7 + i * 0.7, 0.95, f + 0.8, Vector3(0.45, 0.6, 0.28), Color(0.56, 0.58, 0.62))
+			HaritaSahne.kure(st, _nokta(yan - 0.7 + i * 0.7, 1.75, f + 0.8), 0.17, Color(0.62, 0.64, 0.68))
+
+func _demirci(en: float, der: float, h: float) -> void:
+	var f := der * 0.5
+	_k(st, -en * 0.35, 0, -der * 0.25, Vector3(1.6, h + 3.2, 1.6), b["tas"].darkened(0.25))
+	_k(st, en * 0.33, 0, f + 0.9, Vector3(1.4, 0.9, 1.0), b["tas"].darkened(0.3))
+	_k(st, en * 0.33, 0.9, f + 0.9, Vector3(1.0, 0.12, 0.7), Color(1.0, 0.42, 0.1))
+	_k(sa, en * 0.12, 0, f + 1.2, Vector3(0.5, 0.55, 0.5), Color(0.35, 0.25, 0.16))
+	_k(st, en * 0.12, 0.55, f + 1.2, Vector3(0.85, 0.28, 0.34), Color(0.25, 0.26, 0.28))
+	var i := OmniLight3D.new()
+	i.position = _nokta(en * 0.33, 1.4, f + 1.0)
+	i.light_color = Color(1.0, 0.55, 0.22)
+	i.light_energy = 1.4
+	i.omni_range = 6.0
+	kok.add_child(i)
+
+func _han(en: float, der: float, h: float) -> void:
+	var f := der * 0.5
+	_k(sa, 0, 3.0, f + 0.6, Vector3(en, 0.18, 1.2), Color(0.33, 0.23, 0.14))
+	_k(sa, 0, 3.9, f + 1.15, Vector3(en, 0.1, 0.1), Color(0.33, 0.23, 0.14))
+	for i in 6:
+		_k(sa, (i - 2.5) * en / 5.4, 0 if i in [0, 5] else 3.1, f + 1.15, Vector3(0.14, 3.9 if i in [0, 5] else 0.8, 0.14), Color(0.33, 0.23, 0.14))
+	for i in 3:
+		HaritaSahne.silindir(sa, _nokta(-en * 0.38 + i * 0.85, 0, f + 0.6), 0.36, 0.95, Color(0.42, 0.28, 0.16), 8)
+
+func _ahir(en: float, der: float) -> void:
+	var f := der * 0.5
+	for i in 4:
+		var x := (i - 1.5) * en / 4.2
+		_k(sa, x, 0, f + 1.8, Vector3(0.14, 1.2, 0.14), Color(0.36, 0.25, 0.15))
+	for i in [-1.0, 1.0]:
+		_k(sa, i * en * 0.3, 0.7, f + 1.8, Vector3(en * 0.3, 0.1, 0.1), Color(0.36, 0.25, 0.15))
+		_k(sa, i * en * 0.38, 0, f + 0.8, Vector3(1.4, 0.9, 1.0), Color(0.72, 0.6, 0.28))
+
+func _kisla(en: float, der: float) -> void:
+	var f := der * 0.5
+	for i in [-1.0, 1.0]:
+		var x: float = i * en * 0.36
+		_k(sa, x, 0, f + 1.4, Vector3(0.14, 1.9, 0.14), Color(0.36, 0.25, 0.15))
+		_k(sa, x, 1.2, f + 1.4, Vector3(1.1, 0.12, 0.12), Color(0.36, 0.25, 0.15))
+		_k(sa, x, 0.8, f + 1.4, Vector3(0.42, 0.8, 0.3), Color(0.68, 0.57, 0.3))
+		_sancak(_nokta(i * 1.9, 3.9, f + 0.25))
+
+func _sancak(p: Vector3) -> void:
+	HaritaSahne.kutu(sa, p + Vector3(0, -0.8, 0), Vector3(0.08, 1.7, 0.7) if absf(_on.x) > 0.5 else Vector3(0.7, 1.7, 0.08), renk)
+	HaritaSahne.kutu(sa, p + Vector3(0, -0.8, 0) + _on * 0.05, Vector3(0.05, 0.9, 0.3) if absf(_on.x) > 0.5 else Vector3(0.3, 0.9, 0.05), renk2)
+
+func _saray(en: float, der: float, h: float) -> void:
+	for i in [-1.0, 1.0]:
+		var p := _nokta(i * en * 0.5, 0, der * 0.5 - 1.0)
+		HaritaSahne.silindir(st, p, 2.2, h + 3.0, b["tas"], 10)
+		match b["ev"]:
+			"duz": HaritaSahne.kure(st, p + Vector3(0, h + 3.0, 0), 2.1, renk)
+			"sira", "cadir": HaritaSahne.silindir(st, p + Vector3(0, h + 3.0, 0), 2.6, 0.8, b["tas"].darkened(0.12), 10)
+			_: HaritaSahne.koni(sa, p + Vector3(0, h + 3.0, 0), 2.6, 3.6 if b["ev"] != "dik" else 6.0, renk, 10)
+		carpisma(p + Vector3(0, 4, 0), Vector3(4, 8, 4))
+		_sancak(_nokta(i * 3.2, 6.4, der * 0.5 + 0.25))
+		_sancak(_nokta(i * 7.0, 6.4, der * 0.5 + 0.25))
+	_k(st, 0, 0, der * 0.5 + 0.5, Vector3(6, 0.18, 1.4), b["tas"].lightened(0.1))
+	if b["ev"] == "duz":
+		HaritaSahne.kure(st, _nokta(0, h, 0), 4.2, renk)
+	elif b["ev"] == "sira":
+		for i in 6:
+			_k(st, (i - 2.5) * 2.8, 0.1, der * 0.5 + 1.0, Vector3(0.7, h - 1.5, 0.7), b["tas"].lightened(0.12))
+		_besik(0, h, 0.6, en + 0.6, 3.0, der + 2.6, renk)
+	elif b["ev"] == "cadir":
+		HaritaSahne.koni(sa, _nokta(0, h, 0), 7.0, 5.0, renk, 12)
+	else:
+		_besik(0, h, 0, en - 2.0, 5.0 if b["ev"] != "dik" else 7.5, der, renk.lerp(b["cati"], 0.35))
+
+func _zindan(en: float, der: float, h: float) -> void:
+	for i in 5:
+		for j in [-1.0, 1.0]:
+			_k(st, (i - 2.0) * en / 4.4, h, j * (der * 0.5 - 0.3), Vector3(1.1, 0.8, 0.6), b["tas"].darkened(0.1))
+	for i in 7:
+		_k(st, (i - 3.0) * 0.32, 0, der * 0.5 + 0.2, Vector3(0.07, 2.4, 0.07), Color(0.3, 0.31, 0.33))
+
+func _arena(cap: float, h: float) -> void:
+	var n := 14
+	var rr := cap * 0.5 - 1.2
+	for i in n:
+		var a := (i + 0.5) * TAU / n
+		var y := Vector3(cos(a), 0, sin(a))
+		var kapi := y.dot(_on) > 0.95
+		var gen := 2.0 * rr * tan(PI / n) + 0.25
+		var t := Transform3D(Basis(Vector3.UP, -a), _m + y * rr)
+		if kapi:
+			HaritaSahne.kutu(st, t.origin + Vector3(0, h - 0.5, 0), Vector3(1.6, 1.0, gen), b["tas"], -a)
+			# Parmaklıklı kapı: arenaya turnuvayla girilir
+			for j in 9:
+				HaritaSahne.kutu(st, t.origin + y.cross(Vector3.UP) * (j - 4) * gen / 9.0 + Vector3(0, (h - 1.0) * 0.5, 0), Vector3(0.1, h - 1.0, 0.1), Color(0.3, 0.31, 0.33), -a)
+			for j in 2:
+				HaritaSahne.kutu(st, t.origin + Vector3(0, 0.8 + j * 1.2, 0), Vector3(0.12, 0.12, gen), Color(0.3, 0.31, 0.33), -a)
+			continue
+		HaritaSahne.kutu(st, t.origin + Vector3(0, h * 0.5, 0), Vector3(1.6, h, gen), b["tas"] * (0.94 if i % 2 == 0 else 1.0), -a)
+		HaritaSahne.kutu(sa, t.origin + y * 0.4 + Vector3(0, h + 1.0, 0), Vector3(0.1, 2.0, 0.1), Color(0.3, 0.21, 0.13), -a)
+		HaritaSahne.kutu(sa, t.origin + y * 0.4 + Vector3(0, h + 1.5, 0), Vector3(0.08, 0.9, 1.1), renk if i % 2 == 0 else renk2, -a)
+	HaritaSahne.silindir(st, _m, rr, 0.06, Color(0.78, 0.66, 0.44), 14)
+	var cs := CollisionShape3D.new()
+	var sl := CylinderShape3D.new()
+	sl.radius = rr + 0.8
+	sl.height = h
+	cs.shape = sl
+	cs.position = _m + Vector3(0, h * 0.5, 0)
+	govde.add_child(cs)
+
+func _liman(der: float) -> void:
+	# Arka tarafta rıhtım, iskele ve kayık
+	var tahta := Color(0.4, 0.3, 0.2)
+	# Rıhtım kenarından (surun ekseni) denize uzanır
+	var bas := -(Plan.YARI + 0.6 - absf(_m.x))
+	_k(sa, 0, -0.1, bas - 6.0, Vector3(3.0, 0.25, 12.0), tahta)
+	for i in 5:
+		for j in [-1.0, 1.0]:
+			_k(sa, j * 1.5, -1.2, bas - 0.8 - i * 2.6, Vector3(0.3, 2.0, 0.3), tahta.darkened(0.2))
+	for j in [-1.0, 1.0]:
+		_k(sa, j * 4.2, -0.4, bas - 7.0, Vector3(2.0, 0.9, 6.0), Color(0.35, 0.22, 0.13))
+		_k(sa, j * 4.2, 0.4, bas - 7.0, Vector3(0.18, 5.0, 0.18), tahta)
+		_k(sa, j * 4.2, 1.8, bas - 7.0, Vector3(0.08, 2.6, 2.8), renk if j < 0.0 else Color(0.85, 0.8, 0.68))
+	for i in 4:
+		_k(sa, -4.2 + i * 0.95, 0, der * 0.5 + 0.7, Vector3(0.8, 0.8, 0.8), tahta * (0.9 + 0.08 * i))
+
+func _tezgah(p: Dictionary, r: RandomNumberGenerator) -> void:
+	_parca_sec(p["merkez"])
+	_m = Vector3(p["merkez"].x, 0, p["merkez"].y)
+	_on = Vector3(p["yon"].x, 0, p["yon"].y)
+	_sag = Vector3(-_on.z, 0, _on.x)
+	var ahsap := Color(0.42, 0.3, 0.18)
+	_k(sa, 0, 0, 0.3, Vector3(3.2, 0.95, 0.9), ahsap)
+	for i in [-1.0, 1.0]:
+		for j in [-1.0, 1.0]:
+			_k(sa, i * 1.55, 0, j * 1.0, Vector3(0.12, 2.5 if j < 0 else 2.2, 0.12), ahsap.darkened(0.2))
+	var c: Color = [renk, renk2, Color(0.72, 0.3, 0.2), Color(0.78, 0.68, 0.4)][r.randi() % 4]
+	for i in 4:
+		_k(sa, -1.35 + i * 0.9, 2.3, 0.1, Vector3(0.9, 0.08, 2.6), c if i % 2 == 0 else Color(0.86, 0.82, 0.72))
+	for i in 6:
+		var mal: Color = [Color(0.75, 0.25, 0.15), Color(0.8, 0.62, 0.2), Color(0.35, 0.5, 0.2), Color(0.55, 0.38, 0.24)][r.randi() % 4]
+		_k(sa, -1.3 + i * 0.52, 0.95, 0.35, Vector3(0.42, r.randf_range(0.12, 0.3), 0.55), mal)
+	carpisma(_m + Vector3(0, 1.1, 0), Vector3(3.4, 2.2, 2.2))
+
+func _surlar(kiyi: int) -> void:
+	var Y := Plan.YARI
+	var h: float = 3.4 + float(b["sur_h"]) * 1.6
+	var tas: Color = b["tas"]
+	var ahsap: bool = b["ev"] == "uzun"
+	for kenar in 4:
+		_on = [Vector3.FORWARD, Vector3.RIGHT, Vector3.BACK, Vector3.LEFT][kenar]
+		_sag = Vector3(-_on.z, 0, _on.x)
+		_m = _on * Y
+		var parcalar := [[-Y, -Y * 0.33], [-Y * 0.33, Y * 0.33], [Y * 0.33, Y]]
+		if kenar == 2:
+			parcalar = [[-Y, -Y * 0.5], [-Y * 0.5, -5.0], [5.0, Y * 0.5], [Y * 0.5, Y]]
+		var deniz := (kenar == 1 and kiyi > 0) or (kenar == 3 and kiyi < 0)
+		if deniz:
+			# Rıhtım: liman hücresi boyunca sur açık, alçak taş kenar
+			var z0: float = Plan.HUCRE[1].x - 2.0
+			var z1: float = Plan.HUCRE[1].y + 2.0
+			var s: float = _sag.z
+			var a0 := minf(z0 * s, z1 * s)
+			var a1 := maxf(z0 * s, z1 * s)
+			parcalar = [[-Y, a0], [a1, Y]]
+			_parca_sec(Vector2(_m.x * 0.98, (z0 + z1) * 0.5))
+			_k(st, (a0 + a1) * 0.5, 0, 0, Vector3(a1 - a0, 0.5, 1.2), tas.darkened(0.2))
+			carpisma(_nokta((a0 + a1) * 0.5, 2, 0), Vector3(1.2, 4, a1 - a0))
+		for p in parcalar:
+			var orta: float = (p[0] + p[1]) * 0.5
+			var uz: float = p[1] - p[0]
+			var w := _nokta(orta, 0, 0)
+			_parca_sec(Vector2(w.x, w.z) * 0.98)
+			_k(sa if ahsap else st, orta, 0, 0, Vector3(uz, h, 1.8), tas)
+			carpisma(_nokta(orta, h * 0.5, 0), Vector3(uz, h, 1.8) if absf(_on.z) > 0.5 else Vector3(1.8, h, uz))
+			var n := int(uz / 2.2)
+			for i in n:
+				_k(sa if ahsap else st, p[0] + (i + 0.5) * uz / n, h, 0.6, Vector3(1.1, 0.9, 0.5), tas.darkened(0.06))
+		_parca_sec(Vector2(_nokta(-Y, 0, 0).x, _nokta(-Y, 0, 0).z) * 0.98)
+		_kule(_nokta(-Y, 0, 0), h + 3.0, 2.6)
+	# Kapı: iki kule, kemer, açık kanatlar; dışarı çıkış görünmez duvarla sınırlı
+	_on = Vector3.BACK
+	_sag = Vector3.LEFT
+	_m = Vector3(0, 0, Y)
+	_parca_sec(Vector2(0.5, Y * 0.98))
+	for i in [-1.0, 1.0]:
+		_kule(_nokta(i * 5.6, 0, 0), h + 2.4, 2.1)
+		_k(sa, i * 3.4, 0, -1.4, Vector3(0.25, 4.4, 2.8), Color(0.32, 0.22, 0.13))
+	_k(st, 0, 4.8, 0, Vector3(7.6, h - 3.6, 2.2), tas)
+	carpisma(Vector3(0, 3, Y + 1.0), Vector3(9, 6, 0.5))
+
+func _kule(p: Vector3, h: float, yr: float) -> void:
+	var tas: Color = b["tas"].darkened(0.05)
+	var s: SurfaceTool = sa if b["ev"] == "uzun" else st
+	match b["kule"]:
+		"koni", "dik":
+			HaritaSahne.silindir(s, p, yr, h, tas, 10)
+			HaritaSahne.koni(sa, p + Vector3(0, h, 0), yr * 1.2, yr * (1.5 if b["kule"] == "koni" else 2.6), renk, 10)
+		"sivri":
+			HaritaSahne.silindir(s, p, yr * 1.1, h, tas, 6)
+			HaritaSahne.koni(sa, p + Vector3(0, h, 0), yr * 1.1, yr * 2.8, tas.lerp(renk, 0.35), 6)
+		"piramit":
+			HaritaSahne.kutu(s, p + Vector3(0, h * 0.5, 0), Vector3(yr * 1.8, h, yr * 1.8), tas)
+			HaritaSahne.koni(sa, p + Vector3(0, h, 0), yr * 1.7, yr * 1.4, renk, 4)
+		_:
+			HaritaSahne.kutu(s, p + Vector3(0, h * 0.5, 0), Vector3(yr * 1.8, h, yr * 1.8), tas)
+			HaritaSahne.kutu(s, p + Vector3(0, h + 0.3, 0), Vector3(yr * 2.1, 0.6, yr * 2.1), renk.lerp(tas, 0.5))
+	carpisma(p + Vector3(0, h * 0.5, 0), Vector3(yr * 1.9, h, yr * 1.9))

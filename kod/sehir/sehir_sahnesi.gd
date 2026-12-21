@@ -1,0 +1,641 @@
+class_name SehirSahnesi
+extends Node3D
+## 0.52 gezilebilir şehir. Kampanyadaki bir şehrin içinde üçüncü şahıs yürüyüş: mekânların kapısında
+## görevlilerle konuşulur, işlemler kampanya pencereleriyle yapılır. Şehirde zaman akmaz (handa gece geçer).
+## Giriş: SehirSahnesi.gir(yerlesim). Test: godot res://sahneler/sehir.tscn -- --sehir=Aldrenhal
+
+const Plan := preload("res://kod/sehir/sehir_plani.gd")
+const Gorsel := preload("res://kod/sehir/sehir_gorsel.gd")
+const Kisi := preload("res://kod/sehir/sehir_kisi.gd")
+const Sohbet := preload("res://kod/sehir/sohbet.gd")
+const Cubuk := preload("res://kod/oyuncu/joystick.gd")
+const GunIsigi := preload("res://kod/oyun/gun_isigi.gd")
+const Hava := preload("res://kod/oyun/hava.gd")
+
+const HARITA := "res://sahneler/harita.tscn"
+const YURU := 2.0
+const KOS := 4.6
+const HALK := 9
+const AZAMI_MODEL := 7       # aynı anda açık kişi modeli (mobil sınır)
+const MODEL_MENZIL := 30.0
+const KONUS_MENZIL := 2.6
+const SADAKA := 50
+const SADAKA_ILISKI_SINIRI := 15  # hayır işiyle kazanılan yakınlığın üst sınırı
+
+static var hedef_sehir := ""
+
+var y: Dictionary = {}
+var plan: Dictionary
+var arayuz: SehirArayuz
+var oyuncu: CharacterBody3D
+var gorsel: AskerGorsel
+var kisiler: Array[Node3D] = []
+var _kol: SpringArm3D
+var _kamera: Camera3D
+var _aci := 0.0
+var _egim := -0.22
+var _joy := -1
+var _bak := -1
+var _bak_son := Vector2.ZERO
+var _girdi := Vector2.ZERO
+var _anim := ""
+var _yakin: Node3D
+var _mekan := ""
+var _sayac := 0.0
+var _isik: GunIsigi
+var _cikiyor := false
+
+## Oyuncunun içinde durduğu dost şehir gezilebilir. Boş dizge: uygun.
+static func engel(yer: Dictionary) -> String:
+	if yer.get("tur") != "sehir":
+		return "Yalnız şehirler gezilebilir."
+	if Kampanya.oyuncuya_dusman(Kampanya.yer_krallik(yer)):
+		return "Düşman şehrinin kapıları sana kapalı."
+	return ""
+
+static func gir(agac: SceneTree, yer: Dictionary) -> String:
+	var h := engel(yer)
+	if h != "":
+		return h
+	hedef_sehir = yer["ad"]
+	Kampanya.kaydet()
+	agac.change_scene_to_file("res://sahneler/sehir.tscn")
+	return ""
+
+func _ready() -> void:
+	var K := Kampanya
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--sehir=") and not K.aktif:
+			K.yeni_oyun("tuccar", 0, false)
+			hedef_sehir = a.get_slice("=", 1)
+	y = K.yerlesim_bul(hedef_sehir)
+	if y.is_empty() or engel(y) != "":
+		y = {}
+		_cikiyor = true
+		get_tree().change_scene_to_file.call_deferred(HARITA)
+		return
+	Ayarlar.vitrin(false)
+	var p: Vector2 = y["konum"]
+	var kultur := K.bolge(p.x, p.y)
+	plan = Plan.kur(y["ad"], kiyi_yonu(p))
+	var kd: Dictionary = K.kr(y["krallik"])
+	_ortam(p, kd)
+	Gorsel.new().kur(self, plan, kultur, kd["renk"], kd.get("renk2", Tema.ALTIN), hash(y["ad"]))
+	_tabelalar()
+	_oyuncu_kur()
+	_kisileri_kur(kultur, kd)
+	var katman := CanvasLayer.new()
+	add_child(katman)
+	arayuz = SehirArayuz.new()
+	arayuz.sahne = self
+	katman.add_child(arayuz)
+	Ses.ortam_muzik("sehir", "sakin")
+	K.pazar_hazirla(y)
+
+## Haritada şehrin doğusunda ya da batısında yakın deniz varsa liman o yana kurulur.
+static func kiyi_yonu(p: Vector2) -> int:
+	var K := Kampanya
+	for d in [6.0, 9.0, 12.0, 15.0]:
+		for s in [1, -1]:
+			for z in [-3.0, 0.0, 3.0]:
+				var q := p + Vector2(s * d, z)
+				if K.yukseklik(q.x, q.y) < 0.0 and not K.nehirde(q):
+					return s
+	return 0
+
+func _ortam(p: Vector2, kd: Dictionary) -> void:
+	var we := WorldEnvironment.new()
+	var e := Environment.new()
+	var gok := Sky.new()
+	var gm := PanoramaSkyMaterial.new()
+	gm.panorama = load("res://assets/doga/gok/gok.png")
+	gok.sky_material = gm
+	e.background_mode = Environment.BG_SKY
+	e.sky = gok
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	e.ambient_light_energy = 1.25
+	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	e.fog_enabled = true
+	e.fog_light_color = Color("b9c7d1")
+	e.fog_density = 0.002
+	e.fog_sky_affect = 0.2
+	we.environment = e
+	add_child(we)
+	var g := DirectionalLight3D.new()
+	g.rotation_degrees = Vector3(-48, -35, 0)
+	g.light_energy = 1.5
+	g.light_color = Color("fff0d8")
+	g.directional_shadow_max_distance = 36.0 if Ayarlar.kalite == 0 else 60.0
+	g.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if Ayarlar.kalite < 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	add_child(g)
+	_isik = GunIsigi.new(e, g)
+	_saat_uygula()
+	var biyom: String = Kampanya.biyom(p.x, p.y)
+	var cim: Color = HaritaSahne.BIYOM_RENK.get(biyom, HaritaSahne.BIYOM_RENK["ova"])
+	# Dış arazi ve sokak zemini
+	_zemin(Vector3(0, -0.06, 0), Vector2(320, 320), "grass_ground", cim.lightened(0.25) * 1.6, 0.25)
+	_zemin(Vector3.ZERO, Vector2(Plan.YARI * 2, Plan.YARI * 2), "rocky_trail", {"col": Color(1.5, 1.25, 0.95), "volkan": Color(0.6, 0.56, 0.55), "kar": Color(1.4, 1.45, 1.5)}.get(biyom, Color(1.05, 0.98, 0.88)), 0.35)
+	# Avlular: sokaklar taş, bina araları toprak ve ot
+	var avlu: Color = {"col": Color(1.7, 1.35, 0.95), "volkan": Color(0.5, 0.45, 0.42), "kar": Color(1.5, 1.55, 1.6)}.get(biyom, Color(1.0, 1.0, 0.8))
+	for sx in Plan.HUCRE:
+		for sz in Plan.HUCRE:
+			var r := Rect2(sx.x, sz.x, sx.y - sx.x, sz.y - sz.x)
+			if r.intersects(Plan.MEYDAN):  # meydana bakan kısmı taş kalsın
+				r = Rect2(r.position.x, r.position.y if r.get_center().y < 0.0 else 10.0, r.size.x, r.size.y - 6.0)
+			_zemin(Vector3(r.get_center().x, 0.015, r.get_center().y), r.size, "forest_ground_04", avlu, 0.3)
+	if plan["kiyi"] != 0:
+		var su := MeshInstance3D.new()
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(110, 300)
+		su.mesh = pm
+		var sm := ShaderMaterial.new()
+		sm.shader = load("res://assets/shader/deniz.gdshader")
+		su.material_override = sm
+		su.position = Vector3(plan["kiyi"] * (Plan.YARI + 56.0), -0.02, 0)
+		add_child(su)
+	var taban := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	cs.shape = WorldBoundaryShape3D.new()
+	taban.add_child(cs)
+	add_child(taban)
+
+func _zemin(p: Vector3, boyut: Vector2, doku: String, renk: Color, olcek: float) -> void:
+	var mi := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = boyut
+	mi.mesh = pm
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load("res://assets/doga/dokular/%s_diff.jpg" % doku)
+	m.normal_enabled = true
+	m.normal_texture = load("res://assets/doga/dokular/%s_nor_gl.jpg" % doku)
+	m.albedo_color = renk
+	m.roughness = 1.0
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3.ONE * olcek
+	mi.material_override = m
+	mi.position = p
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+func _saat_uygula() -> void:
+	var p: Vector2 = y["konum"]
+	_isik.uygula(Kampanya.saat, Hava.durum(Kampanya.saat, Kampanya.biyom(p.x, p.y)), Ayarlar.golgeler)
+
+func _tabelalar() -> void:
+	for tur in plan["kapilar"]:
+		var k: Vector2 = plan["kapilar"][tur]
+		# Kapı noktasından cepheye çekik ve alçak: önünde dururken de okunur
+		var h := 2.95
+		if tur not in ["kapi", "pazar", "yoksul"]:
+			k -= _yonu(tur) * 1.3
+		var s := Sprite3D.new()
+		s.texture = Ikon.doku(Plan.MEKANLAR[tur][1])
+		s.pixel_size = 0.7 / maxf(1.0, s.texture.get_width())
+		s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		s.modulate = Tema.ALTIN_ACIK
+		s.position = Vector3(k.x, h + 0.62, k.y)
+		s.visibility_range_end = 45.0
+		add_child(s)
+		var l := Label3D.new()
+		l.text = Plan.MEKANLAR[tur][0]
+		l.font = Tema.baslik_fontu()
+		l.font_size = 56
+		l.outline_size = 16
+		l.pixel_size = 0.0075
+		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		l.modulate = Tema.ALTIN_ACIK
+		l.position = Vector3(k.x, h, k.y)
+		l.visibility_range_end = 45.0
+		add_child(l)
+
+var _gorunum_imza := 0
+
+## Zırh tonları üst üste binmesin diye görünüm değişince model baştan kurulur.
+func _gorunum_yenile() -> void:
+	var K := Kampanya
+	var gel: Dictionary = K.oyuncu_gelisimi()
+	var imza := hash([int(gel["zirh"]), int(gel["migfer"]), K.oyuncu_gorunus, K.oyuncu_model, K.renk(K.oyuncu())])
+	if imza == _gorunum_imza:
+		return
+	_gorunum_imza = imza
+	if gorsel != null:
+		gorsel.queue_free()
+	gorsel = AskerGorsel.new()
+	oyuncu.add_child(gorsel)
+	gorsel.kur(K.oyuncu_model, K.renk(K.oyuncu()), 0.15, false, Ayarlar.SILAH_SINIFLARI[Ayarlar.silah_indisi()])
+	gorsel.oynatici.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+	Kisi.silahsiz(gorsel)
+	gorsel.ekipman_gorunumu(int(gel["zirh"]), int(gel["migfer"]))
+	gorsel.beden_uygula(K.oyuncu_gorunus)
+	_anim = ""
+	_oynat("serbest")
+
+func _oyuncu_kur() -> void:
+	oyuncu = CharacterBody3D.new()
+	var cs := CollisionShape3D.new()
+	var kap := CapsuleShape3D.new()
+	kap.radius = 0.35
+	kap.height = 1.8
+	cs.shape = kap
+	cs.position.y = 0.9
+	oyuncu.add_child(cs)
+	add_child(oyuncu)
+	oyuncu.position = Vector3(Plan.GIRIS.x, 0.05, Plan.GIRIS.y)
+	_gorunum_yenile()
+	_kol = SpringArm3D.new()
+	_kol.spring_length = 4.4
+	_kol.margin = 0.25
+	var kure := SphereShape3D.new()
+	kure.radius = 0.2
+	_kol.shape = kure
+	_kol.add_excluded_object(oyuncu.get_rid())
+	add_child(_kol)
+	_kamera = Camera3D.new()
+	_kamera.fov = 62.0
+	_kamera.near = 0.1
+	_kamera.far = 260.0
+	_kol.add_child(_kamera)
+	_kamera.current = true
+	_kamera_guncelle(1.0)
+
+static var _model_onbellek: Array = []
+
+func _kisileri_kur(kultur: int, kd: Dictionary) -> void:
+	# Kişi modelleri sahne açılırken bellekte olsun; yürürken ilk yükleme takılması yaşanmasın
+	if _model_onbellek.is_empty():
+		_model_onbellek = [load(AskerGorsel.MODELLER["sovalye"]), load(AskerGorsel.MODELLER["paladin"])]
+	var no := 0
+	for tur in plan["kapilar"]:
+		var k := _kisi(tur, no, kultur, kd)
+		var p: Vector2 = plan["kapilar"][tur]
+		var bak := Vector2(0, -1) if tur == "kapi" else (Vector2(1, 0) if tur == "pazar" else _yonu(tur))
+		# Kapıyı kapatmasın: bir adım yanda dursun
+		# Dükkânların sergisi sağda, görevli solda; seyis çitin önünde
+		var yan := Vector2(-bak.y, bak.x) * (2.6 if tur == "kapi" else (-1.6 if tur in ["silahci", "zirhci", "demirci"] else 1.5))
+		if tur == "ahir":
+			yan += bak * 1.2
+		k.position = Vector3(p.x + yan.x, 0, p.y + yan.y)
+		k.bakis = atan2(-bak.x, -bak.y)
+		k.rotation.y = k.bakis
+		no += 1
+	var ag: Dictionary = Plan.sokak_agi()
+	for i in HALK:
+		var k := _kisi("halk", no, kultur, kd)
+		k.gez(ag, [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11][i % 11])  # 4: çeşme
+		no += 1
+	# En yakın iki kişi hazır gelsin
+	for i in 2:
+		_modelleri_sec()
+
+func _yonu(tur: String) -> Vector2:
+	for b in plan["binalar"]:
+		if b["tur"] == tur and b["ana"]:
+			return b["yon"]
+	return Vector2(0, 1)
+
+func _kisi(rol: String, no: int, kultur: int, kd: Dictionary) -> Node3D:
+	var k := Kisi.new()
+	k.kultur = kultur
+	k.renk = kd["renk"]
+	k.renk2 = kd.get("renk2", Tema.ALTIN)
+	add_child(k)
+	k.kur(rol, no, hash(y["ad"]))
+	kisiler.append(k)
+	return k
+
+# ---------------------------------------------------------------- döngü
+
+## Uygulama arka plana atılır ya da kapatılırsa şehirde yapılanlar kaybolmasın.
+func _notification(o: int) -> void:
+	if o in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_GO_BACK_REQUEST, NOTIFICATION_WM_CLOSE_REQUEST] and not _cikiyor and not y.is_empty():
+		Kampanya.kaydet()
+
+var _pencere_vardi := false
+
+## Pencere kapanınca: işlemler kaydedilir, yeni kuşanılan zırh karakterde görünür.
+func _pencere_izle() -> void:
+	var acik := arayuz.pencere_acik()
+	if _pencere_vardi and not acik:
+		Kampanya.kaydet()
+		_gorunum_yenile()
+	_pencere_vardi = acik
+
+func _process(delta: float) -> void:
+	if _cikiyor:
+		return
+	var konum := oyuncu.position
+	for k in kisiler:
+		k.ilerle(delta if not arayuz.pencere_acik() else 0.0, konum)
+	_sayac -= delta
+	if _sayac <= 0.0:
+		_sayac = 0.25
+		_pencere_izle()
+		if not arayuz.pencere_acik() and engel(y) != "":
+			cik()  # saraydaki görüşme savaşla bitti
+			return
+		_modelleri_sec()
+		_yakini_bul()
+	_kamera_guncelle(delta)
+
+## Yalnız en yakın birkaç kişi modelli ve canlı; bir turda en çok bir yeni model kurulur (takılmasın).
+func _modelleri_sec() -> void:
+	var p := oyuncu.position
+	var sirali := kisiler.duplicate()
+	sirali.sort_custom(func(a, b): return a.position.distance_squared_to(p) < b.position.distance_squared_to(p))
+	var yeni := 1
+	for i in sirali.size():
+		var k: Node3D = sirali[i]
+		var ac: bool = i < AZAMI_MODEL and k.position.distance_to(p) < MODEL_MENZIL
+		if ac and k.gorsel == null:
+			if yeni <= 0:
+				continue
+			yeni -= 1
+		k.model_ac(ac)
+
+func _yakini_bul() -> void:
+	var p := oyuncu.position
+	_yakin = null
+	var en := KONUS_MENZIL
+	for k in kisiler:
+		var d: float = k.position.distance_to(p)
+		# Görevliler halktan önce gelsin
+		if k.rol != "halk":
+			d -= 0.8
+		if d < en:
+			en = d
+			_yakin = k
+	_mekan = ""
+	var em := 3.0
+	for tur in plan["kapilar"]:
+		var d := Vector2(p.x, p.z).distance_to(plan["kapilar"][tur])
+		if d < em:
+			em = d
+			_mekan = tur
+	if _mekan != "":
+		arayuz.etkilesim_goster("%s · gir" % Plan.MEKANLAR[_mekan][0])
+	elif _yakin != null:
+		arayuz.etkilesim_goster("%s ile konuş" % Sohbet.unvan(_yakin.rol))
+	else:
+		arayuz.etkilesim_goster("")
+
+func _physics_process(delta: float) -> void:
+	if _cikiyor or oyuncu == null:
+		return
+	var g := Vector2.ZERO if arayuz.pencere_acik() else _hareket()
+	var yon := Vector3(g.x, 0, g.y).rotated(Vector3.UP, _aci)
+	var hiz := 0.0 if g.length() < 0.05 else lerpf(YURU, KOS, smoothstep(0.45, 0.95, g.length()))
+	var hedef := yon.normalized() * hiz if hiz > 0.0 else Vector3.ZERO
+	var v := oyuncu.velocity
+	var dikey := v.y - 18.0 * delta if not oyuncu.is_on_floor() else 0.0
+	v = Vector3(v.x, 0, v.z).lerp(hedef, minf(1.0, delta * 10.0))
+	v.y = dikey
+	oyuncu.velocity = v
+	oyuncu.move_and_slide()
+	var yatay := Vector2(oyuncu.velocity.x, oyuncu.velocity.z).length()
+	if hiz > 0.0:
+		oyuncu.rotation.y = lerp_angle(oyuncu.rotation.y, atan2(-yon.x, -yon.z), minf(1.0, delta * 10.0))
+	_oynat("serbest" if yatay < 0.3 else ("kos" if yatay > 3.0 else "ik_yuru"))
+	if yatay >= 0.3:
+		gorsel.oynatici.speed_scale = clampf(yatay / maxf(0.5, float(Anims.dogal_hiz.get(_anim, yatay))), 0.6, 1.8)
+
+func _oynat(ad: String) -> void:
+	if ad == _anim:
+		return
+	_anim = ad
+	gorsel.oynatici.play("a/" + ad, 0.2)
+	gorsel.oynatici.speed_scale = 1.0
+
+func _kamera_guncelle(delta: float) -> void:
+	var h := oyuncu.position + Vector3(0, 1.65, 0)
+	_kol.position = _kol.position.lerp(h, minf(1.0, delta * 14.0))
+	_kol.rotation = Vector3(_egim, _aci, 0)
+
+# ---------------------------------------------------------------- girdi
+
+func _hareket() -> Vector2:
+	if _girdi != Vector2.ZERO:
+		return _girdi
+	var g := Vector2(float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)),
+		float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W)))
+	return g.normalized() * (0.5 if Input.is_physical_key_pressed(KEY_SHIFT) else 1.0)
+
+func _birak() -> void:
+	_joy = -1
+	_bak = -1
+	_girdi = Vector2.ZERO
+	arayuz.joy_aktif = false
+
+func _unhandled_input(e: InputEvent) -> void:
+	if _cikiyor or arayuz == null:
+		return
+	if arayuz.pencere_acik():
+		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE:
+			arayuz._pencere_kapat()
+		return
+	var ekran := get_viewport().get_visible_rect().size
+	if e is InputEventScreenTouch:
+		if e.pressed and not e.canceled:
+			if e.position.x < ekran.x * 0.45 and _joy < 0:
+				_joy = e.index
+				arayuz.joy_aktif = true
+				arayuz.joy_merkez = e.position
+				arayuz.joy_topuz = e.position
+			elif _bak < 0:
+				_bak = e.index
+		elif e.index == _joy:
+			_joy = -1
+			_girdi = Vector2.ZERO
+			arayuz.joy_aktif = false
+		elif e.index == _bak:
+			_bak = -1
+	elif e is InputEventScreenDrag:
+		if e.index == _joy:
+			var fark: Vector2 = e.position - arayuz.joy_merkez
+			_girdi = Cubuk.hareket(fark, arayuz.joy_yaricap())
+			arayuz.joy_topuz = arayuz.joy_merkez + fark.limit_length(arayuz.joy_yaricap())
+		elif e.index == _bak:
+			_cevir(e.relative)
+	elif e is InputEventMouseMotion and (e.button_mask & MOUSE_BUTTON_MASK_RIGHT):
+		_cevir(e.relative)
+	elif e is InputEventKey and e.pressed and not e.echo:
+		if e.keycode == KEY_E:
+			etkiles()
+
+func _cevir(fark: Vector2) -> void:
+	var o := 3.2 / get_viewport().get_visible_rect().size.y
+	_aci = wrapf(_aci - fark.x * o, -PI, PI)
+	_egim = clampf(_egim - fark.y * o * 0.7, -1.1, 0.35)
+
+# ---------------------------------------------------------------- etkileşim
+
+func etkiles() -> void:
+	if arayuz.pencere_acik() or _cikiyor:
+		return
+	if _mekan != "":
+		mekan_ac(_mekan)
+	elif _yakin != null:
+		konus(_yakin)
+
+func konus(k: Node3D) -> void:
+	_birak()
+	arayuz._pencere_ac(Sohbet.unvan(k.rol), "\"%s\"\n\n\"%s\"" % [Sohbet.selam(y, k.rol, k.no), Sohbet.soylenti(y, k.no)],
+		[["Hoşça kal", _kapat]], 11.0)
+
+## Pencere kapandıktan sonra durum değişmiş olabilir (savaş ilanı, geçen gün).
+func _kapat() -> void:
+	arayuz._pencere_kapat()
+	_durum_denetle()
+
+func _durum_denetle() -> void:
+	if engel(y) != "":
+		cik()
+
+func mekan_listesi() -> void:
+	_birak()
+	var d: Array = []
+	for tur in Plan.MEKANLAR:
+		if plan["kapilar"].has(tur) and tur != "kapi":
+			var t: String = tur
+			d.append([Plan.MEKANLAR[tur][0], func(): _isinla(t)])
+	d.append(["Kapat", _kapat])
+	arayuz._pencere_ac("Mekânlar", "Gitmek istediğin yeri seç.", d, 13.0)
+
+func _isinla(tur: String) -> void:
+	arayuz._pencere_kapat()
+	var k: Vector2 = plan["kapilar"][tur]
+	oyuncu.position = Vector3(k.x, 0.05, k.y)
+	oyuncu.velocity = Vector3.ZERO
+	var bak := -_yonu(tur) if tur != "pazar" else Vector2(1, 0)
+	oyuncu.rotation.y = atan2(-bak.x, -bak.y)
+	_aci = oyuncu.rotation.y
+	_kamera_guncelle(1.0)
+	oyuncu.reset_physics_interpolation()
+	_kol.reset_physics_interpolation()
+	_sayac = 0.0
+
+## Mekân menüsü: görevlinin sözü, o yerin gerçek işlemleri ve haber sorma.
+func mekan_ac(tur: String, soz := "", ek := "") -> void:
+	_birak()
+	var K := Kampanya
+	if tur == "kapi":
+		arayuz._pencere_ac("Şehir kapısı", "\"%s\"" % Sohbet.selam(y, tur, 0), [["Haritaya dön", cik], ["Kal", _kapat]], 10.0)
+		return
+	var metin := "\"%s\"" % (soz if soz != "" else Sohbet.selam(y, tur, 0))
+	if ek != "":
+		metin += "\n\n" + ek
+	var d: Array = []
+	# Haritadaki kural: haydut kökenli oyuncu ticaret yapamaz
+	var ticaret: bool = K.baslangic != "haydut"
+	if not ticaret and tur in ["pazar", "demirci", "ahir"]:
+		metin += "\n\nEski bir haydutla ticaret yapmıyorlar."
+	match tur:
+		"pazar" when ticaret:
+			d.append(["Alışveriş yap", func(): arayuz._pazar_penceresi(y)])
+		"silahci", "zirhci":
+			d.append(["Mallara bak", func(): arayuz.envanter_penceresi(y, "dukkan")])
+		"demirci" when ticaret:
+			d.append(["Atölye", func(): arayuz._atolye_penceresi(y)])
+			metin += "\n\nŞehirde bir atölye kurup her gün üretim yaptırabilirsin."
+		"han":
+			d.append(["Yoldaş ara", func(): arayuz._taverna_penceresi(y)])
+			d.append(["Geceyi geçir (%d altın)" % han_ucreti(), _gecele])
+		"ahir":
+			d.append(["Katır al (%d altın)" % K.KATIR_FIYATI, _sonuc.bind(tur, K.katir_al, "Katır ordunun yüküne katıldı.")])
+			if ticaret:
+				d.append(["Kervan kur (%d altın)" % K.KERVAN_FIYATI, _sonuc.bind(tur, K.kervan_kur.bind(y), "Kervanın yola çıktı.")])
+		"arena":
+			if K.turnuva_var_mi(y):
+				metin += "\n\nTurnuva %d. güne kadar sürüyor." % int(K.turnuvalar[y["ad"]])
+				d.append(["Turnuva", func(): arayuz._turnuva_penceresi(y)])
+			else:
+				metin += "\n\nŞu an turnuva yok."
+		"saray":
+			_saray_secenekleri(d)
+		"kisla":
+			d.append(["Asker topla", func(): arayuz._asker_penceresi(y)])
+			metin += "\n\nGarnizon: %d asker · Gönüllü: %d" % [K.toplam(K.garnizon(y)), K.toplam(y["gonullu"])]
+		"liman":
+			d.append(["Balık ve erzak al (5 gün, %d altın)" % K.yiyecek_fiyati(y, 5), _sonuc.bind(tur, K.yiyecek_al.bind(y, 5), "5 günlük erzak yüklendi.")])
+		"yoksul":
+			if sadaka_verildi():
+				metin += "\n\nBugün buraya yardım ettin. Çocuklar seni tanıyor."
+			else:
+				d.append(["Sadaka dağıt (%d altın)" % SADAKA, _sonuc.bind(tur, sadaka_ver, "Ekmek dağıtıldı. Adın mahallede dolaşıyor.")])
+		"zindan":
+			var n: int = K.esirler().size()
+			metin += "\n\n%s" % ("%d esir lordun burada tutuluyor." % n if n > 0 else "Esirin yok. Yendiğin lordlar burada tutulur.")
+			if n > 0:
+				d.append(["Esirler", func(): arayuz._esir_penceresi()])
+	d.append(["Haber sor", func(): mekan_ac(tur, Sohbet.soylenti(y, Plan.MEKANLAR.keys().find(tur) + 100))])
+	d.append(["Çık", _kapat])
+	arayuz._pencere_ac(Sohbet.unvan(tur), metin, d, 12.0)
+
+func _sonuc(tur: String, f: Callable, basari: String) -> void:
+	var hata: String = f.call()
+	arayuz.kisa_mesaj(hata if hata != "" else basari)
+	mekan_ac(tur, hata if hata != "" else basari)
+
+func _saray_secenekleri(d: Array) -> void:
+	var K := Kampanya
+	if K.sehir_yonetilir(y):
+		d.append(["Şehir yönetimi", func(): arayuz._sehir_yonet(y)])
+	var k: int = K.yer_krallik(y)
+	if k >= 0 and k < K.KRALLIKLAR.size():
+		# Şehrin sahibi ya da yakındaki bir lord sarayda ise onunla görüşülür
+		var lord := {}
+		for o in K.ordular:
+			if o["tur"] == "lord" and o["krallik"] == k and not o.get("esir", false) and o.get("durum", "") != "yenik" and (o["konum"] as Vector2).distance_to(y["konum"]) < 8.0:
+				lord = o
+				if o["ad"] == y["sahip"]:
+					break
+		d.append(["Huzura çık" if lord.is_empty() else "%s ile görüş" % lord["ad"], func(): arayuz._krallik_gorusme(k, lord)])
+
+func han_ucreti() -> int:
+	return 5 + int(Kampanya.toplam(Kampanya.oyuncu()["birlik"]) / 4.0)
+
+func _gecele() -> void:
+	var K := Kampanya
+	if K.altin < han_ucreti():
+		mekan_ac("han", "Önce kese, sonra yastık.")
+		return
+	K.altin -= han_ucreti()
+	var once: float = K.moral
+	K.saat_ekle(24.0)
+	K.moral = minf(100.0, K.moral + 5.0)
+	K.kaydet()
+	_saat_uygula()
+	# Gecenin gerçek bilançosu: açlık, ödenmeyen maaş ya da firar gizlenmesin
+	var metin := "Bir gün geçti. Moral %+d (%d)." % [roundi(K.moral - once), int(K.moral)]
+	for h in K.olaylar.filter(func(o): return String(o).begins_with("Gün %d:" % K.gun())).slice(0, 4):
+		metin += "\n" + h
+	if engel(y) != "":
+		cik()
+	else:
+		mekan_ac("han", "Günaydın.", metin)
+
+func sadaka_verildi() -> bool:
+	return int(y.get("sadaka_gun", -1)) == Kampanya.gun()
+
+## Günde bir kez: refah +%0,5, şehrin krallığıyla ilişki +1 (en çok 15'e kadar).
+func sadaka_ver() -> String:
+	var K := Kampanya
+	if sadaka_verildi():
+		return "Bugün zaten yardım ettin."
+	if K.altin < SADAKA:
+		return "Yeterli altının yok."
+	K.altin -= SADAKA
+	y["sadaka_gun"] = K.gun()
+	y["refah"] = minf(4000.0 * 1.6, K.refah(y) * 1.005)
+	var k: int = K.yer_krallik(y)
+	if k >= 0 and k < K.iliski.size() and int(K.iliski[k]) < SADAKA_ILISKI_SINIRI:
+		K.iliski_degistir(k, 1)
+	return ""
+
+func cik() -> void:
+	if _cikiyor:
+		return
+	_cikiyor = true
+	Kampanya.kaydet()
+	Ses.ortam_muzik("", "sakin")
+	get_tree().change_scene_to_file(HARITA)

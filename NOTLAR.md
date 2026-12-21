@@ -863,3 +863,7 @@ OC-0042 PR #37 incelendi. Sentez testindeki süre ölçümü üretimi de kapsaya
 ### 0.50 hazırlığı · Harita gösterimi
 
 Doğrulanan 0.49.0 tabanından yeni dal açıldı. OC-0043 bağımsız dünya kataloğu/testi için iletildi; push 50762965708 başarılı. Harita üst sağ filtre ve +/- düğmeleri, mevcut çimdik/tekerlek ile ortak 35–260 yakınlaştırma sınırı; filtre yalnız etiketleri değiştirir. Ticaret katmanı gerçek ekonomi bağlarını açıkken düz turkuaz, kapalıyken kesik kırmızı gösterir; fiziksel yol değildir. Oyuncu etiketi tüm filtrelerde görünür. Görünür bağ çizimi 200 ile sınırlı. Godot 4.8 başsız gerçek harita 132, şehir 20, ticaret 103, menü 8, lord 8, keşif 34 denetim geçti. Dünya genişletme, köprü/sınırlar, eski kayıt geçişi ve ölçek testleri açık; 0.50 tamamlanmadı. Fiziksel telefon/GPU ve yayın yok.
+
+### 0.52.0 · Gezilebilir şehir
+
+Plan 4×4 hücre ve üç sokak ekseninden kurulur; tohum şehir adıdır, kayda alan eklenmez (yalnız `sadaka_gun`). Mimari biçimi kurucu kültürden (`Mimari.bicim`), renk güncel sahipten gelir. `SehirArayuz`, `HaritaArayuz`'dan türer; "Geri" düğmelerinin çağırdığı `yerlesim_ac` şehirde pencereyi kapatır. Şehirde harita zamanı akmaz. Aynı anda en çok 7 kişi modeli açıktır ve her turda bir model kurulur. Turnuva geçişi `HaritaSahne`'den `HaritaArayuz._turnuva_katil` içine taşındı.

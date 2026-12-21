@@ -626,6 +626,10 @@ func yerlesim_ac(y: Dictionary) -> void:
 		if K.pazar_var(y) and K.baslangic != "haydut":
 			dugmeler.append(["Pazar", func(): _pazar_penceresi(y), "pazar"])
 		if y["tur"] == "sehir":
+			dugmeler.append(["Şehirde dolaş", func():
+				var hata: String = SehirSahnesi.gir(get_tree(), y)
+				if hata != "":
+					kisa_mesaj(hata), "kapi"])
 			dugmeler.append(["Taverna", func(): _taverna_penceresi(y), "taverna"])
 			dugmeler.append(["Silahçı (eşya al-sat)", func(): envanter_penceresi(y, "dukkan"), "demirci"])
 		if K.turnuva_var_mi(y):
@@ -1136,7 +1140,8 @@ func _lordlar_penceresi() -> void:
 		var b := _dugme(h, ("Lord yap: %s'i ver" % bos[0]["ad"]) if not bos.is_empty() else "Lord yap (verecek toprak yok)", func():
 			var hata: String = K.lord_yap(idx, bos[0])
 			kisa_mesaj(hata if hata != "" else "Yeni lordun yemin etti!")
-			HaritaSahne.ornek._yerlesimleri_yenile()
+			if is_instance_valid(HaritaSahne.ornek):
+				HaritaSahne.ornek._yerlesimleri_yenile()
 			_lordlar_penceresi())
 		b.disabled = K.statu != "kral" or bos.is_empty()
 	var baslik2 := Label.new()
@@ -1312,7 +1317,8 @@ func _krallik_gorusme(k: int, lord: Dictionary) -> void:
 	var geri := func(): _krallik_gorusme(k, lord)
 	var islem := func(sonuc: String, basari: String):
 		kisa_mesaj(sonuc if sonuc != "" else basari)
-		HaritaSahne.ornek._yerlesimleri_yenile()
+		if is_instance_valid(HaritaSahne.ornek):
+			HaritaSahne.ornek._yerlesimleri_yenile()
 		_krallik_gorusme(k, lord)
 	match K.statu:
 		"haydut":
@@ -1710,6 +1716,17 @@ func _ekipman_penceresi(y: Dictionary) -> void:
 	_dugme(alt, "Karakter", karakter_penceresi)
 	_dugme(alt, "Geri", func(): yerlesim_ac(y))
 
+## Harita ve şehir sahnesinden ortak: turnuva savaşına geç.
+func _turnuva_katil(y: Dictionary, bahis: int) -> String:
+	var K = Kampanya
+	var hata: String = K.turnuva_basla(y, bahis)
+	if hata != "":
+		return hata
+	K.bekleyen_savas = {"turnuva": true, "kurulum": K.turnuva_kurulumu()}
+	K.kaydet()
+	get_tree().change_scene_to_file("res://sahneler/ana.tscn")
+	return ""
+
 func _turnuva_penceresi(y: Dictionary) -> void:
 	var K = Kampanya
 	var metin := "%s arenasında 16 savaşçılık turnuva, 4 tur:\n1. tur 4 takım × 4 kişi · 2. tur 4 takım × 2 kişi · Yarı final herkes kendi için (4 kişi) · Final bire bir.\nFinale kadar son iki takım tur atlar ve +2 ün kazanırsın. Yere düşsen bile takımın seni taşıyabilir. Finalde son ayakta kalan kazanır. Her turda herkese aynı silah verilir.\n\nGiriş ücreti: %d altın · Şampiyonluk ödülü: %d altın, +15 ün ve bir ekipman armağanı.\nKendi zaferine bahis koyabilirsin: şampiyon olursan bahsin 4 katını alırsın.\n\nAltının: %d" % [y["ad"], K.TURNUVA_UCRETI, K.TURNUVA_ODULU, K.altin]
@@ -1718,7 +1735,7 @@ func _turnuva_penceresi(y: Dictionary) -> void:
 		var bh := bahis
 		var yazi := "Katıl" if bahis == 0 else "Katıl + %d bahis" % bahis
 		dugmeler.append([yazi, func():
-			var hata: String = HaritaSahne.ornek.turnuva_katil(y, bh)
+			var hata: String = _turnuva_katil(y, bh)
 			if hata != "":
 				kisa_mesaj(hata)])
 	dugmeler.append(["Geri", func(): yerlesim_ac(y)])

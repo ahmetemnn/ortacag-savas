@@ -171,12 +171,13 @@ func _ready() -> void:
 			_kapat()
 			Savas.ornek.baslat())
 		_kutu.add_child(yeniden)
+	var kampanyada: bool = sahne.ends_with("harita.tscn") or sahne.ends_with("sehir.tscn")
 	if not sahne.ends_with("ana_menu.tscn") and not kampanya_savasi:
 		var menu := Button.new()
-		menu.text = "Ana menüye dön" + (" (kaydedilir)" if sahne.ends_with("harita.tscn") else "")
+		menu.text = "Ana menüye dön" + (" (kaydedilir)" if kampanyada else "")
 		menu.custom_minimum_size = Vector2(0, _u * 0.6)
 		menu.pressed.connect(func():
-			if sahne.ends_with("harita.tscn") and Kampanya.aktif:
+			if kampanyada and Kampanya.aktif:
 				if not Kampanya.kaydet():
 					return
 			_kapat()
