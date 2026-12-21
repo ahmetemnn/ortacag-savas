@@ -69,3 +69,19 @@ static func kamp_ac(a: HaritaArayuz, k: Dictionary) -> void:
 			a._pencere_kapat()
 			a.karsilasma_ac(Kesif.kamp_ordusu(k))],
 		["Uzaklaş", a._pencere_kapat]], 12.0)
+
+## Yoldaş öyküsü: sırası gelen bölüm
+static func yoldas_ac(a: HaritaArayuz, sira: Dictionary) -> void:
+	var x: Dictionary = sira["yoldas"]
+	var b: Dictionary = sira["bolum"]
+	var d: Array = []
+	var not_ := ""
+	for i in b["secenekler"].size():
+		var s: Dictionary = b["secenekler"][i]
+		var h := Kesif.secim_engeli(s["etki"])
+		if h != "":
+			not_ += "\n(%s: %s)" % [s["metin"], h]
+			continue
+		var no: int = i
+		d.append([s["metin"], func(): _sonuc(a, b["baslik"], Kampanya.Yoldas.oyku_sec(x, no))])
+	a._pencere_ac(b["baslik"], "%s\n\n%s" % [x["ad"], b["metin"]] + not_, d, 13.0)

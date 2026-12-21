@@ -65,7 +65,7 @@ static func yarali_ayir(o: Dictionary, once: Dictionary, kazandi: bool) -> int:
 	var K := Kampanya
 	var B := K.Birlikler
 	K.kademe_esitle(o)
-	var sans := clampf((YARALI_ZAFER if kazandi else YARALI_YENILGI) + K.yetenek_al("hekimlik") * 0.002 + (0.12 if durum()["hekim"] else 0.0), 0.0, 0.8)
+	var sans := clampf((YARALI_ZAFER if kazandi else YARALI_YENILGI) + K.yetenek_al("hekimlik") * 0.002 + (0.12 if hekim_var() else 0.0), 0.0, 0.8)
 	var yeni: Array = []
 	var ekle := func(t: String, kd: int, id: String, gazi: bool, parali: bool) -> void:
 		if randf() < sans:
@@ -108,10 +108,14 @@ static func yatan() -> int:
 	return durum()["yarali"].filter(func(a): return float(a[5]) > 0.0).size()
 
 static func bakim() -> int:
-	return 2 if durum()["hekim"] else (1 if int(durum()["bez"]) > 0 else 0)
+	return 2 if hekim_var() else (1 if int(durum()["bez"]) > 0 else 0)
+
+## Tutulan hekim ya da hekimlik görevindeki becerikli yoldaş
+static func hekim_var() -> bool:
+	return durum()["hekim"] or Kampanya.Yoldas.etki("hekim") >= 25.0
 
 static func iyilesme_hizi(dinleniyor: bool) -> float:
-	return 1.0 + Kampanya.yetenek_al("hekimlik") * 0.006 + (0.6 if durum()["hekim"] else 0.0) + (0.5 if dinleniyor else 0.0)
+	return 1.0 + Kampanya.yetenek_al("hekimlik") * 0.006 + (0.6 if durum()["hekim"] else 0.0) + Kampanya.Yoldas.etki("hekim") / 100.0 + (0.5 if dinleniyor else 0.0)
 
 static func gunluk(o: Dictionary, dinleniyor: bool) -> Array[String]:
 	var K := Kampanya
@@ -302,6 +306,7 @@ static func katilim_orani(k: int) -> float:
 	var s := 0.15 + K.moral * 0.003 + minf(0.15, K.un * 0.001)
 	if k >= 0 and K.oyuncuya_dusman(k):
 		s -= 0.1
+	s += K.Yoldas.etki("elci") / 100.0
 	return clampf(s, 0.05, 0.7)
 
 ## Bir gruba bir kez sorulur: katılanlar gelir, kalanlar silahsız dağılır.
@@ -339,6 +344,8 @@ static func tutsak_fidye(k: int) -> String:
 		return "Bunlar için fidye ödeyen çıkmaz."
 	_tutsak_dus(k, n)
 	K.altin += n * TUTSAK_FIDYE
+	K.Yoldas.oldu("fidye", 0.5)
+	K.Yoldas.oldu("kazanc", 0.5)
 	return "%s %d asker için %d altın ödedi." % [K.kr(k)["ad"], n, n * TUTSAK_FIDYE]
 
 static func tutsak_saliver(k: int) -> String:
@@ -347,6 +354,7 @@ static func tutsak_saliver(k: int) -> String:
 	if n <= 0:
 		return "Bu gruptan esir yok."
 	_tutsak_dus(k, n)
+	K.Yoldas.oldu("merhamet", 0.5)
 	if odeyen(k):
 		# İyilik saldırının yarasını kapatmaz: küçük ve seyrek
 		var gun := int(durum()["saliverme"].get(k, -100))
@@ -399,7 +407,7 @@ static func pazarlik_sansi(d: Dictionary, i: int) -> float:
 	if i == 0:
 		return 1.0
 	var K := Kampanya
-	return clampf(float(PAZARLIK[i][1]) + K.yetenek_al("ticaret") * 0.002 + clampf(float(K.iliski[d["krallik"]]) * 0.003, -0.15, 0.15), 0.05, 0.95)
+	return clampf(float(PAZARLIK[i][1]) + K.yetenek_al("ticaret") * 0.002 + clampf(float(K.iliski[d["krallik"]]) * 0.003, -0.15, 0.15) + K.Yoldas.etki("elci") / 100.0, 0.05, 0.95)
 
 ## Döner: [oldu mu, metin]
 static func fidye_iste(d: Dictionary, i: int) -> Array:

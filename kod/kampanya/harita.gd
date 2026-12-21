@@ -1131,6 +1131,11 @@ func _kesif_adimi(o: Dictionary, dt_h: float) -> void:
 			if not e.is_empty():
 				zaman_hizi = 0  # yürüyüş emri durur ama silinmez: olaydan sonra kaldığı yerden sürer
 				KesifArayuz.olay_ac(_arayuz, e)
+			else:
+				var sira: Dictionary = K.Yoldas.oyku_sirasi()
+				if not sira.is_empty() and randf() < 0.12:
+					zaman_hizi = 0
+					KesifArayuz.yoldas_ac(_arayuz, sira)
 	if not _hedef_nokta.is_empty() and o["yol"].is_empty():
 		var h := _hedef_nokta
 		_hedef_nokta = {}
@@ -1504,7 +1509,7 @@ func kusatma_sec(y: Dictionary, nasil: String) -> void:
 			var g_once: Dictionary = g["birlik"].duplicate()
 			var g_k: int = K.yer_krallik(y)
 			K._savas_once = K.Sifa.cek(o)
-			var aldi: bool = K.otomatik_coz(o, g, K.SUR_CARPANI)
+			var aldi: bool = K.otomatik_coz(o, g, K.sur_carpani())
 			K.Ikmal.savas_bitti(once_o, once_g_say, aldi)
 			if aldi:
 				var kayip: int = once - Kampanya.toplam(o["birlik"])

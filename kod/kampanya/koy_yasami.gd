@@ -228,6 +228,8 @@ static func hasat_engeli(y: Dictionary) -> String:
 
 ## Bir gün sürer: ordu tarlaya iner, verim artar.
 static func hasada_yardim(y: Dictionary) -> String:
+	if hasat_engeli(y) == "":
+		Kampanya.Yoldas.oldu("merhamet", 0.5)
 	var h := hasat_engeli(y)
 	if h != "":
 		return h
