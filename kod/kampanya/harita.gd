@@ -1098,6 +1098,8 @@ func _kesif_adimi(o: Dictionary, dt_h: float) -> void:
 	if not o["yol"].is_empty() and Kesif.hal() != "":
 		Kesif.hal_sec("")
 	Kesif.dinlen(dt_h)
+	var yuruyor: bool = not o["yol"].is_empty()
+	K.Ikmal.yuru(dt_h, yuruyor, K.biyom(o["konum"].x, o["konum"].y), not yuruyor and _yerlesimde(o["konum"]), Kesif.hal() == "kamp")
 	var p: Vector2 = o["konum"]
 	# Gözcüler yerinde bekler: yola çıktıkları anda bir kez işlemek yeter
 	var gozcu := float(Kesif.durum().get("gozcu", -1000.0)) if Kesif.gozcu_kalan() > 0.0 else -1000.0
@@ -1492,7 +1494,10 @@ func kusatma_sec(y: Dictionary, nasil: String) -> void:
 			var g: Dictionary = K.garnizon_ordusu(y)
 			var metin := ""
 			var once_g: float = K.guc(g)
-			if K.otomatik_coz(o, g, K.SUR_CARPANI):
+			var once_o: Dictionary = {"birlik": o["birlik"].duplicate()}
+			var aldi: bool = K.otomatik_coz(o, g, K.SUR_CARPANI)
+			K.Ikmal.savas_bitti(once_o, aldi)
+			if aldi:
 				K.tecrube_ver(o, once_g)
 				metin = K.kusatma_kazanildi(y) + "\nKaybın: %d asker" % (once - Kampanya.toplam(o["birlik"]))
 				_yerlesimleri_yenile()
@@ -1517,7 +1522,9 @@ func savas_sec(d: Dictionary, nasil: String) -> void:
 			var once_m: int = Kampanya.toplam(o["birlik"])
 			var once_d: int = Kampanya.toplam(d["birlik"])
 			var once_g: float = K.guc(d)
+			var once_o: Dictionary = {"birlik": o["birlik"].duplicate()}
 			var kazandi: bool = K.otomatik_coz(o, d, 0.72 if K.Kesif.pusuya_dustu(d) else 1.0)
+			K.Ikmal.savas_bitti(once_o, kazandi)
 			K.yetenek_kazan("taktik", 6.0 + once_d * 0.4)
 			var metin := ""
 			if kazandi:
