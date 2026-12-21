@@ -1464,11 +1464,11 @@ func savas_sonucu(kazandi: bool, m_oran: float, d_oran: float) -> void:
 		oranla_kayip(o, m_oran * hekim_carpani())
 		var metin := ""
 		if kazandi:
-			tecrube_ver(o, guc(garnizon_ordusu(y)))
 			var kayip := once - toplam(o["birlik"])
 			var g_once: Dictionary = garnizon(y).duplicate()
 			var g_k: int = yer_krallik(y)
-			var yarali := Sifa.yarali_ayir(o, _savas_once, true)
+			var yarali := Sifa.yarali_ayir(o, _savas_once, true)  # yeni gaziler sayılmadan önce
+			tecrube_ver(o, guc(garnizon_ordusu(y)))
 			metin = kusatma_kazanildi(y) + "\nKaybın: %d ölü, %d yaralı" % [kayip - yarali, yarali] + Sifa.saha(g_k, g_once)
 		else:
 			var g := garnizon_ordusu(y)
@@ -1487,13 +1487,13 @@ func savas_sonucu(kazandi: bool, m_oran: float, d_oran: float) -> void:
 	if d.is_empty():
 		metin = "Savaş bitti."
 	elif kazandi:
+		var kayip := once - toplam(o["birlik"])
+		var yarali := Sifa.yarali_ayir(o, _savas_once, true)
 		tecrube_ver(o, guc(d))
 		yetenek_kazan("liderlik", toplam(d["birlik"]) * 0.8)
 		var g := int((20 + toplam(d["birlik"]) * 6 + (150 if d["tur"] == "lord" else 0)) * (1.0 + perk("ganimet")))
 		g = Sifa.paylas(g)
 		altin += g
-		var kayip := once - toplam(o["birlik"])
-		var yarali := Sifa.yarali_ayir(o, _savas_once, true)
 		metin = "ZAFER! %s yenildi.\nKaybın: %d ölü, %d yaralı · Ganimet: %d altın" % [d["ad"], kayip - yarali, yarali, g]
 		metin += Sifa.saha(d["krallik"], d["birlik"])
 		var ge := ganimet_esyasi(d)
@@ -1989,7 +1989,7 @@ func kusatma_kurulumu(y: Dictionary) -> Dictionary:
 ## Oyuncu kuşatmayı kazandı: krallığa bağlıysa yerleşim onun olur, değilse yağmalar.
 func kusatma_kazanildi(y: Dictionary) -> String:
 	var eski: String = kr(y["krallik"])["ad"]
-	var ganimet := 250 if y["tur"] == "kale" else 500
+	var ganimet := Sifa.paylas(250 if y["tur"] == "kale" else 500)
 	altin += ganimet
 	un += 15
 	moral = minf(100.0, moral + 12.0)
@@ -2860,7 +2860,8 @@ func _krallik_yikildi(k: int) -> void:
 		if o["tur"] == "lord" and o["krallik"] == k and not yasayan.is_empty():
 			o["krallik"] = yasayan[randi() % yasayan.size()]
 			o["durum"] = "yenik"
-			o["dirilis"] = saat + 48.0
+			if not o.get("esir", false):  # esir lord zindanda kalır
+				o["dirilis"] = saat + 48.0
 	haber("Gün %d: %s krallığı yıkıldı! Lordları başka krallıklara geçti." % [gun(), kr(k)["ad"]])
 	if oyuncu_krallik == k:
 		oyuncu_krallik = -1
@@ -3111,9 +3112,9 @@ func _serbest(d: Dictionary, gecikme: float) -> void:
 	Sifa.serbest_kaldi(d)
 
 func esir_birak(d: Dictionary) -> void:
-	var agirlandi: bool = d.get("agirla", false)
+	var agirlandi := Sifa.agirlandi(d)
 	_serbest(d, 24.0)
-	iliski_degistir(d["krallik"], 12 if agirlandi else 8)
+	iliski_degistir(d["krallik"], 11 if agirlandi else 8)
 	haber("Gün %d: %s'i serbest bıraktın." % [gun(), d["ad"]])
 
 func fidye_degeri(d: Dictionary) -> int:
@@ -3134,7 +3135,7 @@ func esir_ikna(d: Dictionary) -> String:
 	if d.get("ikna_denendi", false):
 		return "Zaten reddetti."
 	d["ikna_denendi"] = true
-	if randf() < (0.6 if d.get("agirla", false) else 0.45):
+	if randf() < (0.6 if Sifa.agirlandi(d) else 0.45):
 		_lord_katil(d)
 		_serbest(d, 12.0)
 		return ""
@@ -3190,7 +3191,7 @@ func lord_ikna(d: Dictionary) -> String:
 
 func _lord_gunu() -> void:
 	for d in esirler():
-		if randf() < (1.0 if d.has("zindan") and Sifa.zindani(d).is_empty() else Sifa.kacis_sansi(d)):
+		if randf() < Sifa.kacis_sansi(d):
 			_serbest(d, 0.0)
 			haber("Gün %d: Esirin %s kaçtı!" % [gun(), d["ad"]])
 	if _son_gun % 10 == 0:

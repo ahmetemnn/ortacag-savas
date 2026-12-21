@@ -1507,9 +1507,9 @@ func kusatma_sec(y: Dictionary, nasil: String) -> void:
 			var aldi: bool = K.otomatik_coz(o, g, K.SUR_CARPANI)
 			K.Ikmal.savas_bitti(once_o, once_g_say, aldi)
 			if aldi:
-				K.tecrube_ver(o, once_g)
 				var kayip: int = once - Kampanya.toplam(o["birlik"])
 				var yarali: int = K.Sifa.yarali_ayir(o, K._savas_once, true)
+				K.tecrube_ver(o, once_g)
 				metin = K.kusatma_kazanildi(y) + "\nKaybın: %d ölü, %d yaralı" % [kayip - yarali, yarali] + K.Sifa.saha(g_k, g_once)
 				_yerlesimleri_yenile()
 			else:

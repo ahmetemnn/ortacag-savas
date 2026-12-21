@@ -7,6 +7,8 @@ extends RefCounted
 const YARALI_ZAFER := 0.45  # kayıpların yaralı kalan payı
 const YARALI_YENILGI := 0.18
 const OLUM := [0.06, 0.02, 0.005]  # günlük: bakımsız, sargılı, hekimli
+const BEKLEME := 10  # iyileşen asker ordu doluyken bu kadar gün bekler, sonra evine döner
+const AGIRLAMA_GUN := 3
 const BEZ_FIYATI := 2
 const BEZ_KUMAS := 25  # bir yük kumaştan sargı
 const HEKIM_BEDEL := 120
@@ -23,7 +25,7 @@ const PAY_ORAN := 0.3
 static func durum() -> Dictionary:
 	var K := Kampanya
 	if K.sifa.is_empty():
-		K.sifa = {"yarali": [], "bez": 0, "hekim": false, "sifahane": {}, "tutsak": {}, "pay": false}
+		K.sifa = {"yarali": [], "bez": 0, "hekim": false, "sifahane": {}, "tutsak": {}, "pay": false, "saliverme": {}}
 	return K.sifa
 
 static func _yarali_dogrula(l) -> Array:
@@ -32,14 +34,14 @@ static func _yarali_dogrula(l) -> Array:
 		for a in l:
 			if a is Array and a.size() == 6 and a[0] in Kampanya.TUR_ADI and (a[1] is int or a[1] is float) and int(a[1]) in [0, 1, 2] and a[2] is String and (a[5] is float or a[5] is int):
 				var id: String = a[2] if Kampanya.Birlikler.var_mi(a[2]) and Kampanya.Birlikler.tur(a[2]) == a[0] and Kampanya.Birlikler.kademe(a[2]) == int(a[1]) else ""
-				s.append([a[0], int(a[1]), id, a[3] == true and id != "", a[4] == true and id != "", clampf(float(a[5]), 0.0, 30.0)])
+				s.append([a[0], int(a[1]), id, a[3] == true and id != "", a[4] == true and id != "", clampf(float(a[5]), -float(BEKLEME), 30.0)])
 	return s
 
 static func dogrula(v) -> Dictionary:
 	if not v is Dictionary or v.is_empty():
 		return {}
 	var s := {"yarali": _yarali_dogrula(v.get("yarali")), "bez": maxi(0, int(v["bez"])) if v.get("bez") is int or v.get("bez") is float else 0,
-		"hekim": v.get("hekim") == true, "sifahane": {}, "tutsak": {}, "pay": v.get("pay") == true}
+		"hekim": v.get("hekim") == true, "sifahane": {}, "tutsak": {}, "pay": v.get("pay") == true, "saliverme": v["saliverme"] if v.get("saliverme") is Dictionary else {}}
 	if v.get("sifahane") is Dictionary:
 		for y in v["sifahane"]:
 			var l := _yarali_dogrula(v["sifahane"][y])
@@ -101,6 +103,10 @@ static func _don(o: Dictionary, a: Array) -> bool:
 		K.Birlikler.ekle(o, a[2], 1, 1 if a[3] else 0, 1 if a[4] else 0)
 	return true
 
+## Hâlâ yatan yaralılar; iyileşip yer bekleyenler sayılmaz.
+static func yatan() -> int:
+	return durum()["yarali"].filter(func(a): return float(a[5]) > 0.0).size()
+
 static func bakim() -> int:
 	return 2 if durum()["hekim"] else (1 if int(durum()["bez"]) > 0 else 0)
 
@@ -116,27 +122,58 @@ static func gunluk(o: Dictionary, dinleniyor: bool) -> Array[String]:
 	var kalan: Array = []
 	var olen := 0
 	var donen := 0
+	var giden := 0
 	for a in d["yarali"]:
-		if float(a[5]) > 0.0 and randf() < OLUM[b]:
-			olen += 1
-			continue
-		a[5] = maxf(0.0, float(a[5]) - hiz * (1.0 if b > 0 else 0.5))
-		if float(a[5]) <= 0.0 and _don(o, a):
-			donen += 1
-		else:
+		if float(a[5]) > 0.0:
+			var bb := b
+			if b == 1:  # her yaralıya günde bir sargı; yetmeyen bakımsız kalır
+				if int(d["bez"]) > 0:
+					d["bez"] = int(d["bez"]) - 1
+				else:
+					bb = 0
+			if randf() < OLUM[bb]:
+				olen += 1
+				continue
+			a[5] = maxf(0.0, float(a[5]) - hiz * (1.0 if bb > 0 else 0.5))
+		if float(a[5]) > 0.0:
 			kalan.append(a)
-	if b == 1:
-		d["bez"] = maxi(0, int(d["bez"]) - d["yarali"].size())
+		elif _don(o, a):
+			donen += 1
+		elif _bekle(a):
+			kalan.append(a)
+		else:
+			giden += 1
 	d["yarali"] = kalan
 	if donen > 0:
 		haber.append("%d yaralı iyileşip safa döndü." % donen)
 	if olen > 0:
 		haber.append("%d yaralı öldü.%s" % [olen, " Sargı ya da hekim gerek." if b == 0 else ""])
-	for y in d["sifahane"]:
+	for y in d["sifahane"].keys():
+		var yatak: Array = []
 		for a in d["sifahane"][y]:
-			a[5] = maxf(0.0, float(a[5]) - 2.0)
+			if float(a[5]) > 0.0:
+				a[5] = maxf(0.0, float(a[5]) - 2.0)
+				yatak.append(a)
+			elif _bekle(a):
+				yatak.append(a)
+			else:
+				giden += 1
+		if yatak.is_empty():
+			d["sifahane"].erase(y)
+		else:
+			d["sifahane"][y] = yatak
+	if giden > 0:
+		haber.append("%d iyileşen asker orduda yer bulamayınca evine döndü." % giden)
+	for x in K.esirler():
+		if x.get("agirla", false):
+			x["agirla_gun"] = int(x.get("agirla_gun", 0)) + 1
 	haber.append_array(_tutsak_gunu(o))
 	return haber
+
+## İyileşip yer bekleyen: kalan gün eksiye sayar. Süresi dolduysa false.
+static func _bekle(a: Array) -> bool:
+	a[5] = float(a[5]) - 1.0
+	return float(a[5]) >= -float(BEKLEME)
 
 static func bez_al(n: int) -> String:
 	var K := Kampanya
@@ -175,7 +212,7 @@ static func gunluk_gider() -> int:
 
 ## Yürüyüş hızı: arabaya sığmayan yaralılar ve esir kafilesi yavaşlatır.
 static func hiz_carpani(o: Dictionary) -> float:
-	var n := maxi(0, yarali_sayisi() - int(Kampanya.Ikmal.durum()["araba"]) * ARABA_YARALI) + tutsak_sayisi() * 0.5
+	var n := maxi(0, yatan() - int(Kampanya.Ikmal.durum()["araba"]) * ARABA_YARALI) + tutsak_sayisi() * 0.5
 	return 1.0 if n <= 0 else 1.0 - 0.3 * clampf(n / maxf(1.0, Kampanya.toplam(o["birlik"])), 0.0, 1.0)
 
 static func ek_bogaz() -> float:
@@ -184,7 +221,7 @@ static func ek_bogaz() -> float:
 # ---------------------------------------------------------------- şifahane
 
 static func birak_bedeli() -> int:
-	return yarali_sayisi() * SIFAHANE_BEDEL
+	return yatan() * SIFAHANE_BEDEL
 
 static func sifahaneye_birak(y: Dictionary) -> String:
 	var K := Kampanya
@@ -278,21 +315,28 @@ static func askere_al(k: int) -> String:
 	if K.toplam(o["birlik"]) >= K.ordu_siniri():
 		return "Ordun dolu."
 	var gelen := 0
+	var sorulan := 0
 	for i in n:
-		if randf() < katilim_orani(k) and K.toplam(o["birlik"]) < K.ordu_siniri():
+		if K.toplam(o["birlik"]) >= K.ordu_siniri():
+			break  # yer kalmayınca ötekilere sorulmaz, esir kalırlar
+		sorulan += 1
+		if randf() < katilim_orani(k):
 			K.asker_ekle(o, "piyade", 1, 0)
 			var l: Array = B.yuvadakiler(k, "piyade", 0) if k >= 0 else []
 			if not l.is_empty():
 				B.ekle(o, l[0])
 			gelen += 1
-	_tutsak_dus(k, n)
-	return "%d esir sancağının altına girdi, %d kişi silahını bırakıp dağıldı." % [gelen, n - gelen]
+	_tutsak_dus(k, sorulan)
+	return "%d esir sancağının altına girdi, %d kişi silahını bırakıp dağıldı.%s" % [gelen, sorulan - gelen, " Ordun doldu, %d esir bekliyor." % (n - sorulan) if n > sorulan else ""]
+
+static func odeyen(k: int) -> bool:
+	return k >= 0 and Kampanya.yasiyor(k)
 
 static func tutsak_fidye(k: int) -> String:
 	var K := Kampanya
 	var n := int(durum()["tutsak"].get(k, 0))
-	if n <= 0 or k < 0:
-		return "Haydutlar için fidye ödeyen çıkmaz."
+	if n <= 0 or not odeyen(k):
+		return "Bunlar için fidye ödeyen çıkmaz."
 	_tutsak_dus(k, n)
 	K.altin += n * TUTSAK_FIDYE
 	return "%s %d asker için %d altın ödedi." % [K.kr(k)["ad"], n, n * TUTSAK_FIDYE]
@@ -303,11 +347,16 @@ static func tutsak_saliver(k: int) -> String:
 	if n <= 0:
 		return "Bu gruptan esir yok."
 	_tutsak_dus(k, n)
-	if k >= 0:
-		var i := clampi(n / 4, 1, 5)
+	if odeyen(k):
+		# İyilik saldırının yarasını kapatmaz: küçük ve seyrek
+		var gun := int(durum()["saliverme"].get(k, -100))
+		var i := clampi(n / 8, 0, 2) if K.gun() - gun >= 15 else 0
+		if i == 0:
+			return "%d asker evine döndü." % n
+		durum()["saliverme"][k] = K.gun()
 		K.iliski_degistir(k, i)
 		return "%d asker evine döndü. %s ile ilişkin +%d." % [n, K.kr(k)["ad"], i]
-	return "%d haydut dağlara karıştı." % n
+	return "%d kişi dağlara karıştı." % n
 
 # ---------------------------------------------------------------- esir lordlar
 
@@ -320,10 +369,16 @@ static func zindana_koy(d: Dictionary, y: Dictionary) -> String:
 
 static func zindani(d: Dictionary) -> Dictionary:
 	var y: Dictionary = Kampanya.yerlesim_bul(String(d.get("zindan", ""))) if d.has("zindan") else {}
-	return y if not y.is_empty() and y.get("sahip") == "Sen" else {}
+	return y if not y.is_empty() and (y.get("sahip") == "Sen" or (Kampanya.statu == "kral" and y["krallik"] == Kampanya.OYUNCU_K)) else {}
+
+## Bir iki günlük ikram kimseyi değiştirmez.
+static func agirlandi(d: Dictionary) -> bool:
+	return d.get("agirla", false) and int(d.get("agirla_gun", 0)) >= AGIRLAMA_GUN
 
 ## Günlük kaçma olasılığı
 static func kacis_sansi(d: Dictionary) -> float:
+	if d.has("zindan") and zindani(d).is_empty():
+		return 1.0  # kale düştü
 	var s := 0.05
 	if not zindani(d).is_empty():
 		s = 0.008
@@ -362,7 +417,7 @@ static func fidye_iste(d: Dictionary, i: int) -> Array:
 	return [true, "%s için %d altın alındı." % [d["ad"], f]]
 
 static func serbest_kaldi(d: Dictionary) -> void:
-	for a in ["zindan", "agirla", "pazarlik_gun"]:
+	for a in ["zindan", "agirla", "agirla_gun", "pazarlik_gun"]:
 		d.erase(a)
 
 # ---------------------------------------------------------------- ganimet

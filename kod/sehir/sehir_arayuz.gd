@@ -24,6 +24,7 @@ func _ready() -> void:
 	_yer.add_theme_font_override("font", Tema.baslik_fontu())
 	_bilgi = _yazi(Vector2(u * 0.3, u * 0.75), 0.27, Tema.YAZI)
 	_mesaj = _yazi(Vector2.ZERO, 0.32, Tema.ALTIN_ACIK)
+	_mesaj.z_index = 10  # açık pencerenin üstünde de okunur
 	_mesaj.anchor_right = 1.0
 	_mesaj.offset_top = u * 1.4
 	_mesaj.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

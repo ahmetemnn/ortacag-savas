@@ -91,6 +91,20 @@ func _bakim() -> void:
 			olen[b] += 20 - S.yarali_sayisi()
 	denetle(olen[0] > olen[1] and olen[1] > olen[2], "bakım ölümü azaltır: %s" % str(olen))
 	var o := _temiz({}, 10)
+	# Sargı yaralı başına harcanır; iyileşip yer bekleyen sonsuza dek kalmaz
+	S.durum()["bez"] = 3
+	for i in 10:
+		S.durum()["yarali"].append(["piyade", 0, "", false, false, 9.0])
+	S.gunluk(o, false)
+	denetle(int(S.durum()["bez"]) == 0, "yetmeyen sargı biter")
+	o = _temiz({}, K.ordu_siniri())
+	S.durum()["yarali"] = [["piyade", 2, "", false, false, 0.0]]
+	S.durum()["sifahane"] = {"Aldrenhal": [["piyade", 2, "", false, false, 0.0]]}
+	denetle(S.yatan() == 0 and S.birak_bedeli() == 0, "iyileşen yatak istemez")
+	for i in S.BEKLEME + 2:
+		S.gunluk(o, false)
+	denetle(S.yarali_sayisi() == 0 and S.durum()["sifahane"].is_empty(), "bekleyen sonunda evine döner")
+	o = _temiz({}, 10)
 	var y := K.gunluk_yemek()
 	var v := K.hiz(o)
 	for i in 10:
@@ -127,7 +141,21 @@ func _tutsak() -> void:
 	S.durum()["tutsak"] = {3: 8}
 	var il: int = K.iliski[3]
 	S.tutsak_saliver(3)
-	denetle(K.iliski[3] == il + 2, "salıvermek ilişkiyi düzeltir")
+	denetle(K.iliski[3] == il + 1, "salıvermek ilişkiyi biraz düzeltir")
+	S.durum()["tutsak"] = {3: 40}
+	S.tutsak_saliver(3)
+	denetle(K.iliski[3] == il + 1, "art arda salıvermek ilişki kazandırmaz")
+	# Yer yoksa sorulmaz
+	o = _temiz({}, K.ordu_siniri() - 1)
+	S.durum()["tutsak"] = {3: 40}
+	S.askere_al(3)
+	denetle(K.toplam(o["birlik"]) == K.ordu_siniri() and S.tutsak_sayisi() > 0, "yer dolunca kalanlar esir kalır: %d" % S.tutsak_sayisi())
+	K.yikik.append(2)
+	S.durum()["tutsak"] = {2: 6}
+	a = K.altin
+	S.tutsak_fidye(2)
+	denetle(K.altin == a and S.tutsak_sayisi() == 6, "yıkılan krallık fidye ödemez")
+	K.yikik.erase(2)
 	var gelen := 0
 	for i in 40:
 		o = _temiz({}, 20)
@@ -150,6 +178,10 @@ func _lord() -> void:
 	kale["sahip"] = "Sen"
 	denetle(S.zindana_koy(d, kale) == "" and S.kacis_sansi(d) < p * 0.3, "zindandan zor kaçılır")
 	d["agirla"] = true
+	denetle(not S.agirlandi(d), "bir tıkla ağırlama sayılmaz")
+	for i in S.AGIRLAMA_GUN:
+		S.gunluk(K.oyuncu(), false)
+	denetle(S.agirlandi(d), "üç gün ağırlanan ısınır")
 	denetle(S.gunluk_gider() == S.AGIRLA_GIDER, "ağırlama gideri")
 	var a := K.altin
 	var deger := S.fidye_degeri(d)
@@ -169,6 +201,12 @@ func _lord() -> void:
 	kale["sahip"] = "Başkası"
 	K._lord_gunu()
 	denetle(not d["esir"], "kale düşünce esir kurtulur")
+	# Krallığı yıkılan esir haritaya ordusuyla dönmez
+	K.esir_al(d)
+	var dir: float = d["dirilis"]
+	K._krallik_yikildi(int(d["krallik"]))
+	denetle(d["esir"] and d["dirilis"] == dir, "krallığı yıkılan esir zindanda kalır")
+	K._serbest(d, 0.0)
 
 func _savaslar() -> void:
 	var o := _temiz({"ald_muhafiz": 20}, 20)
@@ -177,7 +215,9 @@ func _savaslar() -> void:
 	K.bekleyen_savas = {"dusman_id": d["id"], "kurulum": K.savas_kurulumu(d)}
 	S.durum()["pay"] = true
 	var top: int = K.toplam(o["birlik"])
+	B.kadro(o)["ald_muhafiz"][1] = 20
 	K.savas_sonucu(true, 0.5, 1.0)
+	denetle(S.durum()["yarali"].filter(func(x): return x[2] == "ald_muhafiz").all(func(x): return x[3]), "yaralı gazi gazi kalır")
 	var metin := String(K.get_meta("sonuc"))
 	denetle("yaralı" in metin and "Sahadan" in metin and S.tutsak_sayisi() > 0, "zafer metni: " + metin.replace("\n", " | "))
 	denetle(K.toplam(o["birlik"]) < top and K._savas_once.is_empty(), "kayıp ve temiz kayıt")

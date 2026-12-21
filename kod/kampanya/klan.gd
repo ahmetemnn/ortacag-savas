@@ -173,7 +173,7 @@ static func _uyeler(a, sayfa: VBoxContainer) -> void:
 		b.focus_mode = Control.FOCUS_NONE
 		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		b.custom_minimum_size = Vector2(u * 3.0, u * 0.55)
-		b.pressed.connect(a._esir_penceresi)
+		b.pressed.connect(func(): a._esir_ac(func(): ac(a, "uyeler")))
 		sayfa.add_child(b)
 
 static func _ordular(a, sayfa: VBoxContainer) -> void:

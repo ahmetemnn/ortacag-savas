@@ -998,6 +998,7 @@ func _agirlik_penceresi(y: Dictionary, geri: Callable) -> void:
 		["Yedek at · %d" % I.YEDEK_AT_FIYATI, func(): al.call(I.at_al, "Yedek at alındı")],
 		["10 demet ok · %d" % (I.DEMET_FIYATI * 10), func(): al.call(I.ok_al.bind(10), "10 demet ok alındı")],
 		["20 sargı · %d" % (20 * K.Sifa.BEZ_FIYATI), func(): al.call(K.Sifa.bez_al.bind(20), "20 sargı alındı")],
+		] + ([["Hekim tut · %d" % K.Sifa.HEKIM_BEDEL, func(): al.call(K.Sifa.hekim_tut, "Hekim ordunla yürüyecek")]] if K.statu == "haydut" and not K.Sifa.durum()["hekim"] else []) + [
 		["Geri", geri]], 13.0)
 
 func _asker_penceresi(y: Dictionary) -> void:
@@ -1106,7 +1107,7 @@ func _ordu_penceresi() -> void:
 		if es.is_empty():
 			_bos_satir(sag, "Esirin yok. Kendi şehir ya da kalenin yanındayken burada garnizonu yönetirsin.")
 		else:
-			_dugme(sag, "Esirleri yönet", _esir_penceresi)
+			_dugme(sag, "Esirleri yönet", _esir_ac.bind(_ordu_penceresi))
 	var not_ := Label.new()
 	not_.text = "Yükseltme için türün tecrübesi gerekir (acemi→asker %d, asker→elit %d); askerler savaş kazandıkça tecrübe kazanır. − ile terhis edersin%s." % [
 		K.YUKSELTME[0][0], K.YUKSELTME[1][0], ", Bırak/Al ile garnizona aktarırsın" if not y.is_empty() else ""]
@@ -1544,6 +1545,12 @@ func _lord_emir_penceresi(d: Dictionary) -> void:
 	dugmeler.append(["Kapat", _pencere_kapat])
 	_pencere_ac(d["ad"], metin, dugmeler, 13.0)
 
+var _esir_geri := Callable()
+
+func _esir_ac(geri: Callable) -> void:
+	_esir_geri = geri
+	_esir_penceresi()
+
 func _esir_penceresi() -> void:
 	var K := Kampanya
 	var S := K.Sifa
@@ -1557,13 +1564,13 @@ func _esir_penceresi() -> void:
 		h.add_child(Ikon.kutu("kalkan", u * 0.5))
 		var z: Dictionary = S.zindani(d)
 		var l := Label.new()
-		l.text = "%s · %s\n%s · günde %%%.1f kaçma · değeri %d altın" % [d["ad"], K.kr(d["krallik"])["ad"], z["ad"] + " zindanında" if not z.is_empty() else "Ordunla", S.kacis_sansi(d) * 100.0, S.fidye_degeri(d)]
+		l.text = "%s · %s\n%s · günde %%%.1f kaçma · değeri %d altın" % [d["ad"], K.kr(d["krallik"])["ad"], z["ad"] + " zindanında" if not z.is_empty() else ("%s düştü, kaçmak üzere" % d["zindan"] if d.has("zindan") else "Ordunla"), S.kacis_sansi(d) * 100.0, S.fidye_degeri(d)]
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l.clip_text = true
 		l.add_theme_font_size_override("font_size", int(u * 0.25))
 		h.add_child(l)
 		_dugme(h, "Yönet", _esir_lord.bind(d))
-	_dugme(v, "Geri", _krallik_penceresi)
+	_dugme(v, "Geri", _esir_geri if _esir_geri.is_valid() else _krallik_penceresi)
 
 ## Tek esir: fidye pazarlığı, zindan, ağırlama, ikna, salıverme
 func _esir_lord(d: Dictionary) -> void:
@@ -1572,7 +1579,7 @@ func _esir_lord(d: Dictionary) -> void:
 	if not d.get("esir", false):
 		_esir_penceresi()
 		return
-	var m := "%s krallığından. %s" % [K.kr(d["krallik"])["ad"], "Sofranda ağırlanıyor: günde %d altın, kaçmaya niyeti az, ikna olması kolay." % S.AGIRLA_GIDER if d.get("agirla", false) else "Kuru ekmek ve su ile tutuluyor."]
+	var m := "%s krallığından. %s" % [K.kr(d["krallik"])["ad"], "Sofranda ağırlanıyor: günde %d altın, kaçmaya niyeti az.%s" % [S.AGIRLA_GIDER, " Sana ısındı: ikna ve ilişki kolaylaştı." if S.agirlandi(d) else " Isınması için %d gün gerek." % maxi(1, S.AGIRLAMA_GUN - int(d.get("agirla_gun", 0)))] if d.get("agirla", false) else "Kuru ekmek ve su ile tutuluyor."]
 	var dg := []
 	var h: String = S.pazarlik_engeli(d)
 	if h != "":
@@ -1591,12 +1598,13 @@ func _esir_lord(d: Dictionary) -> void:
 			_esir_lord(d)])
 	dg.append(["Ağırlamayı kes" if d.get("agirla", false) else "Ağırla (%d/gün)" % S.AGIRLA_GIDER, func():
 		d["agirla"] = not d.get("agirla", false)
+		d["agirla_gun"] = 0
 		_esir_lord(d)])
 	if K.statu == "kral" and not d.get("ikna_denendi", false) and int(d.get("lord_no", -1)) != 0:
 		dg.append(["Sana katılmasını iste", func():
 			var e: String = K.esir_ikna(d)
 			_pencere_ac(d["ad"], e if e != "" else "%s artık senin lordun!" % d["ad"], [["Tamam", _esir_penceresi]])])
-	dg.append(["Serbest bırak (ilişki +%d)" % (12 if d.get("agirla", false) else 8), func():
+	dg.append(["Serbest bırak (ilişki +%d)" % (11 if S.agirlandi(d) else 8), func():
 		K.esir_birak(d)
 		_esir_penceresi()])
 	dg.append(["Geri", _esir_penceresi])
@@ -1614,13 +1622,20 @@ func _sifa_penceresi() -> void:
 	v.add_child(iki)
 	var sol := _sutun(iki, "Yaralılar (%d)" % S.yarali_sayisi())
 	var bakim: String = ["Bakan yok: günde %6 ölüm, iyileşme yavaş", "Sargıyla bakılıyor: günde %2 ölüm", "Hekim bakıyor: günde binde 5 ölüm"][S.bakim()]
-	_bos_satir(sol, "%s.\nSargı: %d · hekim: %s" % [bakim, int(d["bez"]), "var (%d altın/gün)" % S.HEKIM_MAAS if d["hekim"] else "yok"])
+	_bos_satir(sol, "%s.\nSargı: %d%s · hekim: %s" % [bakim, int(d["bez"]), "" if d["hekim"] or S.yatan() == 0 else " (günde %d gider)" % S.yatan(), "var (%d altın/gün)" % S.HEKIM_MAAS if d["hekim"] else "yok"])
 	if int(K.yuk(K.oyuncu()).get("kumas", 0)) > 0:
 		_dugme(sol, "Kumaştan sargı kes (+%d)" % S.BEZ_KUMAS, func():
 			S.bez_kes()
 			_sifa_penceresi())
+	if d["hekim"]:
+		_dugme(sol, "Hekime yol ver", func():
+			d["hekim"] = false
+			_sifa_penceresi())
+	var bekleyen: int = S.yarali_sayisi() - S.yatan()
+	if bekleyen > 0:
+		_bos_satir(sol, "%d asker iyileşti, orduda yer bekliyor. %d gün içinde yer açılmazsa evine döner." % [bekleyen, S.BEKLEME])
 	var say := {}
-	for a in d["yarali"]:
+	for a in d["yarali"].filter(func(x): return float(x[5]) > 0.0):
 		var ad: String = K.Birlikler.ad(a[2]) if a[2] != "" else "%s %s" % [K.KADEME_ADI[a[1]], K.TUR_ADI[a[0]].to_lower()]
 		var e: Array = say.get(ad, [0, 0.0])
 		say[ad] = [e[0] + 1, maxf(e[1], float(a[5]))]
@@ -1636,7 +1651,7 @@ func _sifa_penceresi() -> void:
 		_bos_satir(sag, "Esirin yok. Zaferlerde düşmanın bir kısmı teslim olur. Ordunun yarısından fazlası güdülemez.")
 	for k in d["tutsak"]:
 		var kim: String = K.kr(k)["ad"] + " askeri" if k >= 0 else "haydut"
-		_bos_satir(sag, "%d %s" % [d["tutsak"][k], kim])
+		_bos_satir(sag, "%d %s · çağrıyı reddeden dağılır, fidyesi kalmaz" % [d["tutsak"][k], kim])
 		var h := HFlowContainer.new()
 		h.add_theme_constant_override("h_separation", int(u * 0.12))
 		sag.add_child(h)
@@ -1647,10 +1662,10 @@ func _sifa_penceresi() -> void:
 			_sifa_penceresi()
 			kisa_mesaj(s, 4.0)
 		_dugme(h, "Orduya çağır · %%%d" % int(S.katilim_orani(k) * 100.0), func(): yap.call(S.askere_al))
-		if k >= 0:
+		if S.odeyen(k):
 			_dugme(h, "Fidye %d" % (int(d["tutsak"][k]) * S.TUTSAK_FIDYE), func(): yap.call(S.tutsak_fidye))
 		_dugme(h, "Salıver", func(): yap.call(S.tutsak_saliver))
-	_dugme(sag, "Esir lordlar (%d)" % K.esirler().size(), _esir_penceresi)
+	_dugme(sag, "Esir lordlar (%d)" % K.esirler().size(), _esir_ac.bind(_sifa_penceresi))
 	_dugme(sag, "Ganimet: %s" % ("askerle paylaşılıyor (−%%%d, +5 moral)" % int(S.PAY_ORAN * 100) if d["pay"] else "hepsi kasaya"), func():
 		d["pay"] = not d["pay"]
 		_sifa_penceresi())
@@ -1737,7 +1752,7 @@ func _krallik_penceresi() -> void:
 	alt.add_theme_constant_override("separation", int(u * 0.3))
 	v.add_child(alt)
 	_dugme(alt, "Lordlar ve yoldaşlar", _lordlar_penceresi)
-	_dugme(alt, "Esirler (%d)" % K.esirler().size(), _esir_penceresi)
+	_dugme(alt, "Esirler (%d)" % K.esirler().size(), _esir_ac.bind(_krallik_penceresi))
 	_dugme(alt, "Kapat", _pencere_kapat)
 
 ## Bir krallıkla görüşme: kralla (pencereden) ya da onun bir lorduyla (haritada).

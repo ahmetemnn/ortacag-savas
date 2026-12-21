@@ -709,9 +709,10 @@ func _sehir_secenekleri(tur: String, metin: String, d: Array, ticaret: bool) -> 
 				d.append(["Sadaka dağıt (%d altın)" % SADAKA, _sonuc.bind(tur, sadaka_ver, "Ekmek dağıtıldı. Adın mahallede dolaşıyor.")])
 		"zindan":
 			var n: int = K.esirler().size()
-			metin += "\n\n%s" % ("%d esir lordun burada tutuluyor." % n if n > 0 else "Esirin yok. Yendiğin lordlar burada tutulur.")
+			var burada: int = K.esirler().filter(func(x): return x.get("zindan", "") == y["ad"]).size()
+			metin += "\n\n%s" % ("Esir lordlarından burada: %d · ordunla ya da başka yerde: %d." % [burada, n - burada] if n > 0 else "Esirin yok. Kendi şehrindeysen yendiğin lordları buraya kapatabilirsin.")
 			if n > 0:
-				d.append(["Esirler", func(): arayuz._esir_penceresi()])
+				d.append(["Esirler", func(): arayuz._esir_ac(func(): arayuz.yerlesim_ac(y))])
 	return metin
 
 func _sonuc(tur: String, f: Callable, basari: String) -> void:

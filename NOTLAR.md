@@ -883,3 +883,7 @@ Kadro `{kimlik: [adet, gazi, paralı]}`; her birlik bir (tür, kademe) yuvasına
 ### 0.56.0 · İkmal
 
 `saat_ekle(dt, dinlenme)` 12 saatten uzun atlamalarda yorgunluğu düşürür; kuşatma hazırlığı ve ağır işte 2/saat, handa ve beklemede 8/saat. Ok tüketimi düşman sayısının %75'iyle sınırlıdır. Haydut başlangıcı ok ve ağırlığı köyden alır, köyü üs yapabilir.
+
+### 0.57.0 · Yaralı, esir ve ganimet
+
+`Sifa.cek` savaştan önce, `yarali_ayir` kayıptan sonra ve `tecrube_ver`den önce çağrılır; sıra bozulursa düşen gaziler sıradan asker olarak döner. Esir lordun `zindan` kalesi düşerse ertesi gün kesin kaçar. Salıverme ilişkisi krallık başına 15 günde bir, en çok +2.
