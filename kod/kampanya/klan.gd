@@ -281,6 +281,9 @@ static func _gelir(a, sayfa: VBoxContainer) -> void:
 			var n: int = int(o["kademe"][t][i])
 			if n > 0:
 				gider.append(["%d %s %s" % [n, K.KADEME_ADI[i].to_lower(), K.TUR_ADI[t].to_lower()], int(ceil(n * K.MAAS[t] * K.KADEME_MAAS[i] * indirim))])
+	var ek := int(ceil(K.Birlikler.ek_maas(o) * indirim))
+	if ek > 0:
+		gider.append(["Seçkin, komutan ve paralı farkı", ek])
 	var tg := 0
 	for g in gelir:
 		tg += int(g[1])

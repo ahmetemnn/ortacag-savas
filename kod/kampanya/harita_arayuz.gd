@@ -920,7 +920,8 @@ func _asker_penceresi(y: Dictionary) -> void:
 			continue
 		var_mi = true
 		var l := Label.new()
-		l.text = "%s: %d gönüllü" % [K.TUR_ADI[t], n]
+		var bid: String = K.Birlikler.gonullu(y, t, K.gonullu_kademe(y), K.Birlikler.yuva_toplami(K.oyuncu(), t, K.gonullu_kademe(y)))
+		l.text = "%s: %d gönüllü" % [K.Birlikler.ad(bid) if bid != "" else K.TUR_ADI[t], n]
 		g.add_child(l)
 		var f := Label.new()
 		f.text = "%d altın / kişi" % K.gonullu_fiyat(y, t)
@@ -969,7 +970,10 @@ func _ordu_penceresi() -> void:
 	var sol := _sutun(iki, "Askerlerin")
 	for t in ["piyade", "okcu", "suvari", "atli_okcu"]:
 		for kd in [2, 1, 0]:
-			var n: int = o["kademe"][t][kd]
+			for id in K.Birlikler.kadro(o):
+				if K.Birlikler.tur(id) == t and K.Birlikler.kademe(id) == kd:
+					_birlik_karti(sol, id, o, y, true)
+			var n: int = K.Birlikler.karma(o, t, kd)
 			if n <= 0:
 				continue
 			_asker_karti(sol, t, kd, n, o, y, true)
@@ -979,9 +983,15 @@ func _ordu_penceresi() -> void:
 	if not y.is_empty():
 		var sag := _sutun(iki, "%s garnizonu" % y["ad"])
 		var g: Dictionary = K.garnizon(y)
+		var gk: Dictionary = K.Birlikler.garnizon_kadrosu(y)
 		for t in ["piyade", "okcu", "suvari", "atli_okcu"]:
-			if int(g[t]) > 0:
-				_asker_karti(sag, t, 0, int(g[t]), o, y, false)
+			var n := int(g[t])
+			for id in gk:
+				if K.Birlikler.tur(id) == t:
+					n -= int(gk[id][0])
+					_birlik_karti(sag, id, {"kadro": gk}, y, false)
+			if n > 0:
+				_asker_karti(sag, t, 0, n, o, y, false)
 		if Kampanya.toplam(g) == 0:
 			_bos_satir(sag, "Garnizon boş!")
 	else:
@@ -1046,11 +1056,24 @@ func _bos_satir(ebeveyn: Control, metin: String) -> void:
 	ebeveyn.add_child(l)
 
 ## Asker kartı: simge, kademe yıldızları, ad, sayı, maaş, tecrübe çubuğu, düğmeler
+func _karma_terfi(t: String, kd: int) -> void:
+	var K := Kampanya
+	var d := []
+	var metin := _kultur_yollari(t, kd, d)
+	d.append(["Karma %s · %d" % [K.KADEME_ADI[kd + 1].to_lower(), K.yukseltme_bedeli(kd)], func():
+		K.yukselt(K.oyuncu(), t, kd)
+		_ordu_penceresi()])
+	d.append(["Vazgeç", _ordu_penceresi])
+	_pencere_ac("Terfi yolu", "Karma askerlerin bir kültürün ocağına girebilir.\n" + metin, d, 13.0)
+
 func _terfi_sec(t: String) -> void:
 	var K := Kampanya
 	var hedef: String = K.ATLI_DAL[t]
 	var metin := "Bir asker için %d tecrübe harcanır. At bedeli dahildir. Elit yaya maaşı 4, atlı maaşı 8 altın/gün." % int(K.YUKSELTME[1][0])
 	var d := []
+	var ek := _kultur_yollari(t, 1, d)
+	if ek != "":
+		metin += "\n" + ek
 	d.append(["Elit %s · %d" % [K.TUR_ADI[t].to_lower(), K.yukseltme_bedeli(1)], func():
 		K.yukselt(K.oyuncu(), t, 1)
 		_ordu_penceresi()])
@@ -1060,6 +1083,112 @@ func _terfi_sec(t: String) -> void:
 		_ordu_penceresi()])
 	d.append(["Vazgeç", _ordu_penceresi])
 	_pencere_ac("Terfi yolu", metin, d)
+
+## Karma askerin kültür birliğine geçiş düğmeleri; teçhizat notunu döndürür.
+func _kultur_yollari(t: String, kd: int, d: Array) -> String:
+	var B := Kampanya.Birlikler
+	var o: Dictionary = Kampanya.oyuncu()
+	var notlar: Array[String] = []
+	for id in B.yuvadakiler(B.oyuncu_kulturu(), t, kd + 1):
+		_terfi_dugmesi(o, "", t, kd, id, d, notlar)
+	return "\n".join(notlar)
+
+func _terfi_dugmesi(o: Dictionary, kaynak: String, t: String, kd: int, id: String, d: Array, notlar: Array[String]) -> void:
+	var K := Kampanya
+	var B := K.Birlikler
+	var b: Array = B.bedel(o, t, id)
+	var don: Array = B.donanim(o, id)
+	var satir := "%s: %s, güç ×%.2f, %d tecrübe, %d altın" % [B.ad(id), K.TUR_ADI[B.tur(id)].to_lower(), B.carpan(id), int(b[0]), int(b[1])]
+	if don[0] != "":
+		satir += " · %s %s" % [K.MALLAR[don[0]][0].to_lower(), "yükünden" if don[1] else "dahil"]
+	var engel: String = B.terfi_engeli(o, kaynak, t, kd, id)
+	if engel != "":
+		notlar.append(satir + "\n   (" + engel + ")")
+		return
+	notlar.append(satir)
+	d.append(["%s · %d" % [B.ad(id), int(b[1])], func():
+		var h: String = B.terfi_et(K.oyuncu(), kaynak, t, kd, id)
+		if h != "":
+			kisa_mesaj(h)
+		_ordu_penceresi()])
+
+## Kültür birliğinin terfi yolları
+func _birlik_yollari(id: String) -> void:
+	var K := Kampanya
+	var B := K.Birlikler
+	var o: Dictionary = K.oyuncu()
+	var notlar: Array[String] = []
+	var d := []
+	for h in B.LISTE[id][8]:
+		_terfi_dugmesi(o, id, B.tur(id), B.kademe(id), h, d, notlar)
+	if B.LISTE[id][8].is_empty():
+		var t: String = B.tur(id)
+		notlar.append("Bu ocağın yolu burada biter. İstersen asker karma elitlere geçer: %d tecrübe, %d altın." % [int(K.YUKSELTME[1][0]), K.yukseltme_bedeli(1)])
+		if K.yukseltilebilir(o, t, 1):
+			d.append(["Elit %s · %d" % [K.TUR_ADI[t].to_lower(), K.yukseltme_bedeli(1)], func():
+				B.karma_elit(o, id)
+				_ordu_penceresi()])
+	d.append(["Geri", _ordu_penceresi])
+	_pencere_ac("%s · Terfi" % B.ad(id), "%s\n\n%s" % [B.LISTE[id][9], "\n".join(notlar)], d, 13.0)
+
+## Kültür birliği kartı: ad, sayı, gazi/paralı, terfi, terhis ve garnizon düğmeleri
+func _birlik_karti(ebeveyn: Control, id: String, o: Dictionary, y: Dictionary, benim: bool) -> void:
+	var K := Kampanya
+	var B := K.Birlikler
+	var s: Array = B.kadro(o)[id]
+	var t: String = B.tur(id)
+	var kd: int = B.kademe(id)
+	var h := _kart_kutusu(ebeveyn)
+	h.add_child(Ikon.kutu(TUR_SIMGE[t], u * 0.55))
+	var orta := VBoxContainer.new()
+	orta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	orta.add_theme_constant_override("separation", 0)
+	h.add_child(orta)
+	var ad := Label.new()
+	ad.text = "%s  %s" % [B.ad(id), "★" if B.komutan_mi(id) else "◆".repeat(kd + 1)]
+	ad.add_theme_font_override("font", Tema.kalin_font())
+	ad.add_theme_font_size_override("font_size", int(u * 0.28))
+	ad.add_theme_color_override("font_color", K.kr(B.kultur(id))["renk"].lightened(0.55))
+	ad.clip_text = true
+	orta.add_child(ad)
+	var alt := Label.new()
+	var par: Array[String] = [K.TUR_ADI[t]]
+	if int(s[1]) > 0:
+		par.append("%d gazi" % s[1])
+	if int(s[2]) > 0:
+		par.append("%d paralı" % s[2])
+	alt.text = " · ".join(par)
+	alt.add_theme_font_size_override("font_size", int(u * 0.21))
+	alt.add_theme_color_override("font_color", Tema.SOLUK)
+	orta.add_child(alt)
+	var sayi := Label.new()
+	sayi.text = str(s[0])
+	sayi.add_theme_font_override("font", Tema.baslik_fontu())
+	sayi.add_theme_font_size_override("font_size", int(u * 0.36))
+	sayi.add_theme_color_override("font_color", Tema.ALTIN_ACIK)
+	h.add_child(sayi)
+	var kucuk := func(metin: String, gen: float, f: Callable) -> void:
+		var b := Button.new()
+		b.text = metin
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(u * gen, u * 0.56)
+		b.pressed.connect(f)
+		h.add_child(b)
+	if benim:
+		if kd < 2 or not B.LISTE[id][8].is_empty():
+			kucuk.call("Terfi", 1.3, _birlik_yollari.bind(id))
+		kucuk.call("−", 0.7, func():
+			B.cikar(o, id)
+			_ordu_penceresi())
+		if not y.is_empty():
+			kucuk.call("Bırak", 1.0, func():
+				B.garnizona_birak(o, y, id)
+				_ordu_penceresi())
+	else:
+		kucuk.call("Al", 0.9, func():
+			if not B.garnizondan_al(K.oyuncu(), y, id):
+				kisa_mesaj("Ordun dolu")
+			_ordu_penceresi())
 
 func _asker_karti(ebeveyn: Control, t: String, kd: int, n: int, o: Dictionary, y: Dictionary, benim: bool) -> void:
 	var K = Kampanya
@@ -1115,9 +1244,13 @@ func _asker_karti(ebeveyn: Control, t: String, kd: int, n: int, o: Dictionary, y
 	if benim:
 		if kd < 2:
 			var dallan := kd == 1 and Kampanya.ATLI_DAL.has(t)
-			var b: Button = kucuk.call("Terfi seç" if dallan else "Yükselt %d" % K.yukseltme_bedeli(kd), func():
+			var yollu: bool = not dallan and not K.Birlikler.yuvadakiler(K.Birlikler.oyuncu_kulturu(), t, kd + 1).is_empty()
+			var b: Button = kucuk.call("Terfi seç" if dallan or yollu else "Yükselt %d" % K.yukseltme_bedeli(kd), func():
 				if dallan:
 					_terfi_sec(t)
+					return
+				if yollu:
+					_karma_terfi(t, kd)
 					return
 				K.yukselt(o, t, kd)
 				_ordu_penceresi(), K.yukseltilebilir(o, t, kd))
@@ -1164,6 +1297,14 @@ func _taverna_penceresi(y: Dictionary) -> void:
 		dugmeler.append(["%s'i al (%d altın)" % [ad, K.YOLDAS_FIYATI], func():
 			var h: String = K.yoldas_al(y)
 			kisa_mesaj(h if h != "" else "%s sana katıldı!" % ad)
+			_taverna_penceresi(y)])
+	var pt: Dictionary = K.Birlikler.parali_teklif(y)
+	if not pt.is_empty():
+		var B := Kampanya.Birlikler
+		metin += "\n\nKöşede %d kişilik bir paralı bölük içiyor: %s (%s). Her biri iki kat maaş ister, maaş aksarsa giderler." % [pt["sayi"], B.ad(pt["id"]), K.TUR_ADI[B.tur(pt["id"])].to_lower()]
+		dugmeler.append(["Bölüğü tut (%d altın)" % pt["bedel"], func():
+			var h: String = B.parali_tut(y)
+			kisa_mesaj(h if h != "" else "Bölük sancağının altına girdi")
 			_taverna_penceresi(y)])
 	dugmeler.append(["Geri", func(): yerlesim_ac(y)])
 	_pencere_ac("%s — Taverna" % y["ad"], metin, dugmeler, 12.0)

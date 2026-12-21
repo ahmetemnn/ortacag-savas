@@ -273,7 +273,7 @@ func baslat() -> void:
 	for s in Savasci.hepsi:
 		s.moral = randf_range(65.0, 90.0)
 		if s.takim == 0:
-			s.moral = clampf(s.moral + (m_moral - 70.0) * 0.5, 25.0, 100.0)
+			s.moral = clampf(s.moral + (m_moral - 70.0) * 0.5 + 3.0 * mini(4, int(kurulum.get("m_komutan", 0))), 25.0, 100.0)
 		if s.takim == 1 and kurulum.get("pusu", false):
 			s.moral -= 25.0  # pusuya düşen düşman dağınık başlar
 		if s.takim == 1:
@@ -455,6 +455,31 @@ func _giydir(g: AskerGorsel, takim: int, renk: Color) -> void:
 	var k: Array = _kiyafet[takim]
 	g.gorunum_uygula(k[0], Kiyafet.rutbe_sec(k[1]), renk, k[2])
 
+const Birlikler := preload("res://kod/kampanya/birlikler.gd")
+
+## Kampanya kadrosundan i. askerin birliği: [kimlik, gazi mi]. Karma askerde kimlik boştur.
+func _kadro_eri(takim: int, tur: String, i: int, sayi: int) -> Array:
+	if takim != 0 or bool(kurulum.get("turnuva", false)) or not kurulum.has("m_kadro"):
+		return ["", false]
+	var l: Array = kurulum["m_kadro"].get(tur, [])
+	return l[i * l.size() / sayi] if not l.is_empty() else ["", false]
+
+## Sahneye eklenmeden önce çağrılır: can _ready'de azami candan kurulur.
+func _kadro_uygula(s: Savasci, er: Array) -> void:
+	if er[0] == "":
+		return
+	s.tur_adi = Birlikler.ad(er[0]) + (" (gazi)" if er[1] else "")
+	s.azami_can += float(Birlikler.LISTE[er[0]][5]) + (12.0 if er[1] else 0.0)
+
+func _kadro_becerisi(er: Array) -> float:
+	return (float(Birlikler.LISTE[er[0]][6]) if er[0] != "" else 0.0) + (0.04 if er[1] else 0.0)
+
+func _kadro_giydir(g: AskerGorsel, takim: int, renk: Color, er: Array) -> void:
+	if er[0] == "" or g == null or not _kiyafet.has(takim):
+		_giydir(g, takim, renk)
+		return
+	g.gorunum_uygula(Birlikler.kultur(er[0]), Birlikler.kademe(er[0]), renk, _kiyafet[takim][2])
+
 func _piyade(takim: int, sayi: int, merkez: Vector3, yon: float, model: String, renk: Color, ad: String, beceri: float) -> Birlik:
 	if sayi <= 0:
 		return null
@@ -465,8 +490,15 @@ func _piyade(takim: int, sayi: int, merkez: Vector3, yon: float, model: String, 
 	var liste := []
 	var siniflar := _siniflar(takim, sayi)
 	for i in sayi:
-		var a := Asker.olustur(model, takim, renk, "%s %d" % [ad, i + 1], beceri, siniflar[i])
-		_giydir(a.gorsel, takim, renk)
+		var er := _kadro_eri(takim, "piyade", i, sayi)
+		var silah: String = Birlikler.LISTE[er[0]][4] if er[0] != "" else siniflar[i]
+		var a := Asker.olustur(model, takim, renk, "%s %d" % [ad, i + 1], beceri + _kadro_becerisi(er), silah)
+		_kadro_uygula(a.savasci, er)
+		if takim == 1 and not kurulum.get("turnuva", false) and not kurulum.is_empty():
+			var alan := Birlikler.alan_adi(int(kurulum.get("d_kultur", -1)), "piyade", silah, i)
+			if alan != "":
+				a.savasci.tur_adi = alan
+		_kadro_giydir(a.gorsel, takim, renk, er)
 		_kok.add_child(a)
 		liste.append(a)
 	b.kur(liste, merkez, yon)
@@ -491,14 +523,17 @@ func _atlilar(takim: int, sayi: int, merkez: Vector3, yon: float, model: String,
 		var mevcut := maxi(1, int(kurulum.muttefik[dal]))
 		uzman = clampi(roundi(float(kurulum.uzman[dal]) * sayi / mevcut), 0, sayi)
 	for i in sayi:
-		var a := Atli.olustur(model, takim, renk, "%s %d" % [ad, i + 1], beceri, tur)
-		if i < uzman:
+		var er := _kadro_eri(takim, dal, i, sayi)
+		var a := Atli.olustur(model, takim, renk, "%s %d" % [ad, i + 1], beceri + _kadro_becerisi(er), tur)
+		_kadro_uygula(a.savasci, er)
+		if er[0] == "" and uzman > 0:
+			uzman -= 1
 			a.savasci.tur_adi = Kampanya.UZMAN_AD[dal]
 			if tur == Atli.Tur.OKCU:
 				a.isabet = minf(1.0, a.isabet + 0.15)
 			else:
 				a.savasci.azami_can += 20.0
-		_giydir(a.gorsel, takim, renk)
+		_kadro_giydir(a.gorsel, takim, renk, er)
 		_kok.add_child(a)
 		liste.append(a)
 	b.kur(liste, merkez, yon)
@@ -519,8 +554,10 @@ func _okcular(takim: int, sayi: int, merkez: Vector3, yon: float, renk: Color, a
 	_kok.add_child(b)
 	var liste := []
 	for i in sayi:
-		var o := Okcu.olustur(takim, renk, "%s %d" % [ad, i + 1], beceri)
-		_giydir(o.gorsel, takim, renk)
+		var er := _kadro_eri(takim, "okcu", i, sayi)
+		var o := Okcu.olustur(takim, renk, "%s %d" % [ad, i + 1], beceri + _kadro_becerisi(er))
+		_kadro_uygula(o.savasci, er)
+		_kadro_giydir(o.gorsel, takim, renk, er)
 		_kok.add_child(o)
 		liste.append(o)
 	b.kur(liste, merkez, yon)

@@ -121,7 +121,14 @@ static func ac(a) -> void:
 				secim = "piyade"
 			for t in ["piyade", "okcu", "suvari", "atli_okcu"]:
 				_oge(a, liste, Ikon.kutu(TUR_SIMGE[t], u * 0.36), K.TUR_ADI[t], "%d altın" % K.FIYAT[t], t == secim, "asker", t)
-			_asker_sayfasi(a, sayfa, String(secim))
+			for k in 8:
+				_grup(liste, K.KRALLIKLAR[k]["ad"], u)
+				for id in K.Birlikler.kulturun(k):
+					_oge(a, liste, Ikon.kutu(TUR_SIMGE[K.Birlikler.tur(id)], u * 0.36), K.Birlikler.ad(id), "Komutan" if K.Birlikler.komutan_mi(id) else K.KADEME_ADI[K.Birlikler.kademe(id)], id == secim, "asker", id)
+			if K.Birlikler.var_mi(String(secim)):
+				_birlik_sayfasi(a, sayfa, String(secim))
+			else:
+				_asker_sayfasi(a, sayfa, String(secim))
 
 static func _topraklar(k: int) -> Array:
 	return Kampanya.yerlesimler.filter(func(y): return Kampanya.yer_krallik(y) == k)
@@ -473,6 +480,29 @@ static func _yerlesim_sayfasi(a, sayfa: VBoxContainer, ad: String) -> void:
 	yakin.sort_custom(func(p, q): return p["konum"].distance_to(y["konum"]) < q["konum"].distance_to(y["konum"]))
 	_baglantilar(a, sayfa, yakin.slice(0, 6).map(func(z): return [z["ad"], {"sehir": "sehir", "kale": "kale", "koy": "koy"}[z["tur"]], "yerlesim", z["ad"]]))
 	_haritada_goster(a, sayfa, y["konum"])
+
+static func _birlik_sayfasi(a, sayfa: VBoxContainer, id: String) -> void:
+	var K := Kampanya
+	var B := K.Birlikler
+	var u: float = a.u
+	var b: Array = B.LISTE[id]
+	var t: String = b[2]
+	_ust(a, sayfa, Ikon.kutu(TUR_SIMGE[t], u * 1.2), b[0], b[9], K.KRALLIKLAR[b[1]]["renk"].lightened(0.45))
+	_satir(a, sayfa, "krallik", "Kültürü", K.KRALLIKLAR[b[1]]["ad"], Tema.YAZI, "krallik", b[1])
+	_satir(a, sayfa, "yetenek", "Rütbesi", "Komutan · orduya +%%%d güç" % int(B.KOMUTAN_GUC * 100) if B.komutan_mi(id) else K.KADEME_ADI[b[3]])
+	_satir(a, sayfa, "kalkan", "Savaş gücü", "%.2f (acemi piyade = 1)" % (K.GUC[t] * (1.0 + K.KADEME_GUC[b[3]]) * B.carpan(id)))
+	if b[4] != "":
+		_satir(a, sayfa, "kilic", "Silahı", SILAH[b[4]][0])
+	if b[7] != "":
+		_satir(a, sayfa, "pazar", "Teçhizatı", "%s · bir yük %d askeri donatır" % [K.MALLAR[b[7]][0], B.DONANIM])
+	_satir(a, sayfa, "asker", "Ordunda", str(B.adet(K.oyuncu(), id)))
+	var onceki: Array = B.LISTE.keys().filter(func(x): return id in B.LISTE[x][8])
+	if not onceki.is_empty():
+		_bolum(a, sayfa, "Yetiştiği birlikler")
+		_baglantilar(a, sayfa, onceki.map(func(x): return [B.ad(x), TUR_SIMGE[B.tur(x)], "asker", x]))
+	if not b[8].is_empty():
+		_bolum(a, sayfa, "Terfi yolları")
+		_baglantilar(a, sayfa, b[8].map(func(x): return [B.ad(x), TUR_SIMGE[B.tur(x)], "asker", x]))
 
 static func _asker_sayfasi(a, sayfa: VBoxContainer, t: String) -> void:
 	var K = Kampanya
