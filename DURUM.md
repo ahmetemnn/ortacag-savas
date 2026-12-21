@@ -12,7 +12,12 @@
 
 - Kültür uzmanlığı `kod/kampanya/kultur.gd`: her krallığın uzman birliği ve stratejik malı. Özgün "kaynak bağı": krallığın surlu pazarlarındaki stratejik mal doygunluğu (0–1) uzman birliğe en çok +%15 güç verir; Halvenia karma ordu tüm türlere en çok +%6. Ambargo/savaş malı tüketirse üstünlük söner. `guc()` içinde lord/garnizon/krallıklı ordulara uygulanır; haydut ve oyuncu krallığı (8) almaz. Doygunluk günlük önbellek, kayda girmez. Yerleşim penceresinde gösterilir.
 - Godot 4.8 başsız kültür 61, dünya üretimi 2537, komutan 124, meydan 774, elçi 859, evlilik 984 ve ilgili regresyonlar geçti. Pencere lavapipe görüntüsünde kontrol edildi; telefon yok.
-- "At" malı yok; bozkırda yerine deri kullanıldı. Sıradaki 0.51 işleri: kültüre göre mimari (sur/ev biçimi), arma ve soylu aileler.
+- "At" malı yok; bozkırda yerine deri kullanıldı. 
+- Mimari `kod/kampanya/mimari.gd`: sekiz kültüre ayrı sur, kule, ev ve merkez yapı; biçim kurucu kültürden gelir, fetihte yalnız renk değişir. Yerleşim başına tek mesh (en çok şehir 765, kale 234, köy 210 üçgen). 16 birim aralık şehir surlarına yetmiyordu; komşu surlar artık görsel olarak küçültülüyor (en küçük 0,76), köy evi/tarlası suya ve komşu sura girmiyor.
+- Aileler `kod/kampanya/aileler.gd`: krallık başına üç hane ve hane arması. "Kan bağı": hizmetindeki her akraba ikna şansına +8 puan (en çok +24), hükümdar hanesi -10. Köken addan bulunur, kayıt alanı yok.
+- Ansiklopedi: hane, akrabalar, mimari; bağımsız yerleşimler artık krallık toprağı sayılmıyor.
+- Mimari ve aile 3556 denetim ve regresyonlar geçti; sekiz şehir lavapipe görüntüsünde kontrol edildi, telefon yok. Bilinen: orman/dağ şehirlerinde ağaçlar sur içinde kalıyor (önceden beri).
+- Sıradaki: PR #38–40 incelemesi/birleştirme, 0.50 ve 0.51 sürüm kapanışı, telefonda ölçüm; ardından 0.52 gezilebilir örnek şehir.
 
 ### Görev paylaşımı
 

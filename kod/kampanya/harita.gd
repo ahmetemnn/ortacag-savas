@@ -10,6 +10,7 @@ const BIYOM_RENK := {
 	"kiyi": Color(0.38, 0.43, 0.3), "dag": Color(0.36, 0.4, 0.26),
 }
 const ADIM := 1.5
+const Mimari := preload("res://kod/kampanya/mimari.gd")
 
 static var ornek: HaritaSahne
 static var _renkli: StandardMaterial3D
@@ -487,64 +488,41 @@ func _yerlesimleri_yenile() -> void:
 
 func _yerlesimler() -> void:
 	var r := RandomNumberGenerator.new()
+	var olcekler := Mimari.olcekler(K.yerlesimler)
+	var surlar: Array = []  # [konum, yarıçap]
+	for y in K.yerlesimler:
+		if olcekler.has(y["ad"]):
+			surlar.append([y["konum"], Mimari.DIS_R[y["tur"]] * olcekler[y["ad"]]])
 	for y in K.yerlesimler:
 		r.seed = hash(y["ad"])
 		var kr: Dictionary = K.kr(y["krallik"])
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var tas := Color(0.62, 0.58, 0.5)
-		if kr["biyom"] == "col":
-			tas = Color(0.82, 0.72, 0.55)
-		elif kr["biyom"] == "volkan":
-			tas = Color(0.3, 0.27, 0.26)
-		var cati := Color(0.55, 0.25, 0.18)
-		if kr["biyom"] in ["kar", "dag", "kiyi", "orman"]:
-			cati = Color(0.35, 0.28, 0.22)
-		elif kr["biyom"] == "col":
-			cati = Color(0.85, 0.78, 0.62)
-		match y["tur"]:
-			"sehir":
-				_sur(st, 9.5, 14, tas, 1.6)
-				for i in 16:
-					var a := r.randf() * TAU
-					var d := r.randf_range(1.5, 7.5)
-					_ev(st, Vector3(cos(a) * d, 0, sin(a) * d), r, cati, tas.lightened(0.15))
-				silindir(st, Vector3.ZERO, 1.6, 6.0, tas, 8)
-				koni(st, Vector3(0, 6.0, 0), 2.0, 2.6, kr["renk"], 8)
-			"kale":
-				var k := 5.0
-				for i in 4:
-					var a := PI / 4 + i * PI / 2
-					var p := Vector3(cos(a), 0, sin(a)) * k * 1.41
-					silindir(st, p, 1.1, 4.2, tas, 8)
-					koni(st, p + Vector3(0, 4.2, 0), 1.3, 1.8, kr["renk"], 8)
-				for i in 4:
-					var a := i * PI / 2
-					kutu(st, Vector3(cos(a) * k, 1.4, sin(a) * k), Vector3(0.7 if i % 2 == 0 else k * 2, 2.8, k * 2 if i % 2 == 0 else 0.7), tas)
-				kutu(st, Vector3(0, 2.6, 0), Vector3(4.0, 5.2, 4.0), tas.darkened(0.08))
-				kutu(st, Vector3(0, 5.5, 0), Vector3(4.4, 0.6, 4.4), tas.darkened(0.15))
-			_:
-				for i in 7:
-					var a := r.randf() * TAU
-					var d := r.randf_range(1.0, 5.0)
-					_ev(st, Vector3(cos(a) * d, 0, sin(a) * d), r, Color(0.5, 0.38, 0.22) if kr["biyom"] != "col" else cati, Color(0.62, 0.52, 0.38))
-				# Tarlalar
-				for i in 4:
-					var a := r.randf() * TAU
-					var p := Vector3(cos(a), 0, sin(a)) * r.randf_range(7.0, 10.0)
-					var tarla := Color(0.5, 0.45, 0.22) if i % 2 == 0 else Color(0.32, 0.38, 0.17)
-					if not _tarla_uygun(y["konum"] + Vector2(p.x, p.z)):
-						continue
-					kutu(st, p + Vector3(0, -0.12, 0), Vector3(r.randf_range(3.5, 5.5), 0.4, r.randf_range(2.5, 4.0)), tarla, a)
+		var renk: Color = Color(0.5, 0.5, 0.52) if y.get("bagimsiz", false) else kr["renk"]
+		var konum: Vector2 = y["konum"]
+		var taban_y := _v3(konum).y
+		var olcek_var := olcekler.has(y["ad"])
+		var olcek: float = olcekler.get(y["ad"], 1.0)
+		Mimari.kur(st, y["tur"], K.bolge(konum.x, konum.y), renk, r, func(p: Vector2) -> bool: return _ev_uygun(konum + p * olcek, taban_y) and (olcek_var or _sur_disi(konum + p, surlar, 1.5)))
+		if y["tur"] == "koy":
+			# Tarlalar
+			for i in 4:
+				var a := r.randf() * TAU
+				var p := Vector3(cos(a), 0, sin(a)) * r.randf_range(7.0, 10.0)
+				var tarla := Color(0.5, 0.45, 0.22) if i % 2 == 0 else Color(0.32, 0.38, 0.17)
+				if not _tarla_uygun(konum + Vector2(p.x, p.z)) or not _sur_disi(konum + Vector2(p.x, p.z), surlar, 3.0):
+					continue
+				kutu(st, p + Vector3(0, -0.12, 0), Vector3(r.randf_range(3.5, 5.5), 0.4, r.randf_range(2.5, 4.0)), tarla, a)
 		# Sancak
 		var bh := 9.0 if y["tur"] == "sehir" else 8.0
 		kutu(st, Vector3(0, bh * 0.5, 0) + (Vector3(0, 0, 0) if y["tur"] != "koy" else Vector3(0, -2, 0)), Vector3(0.18, bh, 0.18), Color(0.3, 0.22, 0.15))
-		kutu(st, Vector3(1.3, bh - 1.0 - (2.0 if y["tur"] == "koy" else 0.0), 0), Vector3(2.4, 1.5, 0.08), kr["renk"])
+		kutu(st, Vector3(1.3, bh - 1.0 - (2.0 if y["tur"] == "koy" else 0.0), 0), Vector3(2.4, 1.5, 0.08), renk)
 		var mi := MeshInstance3D.new()
 		mi.mesh = st.commit()
 		mi.material_override = renkli_malzeme()
 		var p3 := _v3(y["konum"])
 		mi.position = p3 - Vector3(0, 0.3, 0)
+		mi.scale = Vector3.ONE * olcek
 		add_child(mi)
 		_yerlesim_dugumleri.append(mi)
 		var l := Label3D.new()
@@ -572,24 +550,17 @@ func _tarla_uygun(p: Vector2) -> bool:
 			return false
 	return true
 
-func _sur(st: SurfaceTool, r: float, n: int, renk: Color, h: float) -> void:
-	for i in n:
-		var a0 := i * TAU / n
-		var a1 := (i + 1) * TAU / n
-		var p0 := Vector3(cos(a0), 0, sin(a0)) * r
-		var p1 := Vector3(cos(a1), 0, sin(a1)) * r
-		var m := (p0 + p1) * 0.5
-		kutu(st, m + Vector3(0, h, 0), Vector3(p0.distance_to(p1) + 0.3, h * 2.0, 0.6), renk, -atan2(p1.z - p0.z, p1.x - p0.x))
-		if i % 3 == 0:
-			silindir(st, p0, 0.9, h * 2.0 + 1.2, renk.darkened(0.05), 7)
+## Köy evi ve tarlası komşu şehrin surlarına girmez.
+static func _sur_disi(p: Vector2, surlar: Array, pay: float) -> bool:
+	for s in surlar:
+		if p.distance_to(s[0]) < s[1] + pay:
+			return false
+	return true
 
-func _ev(st: SurfaceTool, p: Vector3, r: RandomNumberGenerator, cati: Color, duvar: Color) -> void:
-	var w := r.randf_range(1.2, 2.0)
-	var d := r.randf_range(1.4, 2.4)
-	var h := r.randf_range(1.0, 1.6)
-	var a := r.randf() * PI
-	kutu(st, p + Vector3(0, h * 0.5, 0), Vector3(w, h, d), duvar * r.randf_range(0.9, 1.05), a)
-	prizma(st, p + Vector3(0, h, 0), Vector3(w * 1.15, h * 0.7, d * 1.1), cati * r.randf_range(0.85, 1.1), a)
+## Ev suya konmaz, yerleşim zemininden çok alçakta havada kalmaz.
+func _ev_uygun(p: Vector2, taban_y: float) -> bool:
+	var h: float = K.yukseklik(p.x, p.y)
+	return h > 0.3 and taban_y - h < 1.6
 
 # ---------------------------------------------------------------- geometri yardımcıları
 

@@ -2998,6 +2998,8 @@ func _lord_katil(d: Dictionary) -> void:
 			y["krallik"] = OYUNCU_K
 	haber("Gün %d: %s, %s'den ayrılıp sana katıldı!" % [gun(), d["ad"], kr(eski)["ad"]])
 
+const Aileler := preload("res://kod/kampanya/aileler.gd")
+
 ## Başka krallığın lordunu ikna et: toprağı az, krallığı yorgun olan daha kolay kabul eder.
 func ikna_sansi(d: Dictionary) -> float:
 	var fief := yerlesimler.filter(func(y): return y["sahip"] == d["ad"]).size()
@@ -3005,7 +3007,7 @@ func ikna_sansi(d: Dictionary) -> float:
 	for s in savaslar:
 		if s[0] == d["krallik"]: yorg += s[3]
 		elif s[1] == d["krallik"]: yorg += s[4]
-	return clampf(0.55 - 0.18 * fief + 0.04 * yorg + 0.004 * float(iliski[d["krallik"]]), 0.05, 0.85)
+	return clampf(0.55 - 0.18 * fief + 0.04 * yorg + 0.004 * float(iliski[d["krallik"]]) + Aileler.ikna_etkisi(d["ad"]), 0.05, 0.85)
 
 func lord_ikna(d: Dictionary) -> String:
 	if statu != "kral":
