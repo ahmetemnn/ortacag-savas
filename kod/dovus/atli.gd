@@ -144,6 +144,7 @@ func _at_oldu() -> void:
 	ys.can = maxf(8.0, ys.azami_can * oran - 12.0)
 	ys.moral = savasci.moral - 12.0
 	ys.sersemle(1.5)
+	yeni.gorsel.binek_dusus()
 	if birlik != null:
 		var i := birlik.uyeler.find(self)
 		if i >= 0:

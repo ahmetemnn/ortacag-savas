@@ -21,6 +21,8 @@ var okcu_mu := false
 var binici := false
 var binici_acilar := [72.0, 22.0, -95.0, 25.0]  # uyluk ileri, uyluk dışa, diz, ayak
 var _kemikler := {}
+const AyakIK := preload("res://kod/dovus/ayak_ik.gd")
+var _ayak_ik: SkeletonModifier3D
 var _kilic_ek: Node3D
 var _kalkan_ek: Node3D
 var _yay_ek: Node3D
@@ -58,6 +60,13 @@ var _onceki_sure := 0.0
 var _silah_gecis := ""
 var _silah_gecis_kalan := 0.0
 var _silah_gecis_yeni := false
+var _havada_sure := 0.0
+var _dusus_gosterildi := false
+var _inis_kalan := 0.0
+var _binek_dusus := false
+var _binis_kalan := 0.0
+const BINIS_SURE := 0.28
+
 
 ## Animasyon anahtarını savaşçının kümesine göre çevirir (iki elli için "ik_" önekli).
 func _k(ad: String) -> String:
@@ -122,6 +131,11 @@ func kur(model_adi: String, takim_rengi: Color, boya := 0.3, kafa_gizle := false
 	if not okcu_mu and savasci != null and savasci.kume == "" and not kafa_gizle and randf() < 0.4:
 		_bekle_anim = "bekle2"  # bazıları farklı bekler
 	_oynat(_bekle_anim)
+	if is_instance_valid(govde):
+		_ayak_ik = AyakIK.new()
+		_ayak_ik.kur(self, govde, iskelet)
+		_ayak_ik.active = false
+		iskelet.add_child(_ayak_ik)
 
 var _bekle_anim := "bekle"
 var _v_yumusak := Vector3.ZERO
@@ -204,6 +218,10 @@ func _oynat(anahtar: String, karisim := -1.0) -> void:
 ## Ata bindir: animasyonu elle ilerlet ki bacak pozu animasyondan sonra uygulansın.
 func bindir() -> void:
 	binici = true
+	_binis_kalan = BINIS_SURE
+	_inis_kalan = 0.0
+	_havada_sure = 0.0
+	_dusus_gosterildi = false
 	if not _seyrek:
 		_seyrek = true
 		oynatici.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
@@ -213,26 +231,30 @@ func bindir() -> void:
 ## Attan in: oyuncunun gövdesi yeniden normal (otomatik) animasyona döner.
 func indir() -> void:
 	binici = false
+	_binis_kalan = 0.0
+	_inis_kalan = 0.24
 	rotation = Vector3.ZERO
 	if _tam_hiz:
 		_seyrek = false
 		oynatici.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
 	_anim = ""
 
-func _binici_pozu() -> void:
+func _binici_pozu(delta := 1.0) -> void:
+	_binis_kalan = maxf(0.0, _binis_kalan - delta)
+	var agirlik := 1.0 - _binis_kalan / BINIS_SURE
 	var a: Array = binici_acilar
 	var h: int = _kemikler["Hips"]
-	iskelet.set_bone_pose_position(h, iskelet.get_bone_rest(h).origin)
+	iskelet.set_bone_pose_position(h, iskelet.get_bone_pose_position(h).lerp(iskelet.get_bone_rest(h).origin, agirlik))
 	for taraf in ["Left", "Right"]:
 		var isaret := 1.0 if taraf == "Left" else -1.0
 		var ul: int = _kemikler[taraf + "UpLeg"]
 		var q := iskelet.get_bone_rest(ul).basis.get_rotation_quaternion()
 		q = q * Quaternion(Vector3.RIGHT, deg_to_rad(a[0])) * Quaternion(Vector3.FORWARD, deg_to_rad(a[1]) * isaret)
-		iskelet.set_bone_pose_rotation(ul, q)
+		iskelet.set_bone_pose_rotation(ul, iskelet.get_bone_pose_rotation(ul).slerp(q, agirlik))
 		var l: int = _kemikler[taraf + "Leg"]
-		iskelet.set_bone_pose_rotation(l, iskelet.get_bone_rest(l).basis.get_rotation_quaternion() * Quaternion(Vector3.RIGHT, deg_to_rad(a[2])))
+		iskelet.set_bone_pose_rotation(l, iskelet.get_bone_pose_rotation(l).slerp(iskelet.get_bone_rest(l).basis.get_rotation_quaternion() * Quaternion(Vector3.RIGHT, deg_to_rad(a[2])), agirlik))
 		var f: int = _kemikler[taraf + "Foot"]
-		iskelet.set_bone_pose_rotation(f, iskelet.get_bone_rest(f).basis.get_rotation_quaternion() * Quaternion(Vector3.RIGHT, deg_to_rad(a[3])))
+		iskelet.set_bone_pose_rotation(f, iskelet.get_bone_pose_rotation(f).slerp(iskelet.get_bone_rest(f).basis.get_rotation_quaternion() * Quaternion(Vector3.RIGHT, deg_to_rad(a[3])), agirlik))
 
 func _process(delta: float) -> void:
 	if savasci == null or oynatici == null:
@@ -241,6 +263,8 @@ func _process(delta: float) -> void:
 	_hemen = false
 	_yeni_anim = false
 	_durum_guncelle()
+	if is_instance_valid(_ayak_ik):
+		_ayak_ik.active = _ayak_ik.uygun()
 	if _seyrek:
 		_biriken += delta
 		# Ölü beden: ölüm animasyonu bitince son poz donar, iskelet artık ilerletilmez.
@@ -260,9 +284,9 @@ func _process(delta: float) -> void:
 				_biriken = minf(_biriken, delta)
 			_atak_hizi(_biriken)
 			oynatici.advance(_biriken)
-			_biriken = 0.0
 			if binici:
-				_binici_pozu()
+				_binici_pozu(_biriken)
+			_biriken = 0.0
 	else:
 		_atak_hizi(delta)  # otomatik oynatıcı bu karede aynı süre kadar ilerler
 
@@ -367,10 +391,75 @@ static func _gorunur(merkez: Vector3, yaricap: float) -> bool:
 			return false
 	return true
 
+## Gerçek düşme/iniş veya at kaybına ait görsel durum; savaş mantığına yazmaz.
+func binek_dusus() -> void:
+	_binek_dusus = true
+	_inis_kalan = 0.0
+	_anim = ""
+	_onceki_durum = -1
+
+func _hava_gecisi() -> bool:
+	if not is_instance_valid(govde) or binici:
+		_havada_sure = 0.0
+		_dusus_gosterildi = false
+		_inis_kalan = 0.0
+		_binek_dusus = false
+		return false
+	var d := savasci.durum
+	if _binek_dusus:
+		if d == Savasci.Durum.SERSEM:
+			# Yeni bağımsız darbe düşüşü keser.
+			if _anim == "inis" and savasci.durum_suresi < _onceki_sure:
+				_binek_dusus = false
+				return false
+			if _anim != "inis":
+				_oynat("inis", 0.05)
+				_hemen = true
+				_yeni_anim = true
+				oynatici.speed_scale = clampf(Anims.kutuphane.get_animation("inis").length / maxf(0.1, savasci._sersem), 0.6, 2.0)
+			_onceki_durum = d
+			_onceki_sure = savasci.durum_suresi
+			return true
+		_binek_dusus = false
+	if d != Savasci.Durum.BOSTA or (okcu_mu and govde.get("evre") != Okcu.Evre.HAZIR):
+		_havada_sure = 0.0
+		_dusus_gosterildi = false
+		_inis_kalan = 0.0
+		return false
+	if not govde.is_on_floor() and govde.velocity.y < -2.0:
+		_havada_sure += _dt
+		if _havada_sure >= 0.12:
+			if not _dusus_gosterildi or _anim != "dusus":
+				_oynat("dusus", 0.12)
+				_hemen = true
+				_yeni_anim = true
+				_dusus_gosterildi = true
+			return true
+	elif govde.is_on_floor():
+		_havada_sure = 0.0
+		if _dusus_gosterildi:
+			_dusus_gosterildi = false
+			_inis_kalan = 0.28
+		if _inis_kalan > 0.0:
+			var yatay := Vector2(govde.velocity.x, govde.velocity.z).length()
+			var ad := "inis_kos" if yatay > 2.2 else "inis"
+			if _anim != ad:
+				_oynat(ad, 0.1)
+				_hemen = true
+				_yeni_anim = true
+				oynatici.speed_scale = clampf(Anims.kutuphane.get_animation(ad).length / 0.35, 0.8, 2.2)
+			_inis_kalan = maxf(0.0, _inis_kalan - _dt)
+			return true
+	else:
+		_havada_sure = 0.0
+	return false
+
 func _durum_guncelle() -> void:
 	var d := savasci.durum
 	_atak_hedef = -1.0
 	if _zafer_kutlamasi(d):
+		return
+	if _hava_gecisi():
 		return
 	if _silah_gecis_uygula():
 		return
@@ -490,6 +579,8 @@ func _zafer_kutlamasi(d: int) -> bool:
 			_anim = ""
 			if not okcu_mu:
 				_oynat(_k("zafer"), 0.2)
+			else:
+				_oynat("ok_zafer", 0.2)
 				oynatici.speed_scale = randf_range(0.9, 1.1)
 			return true
 		return false
@@ -565,8 +656,14 @@ func _okcu_animasyonu(d: int, yeni: bool) -> void:
 				_oynat("ok_bekle")
 				return
 			var yerel := govde.global_transform.basis.inverse() * v
-			_oynat("ok_geri" if yerel.z > 0.2 else "ok_kos")
-			oynatici.speed_scale = clampf(hiz / 4.0, 0.6, 1.4)
+			var ad := "ok_kos" if hiz > 2.4 else "ok_yuru"
+			if yerel.z > 0.3 and absf(yerel.z) > absf(yerel.x) * 1.2:
+				ad = "ok_geri" if hiz > 2.4 else "ok_yuru_geri"
+			elif absf(yerel.x) > absf(yerel.z) * 1.2:
+				ad = "ok_yan_sag" if yerel.x > 0 else "ok_yan_sol"
+			_oynat(ad, 0.22)
+			var dogal: float = Anims.dogal_hiz.get(ad, 0.0)
+			oynatici.speed_scale = clampf(hiz / maxf(0.7, dogal), 0.55, 1.8)
 
 ## Kampanya ekipmanı: miğfer yoksa başlık gizlenir, zırh kademesi rengini değiştirir.
 const ZIRH_TONU := [Color(0.62, 0.48, 0.34), Color(0.82, 0.82, 0.8), Color(1.0, 1.0, 1.0), Color(1.08, 0.98, 0.72)]

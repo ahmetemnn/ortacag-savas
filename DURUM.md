@@ -1,11 +1,10 @@
 # Devam noktası
 
-**0.48 hazırlığı · codex/0.48-animasyon-ik · son tamamlanan 0.47.0**
+**0.48.0 · codex/0.48-animasyon-ik**
 
-- Sorumlu Codex. Kaynak dal codex/0.48-animasyon-ik @ 48765b5d9a2adaa5578daf32ebeafb1e41476bd7 (doğrulanan 0.47.0).
-- Etkin OC-0041. Claude ayrı claude/oc-0041-iki-kemik-ik dalında saf iki kemik IK geometrisi ve testle görevlendirildi. Köprü f38b14baf334ad6985b2d196cbdd469d22b9749d, push 50743884865 başarılı; teslim bekleniyor, görevi tekrarlama.
-- Son test edilen değişiklik: mevcut tek/çift elli kılıç çekme ve yay kuşanma klipleri yerinde oynatılır. Yalnız hazır durum, 0,38/0,55 saniye görsel geçiş; saldırı/germe/darbe/ölüm/hızlı hareket ve biniş öncelikli, gerçek silah değişimi gecikmez. Godot 4.8 silah geçişi 68, animasyon 10, temas animasyonu 13 (585 döngü), menzil oyun 105, okçu hedef 8 denetim geçti.
-- Açık dosyalar: kod/anim_db.gd, kod/dovus/asker_gorsel.gd, kod/oyuncu/oyuncu.gd, ilgili fizik/savaş sahnesi. Devredilebilir sonraki iş: Claude IK modülünü inceleyip test et, ayak/zemin ve kemik dönüşlerine yakın mesafe bütçesiyle bağla. Koşu/geri adım, iniş/düşüş/kalkış, biniş ve jest geçişlerini tamamla; gerçek oynanış ve LOD regresyonu yap. 0.48 henüz bitmedi; telefon/GPU/yayın yok.
+- Sorumlu Codex. Kaynak codex/0.48-animasyon-ik @ 8eb630c6f5bb40e3ad31a2a7bd8ab3fc487117d8. OC-0041 PR #36 @ ace68bd6880e7c928a023b379330649d129ae17e incelendi ve entegre edildi; köprü f38b14baf334ad6985b2d196cbdd469d22b9749d, push 50743884865 başarılı.
+- Son test edilen değişiklik: iki kemik IK, yakın ve sakin savaşçılarda ayak yerleşimi (en çok 8 gövde/16 ışın/kare), mevcut silah/okçu hareket ve jest klipleri, gerçek havalanma/iniş ve at kaybı, biniş/iniş poz geçişi. Godot 4.8 başsız IK 2058, gerçek ayak IK 8, hareket 22, meydan 774, mobil 34, süvari 14, temas animasyon 13, silah geçiş 68, binek 56, animasyon 10, menzil 105, okçu 8 denetim geçti.
+- Açık dosya yok. Sonraki devredilebilir iş: 0.49 malzeme temas sesleri, yerleşim/kamp ambiyansı, özgün dinamik müzik ve lisans kaydı. Fiziksel telefon/GPU doğrulaması yok; yayın yok.
 
 ### Görev paylaşımı
 

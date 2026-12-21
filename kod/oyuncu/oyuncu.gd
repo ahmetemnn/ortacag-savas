@@ -648,6 +648,8 @@ func _at_oldu() -> void:
 	global_position += at.global_transform.basis.x * 1.1 + at.global_transform.basis.x * -yan * 1.2
 	global_position = Dunya.engelden_cik(global_position, 0.35)
 	savasci.darbe_al(null, 8.0, 1.3)
+	if savasci.canli():
+		gorsel.binek_dusus()
 	_sars(1.0)
 	Ayarlar.titret(150)
 	bildir("Atın öldü! Yere düştün.", Color(1.0, 0.5, 0.4))
