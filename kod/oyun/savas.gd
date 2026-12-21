@@ -274,6 +274,8 @@ func baslat() -> void:
 		s.moral = randf_range(65.0, 90.0)
 		if s.takim == 0:
 			s.moral = clampf(s.moral + (m_moral - 70.0) * 0.5, 25.0, 100.0)
+		if s.takim == 1 and kurulum.get("pusu", false):
+			s.moral -= 25.0  # pusuya düşen düşman dağınık başlar
 		if s.takim == 1:
 			s.zorluk_uygula(zorluk_profili)
 		s.oldu.connect(_birisi_oldu)

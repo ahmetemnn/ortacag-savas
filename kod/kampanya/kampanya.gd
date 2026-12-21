@@ -18,6 +18,7 @@ var oyuncu_simge := 0
 var oyuncu_gorunus := {}  # yas (0 genç,1 orta,2 yaşlı), boy, irilik, ten (0-3), sac (0-4), bolum (0-4), renk3
 var oyuncu_hikaye := ""
 var oyuncu_koken := 7
+var kesif: Dictionary = {}  # sis, bulunan kalıntılar, yıkılan kamplar, görülen olaylar (Kesif)
 var gorevler: Array = []  # {tur, ad, metin, durum, hedef, bitis, ...}
 
 static func yuva_yolu(y: int) -> String:
@@ -606,6 +607,7 @@ func yeni_oyun(bas: String, krallik := -1, hemen_kaydet := true) -> void:
 	oylama_gunu = -10
 	es = {}
 	gorevler = []
+	kesif = {}
 	altin = BASLANGICLAR[bas]["altin"]
 	saat = 8.0
 	_akis_yollari.clear()
@@ -890,16 +892,12 @@ const HAYDUT_ADLARI := {"orman": "Orman eşkıyaları", "kar": "Dağ haydutları
 	"bozkir": "Bozkır yağmacıları", "kiyi": "Deniz yağmacıları", "volkan": "Kül haydutları", "ova": "Yol kesiciler"}
 
 func _haydut_cikar() -> void:
-	var p := _bos_kara(Vector2.ZERO, 190.0)
-	# Yerleşimlerin dibinde doğmasınlar
-	for i in 20:
-		var yakin := false
-		for y in yerlesimler:
-			if p.distance_to(y["konum"]) < 14.0:
-				yakin = true
-		if not yakin:
-			break
-		p = _bos_kara(Vector2.ZERO, 190.0)
+	# Çeteler yaşayan gizli kamplardan çıkar; bütün kamplar yıkıldıysa yeni çete yok
+	var p := Kesif.cikis_noktasi()
+	if p == Vector2.INF:
+		return
+	if not gecilir_mi(p):
+		p = _bos_kara(p, 6.0)
 	var b := biyom(p.x, p.y)
 	var sayi := randi_range(6, 18)
 	var birlik := {"piyade": int(sayi * 0.7), "okcu": sayi - int(sayi * 0.7), "suvari": 0, "atli_okcu": 0}
@@ -1117,6 +1115,8 @@ func yenildi(o: Dictionary) -> void:
 				koy["kamp_var"] = false
 				koy["refah"] = minf(608.0, refah(koy) + 50.0)
 				haber("%s dağıtıldı. Halk köye geri dönüyor." % o.ad)
+		if o.has("gizli_kamp") and o.get("oyuncu_yendi_kamp", false):
+			Kesif.kamp_yikildi(int(o["gizli_kamp"]))
 		if o["tur"] == "kervan":
 			haber("Gün %d: %s yağmalandı!" % [gun(), o["ad"]])
 		ordular.erase(o)
@@ -1126,7 +1126,7 @@ func yenildi(o: Dictionary) -> void:
 func _kayit_verisi() -> Dictionary:
 	return {"meslek": meslek, "mizac": mizac, "ustalik": ustalik,
 		"yasa": yasa, "destek": destek, "oylama_gunu": oylama_gunu, "soy": soy, "es": es, "oyuncu_adi": oyuncu_adi, "oyuncu_model": oyuncu_model, "oyuncu_renk": oyuncu_renk, "oyuncu_renk2": oyuncu_renk2, "oyuncu_simge": oyuncu_simge,
-		"oyuncu_gorunus": oyuncu_gorunus, "oyuncu_hikaye": oyuncu_hikaye, "oyuncu_koken": oyuncu_koken, "gorevler": gorevler,
+		"oyuncu_gorunus": oyuncu_gorunus, "oyuncu_hikaye": oyuncu_hikaye, "oyuncu_koken": oyuncu_koken, "gorevler": gorevler, "kesif": kesif,
 		"ozet": {"ad": oyuncu_adi, "gun": gun(), "altin": altin, "asker": toplam(oyuncu()["birlik"]) if not ordular.is_empty() else 0, "baslangic": baslangic, "seviye": seviye},
 		"elci_gunleri": elci_gunleri, "muttefik": muttefik, "ittifak_sonu": ittifak_sonu,
 		"savaslar": savaslar, "iliski": iliski, "statu": statu, "kisisel_dusman": kisisel_dusman, "yikik": yikik, "oyuncu_krallik_adi": oyuncu_krallik_adi, "yoldaslar": yoldaslar,
@@ -1263,6 +1263,15 @@ func son_yuva() -> int:
 			en = y
 	return en
 
+## Eksik ya da bozuk keşif verisi boş sayılır; Kesif.durum ilk bakışta yeniden kurar.
+func _kesif_dogrula(v) -> Dictionary:
+	if not v is Dictionary or not v.has_all(["nokta", "kamp", "gorulen", "bayrak", "olay_saat", "kervan_saat"]):
+		return {}
+	for a in ["nokta", "kamp", "gorulen", "bayrak"]:
+		if not v[a] is Dictionary:
+			return {}
+	return v
+
 func yukle(y := -1) -> bool:
 	var hedef := y if y > 0 else yuva
 	var kaynak := _kaynak(hedef)
@@ -1288,6 +1297,7 @@ func yukle(y := -1) -> bool:
 	oyuncu_hikaye = d.get("oyuncu_hikaye", "")
 	oyuncu_koken = d.get("oyuncu_koken", 7)
 	gorevler = d.get("gorevler", [])
+	kesif = _kesif_dogrula(d.get("kesif", {}))
 	yiyecek = d["yiyecek"]
 	moral = d["moral"]
 	un = d["un"]
@@ -1387,7 +1397,10 @@ func savas_kurulumu(d: Dictionary) -> Dictionary:
 	kademe_esitle(o)
 	var p: Vector2 = o["konum"]
 	var db := 0.4 if d["tur"] == "haydut" else (float(kr(d["krallik"])["beceri"]) if d["krallik"] >= 0 else 0.5)
-	return {"muttefik": o["birlik"].duplicate(), "dusman": d["birlik"].duplicate(),
+	var pusu := Kesif.pusuda()
+	if pusu:
+		db = maxf(0.2, db - 0.12)
+	return {"pusu": pusu, "muttefik": o["birlik"].duplicate(), "dusman": d["birlik"].duplicate(),
 		"uzman": {"suvari": o.kademe.suvari[2], "atli_okcu": o.kademe.atli_okcu[2]},
 		"m_renk": renk(o), "d_renk": renk(d), "m_model": model(o), "d_model": model(d),
 		"m_boluk": _boluk(o), "d_boluk": _boluk(d), "d_beceri": db, "m_beceri": 0.36 + ortalama_kademe(o) * 0.17, "m_moral": moral, "m_can": can_yuzde,
@@ -2489,7 +2502,7 @@ func kervan_ticaret(k: Dictionary) -> void:
 		yk.clear()
 		if int(k["sermaye"]) > 1000:
 			# Kârın çoğu korumalara, vergilere ve kervanbaşına gider
-			var kar := int((int(k["sermaye"]) - 1000) * 0.25 * (1.0 + perk("kervan_kar")))
+			var kar := int((int(k["sermaye"]) - 1000) * 0.25 * (1.0 + perk("kervan_kar")) * Kesif.kervan_carpani() * _kervan_olay_carpani(k))
 			altin += kar
 			k["kar"] = int(k.get("kar", 0)) + kar
 			k["sermaye"] = 1000
@@ -2534,6 +2547,10 @@ func kervan_ticaret(k: Dictionary) -> void:
 		k.yol = yol
 		k.durum = "gez"
 		return
+
+func _kervan_olay_carpani(k: Dictionary) -> float:
+	var o: Dictionary = k.get("olay_kar", {})
+	return 1.0 + float(o["yuzde"]) / 100.0 if not o.is_empty() and gun() <= int(o["bitis"]) else 1.0
 
 func kervan_teklif(y: Dictionary, hedef: Dictionary, m: String, para: int, bos: int) -> Dictionary:
 	var kaynak := _stok(y, m)
@@ -2926,6 +2943,8 @@ func oyuncu_yendi(d: Dictionary) -> void:
 	if d.has("gorev"):
 		d["oyuncu_yendi"] = true
 		gorev_tamamla(d["gorev"])
+	if d.has("gizli_kamp"):
+		d["oyuncu_yendi_kamp"] = true
 	if d["tur"] == "haydut":
 		var p: Vector2 = d["konum"]
 		iliski_degistir(bolge(p.x, p.y), 2)
@@ -3054,6 +3073,7 @@ func _lord_katil(d: Dictionary) -> void:
 
 const Aileler := preload("res://kod/kampanya/aileler.gd")
 const KoyYasami := preload("res://kod/kampanya/koy_yasami.gd")
+const Kesif := preload("res://kod/kampanya/kesif.gd")
 
 ## Başka krallığın lordunu ikna et: toprağı az, krallığı yorgun olan daha kolay kabul eder.
 func ikna_sansi(d: Dictionary) -> float:
