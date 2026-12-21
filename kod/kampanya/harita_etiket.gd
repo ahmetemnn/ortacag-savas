@@ -5,6 +5,7 @@ extends Control
 
 var u := 60.0
 var _kalkanlar := {}
+var _dolu: Array[Rect2] = []  # bu karede çizilen levhalar
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -25,10 +26,12 @@ func _kalkan(m: Vector2, r: float, renk: Color, kenar: Color) -> void:
 
 func _levha(sol: Vector2, gen: float, yuk: float, vurgu: bool) -> void:
 	var r := Rect2(sol, Vector2(gen, yuk))
+	_dolu.append(r)
 	draw_rect(r, Color(0.09, 0.07, 0.05, 0.78))
 	draw_rect(r, Color(Tema.ALTIN, 0.9 if vurgu else 0.45), false, maxf(1.0, u * 0.025))
 
 func _draw() -> void:
+	_dolu.clear()
 	var h := HaritaSahne.ornek
 	var K = Kampanya
 	if h == null or h.kamera == null or not K.aktif:
@@ -159,7 +162,11 @@ func _nokta_yaz(h: HaritaSahne, alan: Rect2, gf: Font, q: Vector2, ad: String, f
 	if not alan.has_point(a):
 		return
 	var g := gf.get_string_size(ad, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	draw_string_outline(gf, a - Vector2(g * 0.5, 0), ad, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(2, fs / 5), Color(0, 0, 0, 0.8))
+	var r := Rect2(a - Vector2(g * 0.5 + u * 0.08, fs), Vector2(g + u * 0.16, fs * 1.4))
+	if _dolu.any(func(q: Rect2): return q.intersects(r)):
+		return  # yerleşim levhasının üstüne yazma; yaklaşınca görünür
+	_dolu.append(r)
+	draw_rect(r, Color(0.09, 0.07, 0.05, 0.66))
 	draw_string(gf, a - Vector2(g * 0.5, 0), ad, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, renk)
 
 ## Ekonominin gerçek pazar bağlantıları, fiziksel yol çizgisi değildir.

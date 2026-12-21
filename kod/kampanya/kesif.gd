@@ -17,6 +17,7 @@ const KAMP_SAYISI := 27
 const KAMP_DONUS := 45
 const OLAY_ARA := 30.0          # iki yol olayı arasında en az saat
 const OLAY_SANS := 0.035        # yürürken saat başına
+const KAMP_OLAY_SANS := 0.1  # kampta gece boyu en az bir şans olsun
 const KERVAN_ARA := 110.0
 const KERVAN_SANS := 0.02
 const IZ_OMUR := 30.0
@@ -113,22 +114,23 @@ static func guncelle() -> Array:
 	if gozcu_kalan() > 0.0:
 		_ac(d["gozcu_yer"], GOZCU_MENZIL)
 	var bulunan: Array = []
+	var r := gorus()
 	for n in noktalar():
-		if not d["nokta"].has(n["no"]) and _goz_onunde(n["konum"], 0.75):
+		if not d["nokta"].has(n["no"]) and _goz_onunde(n["konum"], 0.75, r):
 			d["nokta"][n["no"]] = {"gun": K.gun()}
 			bulunan.append(n["ad"])
 			K.haber("Gün %d: Bir kalıntı bulundu: %s." % [K.gun(), n["ad"]])
 	for k in kamplar():
 		var kd: Dictionary = d["kamp"].get(k["no"], {})
-		if not kd.has("bulundu") and kamp_yasiyor(k["no"]) and _goz_onunde(k["konum"], 0.6):
+		if not kd.has("bulundu") and kamp_yasiyor(k["no"]) and _goz_onunde(k["konum"], 0.6, r):
 			kd["bulundu"] = K.gun()
 			d["kamp"][k["no"]] = kd
 			bulunan.append("Haydut kampı")
 			K.haber("Gün %d: Gizli bir haydut kampı bulundu." % K.gun())
 	return bulunan
 
-static func _goz_onunde(p: Vector2, oran: float) -> bool:
-	if p.distance_to(Kampanya.oyuncu()["konum"]) < gorus() * oran:
+static func _goz_onunde(p: Vector2, oran: float, r: float) -> bool:
+	if p.distance_to(Kampanya.oyuncu()["konum"]) < r * oran:
 		return true
 	return gozcu_kalan() > 0.0 and p.distance_to(Kampanya.kesif["gozcu_yer"]) < GOZCU_MENZIL * oran
 
@@ -153,7 +155,7 @@ static func gorunen_ordular() -> Dictionary:
 	var sonuc := {}
 	for o in K.ordular:
 		var p: Vector2 = o["konum"]
-		if o["tur"] in ["oyuncu", "kervan"] or o.has("himaye_avi"):
+		if o["tur"] in ["oyuncu", "kervan"] or o.has("himaye_avi") or o.has("kamp_koyu") or o.get("taht", false):  # yeri sana bildirilenler
 			sonuc[o["id"]] = true
 			continue
 		for g in gozler:
@@ -383,7 +385,7 @@ const SECIMLER := {
 		["Avluda konakla", "Askerler eski duvarların dibinde rahat uyudu.", {"moral": 8, "saat": 8}]],
 	"hoyuk": [["Höyüğü kaz", "Toprağın altından gümüş kaplar çıktı. Yaşlı askerler başını çevirdi.", {"altin": 220, "moral": -6, "saat": 8}],
 		["Saygıyla geç", "Komutanlarının ölülere dokunmadığı dilden dile dolaştı.", {"moral": 5, "un": 2}]],
-	"magara": [["Meşaleyle gir", "Mağaranın dibinde eski bir çetenin zulası vardı.", {"altin": 180, "saat": 3}, 55, "İçeride kış uykusu bölünen bir ayı vardı.", {"can": -18, "asker": -1}],
+	"magara": [["Meşaleyle gir", "Mağaranın dibinde eski bir çetenin zulası vardı.", {"altin": 180, "saat": 3}, 55, "İçeride bir ayı vardı. Bir askerin öldü, sen de yaralandın.", {"can": -18, "asker": -1}],
 		["Ağzında sığınak kur", "Kuru odun ve temiz su bulundu.", {"yiyecek": 10, "moral": 3, "saat": 4}]],
 	"maden": [["Kalan cevheri topla", "Sekiz çuval demir arabalara yüklendi.", {"mal": {"demir": 8}, "saat": 6}],
 		["Yerini krallığa bildir", "Ocak yeniden açılacak. Saray bunu unutmaz.", {"iliski": 8, "altin": 60}]],
@@ -407,6 +409,8 @@ static func secim_engeli(etki: Dictionary) -> String:
 		return "Yeterli altının yok."
 	if int(etki.get("asker", 0)) < 0 and Kampanya.toplam(Kampanya.oyuncu()["birlik"]) <= -int(etki["asker"]):
 		return "Yeterli askerin yok."
+	if int(etki.get("asker", 0)) > 0 and Kampanya.toplam(Kampanya.oyuncu()["birlik"]) >= Kampanya.ordu_siniri():
+		return "Ordun dolu, yeni asker alamazsın."
 	return ""
 
 ## Döner: gösterilecek sonuç metni ("" ise yapılamadı).
@@ -436,7 +440,10 @@ static func _uygun(e: Dictionary, kervan: bool) -> bool:
 	var k: Dictionary = e["kosul"]
 	if bool(k.get("kervan", false)) != kervan:
 		return false
-	var p: Vector2 = K.oyuncu()["konum"]
+	if bool(k.get("kamp", false)) != (not kervan and hal() == "kamp"):
+		return false  # kamp olayları yalnız konaklarken, yol olayları yalnız yürürken
+	# Kervan olaylarının yeri kervanın yeridir
+	var p: Vector2 = K.kervanlar()[0]["konum"] if kervan and not K.kervanlar().is_empty() else K.oyuncu()["konum"]
 	if k.has("biyom") and not K.biyom(p.x, p.y) in k["biyom"]:
 		return false
 	if k.has("mevsim") and not K.HavaProfili.Profil.mevsim(K.saat) in k["mevsim"]:
@@ -480,7 +487,7 @@ static func olay_denetle(yuruyor: bool) -> Dictionary:
 	if not K.kervanlar().is_empty() and K.saat - float(d["kervan_saat"]) > KERVAN_ARA and randf() < KERVAN_SANS:
 		d["kervan_saat"] = K.saat
 		return olay_sec(true)
-	if yuruyor and K.saat - float(d["olay_saat"]) > OLAY_ARA and randf() < OLAY_SANS:
+	if (yuruyor or hal() == "kamp") and K.saat - float(d["olay_saat"]) > OLAY_ARA and randf() < (OLAY_SANS if hal() != "kamp" else KAMP_OLAY_SANS):
 		d["olay_saat"] = K.saat
 		return olay_sec(false)
 	return {}

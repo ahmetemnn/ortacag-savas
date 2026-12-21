@@ -376,9 +376,9 @@ func _process(delta: float) -> void:
 		_mesaj_sure -= delta
 		_mesaj.modulate.a = clampf(_mesaj_sure, 0.0, 1.0)
 
-func kisa_mesaj(m: String) -> void:
+func kisa_mesaj(m: String, sure := 2.0) -> void:
 	_mesaj.text = m
-	_mesaj_sure = 2.0
+	_mesaj_sure = sure
 
 func pencere_acik() -> bool:
 	return _pencere != null

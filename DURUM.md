@@ -1,5 +1,15 @@
 # Devam noktası
 
+**0.54.0 · claude/0.54-kesif → geliştirme dalı**
+
+- Keşif `kod/kampanya/kesif.gd`: 8 birimlik sis ızgarası, görüş, düşman izleri, gözcü, kamp, pusu, 60 kalıntı (9 tür, birer kez karar), 30 haydut kampı (27 gizli). Kamp yıkmak çevredeki çete sayısını azaltır. Veri `Kampanya.kesif`; eski kayıtta boş başlar.
+- Yol olayları `yol_olaylari.gd`: 104 olay. Kamp olayları yalnız konaklarken, kervan olayları kervanın bulunduğu araziye göre çıkar.
+- Bağımsız incelemede doğrulanan bulgular giderildi: uzaktan pencere açılması, zayıf kalan kamp ordusu, dolu orduya ücretli asker, geceleri parlayan sis ve diğerleri. Godot 4.8 başsız keşif 2002 denetim ve regresyonlar geçti. Görünüm lavapipe ile kontrol edildi; telefon yok.
+- Kullanıcı 21 Aralık'ta bütün kararları Claude'a bıraktı. Kodu birleşmiş eski PR'lar (#2–5, #22–25) kapatıldı. PR #1 (eski ekonomi) 0.60'ta değerlendirilecek.
+- Sıradaki: 0.55 kültürel birlikler ve terfi yolları.
+
+## Önceki devam noktası
+
 **0.53.0 · claude/0.53-gezilebilir-koy → geliştirme dalı**
 
 - Sorumlu Claude; kullanıcı kararıyla projede artık yalnız Claude çalışıyor, Codex görev paylaşımı geçersiz. Birleşik geliştirme dalı adı değişmedi: `codex/0.50-dunya-haritasi`. Her sürüm ayrı `claude/` dalında yapılıp PR ile oraya birleştirilir; `main` ve yayın kullanıcıya bağlıdır.

@@ -232,17 +232,32 @@ func _olay_akisi() -> void:
 		K.can_yuzde = 100.0
 		K.moral = 60.0
 		o["birlik"]["piyade"] = 25
-		o["konum"] = K.KRALLIKLAR[i % 8]["merkez"]
+		o["konum"] = K.KRALLIKLAR[(i / 4) % 8]["merkez"]
+		d["hal"] = "kamp" if i % 4 == 1 else ""
+		if i % 4 == 0:
+			K.kervanlar()[0]["konum"] = o["konum"]
+			o["konum"] = K.KRALLIKLAR[(i / 4 + 3) % 8]["merkez"]
 		var e := Kesif.olay_sec(i % 4 == 0)
 		if e.is_empty():
 			continue
 		goruldu[e["id"]] = true
+		if bool(e["kosul"].get("kamp", false)) != (i % 4 == 1):
+			denetle(false, "kamp olayı yalnız kampta: " + e["id"])
+		if e["kosul"].has("biyom"):
+			var yer: Vector2 = K.kervanlar()[0]["konum"] if i % 4 == 0 else o["konum"]
+			if not K.biyom(yer.x, yer.y) in e["kosul"]["biyom"]:
+				denetle(false, "olay arazisi doğru yerden: " + e["id"])
 		var s := i % int(e["secenekler"].size())
 		if Kesif.secim_engeli(e["secenekler"][s]["etki"]) != "":
 			continue
 		denetle(Kesif.olay_uygula(e, s) != "", "olay uygulanır: " + e["id"])
 		K.saat = maxf(K.saat, 0.0)
 	print("  görülen olay %d/%d" % [goruldu.size(), Olaylar.LISTE.size()])
+	d["hal"] = ""
+	# Dolu orduya para karşılığı asker satılmaz
+	o["birlik"]["piyade"] = K.ordu_siniri()
+	denetle(Kesif.secim_engeli({"asker": 2, "altin": -10}) != "", "dolu ordu asker alamaz")
+	o["birlik"]["piyade"] = 25
 	denetle(goruldu.size() >= Olaylar.LISTE.size() * 0.75, "olayların çoğu görülebilir: %d" % goruldu.size())
 	# Kervan sonucu kâra yansır ve süresi biter
 	var k: Dictionary = K.kervanlar()[0]
@@ -351,6 +366,19 @@ func _emir_iptali(h: HaritaSahne, ui) -> void:
 	d = Kesif.kamp_ordusu(k)
 	denetle(K.toplam(d["birlik"]) == Kesif.kamp_mevcudu(k), "kamp dönüşte tam mevcut")
 	K.ordular.erase(d)
+	# Onarılan kule hemen yükselir; dokunuşta en yakın hedef seçilir
+	var kule: Dictionary = Kesif.noktalar().filter(func(n): return n["tur"] == "kule")[0]
+	Kesif.durum()["nokta"][kule["no"]] = {"gun": 1}
+	h._noktalari_ciz()
+	var ag: Mesh = h._nokta_mi.mesh
+	Kesif.durum()["nokta"][kule["no"]]["secim"] = 0
+	h._noktalari_ciz()
+	denetle(h._nokta_mi.mesh != ag, "onarılan kule yeniden çizilir")
+	# Bildirilen hedef (isyancı) sisin içinde de kovalanır
+	var gizli_lord: Dictionary = K.ordular.filter(func(x): return x["tur"] == "lord" and not Kesif.gorunen_ordular().has(x["id"]))[0]
+	gizli_lord["taht"] = true
+	denetle(Kesif.gorunen_ordular().has(gizli_lord["id"]), "isyancı ordunun yeri bilinir")
+	gizli_lord.erase("taht")
 	# Kısa yürüyüş de pusuyu bozar
 	Kesif.durum()["hal"] = "pusu"
 	o["yol"] = PackedVector2Array([o["konum"]])

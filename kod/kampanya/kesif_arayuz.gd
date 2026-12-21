@@ -40,7 +40,7 @@ static func nokta_ac(a: HaritaArayuz, n: Dictionary) -> void:
 
 const TARIF := {
 	"harabe": "Çatısı çökmüş, duvarları sarmaşığa teslim. Avlunun ortasında mahzene inen bir merdiven görünüyor.",
-	"hoyuk": "Ovanın ortasında elle yığılmış gibi duran yuvarlak bir tepe. Yaşlı askerler başlıklarını çıkardı.",
+	"hoyuk": "Düzlüğün ortasında elle yığılmış gibi duran yuvarlak bir tepe. Yaşlı askerler başlıklarını çıkardı.",
 	"magara": "Kayanın içinden soğuk bir nefes geliyor. Ağzında eski bir ateşin külü var.",
 	"maden": "Kirişleri eğrilmiş bir ocak. Arabalar devrilmiş, cevherin bir kısmı hâlâ yerinde.",
 	"kule": "Yarısı yıkılmış bir gözetleme kulesi. Tepesinden bütün yollar görünüyor.",
