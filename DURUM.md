@@ -1,16 +1,23 @@
 # Devam noktası
 
-**0.49.0 · codex/0.49-ses-muzik**
+**0.50 hazırlığı · codex/0.50-dunya-haritasi**
 
-- Sorumlu Codex. Kaynak codex/0.49-ses-muzik @ d6acaf5ad9575bca6a29b75faabdf3639280e2b5; OC-0042 PR #37 @ fe9cb232df1538cb17f9e415169665159c53959b incelendi ve entegre edildi. Köprü aa8cfa1ce27e648e596b3bb1fec2ea633007729b, push 50753527724 başarılı.
-- Son test edilen değişiklik: 5 malzeme × 2 temas, şehir/pazar/kamp ortamı ve sakin/gerilim/savaş müziği; altı özgün 16 kHz mono PCM döngü çevrimdışı üretildi, 1.536.000 PCM baytı, iki sabit oynatıcı, 0,65 sn kapatma/açma ve master ses ayarı. Godot 4.8 başsız sentez 122, entegrasyon 29, ses dengesi 3766, havuz 3, temas 70, menü 8, şehir 20, meydan 774, mobil 34 denetim geçti.
-- Açık dosya yok. Devredilebilir sonraki iş: 0.50 dünya haritası, yerleşim/lord ölçeği, bağımsız yerleşimler, köprüler, ticaret katmanı, filtre ve yakınlaştırma. 0.49 fiziksel cihaz/dinleme doğrulaması ve yayın yok. Kullanıcının ayrı isteğiyle 0.48 web yayınlandı.
+- Sorumlu Codex; kaynak 0.50 dalı @ 117c23d65cc64c01eca813d711a65573e2d23348 (doğrulanan 0.49.0). Etkin OC-0043; Claude bağımsız dünya isim kataloğu/testi; köprü 38fc3e5e783a9ff186d94c84635aa736d0d0aa57, push 50762965708 başarılı; teslim bekleniyor. Yeniden gönderme.
+- Son testli değişiklik: harita etiket filtreleri (tümü/yerleşimler/ordular/ticaret), dokunmatik yakınlaştırma düğmeleri, ekonomik açık/kapalı pazar bağlantılarının gösterimi, açıklaması, oyuncu etiketi korunuyor. Godot 4.8 başsız gerçek harita 132, şehir 20, ticaret 103, menü 8, lord emri 8, keşif 34 denetim geçti. Telefon/GPU görsel doğrulaması yok.
+- Açık dosyalar: Claude kod/kampanya/dunya_katalogu.gd ve kendi testi; Codex kampanya dünyası, harita yerleşimleri/orduları, köprü/sınırlar ve entegrasyon. Devredilebilir sıradaki iş: OC-0043 PR'ı incele, 8 krallıkta 32 şehir/48 kale/120 köy, 12 bağımsız yerleşim ve en az 100 lord üretimini mevcut kayıtları koruyarak bağla; yol, ekonomi, kayıt ve ölçek kontrollerini çalıştır. 0.50 bitmedi, sürüm 0.49.0 olarak kalıyor. Yayın yok.
 
 ### Görev paylaşımı
 
 Codex ana kod, birleştirme ve regresyondan sorumlu. Claude her sürümde ayrı modül ve test üstlenir. Gemini yalnız ihtiyaç doğduğunda genel kurgu, diyalog, görev veya eğitim metni taslağı hazırlar. Depo içeriği gönderilmez. Günlük işlerde GPT-6.2 Sol ve Claude Sonnet 5.5 tercih edilir. Gerçek model seçimi mümkünse zor sorunlarda GPT-6.3 Astra kullan, iş bitince Sol’a dön. Karmaşık Claude görevlerinde Opus 5.5 tercih edilir. Uzun kurgu için Gemini 4 Argon tercih edilir. Otomatik içerik köprüsü Gemini 4 Hydrogen kullanacak şekilde ayarlandı. Bunlar tercihtir. İş akışını değiştirme veya ücretli kullanım açma.
 
 ## Önceki sürümler
+
+**0.49.0 · codex/0.49-ses-muzik @ 117c23d65cc64c01eca813d711a65573e2d23348**
+
+- Sorumlu Codex. Kaynak codex/0.49-ses-muzik @ d6acaf5ad9575bca6a29b75faabdf3639280e2b5; OC-0042 PR #37 @ fe9cb232df1538cb17f9e415169665159c53959b incelendi ve entegre edildi. Köprü aa8cfa1ce27e648e596b3bb1fec2ea633007729b, push 50753527724 başarılı.
+- Son test edilen değişiklik: 5 malzeme × 2 temas, şehir/pazar/kamp ortamı ve sakin/gerilim/savaş müziği; altı özgün 16 kHz mono PCM döngü çevrimdışı üretildi, 1.536.000 PCM baytı, iki sabit oynatıcı, 0,65 sn kapatma/açma ve master ses ayarı. Godot 4.8 başsız sentez 122, entegrasyon 29, ses dengesi 3766, havuz 3, temas 70, menü 8, şehir 20, meydan 774, mobil 34 denetim geçti.
+- Açık dosya yok. Devredilebilir sonraki iş: 0.50 dünya haritası, yerleşim/lord ölçeği, bağımsız yerleşimler, köprüler, ticaret katmanı, filtre ve yakınlaştırma. 0.49 fiziksel cihaz/dinleme doğrulaması ve yayın yok. Kullanıcının ayrı isteğiyle 0.48 web yayınlandı.
+
 
 **0.48.0 · codex/0.48-animasyon-ik @ 516fe0792b8eb492bdbeb2abd42c8ef50e31ceaa**
 

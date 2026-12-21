@@ -17,7 +17,26 @@ static var _renkli: StandardMaterial3D
 var K: Node
 var kamera: Camera3D
 var odak := Vector3.ZERO
+const ZOOM_MIN := 35.0
+const ZOOM_MAX := 260.0
+enum EtiketFiltre { TUMU, YERLESIM, ORDU, TICARET }
+var etiket_filtre := EtiketFiltre.TUMU
 var mesafe := 110.0
+
+func yakinlastir(kat: float) -> void:
+	if not is_finite(kat) or kat <= 0.0:
+		return
+	mesafe = clampf(mesafe * kat, ZOOM_MIN, ZOOM_MAX)
+
+func etiketler(filtre: int) -> void:
+	etiket_filtre = clampi(filtre, EtiketFiltre.TUMU, EtiketFiltre.TICARET)
+
+func yer_etiketi(y: Dictionary) -> bool:
+	return etiket_filtre != EtiketFiltre.ORDU and (etiket_filtre != EtiketFiltre.TICARET or Kampanya.pazar_var(y))
+
+func ordu_etiketi(o: Dictionary) -> bool:
+	return o.get("tur") == "oyuncu" or etiket_filtre in [EtiketFiltre.TUMU, EtiketFiltre.ORDU] or (etiket_filtre == EtiketFiltre.TICARET and o.get("tur") == "kervan")
+
 var takip_et := true
 var bekliyor := false  # eski; zaman_hizi kullanılır
 var zaman_hizi := 0  # 0 durdu, 1 normal, 3 hızlı
@@ -1298,16 +1317,16 @@ func _unhandled_input(e: InputEvent) -> void:
 		if _dokunuslar.size() >= 2:
 			var a := _aralik()
 			if _onceki_aralik > 0.0:
-				mesafe = clampf(mesafe * _onceki_aralik / maxf(a, 1.0), 35.0, 260.0)
+				yakinlastir(_onceki_aralik / maxf(a, 1.0))
 			_onceki_aralik = a
 		elif e.position.distance_to(_bas_konum) > 14.0 or _surukledi:
 			_surukledi = true
 			_kaydir(e.relative)
 	elif e is InputEventMouseButton:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP and e.pressed:
-			mesafe = clampf(mesafe * 0.9, 35.0, 260.0)
+			yakinlastir(0.9)
 		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN and e.pressed:
-			mesafe = clampf(mesafe * 1.1, 35.0, 260.0)
+			yakinlastir(1.1)
 		elif e.button_index == MOUSE_BUTTON_RIGHT and e.pressed:
 			_uzun_bas(e.position)
 		elif e.button_index == MOUSE_BUTTON_LEFT:

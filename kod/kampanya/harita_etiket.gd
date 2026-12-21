@@ -39,10 +39,14 @@ func _draw() -> void:
 	var bf := Tema.baslik_fontu()
 	var gf := Tema.kalin_font()
 	var yakin: bool = h.mesafe < 150.0
+	if h.etiket_filtre == HaritaSahne.EtiketFiltre.TICARET:
+		_ticaret_baglari(h, alan)
 	# Yerleşimler
 	for y in K.yerlesimler:
+		if not h.yer_etiketi(y):
+			continue
 		var koy: bool = y["tur"] == "koy"
-		if koy and not yakin:
+		if koy and not yakin and h.etiket_filtre != HaritaSahne.EtiketFiltre.TICARET:
 			continue
 		var p3: Vector3 = h._v3(y["konum"]) + Vector3(0, 11.0 if y["tur"] == "sehir" else 8.0, 0)
 		if kam.is_position_behind(p3):
@@ -80,6 +84,8 @@ func _draw() -> void:
 			draw_texture_rect(Ikon.doku("kupa"), Rect2(sol + Vector2(top + u * 0.04, 0), Vector2(yuk, yuk)), false, Tema.ALTIN_ACIK)
 	# Ordular
 	for o in K.ordular:
+		if not h.ordu_etiketi(o):
+			continue
 		if o.get("durum", "") == "yenik" or not h._figurler.has(o["id"]):
 			continue
 		var fig: Node3D = h._figurler[o["id"]]
@@ -109,3 +115,29 @@ func _draw() -> void:
 		var x := sol.x + kr_ * 2.2 + u * 0.1
 		draw_string(gf, Vector2(x, sol.y + yuk * 0.76), ad, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, yr)
 		draw_string(gf, Vector2(x + gw + u * 0.1, sol.y + yuk * 0.76), sayi, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.75))
+
+
+## Ekonominin gerçek pazar bağlantıları, fiziksel yol çizgisi değildir.
+## Açık ilişki düz turkuaz, savaşla kapalı ilişki kesik kırmızı.
+func _ticaret_baglari(h: HaritaSahne, alan: Rect2) -> void:
+	var K := Kampanya
+	var kam := h.kamera
+	var cizilen := 0
+	for bag in K.akis_yollari():
+		if cizilen >= 200:
+			break
+		var a: Dictionary = K.yerlesimler[bag[0]]
+		var b: Dictionary = K.yerlesimler[bag[1]]
+		var a3 := h._v3(a.konum) + Vector3(0, 4, 0)
+		var b3 := h._v3(b.konum) + Vector3(0, 4, 0)
+		if kam.is_position_behind(a3) or kam.is_position_behind(b3):
+			continue
+		var ap := kam.unproject_position(a3)
+		var bp := kam.unproject_position(b3)
+		if not Rect2(ap, bp - ap).abs().grow(3.0).intersects(alan):
+			continue
+		if K.akis_acik(a, b):
+			draw_line(ap, bp, Color(0.25, 0.85, 0.75, 0.8), 2.0, true)
+		else:
+			draw_dashed_line(ap, bp, Color(0.95, 0.40, 0.28, 0.85), 2.0, 8.0, true)
+		cizilen += 1

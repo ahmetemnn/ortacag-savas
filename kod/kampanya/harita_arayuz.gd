@@ -20,6 +20,11 @@ var _pencere: Control
 var _mesaj: Label
 var _mesaj_sure := 0.0
 var _tema: Theme
+var _harita_kontrol: HBoxContainer
+var _etiket_secim: OptionButton
+var _yakin_b: Button
+var _uzak_b: Button
+var _ticaret_aciklama: Label
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -56,6 +61,62 @@ func _ready() -> void:
 	_mesaj.add_theme_constant_override("outline_size", int(u * 0.09))
 	add_child(_mesaj)
 	_alt_cubuk()
+	_harita_kontrolu()
+
+## Üst sağda dokunmatik harita kontrolü. Filtre sadece etiket/bağ görünümünü
+## değiştirir; dünyadaki gerçek yerleşim ve ordular hâlâ seçilebilir.
+func _harita_kontrolu() -> void:
+	_harita_kontrol = HBoxContainer.new()
+	_harita_kontrol.anchor_left = 1.0
+	_harita_kontrol.anchor_right = 1.0
+	_harita_kontrol.offset_left = -u * 5.35
+	_harita_kontrol.offset_right = -u * 0.2
+	_harita_kontrol.offset_top = u * 0.15
+	_harita_kontrol.offset_bottom = u * 0.9
+	_harita_kontrol.add_theme_constant_override("separation", int(u * 0.08))
+	_harita_kontrol.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_harita_kontrol)
+	_etiket_secim = OptionButton.new()
+	_etiket_secim.tooltip_text = "Ticaret: düz turkuaz açık, kesik kırmızı kapalı. Bağlar fiziksel yol değildir."
+	_etiket_secim.custom_minimum_size = Vector2(u * 3.25, u * 0.7)
+	_etiket_secim.add_theme_font_size_override("font_size", int(u * 0.24))
+	for ad in ["Tüm etiketler", "Yerleşimler", "Ordular", "Ticaret bağları"]:
+		_etiket_secim.add_item(ad)
+	_etiket_secim.item_selected.connect(func(i: int):
+		if is_instance_valid(HaritaSahne.ornek):
+			HaritaSahne.ornek.etiketler(i))
+	_harita_kontrol.add_child(_etiket_secim)
+	_uzak_b = Button.new()
+	_yakin_b = Button.new()
+	for b in [_uzak_b, _yakin_b]:
+		b.custom_minimum_size = Vector2(u * 0.8, u * 0.7)
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_size_override("font_size", int(u * 0.36))
+		_harita_kontrol.add_child(b)
+	_uzak_b.text = "−"
+	_yakin_b.text = "+"
+	_uzak_b.tooltip_text = "Uzaklaştır"
+	_yakin_b.tooltip_text = "Yakınlaştır"
+	_uzak_b.pressed.connect(func():
+		if is_instance_valid(HaritaSahne.ornek):
+			HaritaSahne.ornek.yakinlastir(1.25))
+	_yakin_b.pressed.connect(func():
+		if is_instance_valid(HaritaSahne.ornek):
+			HaritaSahne.ornek.yakinlastir(0.8))
+	_ticaret_aciklama = Label.new()
+	_ticaret_aciklama.anchor_left = 1.0
+	_ticaret_aciklama.anchor_right = 1.0
+	_ticaret_aciklama.offset_left = -u * 7.8
+	_ticaret_aciklama.offset_right = -u * 0.2
+	_ticaret_aciklama.offset_top = u * 1.0
+	_ticaret_aciklama.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_ticaret_aciklama.add_theme_font_size_override("font_size", int(u * 0.21))
+	_ticaret_aciklama.add_theme_color_override("font_outline_color", Color.BLACK)
+	_ticaret_aciklama.add_theme_constant_override("outline_size", int(u * 0.05))
+	_ticaret_aciklama.text = "Düz turkuaz: açık · kesik kırmızı: kapalı"
+	_ticaret_aciklama.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ticaret_aciklama.hide()
+	add_child(_ticaret_aciklama)
 
 ## Alt çubuk: solda ordu durumu, ortada tarih ve zaman düğmeleri, sağda altın ve menü simgeleri.
 func _alt_cubuk() -> void:
@@ -258,6 +319,11 @@ func _process(delta: float) -> void:
 	_ust.visible = K.aktif
 	_haber.visible = K.aktif
 	_durum_panel.visible = K.aktif
+	_harita_kontrol.visible = K.aktif and not pencere_acik()
+	_ticaret_aciklama.visible = _harita_kontrol.visible and is_instance_valid(HaritaSahne.ornek) and HaritaSahne.ornek.etiket_filtre == HaritaSahne.EtiketFiltre.TICARET
+	if is_instance_valid(HaritaSahne.ornek):
+		_uzak_b.disabled = HaritaSahne.ornek.mesafe >= HaritaSahne.ZOOM_MAX
+		_yakin_b.disabled = HaritaSahne.ornek.mesafe <= HaritaSahne.ZOOM_MIN
 	var bek: int = K.ozellik_puan + K.odak_puan + K.bekleyen_perk()
 	_rozet.text = "+%d" % bek if bek > 0 else ""
 	_ordum.get_parent().visible = K.aktif
