@@ -56,6 +56,15 @@ func _ready() -> void:
 		denetle(g.emir_secimi == -1 and g.grup_secimi == -1 and g.taktik == -1, "Arka planda bekleyen emirler silindi")
 		denetle(not g.duzen_istendi and not g.devral_istendi and not g.nara_istendi, "Eski savaş eylemi kalmadı")
 		denetle(not g.ayar_istendi and not g.komut_acik and g.saldiri_iptal, "Panel ve parmak iptali")
+	g.komut_acik = true
+	dokun(3, g.emir_sayfa_alani().get_center(), true)
+	denetle(g.emir_sayfasi == 1 and g.komut_acik, "İkinci emir sayfası")
+	dokun(3, g.emir_sayfa_alani().get_center(), false)
+	dokun(4, g.emir_alani(0).get_center(), true)
+	denetle(g.emir_secimi == 4 and not g.komut_acik, "Çekil emri dokunarak")
+	dokun(4, g.emir_alani(0).get_center(), false)
+	g.emir_secimi = -1
+	g.emir_sayfasi = 0
 	var o := Oyuncu.new()
 	o.savasci = Savasci.new()
 	o.add_child(o.savasci)
@@ -76,6 +85,8 @@ func _ready() -> void:
 	yan.add_child(Savasci.new())
 	add_child(yan)
 	yan.position = Vector3(0.6, 3, 0)
+	denetle(birlik._ayrilma_hesap() == Vector3.ZERO, "Farklı kat yatay itme yok")
+	yan.position.y = 0
 	denetle(birlik._ayrilma_hesap().is_equal_approx(Vector3(-0.75, 0, 0)), "Yakın asker yatay itme")
 	yan.position = Vector3(0, 0, 1.2)
 	denetle(birlik._ayrilma_hesap() == Vector3.ZERO, "Uzak asker elenir")

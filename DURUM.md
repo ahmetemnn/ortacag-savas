@@ -1,17 +1,21 @@
 # Devam noktası
 
-**0.43.0 · codex/0.43-yapay-zeka · geliştirme sürümü**
+**0.44 hazırlığı · codex/0.44-emir-duzen · son tamamlanan 0.43.0**
 
-- Sorumlu Codex. Taban codex/0.43-yapay-zeka @ 2a8b2c85dbcc7758c53892ace4a2dd69da35677f (doğrulanan 0.42.0).
-- OC-0036 teslimi claude/oc-0036-zorluk-dengesi @ b121408e4fd447bc2168add4f70d83edac510104 (#31) incelendi ve entegre edildi; push 50702217369 başarılı. Etkin görev kalmadı.
-- Son test edilen değişiklik beş kaydedilen düşman zorluğu, piyade/okçu/süvari ve komutan kararları, yaralı geri çekilme ve yeniden hücum, kat farkı ve kalabalık itişi, lider kaybı ve sınırlı savaş tecrübesi. Godot 4.8 başsız zorluk dengesi 109/109, zeka oyun 26/26, profil 63/63, komutan 96/96, yaralı çekilme 7/7, düello 44/44, okçu hedef 8/8, binek sürüşü 56/56, meydan 774/774 ve garnizon 114/114. Eğitim/turnuva zorluğu korunur, müttefikler değişmez. Telefon kontrolü ve gerçek cihaz performansı doğrulanmadı.
-- Sıradaki iş 0.44 emirler ve düzenler. Doğrulanan 0.43 ucundan dal aç. Claude'a yedi ek saf düzeninin saf yuva geometrisi ve testlerini ver; Codex 20 emir, 12 düzen entegrasyonu, mobil seçici, üstten sürükleme ve yavaşlatma işini üstlensin.
+- Sorumlu Codex. Taban codex/0.44-emir-duzen @ 1b50c78aedc9177a3d0946c6511781c4157e6fc1 (doğrulanan 0.43.0).
+- Etkin OC-0037. Claude ayrı claude/oc-0037-duzen-geometrisi dalında yedi yeni saf düzeni ve testleriyle görevlendirildi; köprü 72a3e536dfb6e879ebf90ea6411e6a6ae17ae4b1, push 50708570493 başarılı. Teslim henüz doğrulanmadı. Görevi tekrarlama.
+- Son test edilen değişiklik çekilme, toplanma, yavaş/hızlı ilerleme ve mobil emir sayfası. Temel emir ve otomatik hücum hız emrini iptal eder. Godot 4.8 başsız komutan 105/105, mobil 28/28 ve meydan 774/774 geçti.
+- Açık dosyalar kod/oyun/birlik.gd, savas.gd, hud.gd, mevzi.gd, kod/oyuncu/dokunmatik.gd. Devredilebilir iş 20 emir hedefini tamamla (şu an sekiz doğrudan emir, ayrıca üç eski manevra), odak, mevzi, kanat, koruma ve kuşatma komutları; Claude teslimini kontrol et ve 12 düzeni entegre et. Üstten savaş içi sürükleme ve isteğe bağlı yavaşlatma, HUD/input/regresyon. Gerçek telefon testi yapılmadı.
 
 ### Görev paylaşımı
 
 Codex ana kod, birleştirme ve regresyondan sorumlu. Claude her sürümde ayrı modül ve test üstlenir. Gemini yalnız ihtiyaç doğduğunda genel kurgu, diyalog, görev veya eğitim metni taslağı hazırlar. Depo içeriği gönderilmez. Günlük işlerde GPT-6.2 Sol ve Claude Sonnet 5.5 tercih edilir. Gerçek model seçimi mümkünse zor sorunlarda GPT-6.3 Astra kullan, iş bitince Sol’a dön. Karmaşık Claude görevlerinde Opus 5.5 tercih edilir. Uzun kurgu için Gemini 4 Argon tercih edilir. Otomatik içerik köprüsü Gemini 4 Hydrogen kullanacak şekilde ayarlandı. Bunlar tercihtir. İş akışını değiştirme veya ücretli kullanım açma.
 
 ## Önceki sürümler
+
+**0.43.0 · codex/0.43-yapay-zeka @ 1b50c78aedc9177a3d0946c6511781c4157e6fc1**
+
+Beş zorluk, yaralı çekilme, kalabalık, lider kaybı ve tecrübe. Godot 4.8 zorluk 109, komutan 96 ve ilgili savaş regresyonları geçti.
 
 **0.42.0 · codex/0.42-binekler @ 2a8b2c85dbcc7758c53892ace4a2dd69da35677f**
 

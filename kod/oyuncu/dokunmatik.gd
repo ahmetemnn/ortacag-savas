@@ -33,6 +33,17 @@ var nara_istendi := false
 
 ## Bütün komutlar tek bir "Komutlar" düğmesinin arkasında: basınca panel açılır.
 var komut_acik := false
+var emir_sayfasi := 0
+
+func emir_sayfa_sayisi() -> int:
+	return ceili(float(Savas.EMIR_ADLARI.size()) / 4.0)
+
+func emir_sayfa_alani() -> Rect2:
+	var u := birim()
+	return Rect2(u * 3.65, u * 3.0, u * 0.89, u * 0.5)
+
+func emir_sayfa_degistir() -> void:
+	emir_sayfasi = (emir_sayfasi + 1) % maxi(1, emir_sayfa_sayisi())
 var taktik := -1
 
 func taktik_alani(i: int) -> Rect2:
@@ -225,6 +236,9 @@ func _dokunus(e: InputEventScreenTouch) -> void:
 		var emirsiz: bool = Savas.ornek != null and Savas.ornek.kurulum.get("turnuva", false)
 		var panel := komut_acik and not emirsiz
 		if panel:
+			if emir_sayfa_alani().has_point(p):
+				emir_sayfa_degistir()
+				return
 			for i in 3:
 				if taktik_alani(i).has_point(p):
 					taktik = i
@@ -232,7 +246,7 @@ func _dokunus(e: InputEventScreenTouch) -> void:
 					return
 		for i in 4:
 			if panel and emir_alani(i).grow(birim() * 0.04).has_point(p):
-				emir_dugmesi = i
+				emir_dugmesi = emir_sayfasi * 4 + i
 		var grup_dugmesi := -1
 		for i in 4:
 			if panel and grup_alani(i).grow(birim() * 0.03).has_point(p):
@@ -341,7 +355,7 @@ func _fare_klavye(e: InputEvent) -> void:
 		elif e.keycode == KEY_E:
 			tekme_basildi = true
 		elif e.keycode >= KEY_1 and e.keycode <= KEY_4:
-			emir_secimi = e.keycode - KEY_1
+			emir_secimi = e.keycode - KEY_1 + (emir_sayfasi * 4 if komut_acik else 0)
 		elif e.keycode >= KEY_5 and e.keycode <= KEY_8:
 			grup_secimi = e.keycode - KEY_5
 		elif e.keycode == KEY_9:
@@ -349,6 +363,8 @@ func _fare_klavye(e: InputEvent) -> void:
 		elif e.keycode in [KEY_Z, KEY_X, KEY_B]:
 			taktik = [KEY_Z, KEY_X, KEY_B].find(e.keycode)
 			komut_acik = false
+		elif e.keycode == KEY_PAGEDOWN and komut_acik:
+			emir_sayfa_degistir()
 		elif e.keycode == KEY_C:
 			komut_acik = not komut_acik
 		elif e.keycode == KEY_R:

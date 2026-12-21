@@ -797,3 +797,7 @@ Serbest piyade canı %28 ve altındayken beş metre içindeki aktif düşmanlard
 ## 0.43.0 · Savaş yapay zekâsı
 
 #31 OC-0036 beş zorluk profili Godot 4.8 ile doğrulandı. Oyuncu ayarlarından yeni savaş için seçilir; düşman piyade, okçu, süvari ve komutanın tepki, blok, isabet, saldırganlık, tehdit ve moral kaybı değişir. Müttefik, eğitim ve turnuva dengesi korunur. Yaralı piyade ve atlı kısa taktik çekilme sonrası yeniden hücuma döner, yaralı okçu daha mesafeli davranır. Düşmanın bir lideri var; kaybında moral sarsılır. Düşmana isabet, savaş içinde en fazla 10 tecrübe basamağı ve +0,06 beceri sağlar. Katlar arası yatay itiş önlendi, kalabalık itişi sınırlandı. Başsız zorluk dengesi 109, zeka oyun 26, profil 63, komutan 96, yaralı çekilme 7, düello 44, okçu hedef 8, binek sürüşü 56, meydan 774 ve garnizon 114 kontrolde hata yok. Fiziksel cihaz performansı ve zorluk hissi doğrulanmadı; yayın yapılmadı.
+
+### 0.44 hazırlığı · Ek emirler ve mobil sayfalama
+
+Mobil komut panelindeki sayfa düğmesi dört temel emre çekilme, toplanma, yavaş ve hızlı ilerleme ekler. Klavyede Page Down ile sayfa değişir. Seçili grup emri alır; yeni temel emir veya otomatik hücum hız çarpanını sıfırlar. Sur üzerindeki birimler yeni yer değiştirme emirlerinden korunur. Godot 4.8 başsız komutan 105, mobil 28 ve meydan 774 kontrolde hata yok. 0.43 kat farkı düzeltmesine göre eski mobil testin beklentisi güncellendi, aynı katta itiş ayrıca sınandı. OC-0037 aktarımı başarılı, teslim bekleniyor. 0.44 henüz tamamlanmadı, fiziksel telefon denemesi yapılmadı.

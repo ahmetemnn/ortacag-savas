@@ -840,6 +840,14 @@ var secili_grup := 0
 var devir_adayi: Asker = null
 const GRUPLAR := ["", "piyade", "okcu", "suvari"]
 const GRUP_ADLARI := ["Hepsi", "Piyade", "Okçu", "Süvari"]
+const EMIR_ADLARI := ["Tut", "İlerle", "Saldır", "Takip", "Çekil", "Toplan", "Yavaş ilerle", "Hızlı ilerle"]
+
+func grup_ek_emri(g: int) -> int:
+	for b in muttefik_birlikleri:
+		if (g == 0 or b.tur == GRUPLAR[g]) and b._canli_sayisi() > 0:
+			return b.ek_emir
+	return -1
+
 
 func _secili_birlikler() -> Array:
 	if secili_grup == 0:
@@ -868,6 +876,9 @@ func grup_manevrasi(g: int) -> int:
 	return -1
 
 func grup_gorevi(g: int) -> String:
+	var ek := grup_ek_emri(g)
+	if ek >= 0 and ek < EMIR_ADLARI.size():
+		return EMIR_ADLARI[ek]
 	var m := grup_manevrasi(g)
 	if m >= 0:
 		return ["Sol kanat", "Sağ kanat", "Koruma"][m]
@@ -895,6 +906,11 @@ func grup_sec(g: int) -> void:
 
 ## Oyuncunun seçili gruba emri.
 func emir_ver(e: int) -> void:
+	if e < 0 or e >= EMIR_ADLARI.size():
+		return
+	if e >= Birlik.Emir.size():
+		ek_emir_ver(e)
+		return
 	var hedef := _secili_birlikler()
 	if hedef.is_empty():
 		return
@@ -904,6 +920,32 @@ func emir_ver(e: int) -> void:
 		b.emir_ver(e)
 	var kim: String = "" if secili_grup == 0 else GRUP_ADLARI[secili_grup] + ": "
 	_duyur(kim + Birlik.emir_adi(e), 1.6)
+
+## Mevcut temel emirleri koruyarak yeni taktik emirlerini uygula.
+func ek_emir_ver(e: int) -> void:
+	if kurulum.get("turnuva", false) or bitti():
+		return
+	var hedef := _secili_birlikler().filter(func(b): return b._canli_sayisi() > 0 and not b.sur_hatti)
+	if hedef.is_empty():
+		return
+	if e < 4 or e > 7:
+		return
+	for b in hedef:
+		match e:
+			4:
+				var p: Vector3 = b.canli_merkez() - b.ileri() * 8.0
+				b.emir_ver(Birlik.Emir.TUT)
+				b.merkez = Vector3(clampf(p.x, -42.0, 42.0), b.merkez.y, clampf(p.z, -39.0, 39.0))
+			5:
+				b.emir_ver(Birlik.Emir.TUT)
+				b.merkez = b.canli_merkez()
+			6, 7:
+				b.emir_ver(Birlik.Emir.ILERLE)
+				b.ilerleme_carpani = 0.6 if e == 6 else 1.5
+		b.ek_emir = e
+	if secili_grup == 0:
+		emir = hedef[0].emir
+	_duyur(EMIR_ADLARI[e], 1.6)
 
 ## Seçili grubun saf düzenini sırayla değiştir (süvaride düzen yok).
 func duzen_degistir() -> void:

@@ -512,7 +512,7 @@ func _kenar_kizilligi(b: Vector2, o: Savasci) -> void:
 		draw_polygon(PackedVector2Array(kenar), PackedColorArray([dis, dis, ic, ic]))
 
 func _emirler(g: Dokunmatik, u: float, s: Savas) -> void:
-	var adlar := ["Tut", "İlerle", "Saldır", "Takip"]
+	var adlar := Savas.EMIR_ADLARI
 	# Tek düğme: Komutlar (altında seçili grup ve emri)
 	var kr := g.komut_alani()
 	_kutu(kr, "secili" if g.komut_acik else "normal", u)
@@ -564,12 +564,19 @@ func _emirler(g: Dokunmatik, u: float, s: Savas) -> void:
 		draw_rect(Rect2(nr.position, Vector2(nr.size.x * (1.0 - s.nara_bekleme / Savas.NARA_BEKLEME), nr.size.y)), Color(0.8, 0.3, 0.15, 0.25))
 	var ne := "Nara!" if g.dokunmatik_mi() else "R Nara!"
 	_yazi(ne if hazir else "%d sn" % ceili(s.nara_bekleme), nr.position + Vector2(0, nr.size.y * 0.66), int(u * 0.17), Color(1, 1, 1, 1.0 if hazir else 0.6), HORIZONTAL_ALIGNMENT_CENTER, nr.size.x)
+	var sp := g.emir_sayfa_alani()
+	_kutu(sp, "normal", u)
+	_yazi("%d/%d ▶" % [g.emir_sayfasi + 1, g.emir_sayfa_sayisi()], sp.position + Vector2(0, sp.size.y * 0.66), int(u * 0.16), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, sp.size.x)
 	for i in 4:
 		var r := g.emir_alani(i)
-		var secili := s.grup_manevrasi(s.secili_grup) < 0 and s.grup_emri(s.secili_grup) == i
+		var j := i + g.emir_sayfasi * 4
+		if j >= adlar.size():
+			continue
+		var ek := s.grup_ek_emri(s.secili_grup)
+		var secili := s.grup_manevrasi(s.secili_grup) < 0 and (ek == j if ek >= 0 else s.grup_emri(s.secili_grup) == j)
 		_kutu(r, "secili" if secili else "normal", u)
-		var etiket: String = adlar[i] if g.dokunmatik_mi() else "%d %s" % [i + 1, adlar[i]]
-		_yazi(etiket, r.position + Vector2(0, r.size.y * 0.66), int(u * 0.19), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+		var etiket: String = adlar[j] if g.dokunmatik_mi() else "%d %s" % [i + 1, adlar[j]]
+		_yazi(etiket, r.position + Vector2(0, r.size.y * 0.66), int(u * (0.14 if j >= 4 else 0.19)), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 
 ## Ayarlar düğmesindeki dişli simgesi.
 func _disli(c: Vector2, r: float) -> void:

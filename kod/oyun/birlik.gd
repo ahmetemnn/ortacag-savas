@@ -82,6 +82,8 @@ var aralik := 1.6
 var sira_araligi := 1.8
 var okcu_birligi := false
 var ilerleme_hizi := 1.5
+var ilerleme_carpani := 1.0
+var ek_emir := -1
 ## ILERLE emrinde düşmana bu kadar yaklaşınca SALDIR'a geçer.
 var hucum_mesafesi := 14.0
 
@@ -170,6 +172,10 @@ func yuvalari_sik() -> void:
 			i += 1
 
 func emir_ver(e: int) -> void:
+	if e < 0 or e >= Emir.size():
+		return
+	ek_emir = -1
+	ilerleme_carpani = 1.0
 	if korunan != null:
 		duzen_ver(Duzen.SAF)
 	korunan = null
@@ -219,9 +225,9 @@ func _physics_process(delta: float) -> void:
 				var mesafe := ara.length()
 				yon = lerp_angle(yon, atan2(-ara.x, -ara.z), delta * 0.8)
 				if mesafe < hucum_mesafesi:
-					emir = Emir.SALDIR
+					emir_ver(Emir.SALDIR)
 				else:
-					merkez += ara.normalized() * ilerleme_hizi * hiz_carpani() * delta
+					merkez += ara.normalized() * ilerleme_hizi * ilerleme_carpani * hiz_carpani() * delta
 		Emir.TAKIP:
 			var o := Savas.ornek.oyuncu
 			if o != null and o.savasci.canli():
@@ -247,4 +253,4 @@ func _en_yakin_dusman() -> Savasci:
 	return en
 
 static func emir_adi(e: int) -> String:
-	return ["Hattı tut", "İlerle", "Saldır", "Beni takip et"][e]
+	return ["Hattı tut", "İlerle", "Saldır", "Beni takip et"][e] if e >= 0 and e < Emir.size() else ""
