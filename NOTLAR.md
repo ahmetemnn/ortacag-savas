@@ -831,3 +831,8 @@ OC-0038 (PR #33) çiftlik/harabe görsel modülü incelenip sekiz biyomda Dunya'
 ### 0.46.0 · Mevsim ve canlı hava
 
 OC-0039 PR #34 saf hava profili incelendi; açık havada mevsim üretim tabanı düzeltildi. Hava artık tüm çağıranlar için tek profil. 120 günlük dört mevsim ve 10 tür; harita ve kampanya savaşında kar/tipi, yağmur/sağanak/fırtına, toz, sis ve düşük yoğunluklu seyrek şimşek. Savaş saati aktif savaşta 60 oyun saniyesinde bir kampanya saati ilerler; kalıcı kampanya saatini değiştirmez. Mevsim ve ıslaklık zemin tonunu değiştirir, yaya oyuncu 64 yuvalı tek MultiMesh ile ıslak/karlı zeminde iz bırakır. Çamur, ok sapması ve okçu/atlı okçu görüş menzili hava profiline bağlı. Üretici yerleşimin günlük stok ikmali yerel hava/mevsim çarpanını kullanır. Godot 4.8 başsız testleri: mevsim 186.160, hava 19.800, ışık/sahne 1.413, rüzgâr 330, ekonomi 7.562, ticaret 103, atölye 8, şehir 20, okçu 8, ok sahası 4, hedef, meydan 774, mobil 34, arazi sahnesi 552; hata yok. Fiziksel cihaz/GPU ve FPS doğrulanmadı. İzler yaya oyuncuyla sınırlı, hızlı savaş havası değişmedi. Derleme/yayın yok.
+
+
+### 0.47 hazırlığı · Karakter önizleme
+
+0.46.0 doğrulanan 1911c49e5bbaf7c3f835e2f6f61cc8b8a91edfba üzerinden codex/0.47-karakter-gorunum açıldı. OC-0040 saf görünüm profili, uyumluluk ve testleri Claude'a iletildi, push 50736919456 başarılı; teslim bekleniyor. Codex önizlemede aynı karede eski model/saç/sakal eklerinin sahnede kalmasını önledi; kask altında ek gizleme denetimi eklendi. Godot 4.8 başsız zırh 20, menü 8, kimlik 15 denetim geçti. Profil entegrasyonu, yüz ifadesi ve kültür/rütbe donanım önizlemesi açık; sürüm tamamlanmadı. Telefon/GPU doğrulaması ve yayın yok.

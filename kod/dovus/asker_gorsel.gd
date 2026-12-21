@@ -710,7 +710,11 @@ func beden_uygula(g: Dictionary) -> void:
 			mi.set_surface_override_material(i, sm)
 	# Saç ve sakal parçaları yalnızca paladin başında (şövalyenin başı kukuleta altında, sakalı modelde)
 	for ek in [_sac_ek, _sakal_ek]:
-		if ek != null and is_instance_valid(ek):
+		if is_instance_valid(ek):
+			# Aynı karede arka arkaya önizleme güncellemeleri eski ekleri sahnede tutmasın.
+			ek.hide()
+			if ek.get_parent() != null:
+				ek.get_parent().remove_child(ek)
 			ek.queue_free()
 	_sac_ek = null
 	_sakal_ek = null

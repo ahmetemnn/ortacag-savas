@@ -1,16 +1,22 @@
 # Devam noktası
 
-**0.46.0 · codex/0.46-mevsim-hava**
+**0.47 hazırlığı · codex/0.47-karakter-gorunum · son tamamlanan 0.46.0**
 
-- Sorumlu Codex. Kaynak dal codex/0.46-mevsim-hava @ d96dc1112eda7aecd313be042a1efc9663eed981; Claude OC-0039 PR #34 @ 56f8fa1bfd33ad561a7a2d3d13978cdb4aee4e25 entegre. Köprü 28fb4e770f83070721168bbbafbdf5d5406e460c, push 50729264835 başarılı. Görevi tekrarlama.
-- Son test edilen değişiklik: dört mevsim, 10 hava, gündüz/gece, yağış/toz/seyrek şimşek, değişen savaş saati, zemin rengi, sabit 64 oyuncu ayak izi, yerleşim üretim ikmali, okçu görüşü, çamur ve rüzgâr. Açıkta üretim çarpanı hatası giderildi. Godot 4.8: mevsim 186.160, hava 19.800, ışık 1.413, rüzgâr 330, ekonomi 7.562, ticaret 103, atölye 8, şehir 20, okçu 8, ok sahası 4, hedef, meydan 774, mobil 34, arazi sahnesi 552 denetimleri geçti.
-- Açık dosya yok. Devredilebilir sonraki iş 0.47 karakter görünümü (PLAN_1_0.md). Fiziksel telefon/GPU görsel ve FPS doğrulaması yok; derleme/yayın yok. İzler oyuncunun yaya hareketiyle sınırlı, hızlı savaş varsayılan havası korunuyor.
+- Sorumlu Codex. Kaynak dal codex/0.47-karakter-gorunum @ 1911c49e5bbaf7c3f835e2f6f61cc8b8a91edfba (doğrulanan 0.46.0).
+- Etkin OC-0040. Claude ayrı claude/oc-0040-gorunum-profili dalında saf görünüm doğrulama, model/kask uyumu, kültür/rütbe hazır görünümü ve test ile görevlendirildi. Köprü 37f30f46717d1d88168121c32846c5ca57ad68c8, push 50736919456 başarılı; teslim bekleniyor, görevi tekrarlama.
+- Son test edilen değişiklik: karakter oluşturma eski önizleme gövdesini ve değişen saç/sakal eklerini aynı karede sahneden ayırır. Kask görünürlüğü ve benzersiz ek denetimi eklendi. Godot 4.8 başsız zırh 20, menü 8, kimlik 15 denetim geçti.
+- Açık dosyalar: kod/dovus/asker_gorsel.gd, kod/arayuz/karakter_olustur.gd, assets/shader/ten.gdshader, kod/kampanya/kampanya.gd. Devredilebilir sıradaki iş: Claude profilini incele ve normalleştirmeyi eski kayıt/önizleme/oynanışa bağla; ifade, model, beden, yara/yaş/saç/sakal, rütbe ve kültüre uygun donanım önizlemesini ve çakışma kontrollerini tamamla. 0.47 bitmedi. Telefon/GPU ve yayın yok.
 
 ### Görev paylaşımı
 
 Codex ana kod, birleştirme ve regresyondan sorumlu. Claude her sürümde ayrı modül ve test üstlenir. Gemini yalnız ihtiyaç doğduğunda genel kurgu, diyalog, görev veya eğitim metni taslağı hazırlar. Depo içeriği gönderilmez. Günlük işlerde GPT-6.2 Sol ve Claude Sonnet 5.5 tercih edilir. Gerçek model seçimi mümkünse zor sorunlarda GPT-6.3 Astra kullan, iş bitince Sol’a dön. Karmaşık Claude görevlerinde Opus 5.5 tercih edilir. Uzun kurgu için Gemini 4 Argon tercih edilir. Otomatik içerik köprüsü Gemini 4 Hydrogen kullanacak şekilde ayarlandı. Bunlar tercihtir. İş akışını değiştirme veya ücretli kullanım açma.
 
 ## Önceki sürümler
+
+**0.46.0 · codex/0.46-mevsim-hava @ 1911c49e5bbaf7c3f835e2f6f61cc8b8a91edfba**
+
+OC-0039 PR #34 entegre. Dört mevsim, 10 hava, canlı savaş saati, yağış/toz/şimşek, 64 yaya oyuncu izi, yerel üretim, okçu görüşü, çamur ve rüzgâr. Godot 4.8 mevsim 186.160, hava 19.800, ışık 1.413, ekonomi 7.562, rüzgâr 330 ve ilgili savaş regresyonları geçti. Fiziksel cihaz/GPU doğrulanmadı; yayın yok.
+
 
 **0.45.0 · codex/0.45-arazi @ 9522ba70e26d3a3a89323494ab85b0b895f75c1d**
 

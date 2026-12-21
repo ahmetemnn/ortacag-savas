@@ -18,6 +18,19 @@ func asker(takim: int, yer: Vector3) -> Savasci:
 	return s
 
 func _ready() -> void:
+	var g := AskerGorsel.new()
+	add_child(g)
+	g.kur("paladin", Color.BLUE)
+	g.beden_uygula({"sac_tipi": 3, "sakal_tipi": 6})
+	var sac := g._sac_ek
+	var sakal := g._sakal_ek
+	denetle(sac != null and sakal != null, "Önizleme saç ve sakal ekleri")
+	g.beden_uygula({"sac_tipi": 5, "sakal_tipi": 5})
+	denetle(sac.get_parent() == null and sakal.get_parent() == null, "Eski ekler aynı karede ayrılır")
+	denetle(g._sac_ek != sac and g._sakal_ek != sakal, "Yeni ekler benzersiz")
+	g.bas_parcalari_goster(false)
+	denetle(not g._sac_ek.visible and not g._sakal_ek.visible, "Kask altında parça taşması engeli")
+	g.queue_free()
 	var eski := Ayarlar.oyuncu_silah
 	var donanim := Kampanya.kusanilan
 	denetle(Ayarlar.SILAH_SINIFLARI.slice(0, 4) == ["kilic", "balta", "mizrak", "iki_elli"], "Eski kayıt sırası")

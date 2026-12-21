@@ -981,7 +981,10 @@ func _rastgele_ad() -> String:
 
 func _onizleme() -> void:
 	_sahne_kur()
-	if _gorsel != null:
+	if is_instance_valid(_gorsel):
+		_gorsel.hide()
+		if _gorsel.get_parent() == _doner:
+			_doner.remove_child(_gorsel)
 		_gorsel.queue_free()
 	_gorsel = AskerGorsel.new()
 	_doner.add_child(_gorsel)
