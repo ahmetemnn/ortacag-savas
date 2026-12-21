@@ -10,6 +10,12 @@ const DERINLIK := 0.85
 const SU_YUKSEKLIK := -0.28
 const KOPRU_YARI := Vector2(8.0, 2.8)
 
+## Aynı 5 birimlik kampanya hücresi, aynı biyom ve aynı arazi.
+static func sefer_tohumu(konum: Vector2, biyom: String) -> int:
+	if not konum.is_finite():
+		return 7
+	return 7 + posmod(hash([floori(konum.x / 5.0), floori(konum.y / 5.0), biyom]), 1000000)
+
 static func akarsu_var(biyom: String, kusatma: bool, arena: bool, vitrin: bool) -> bool:
 	return not kusatma and not arena and not vitrin and SU_BIYOMLARI.has(biyom)
 

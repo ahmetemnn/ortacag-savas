@@ -4,7 +4,7 @@ extends Node3D
 ## Otomatik test: `godot -- --otomatik=klasor` ile çalıştırılırsa oyuncu kendi kendine
 ## dövüşür ve belirli anlarda ekran görüntüsü kaydedilir.
 
-const SURUM := "0.44.0"
+const SURUM := "0.45.0"
 const Hava := preload("res://kod/oyun/hava.gd")
 ## Ana menüden nasıl gelindi: "" (doğrudan), "hizli", "ozel"
 static var mod := ""
@@ -85,7 +85,12 @@ func _ready() -> void:
 			Dunya.biyom = arg.substr(8)
 	var dunya := Dunya.new()
 	add_child(dunya)
-	dunya.kur(7)
+	var tohum := 7
+	# Kampanyada aynı bölge aynı araziyi üretir; hızlı savaş ve test tabanı sabit.
+	if kampanya_savasi and Kampanya.aktif and not Dunya.arena and Dunya.kusatma == "":
+		var konum: Vector2 = Kampanya.oyuncu().get("konum", Vector2.ZERO)
+		tohum = AraziProfili.sefer_tohumu(konum, Dunya.biyom)
+	dunya.kur(tohum)
 	if kampanya_savasi:
 		dunya.kampanya_isigi(Kampanya.saat)
 

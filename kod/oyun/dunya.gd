@@ -34,6 +34,16 @@ static var kamp_rengi := Color(0, 0, 0, 0)
 ## Doğruysa bu dünya en yüksek kalitede kurulur (ana menü, karakter oluşturma); kurulunca sıfırlanır.
 static var vitrin := false
 var _vitrin := false
+const Arazi := preload("res://kod/oyun/arazi_profili.gd")
+const Susler := preload("res://kod/oyun/arazi_susleri.gd")
+static var arazi_tohumu := 7
+static var akarsu_aktif := false
+static var patika_aktif := false
+var _sus_plani: Array[Dictionary] = []
+var _arazi_tohumu := 7
+var _akarsu_aktif := false
+var _patika_aktif := false
+var _bitki_ayrinti: Array[MultiMeshInstance3D] = []
 const ARENA_MERKEZ := Vector3(0, 0, 4)
 const ARENA_R := 12.5
 ## Sur hattı (z), yüksekliği ve kapı yarı genişliği
@@ -96,6 +106,15 @@ func kur(tohum: int) -> void:
 	gedik = false
 	_vitrin = vitrin
 	vitrin = false
+	_arazi_tohumu = tohum
+	_akarsu_aktif = Arazi.akarsu_var(biyom, kusatma != "", arena, _vitrin)
+	_patika_aktif = not arena and not _vitrin and kusatma == ""
+	arazi_tohumu = _arazi_tohumu
+	akarsu_aktif = _akarsu_aktif
+	patika_aktif = _patika_aktif
+	_sus_plani.clear()
+	if _patika_aktif:
+		_sus_plani = Susler.plan(tohum, biyom)
 	engeller.clear()
 	rng.seed = tohum
 	_yuk.seed = tohum
@@ -104,9 +123,25 @@ func kur(tohum: int) -> void:
 	_makro_hazirla(tohum)
 	_ortam()
 	_zemin()
+	if _akarsu_aktif:
+		_akarsu()
+		_kopru()
+		_sazlar()
 	_cimen()
 	_orman()
 	_kayalar()
+	if not _sus_plani.is_empty():
+		var kok := Node3D.new()
+		kok.name = "AraziSusleri"
+		for i in _sus_plani.size():
+			var tek: Array[Dictionary] = [_sus_plani[i]]
+			var dekor := Susler.olustur(tek, Callable(self, "yukseklik"))
+			dekor.name = "Yerlesim%d" % i
+			# Başsız birim testinin kopyaları oyun sahnesinde tutulmaz.
+			if dekor.has_meta("donusumler"):
+				dekor.remove_meta("donusumler")
+			kok.add_child(dekor)
+		add_child(kok)
 	if arena:
 		koc = null
 		kapi_kirik = true
@@ -144,14 +179,15 @@ func _vitrin_uygula() -> void:
 
 # ---------------------------------------------------------------- yardımcılar
 
-## Zeminin o noktadaki yüksekliği. Savaş alanı düzdür; dışında tepeler yükselir.
+## Zemin ve fizik aynı yüksekliği örnekler; yan kanatta sığ akarsu yatağı.
 func yukseklik(x: float, z: float) -> float:
 	var d := maxf(absf(x) / ALAN.x, absf(z) / ALAN.y)
 	var t := smoothstep(1.0, 1.9, d)
+	var yatak := Arazi.yatak(_arazi_tohumu, x, z) if _akarsu_aktif else 0.0
 	if t <= 0.0:
-		return 0.0
+		return yatak
 	var n := _yuk.get_noise_2d(x, z) * 0.5 + 0.5
-	return t * (3.0 + n * 16.0 + smoothstep(1.9, 4.0, d) * 22.0)
+	return yatak + t * (3.0 + n * 16.0 + smoothstep(1.9, 4.0, d) * 22.0)
 
 func _makro_hazirla(tohum: int) -> void:
 	var resimler: Array[Image] = []
@@ -227,6 +263,9 @@ func _ayarlar_uygula() -> void:
 		gunes.directional_shadow_max_distance = 32.0 if k == 1 else 26.0
 	for m in _uzak_golge:
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if k == 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for m in _bitki_ayrinti:
+		m.visibility_range_end = [22.0, 32.0, 48.0][k] if m.has_meta("saz") else [85.0, 120.0, 185.0][k]
+		m.visibility_range_end_margin = 10.0
 	var yog: float = Ayarlar.cimen * ([0.3, 0.6, 1.0] if Ayarlar.telefon() else [0.45, 1.0, 1.4])[k]
 	for p in _cimen_parcalari:
 		var tam: int = p.get_meta("tam")
@@ -333,9 +372,11 @@ func _zemin() -> void:
 	sm.set_shader_parameter("makro", _makro_doku)
 	sm.set_shader_parameter("bolge_renk", BOLGE[biyom][0])
 	sm.set_shader_parameter("bolge_karisim", BOLGE[biyom][1])
+	sm.set_shader_parameter("patika_aktif", _patika_aktif)
 	_zemin_mat = sm
 
 	var zemin := StaticBody3D.new()
+	zemin.name = "AraziZemin"
 	zemin.add_to_group(&"ok_zemini")
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
@@ -360,6 +401,113 @@ func _zemin() -> void:
 	cs.scale = Vector3.ONE * adim
 	zemin.add_child(cs)
 	add_child(zemin)
+
+## Yatağın, patikanın ve çevre dekorunun üstündeki rastgele bitki/taşları ele.
+func _yerde_dekor_yasak(x: float, z: float, pay: float) -> bool:
+	if _akarsu_aktif and absf(z) < Arazi.UZUNLUK + pay and absf(x - Arazi.akarsu_x(_arazi_tohumu, z)) < Arazi.YATAK_YARI + pay:
+		return true
+	if _patika_aktif and absf(x) < 50.0 + pay and Arazi.yol_mesafesi(x, z) < 1.25 + pay:
+		return true
+	for k in _sus_plani:
+		if Vector2(x, z).distance_to(k["merkez"]) < float(k["yaricap"]) + pay:
+			return true
+	return false
+
+## Bir su yüzeyi (tek mesh), yatak ve kıyı zemin örgüsüyle kesişir.
+func _akarsu() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var adim := 2.0
+	var bolum := int(2.0 * Arazi.UZUNLUK / adim)
+	for i in bolum + 1:
+		var z := -Arazi.UZUNLUK + i * adim
+		var x := Arazi.akarsu_x(_arazi_tohumu, z)
+		# Uçlar toprakta kaybolur; geniş örtü kesişen kıyıda boşluk bırakmaz.
+		var yarim := Arazi.YATAK_YARI
+		for yan in [-1.0, 1.0]:
+			var p := Vector3(x + yan * yarim, Arazi.SU_YUKSEKLIK, z)
+			st.set_uv(Vector2(p.x, p.z))
+			st.add_vertex(p)
+	for i in bolum:
+		var a := i * 2
+		st.add_index(a); st.add_index(a + 1); st.add_index(a + 2)
+		st.add_index(a + 1); st.add_index(a + 3); st.add_index(a + 2)
+	st.generate_normals()
+	st.generate_tangents()
+	var mi := MeshInstance3D.new()
+	mi.name = "Akarsu"
+	mi.mesh = st.commit()
+	var sm := ShaderMaterial.new()
+	sm.shader = preload("res://assets/shader/akarsu.gdshader")
+	mi.material_override = sm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+## Sığ kıyı sazları: yerel tohum, dört küçük küme, çarpışma ve gölge yok.
+func _sazlar() -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([_arazi_tohumu, biyom, "saz"])
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 0.018
+	mesh.bottom_radius = 0.05
+	mesh.height = 1.0
+	mesh.radial_segments = 4
+	mesh.rings = 1
+	var mat := _m(Color("a1a17a") if biyom == "kar" else Color("697b3d"))
+	for bolum in 4:
+		var liste: Array[Transform3D] = []
+		var z0 := -40.0 + bolum * 20.0
+		for i in 36:
+			var z := r.randf_range(z0, z0 + 20.0)
+			if absf(z) < 4.0:
+				continue
+			var x := Arazi.akarsu_x(_arazi_tohumu, z) + r.randf_range(4.7, 5.7) * (-1.0 if i % 2 == 0 else 1.0)
+			var boy := r.randf_range(0.45, 0.95)
+			var bas := Basis(Vector3.UP, r.randf() * TAU) * Basis(Vector3.FORWARD, r.randf_range(-0.13, 0.13))
+			liste.append(Transform3D(bas.scaled_local(Vector3(1.0, boy, 1.0)), Vector3(x, yukseklik(x, z) + boy * 0.42, z)))
+		if liste.is_empty():
+			continue
+		var merkez := Vector3.ZERO
+		for tr in liste:
+			merkez += tr.origin
+		merkez /= liste.size()
+		for i in liste.size():
+			var tr := liste[i]
+			tr.origin -= merkez
+			liste[i] = tr
+		var mmi := _coklu(mesh, liste, mat, false)
+		mmi.name = "KiyiSaz%d" % bolum
+		mmi.position = merkez
+		mmi.set_meta("saz", true)
+		_bitki_ayrinti.append(mmi)
+
+## Düz zeminle aynı seviyede ahşap köprü. Tek katı güverte, kenarlar
+## nehir yatağının dışına taşar; ayrı dekor kirişleri yolun içine girmez.
+func _kopru() -> void:
+	var p := Arazi.kopru(_arazi_tohumu)
+	var boy := Arazi.KOPRU_YARI * 2.0
+	var kopru := StaticBody3D.new()
+	kopru.name = "AkarsuKoprusu"
+	kopru.position = Vector3(p.x, -0.14, p.y)
+	kopru.add_to_group(&"ok_zemini")
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(boy.x, 0.28, boy.y)
+	cs.shape = box
+	kopru.add_child(cs)
+	add_child(kopru)
+	var ahsap := _m(Color("8c6842"))
+	var koyu := _m(Color("5b432d"))
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(0.49, 0.28, boy.y)
+	var d: Array[Transform3D] = []
+	for i in 32:
+		d.append(Transform3D(Basis.IDENTITY, Vector3(p.x - boy.x * 0.5 + (i + 0.5) * 0.5, -0.125, p.y)))
+	var tahtalar := _coklu(mesh, d, ahsap, false)
+	tahtalar.name = "KopruTahtalari"
+	for z in [-boy.y * 0.5 - 0.14, boy.y * 0.5 + 0.14]:
+		var kiris := _kutu(Vector3(boy.x, 0.28, 0.24), Vector3(p.x, -0.18, p.y + z), koyu)
+		kiris.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 # ---------------------------------------------------------------- çimen
 
@@ -437,7 +585,8 @@ func _cimen() -> void:
 					continue
 				var s := rng.randf_range(0.7, 1.35) * (1.25 if m.r < 0.35 else 1.0)
 				var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.8, 1.3), s))
-				d.append(Transform3D(b, Vector3(x, yukseklik(x, z) - 0.02, z)))
+				if not _yerde_dekor_yasak(x, z, 0.3):
+					d.append(Transform3D(b, Vector3(x, yukseklik(x, z) - 0.02, z)))
 			# Karıştır: görünür sayı azaltıldığında öbekler eşit seyrelsin.
 			d.shuffle()
 			var mmi := _coklu(mesh, d, sm, false)
@@ -573,12 +722,14 @@ func _orman() -> void:
 			continue
 		var s := rng.randf_range(0.75, 1.3)
 		var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.9, 1.15), s))
-		(donusumler[sayi % 3] as Array).append(Transform3D(b, Vector3(x, yukseklik(x, z) - 0.2, z)))
+		if not _yerde_dekor_yasak(x, z, 3.0):
+			(donusumler[sayi % 3] as Array).append(Transform3D(b, Vector3(x, yukseklik(x, z) - 0.2, z)))
 		sayi += 1
 	for i in 3:
 		var dz: Array[Transform3D] = []
 		dz.assign(donusumler[i])
-		_uzak_golge.append(_coklu(cesitler[i], dz))
+		var mmi := _coklu(cesitler[i], dz)
+		_uzak_golge.append(mmi)
 
 # ---------------------------------------------------------------- kaya ve kütükler
 
@@ -620,10 +771,36 @@ func _dagit(yol: String, adet: int, en_az: float, en_cok: float, olcek: Vector2,
 		var s := rng.randf_range(olcek.x, olcek.y)
 		var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s)
 		var t := Transform3D(b, p)
+		if _yerde_dekor_yasak(p.x, p.z, 2.5):
+			continue
 		for k in aglar.size():
 			(listeler[k] as Array[Transform3D]).append(t * (aglar[k][1] as Transform3D))
 	for k in aglar.size():
-		_uzak_golge.append(_coklu(aglar[k][0], listeler[k]))
+		_uzak_detay_coklu(aglar[k][0], listeler[k])
+
+## Kaya/kütük ayrıntılarını dört bölgeye ayır; görünürlük mesafesi
+## sahne merkezine değil bölgesel örneklerin ortasına uygulanır.
+func _uzak_detay_coklu(mesh: Mesh, liste: Array[Transform3D]) -> void:
+	var gruplar: Array = [[], [], [], []]
+	for tr in liste:
+		var i := int(tr.origin.x >= 0.0) + 2 * int(tr.origin.z >= 0.0)
+		gruplar[i].append(tr)
+	for grup in gruplar:
+		if grup.is_empty():
+			continue
+		var merkez := Vector3.ZERO
+		for tr in grup:
+			merkez += tr.origin
+		merkez /= grup.size()
+		var yerel: Array[Transform3D] = []
+		for tr in grup:
+			var y: Transform3D = tr
+			y.origin -= merkez
+			yerel.append(y)
+		var mmi := _coklu(mesh, yerel)
+		mmi.position = merkez
+		_uzak_golge.append(mmi)
+		_bitki_ayrinti.append(mmi)
 
 func _kayalar() -> void:
 	_dagit(DOGA + "boulder_01/boulder_01.gltf", 34, 26, 150, Vector2(0.6, 2.2), 0.25)

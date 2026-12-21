@@ -816,3 +816,8 @@ Savaş sırasında Harita düğmesi veya M ile kuzey-yukarı görünüm açılı
 ### 0.45 hazırlığı · Arazi profili
 
 0.44.0 doğrulanan bfdf48e1c14c610e114e4c662752aea25017a6c1 üzerinden codex/0.45-arazi açıldı. OC-0038 çiftlik/harabe modülü Claude'a iletildi, köprü push 50722106007 başarılı; teslim bekleniyor. Saf AraziProfili modülü altı biyom için tohumlu yan akarsu, yatak, su sınırı, köprü ve patika geometrisi sağlar. Savaş merkezi, turnuva, kale ve vitrin korunur. Godot 4.8 başsız 3.785 denetim geçti. Zemin, fizik, su ve çevreye entegrasyon sonraki açık iş; 0.45 bitmedi. Telefon, derleme ve yayın yok.
+
+
+### 0.45.0 · Canlı arazi ve çevre
+
+OC-0038 (PR #33) çiftlik/harabe görsel modülü incelenip sekiz biyomda Dunya'ya eklendi. Yerleşim başına MultiMesh grubu ve yerel LOD merkezi; test amaçlı dönüşüm kopyaları sahneden çıkarıldı. Altı biyomda sığ yan akarsu, aynı profil üzerinden zemin örgüsü ve HeightMapShape3D, zeminle aynı üst seviyede çarpışmalı ahşap köprü ve tek mesh su yüzeyi. Gerçek ray ve yürüyen kapsül ile köprü geçişi sınandı. Patika, kıyı sazları, bitki/taşların su/yerleşim ve yol ayak izinden çıkarılması, kaya/kütük gruplarının bölgesel mesafe sınırı ve taktik haritada yol/su/köprü. Açık kampanya savaşları beş birimlik harita hücresinden sabit tohum alır; hızlı savaş, kuşatma, turnuva ve vitrin korunur. Godot 4.8 başsız arazi profili 3.788, dekor 8.722, arazi sahnesi 552, taktik harita 39, komutan 124, meydan 774, garnizon 114, mobil 34, binek sürüşü 56 denetimde hata yok. Dekorlar (savaş şeridi dışında) çarpışmasızdır, akarsu sığ ve yürünebilirdir; fiziksel telefon / GPU görsel sonuç ve FPS doğrulanmadı. Derleme/yayın yok.

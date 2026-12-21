@@ -31,5 +31,8 @@ func _ready() -> void:
 		denetle(AraziProfili.yol_mesafesi(kopru.x, 0.0) < 2.8, "Patika köprüye ulaşır")
 		denetle(AraziProfili.yatak(tohum, INF, 0.0) == 0.0, "Bozuk girdi")
 	denetle(AraziProfili.akarsu_x(44, 0) != AraziProfili.akarsu_x(45, 0), "Farklı tohum")
+	denetle(AraziProfili.sefer_tohumu(Vector2(1, 2), "ova") == AraziProfili.sefer_tohumu(Vector2(4, 4), "ova"), "Aynı kampanya hücresi")
+	denetle(AraziProfili.sefer_tohumu(Vector2(1, 2), "ova") != AraziProfili.sefer_tohumu(Vector2(6, 2), "ova"), "Farklı kampanya hücresi")
+	denetle(AraziProfili.sefer_tohumu(Vector2(INF, 0), "ova") == 7, "Geçersiz kampanya konumu")
 	print("ARAZİ PROFİLİ · %d denetim · %d hata" % [sayi, hata])
 	get_tree().quit(1 if hata else 0)

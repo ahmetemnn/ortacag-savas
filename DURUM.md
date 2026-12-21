@@ -1,11 +1,11 @@
 # Devam noktası
 
-**0.45 hazırlığı · codex/0.45-arazi · son tamamlanan 0.44.0**
+**0.45.0 · codex/0.45-arazi · tamamlandı**
 
-- Sorumlu Codex. Kaynak dal codex/0.45-arazi @ bfdf48e1c14c610e114e4c662752aea25017a6c1 (doğrulanan 0.44.0).
-- Etkin OC-0038. Claude ayrı claude/oc-0038-arazi-susleri dalında çiftlik/harabe görsel modülü ve başsız testlerle görevlendirildi. Köprü d7052a1e336fd7cbf1df8839c3e377487ed00709, push 50722106007 başarılı. Teslim bekleniyor, görevi tekrarlama.
-- Son test edilen değişiklik kod/oyun/arazi_profili.gd: altı biyomda tohumlu yan akarsu profili, sığ yatak, köprü merkezi, patika geometrisi. Kuşatma, turnuva, vitrin ve merkez cephe korunur. Godot 4.8 başsız saf profil 3.785 denetim geçti. Henüz Dunya sahnesine bağlanmadı.
-- Açık dosyalar kod/oyun/dunya.gd, assets/shader/zemin.gdshader, kod/oyun/taktik_harita.gd. Devredilebilir sıradaki iş yatak profilini zemin örgüsü ve fizik yüksekliğine aynı şekilde uygula, su şeridi, zemin seviyesinde çarpışmalı köprü, patika, suyun içindeki bitki dağılımı ve LOD. Claude bağımsız dekor modülünü teslim edince incele, dünya yerleşimine bağla ve ilgili testleri çalıştır. 0.45 henüz tamamlanmadı. Telefon testi/yayın yok.
+- Sorumlu Codex. Kaynak dal codex/0.45-arazi @ 7af3f822d3098841a623e6286076446c78d3b41f; doğrulanan 0.44.0 tabanı bfdf48e1c14c610e114e4c662752aea25017a6c1.
+- OC-0038 teslimi PR #33 @ 5da6a5c1261e02535a8cb6eebc5b7dd2aab46234 incelendi. Çiftlik/harabe görselleri Dunya'ya bağlandı; yerel LOD merkezleri ve yerleşim başına gruplama düzeltildi, test dönüşüm kopyaları oyun sahnesinden çıkarıldı. Köprü d7052a1e336fd7cbf1df8839c3e377487ed00709, push 50722106007 başarılı. Görevi tekrarlama.
+- Son test edilen değişiklik 8 biyomda sahne, yan kanat sığ akarsu, gerçek çarpışmalı köprü, patika, kıyı sazları, çevresel dekor ve bölgesel ayrıntı sınırı; taktik harita yansıtması, kampanya hücresine göre tohum. Godot 4.8 başsız arazi profili 3.788, Claude dekor 8.722, arazi sahnesi 552 (gerçek ray ve yürüyen gövde dahil), taktik harita 39, komutan 124, meydan 774, garnizon 114, mobil 34, binek sürüşü 56 denetim geçti.
+- Açık dosya yok. Devredilebilir sıradaki iş 0.46 gece/gündüz, 4 mevsim, 10 hava, görünüm, izler ve oynanış etkileri. Doğrulanan bu dal ucundan yeni geliştirme dalını aç. Fiziksel telefon, GPU/görsel kalite, FPS ve paketleme doğrulanmadı; yayın yok.
 
 ### Görev paylaşımı
 

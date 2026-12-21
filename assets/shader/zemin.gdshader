@@ -18,6 +18,7 @@ uniform vec3 renk_ayar = vec3(1.0);
 // Bölge (kampanyada çöl, kar, kül...): dokuyu bu renge boyar.
 uniform vec3 bolge_renk = vec3(1.0);
 uniform float bolge_karisim = 0.0;
+uniform bool patika_aktif = false;
 
 varying vec3 dp;
 varying float egim;
@@ -43,6 +44,11 @@ void fragment() {
 	float merkez = 1.0 - smoothstep(10.0, 32.0, length(dp.xz * vec2(0.8, 1.0)));
 	w_toprak = max(w_toprak, merkez * smoothstep(0.45, 0.7, m2.b) * 0.7);
 	float w_patika = smoothstep(0.25, 0.45, egim);
+	if (patika_aktif) {
+		float yol_z = sin(dp.x * 0.085) * 1.5 * smoothstep(8.0, 25.0, 48.0 - abs(dp.x));
+		float yol = (1.0 - smoothstep(0.8, 2.0, abs(dp.z - yol_z))) * (1.0 - smoothstep(45.0, 52.0, abs(dp.x)));
+		w_patika = max(w_patika, yol);
+	}
 	vec3 a = iki(cimen_a, uv, k).rgb;
 	vec3 n = iki(cimen_n, uv, k).rgb;
 	a = mix(a, iki(yaprak_a, uv * 1.1, k).rgb, w_yaprak);

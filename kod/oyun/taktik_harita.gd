@@ -111,6 +111,19 @@ func ciz(h: Hud, s: Savas) -> void:
 		h.draw_line(nokta(Vector2(x, -39)), nokta(Vector2(x, 39)), Color("ffffff16"))
 	for z in range(-30, 31, 10):
 		h.draw_line(nokta(Vector2(-42, z)), nokta(Vector2(42, z)), Color("ffffff16"))
+	if Dunya.patika_aktif:
+		for x in range(-40, 40, 2):
+			var z0 := sin(x * 0.085) * 1.5 * smoothstep(8.0, 25.0, 48.0 - absf(x))
+			var z1 := sin((x + 2) * 0.085) * 1.5 * smoothstep(8.0, 25.0, 48.0 - absf(x + 2))
+			h.draw_line(nokta(Vector2(x, z0)), nokta(Vector2(x + 2, z1)), Color("776148"), u * 2.5)
+	if Dunya.akarsu_aktif:
+		for z in range(-39, 39, 2):
+			h.draw_line(nokta(Vector2(AraziProfili.akarsu_x(Dunya.arazi_tohumu, z), z)), nokta(Vector2(AraziProfili.akarsu_x(Dunya.arazi_tohumu, z + 2), z + 2)), Color("4b8998"), u * 5.0)
+		var p := AraziProfili.kopru(Dunya.arazi_tohumu)
+		# Harita kenarındaki köprünün dışarı taşan kısmını çizme.
+		var a := clampf(p.x - AraziProfili.KOPRU_YARI.x, -42.0, 42.0)
+		var b := clampf(p.x + AraziProfili.KOPRU_YARI.x, -42.0, 42.0)
+		h.draw_line(nokta(Vector2(a, p.y)), nokta(Vector2(b, p.y)), Color("c2a071"), u * 4.0)
 	for e in Dunya.engeller:
 		if ALAN.has_point(e[0]):
 			h.draw_circle(nokta(e[0]), e[1] * u, Color("967451"))
