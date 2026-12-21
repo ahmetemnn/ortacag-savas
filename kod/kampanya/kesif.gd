@@ -604,7 +604,11 @@ static func komutan_bilgisi(d: Dictionary) -> String:
 	if tip == "":
 		return ""
 	var taninan = durum().get("komutan")
-	if (taninan is Dictionary and taninan.has(d["ad"])) or gozcu_kalan() > 0.0 or K.Yoldas.etki("izci") > 0.0:
+	var bilinir: bool = taninan is Dictionary and taninan.has(d["ad"])
+	if not bilinir and (gozcu_kalan() > 0.0 or K.Yoldas.etki("izci") > 0.0) and gorunen_ordular().has(d["id"]):
+		komutan_tanindi(d)  # gördüğün orduyu izleyen gözcünün raporu unutulmaz
+		bilinir = true
+	if bilinir:
 		var k: Array = K.Komutan.KISILIK[tip]
 		return "\n\nKomutanı %s. %s" % [String(k[0]).to_lower(), k[1]]
 	return "\n\nKomutanının nasıl savaştığını bilmiyorsun. Gözcü ya da izci öğrenebilir."

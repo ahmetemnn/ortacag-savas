@@ -724,6 +724,10 @@ func kanat_hedefi(suvari: Vector3) -> Vector3:
 		taraf = 1.0
 	return hedef + yan * taraf * 16.0 - ileri * 2.0
 
+## Oyuncuya gösterilebilen düşman birlikleri: pusudaki kol ortaya çıkana kadar yoktur.
+func gorunen_dusman() -> Array:
+	return dusman_birlikleri.filter(func(b): return not b.has_meta("gizli"))
+
 func _dusman_grubu(t: String) -> Array:
 	return dusman_birlikleri.filter(func(b): return b.tur == t)
 

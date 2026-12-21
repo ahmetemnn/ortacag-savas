@@ -108,6 +108,8 @@ func _savas(tip: String, tepe: int, biyom: String) -> void:
 		denetle(piyade.emir == Birlik.Emir.TUT and piyade.merkez.is_equal_approx(s.zeka.mevki()), "mevziyi tutar: " + ad)
 	if tip == "yedekci" or (tip == "kurnaz" and biyom == "orman"):
 		denetle(s.zeka._yedek != null and s.zeka._yedek.has_meta("yedek"), "adam ayırır: " + ad)
+	if tip == "kurnaz" and biyom == "orman":
+		denetle(s.gorunen_dusman().size() == s.dusman_birlikleri.size() - 1 and s.zeka._yedek.uyeler.all(func(u): return not u.visible), "pusu kolu haritada görünmez: " + ad)
 	# Hızlandırılmış karar akışı: düşman hattı yaklaşınca tepkiler
 	var dost: Birlik = s._canli_birlik(s.muttefik_birlikleri, "piyade")
 	var tasi := func(p: Vector3) -> void:
@@ -130,6 +132,7 @@ func _savas(tip: String, tepe: int, biyom: String) -> void:
 	s.evre_suresi = 70.0
 	s._dusman_komutani()
 	denetle(s.zeka._yedek == null or not s.zeka._yedek.has_meta("yedek"), "yedek sonunda girer: " + ad)
+	denetle(s.gorunen_dusman().size() == s.dusman_birlikleri.size() and s.dusman_birlikleri.all(func(b): return b.uyeler.all(func(u): return not is_instance_valid(u) or u.visible)), "savaşan herkes görünür: " + ad)
 	denetle(s.dusman_birlikleri.all(func(b): return b._canli_sayisi() == 0 or b.emir != Birlik.Emir.TUT or b.kanat or b.korunan != null or b.tur == "okcu"), "sonsuza dek bekleyen birlik yok: " + ad)
 	if tepe > 0 and tip == "temkinli":
 		for i in 3:

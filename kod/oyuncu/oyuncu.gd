@@ -338,6 +338,13 @@ func _physics_process(delta: float) -> void:
 		var adim := uzak
 		while adim > 0.6 and Dunya.engelde(pivot.global_transform * Vector3(0, 0.15, adim)):
 			adim -= 0.3
+		# Yamaçta geriye bakan kamera toprağa girmesin
+		if not Dunya.tepeler.is_empty():
+			while adim > 0.6:
+				var kp := pivot.global_transform * Vector3(0, 0.15, adim)
+				if kp.y > Dunya.zemine(Vector3(kp.x, -99.0, kp.z), 0.3).y:
+					break
+				adim -= 0.3
 		kamera.position.z = adim
 	else:
 		pivot.position = Vector3(0, goz, 0)
@@ -669,7 +676,7 @@ func ata_bin() -> void:
 	_temel_hasar = savasci.hasar
 	at_yon = at.global_rotation.y
 	at_hiz = 0.0
-	global_position = Vector3(at.global_position.x, global_position.y, at.global_position.z)
+	global_position = Dunya.zemine(Vector3(at.global_position.x, global_position.y, at.global_position.z), 0.15)
 	at.reparent(self, false)
 	at.position = Vector3.ZERO
 	at.rotation = Vector3(0, at_yon - rotation.y, 0)
