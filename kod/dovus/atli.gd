@@ -16,6 +16,7 @@ const FREN := 9.0
 const CIGNEME_HIZI := 5.0
 
 var _acisal := 0.0
+var _at_dinleniyor := false
 var savasci: Savasci
 var gorsel: AskerGorsel
 var at: AtModeli
@@ -73,8 +74,7 @@ static func olustur(model_adi: String, takim: int, renk: Color, ad: String, bece
 	a.at = AtModeli.olustur(renk)
 	a.add_child(a.at)
 	a.eyer = a.at.eyer
-	a.at.can_ayarla(130.0 if t == Tur.OKCU else 170.0)
-	a.at.zirh = 0.0 if t == Tur.OKCU else 0.15
+	a.at.profil_uygula("bozkir_ati" if t == Tur.OKCU else ("agir_savas_ati" if model_adi == "sovalye" else "hafif_savas_ati"))
 	a.savasci.binek = a.at
 	a.at.oldu.connect(a._at_oldu)
 	a._model_adi = model_adi
@@ -196,12 +196,21 @@ func _physics_process(delta: float) -> void:
 		_ok_dongusu(delta)
 	_at_animasyonu()
 
+## Uzun hücumlarda yorulan atı bir süre tırıstan yavaş sür.
+## Kaçış sırasında dinlenme zorunlu değildir.
+func dinlenme_hizi(istenen: float, kacis: bool) -> float:
+	if at.dayaniklilik_orani() <= 0.15:
+		_at_dinleniyor = true
+	elif at.dayaniklilik_orani() >= 0.45:
+		_at_dinleniyor = false
+	return minf(istenen, 1.8) if _at_dinleniyor and not kacis else istenen
+
 ## Atı sür: yalnız ileri gider, yönü dönerek değişir (hızlıyken geniş döner).
 func _sur(yon: Vector3, istenen_hiz: float, delta: float) -> void:
 	yon.y = 0
 	if yon.length_squared() > 0.001:
 		# Dönüş hızı birden değil, ivmeyle değişir: at yumuşak bir yay çizer.
-		var donus := lerpf(2.6, 1.3, clampf(hiz / AZAMI_HIZ, 0.0, 1.0))
+		var donus := lerpf(at.donus, at.donus * 0.55, clampf(hiz / at.azami_hiz, 0.0, 1.0))
 		var fark := wrapf(atan2(-yon.x, -yon.z) - rotation.y, -PI, PI)
 		var istenen_acisal := clampf(fark * 2.5, -donus, donus)
 		_acisal = move_toward(_acisal, istenen_acisal, 5.0 * delta)
@@ -212,8 +221,9 @@ func _sur(yon: Vector3, istenen_hiz: float, delta: float) -> void:
 			istenen_hiz = minf(istenen_hiz, 3.5)
 	var camur := Savas.camur_orani()
 	var egim := AtModeli.egim(self)
+	istenen_hiz = dinlenme_hizi(minf(istenen_hiz * at.azami_hiz / AZAMI_HIZ, at.azami_hiz), savasci.kaciyor or _olum_suresi >= 0.0)
 	istenen_hiz *= at.surus_carpani(camur, egim)
-	hiz = move_toward(hiz, istenen_hiz, (IVME if istenen_hiz > hiz else FREN) * delta)
+	hiz = move_toward(hiz, istenen_hiz, (at.ivme if istenen_hiz > hiz else FREN) * delta)
 	at.dayaniklilik_isle(hiz, camur, egim, delta)
 	var ileri := -global_transform.basis.z
 	velocity.x = ileri.x * hiz

@@ -33,6 +33,11 @@ func _ready() -> void:
 	menzil.item_selected.emit(7)
 	denetle(ayar.load(Ayarlar.DOSYA) == OK and ayar.get_value("ayar", "menzilli_silah") == "cirit", "Cirit seçimi kaydedildi")
 	menzil.item_selected.emit(0)
+	var binek := m.find_child("BinekSecimi", true, false) as OptionButton
+	denetle(binek.item_count == 10, "On binek")
+	binek.item_selected.emit(7)
+	denetle(ayar.load(Ayarlar.DOSYA) == OK and ayar.get_value("ayar", "binek_turu") == "dag_ati", "Binek seçimi kaydedildi")
+	binek.item_selected.emit(3)
 	var profil := m.find_child("GrafikProfili", true, false) as OptionButton
 	var sinir := m.find_child("KareSiniri", true, false) as OptionButton
 	Ayarlar.degisti.connect(func(): bildirim += 1)

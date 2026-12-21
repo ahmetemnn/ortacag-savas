@@ -629,8 +629,9 @@ func yedek_at_koy(konum: Vector3, yon: float, renk: Color) -> void:
 	get_parent().add_child(at)
 	at.global_position = konum
 	at.global_rotation = Vector3(0, yon, 0)
-	at.can_ayarla(float(gelisim.get("at_can", 240.0)))
-	at.zirh = float(gelisim.get("at_zirh", 0.0))
+	at.profil_uygula(Ayarlar.binek_turu)
+	at.can_ayarla(at.azami_can + maxf(0.0, float(gelisim.get("at_can", 120.0)) - 120.0))
+	at.zirh = clampf(at.zirh + float(gelisim.get("at_zirh", 0.0)), 0.0, 0.6)
 	at.oldu.connect(_at_oldu)
 	at.hasar_aldi.connect(func(_m):
 		if atta:
@@ -736,11 +737,11 @@ func _attan_dus() -> void:
 
 func _at_sur(g: Dokunmatik, delta: float, savasiyor: bool) -> void:
 	# Joystick yatay ekseni dizginle yön verir (bakış da onunla döner).
-	rotation.y -= g.hareket.x * lerpf(2.0, 1.3, clampf(at_hiz / AT_AZAMI, 0.0, 1.0)) * delta
+	rotation.y -= g.hareket.x * lerpf(2.0, 1.3, clampf(at_hiz / at.azami_hiz, 0.0, 1.0)) * delta
 	var gaz := -g.hareket.y
 	var istenen := 0.0
 	if gaz > 0.15:
-		istenen = gaz * AT_AZAMI
+		istenen = gaz * at.azami_hiz
 	elif gaz < -0.3:
 		istenen = -1.8  # geri geri adım
 	if not savasiyor:
@@ -750,7 +751,7 @@ func _at_sur(g: Dokunmatik, delta: float, savasiyor: bool) -> void:
 	# At bakış yönüne döner; hızlıyken daha geniş döner. Arkaya bakınca dönmez.
 	var fark := wrapf(rotation.y - at_yon, -PI, PI)
 	if absf(fark) < 2.0 and (absf(at_hiz) > 0.5 or gaz > 0.15):
-		var donus := lerpf(2.4, 1.3, clampf(at_hiz / AT_AZAMI, 0.0, 1.0))
+		var donus := lerpf(at.donus, at.donus * 0.55, clampf(at_hiz / at.azami_hiz, 0.0, 1.0))
 		_at_acisal = move_toward(_at_acisal, clampf(fark * 3.0, -donus, donus), 6.0 * delta)
 		if absf(fark) > 1.2:
 			istenen = minf(istenen, 4.0)
@@ -760,7 +761,7 @@ func _at_sur(g: Dokunmatik, delta: float, savasiyor: bool) -> void:
 	var camur := Savas.camur_orani()
 	var egim := AtModeli.egim(self)
 	istenen *= float(gelisim.get("at", 1.0)) * at.surus_carpani(camur, egim)
-	at_hiz = move_toward(at_hiz, istenen, (AT_IVME if istenen > at_hiz else AT_FREN) * delta)
+	at_hiz = move_toward(at_hiz, istenen, (at.ivme if istenen > at_hiz else AT_FREN) * delta)
 	at.dayaniklilik_isle(at_hiz, camur, egim, delta)
 	_kazan("binicilik", absf(at_hiz) * delta * 0.012)
 	var ileri := Vector3(-sin(at_yon), 0, -cos(at_yon))

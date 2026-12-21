@@ -1,11 +1,11 @@
 # Devam noktası
 
-**0.42 hazırlığı · codex/0.42-binekler · son tamamlanan 0.41.0**
+**0.42.0 · codex/0.42-binekler · geliştirme sürümü**
 
 - Sorumlu Codex. Taban codex/0.42-binekler @ d1c219a3575d4493009a8767f67320b846be0947 (doğrulanan 0.41.0).
-- Etkin OC-0035. Claude ayrı claude/oc-0035-binek-dengesi dalında saf binek profilleri ve testiyle görevlendirildi; köprü d7e0fcd9b7f4cd9ccc293d43f82ef958b2730aad, push 50701546032 başarılı. Teslim henüz doğrulanmadı. Bu görevi tekrarlama.
-- Son test edilen değişiklik binek dayanıklılığı, yorgunluk, çamur ve eğim, yaralı atın hızı, zırh sınırı, yakınlık ve yeniden biniş. Godot 4.8 başsız binek sürüşü 17/17, süvari 14/14, menzil oyun 105/105, atış hattı 19/19, rüzgâr 330/330; komutan ve hava testleri derleme hatası düzeltildikten sonra 39/39 ve 19432/19432.
-- Açık dosyalar kod/dovus/at_modeli.gd, atli.gd, kod/oyuncu/oyuncu.gd, kod/oyun/savas.gd, ana.gd, hud.gd, ayar menüsü ve ayarlar. Claude dosyalarını koru. Sonraki iş teslim PR'ını incele, on profili oyuncu/AI bineklerine, seçim ve kayıt sistemine bağla; ivme/dönüş/zırh ile regresyonları tamamla. Meydan ve garnizon son koşusunun sonucunu doğrula. Telefon ölçümü yok.
+- OC-0035 teslimi claude/oc-0035-binek-dengesi @ 394e4c119db74dd1c80766cae1de5676a8265a12 (#30) incelendi ve entegre edildi. Köprü push 50701546032 başarılı. Etkin görev kalmadı.
+- Son test edilen değişiklik on binek türü ve kaydedilen seçim; oyuncu ve AI hız, ivme, dönüş, dayanıklılık, zırh, çamur, eğim, yaralanma, ölüm ve yeniden binme. AI yorgunken dinlenir. Godot 4.8 başsız binek sürüşü 56/56, binek dengesi 294/294, profil 61/61, süvari 14/14, menzil oyun 105/105, atış hattı 19/19, komutan 39/39, hava 19432/19432, meydan 774/774, garnizon 114/114. Telefon sürüş hissi, görsel pozlar ve performans açık.
+- Sıradaki iş 0.43 beş zorluk seviyesi ve AI savaş kararları. Doğrulanan 0.42 ucundan ayrı dal aç, Claude'a bağımsız zorluk profili ve testi ver. Codex tehdit, kalabalık, yaralı geri çekilişi, okçu koruması, yeniden hücum, moral, lider kaybı ve tecrübe entegrasyonunu üstlensin.
 
 ### Görev paylaşımı
 

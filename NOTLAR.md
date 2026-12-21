@@ -785,3 +785,7 @@ Godot 4.8 başsız son regresyon: okçu hedef 8, atış hattı 19, menzil oyun 1
 ### 0.42 hazırlığı · Binek sürüşü
 
 Atın kendi dayanıklılığı var. Dörtnalda tüketilir, düşük hızda ve boşta toparlanır. İnme ve tekrar binmede korunur. Yorgunluk, yaralanma, yokuş ve kampanyadaki yağmurdan oluşan çamur hız kapasitesini etkiler. Oyuncu ve yapay zekâ ortak hesap kullanır; HUD dayanıklılığı gösterir. Ölüyken toparlanma ve uzaktan binme engellendi. Godot 4.8 başsız binek sürüşü 17, süvari 14, menzil oyun 105, atış hattı 19, rüzgâr 330, komutan 39 ve hava 19432 kontrolde hata yok. OC-0035 denge profilleri aktarımı başarılı, teslim bekleniyor. Gerçek telefon testi yapılmadı.
+
+## 0.42.0 · Binekler
+
+#30 OC-0035 teslimi incelendi. Claude 4.4.1 testinin ardından 4.8 ile 294/294 doğrulandı. On binek seçimi ayarlarda kaydedilir; hız, ivme, dönüş, sağlık, dayanıklılık, çamur/yokuş ve zırh değerleri gerçek oyuncu atına uygulanır. Ağır süvari, hafif süvari ve atlı okçu rolüne göre profiller; AI yorgunken %15 altında dinlenmeye başlar, %45 üstünde normal sürüşe döner, kaçışa öncelik verir. Ölü ata binilemez; yeniden binişte dayanıklılık korunur. Mevcut çarpma ve mızrak karşılığı korunur. Binek sürüşü 56, binek dengesi 294, profil 61, süvari 14, menzil oyun 105, atış hattı 19, komutan 39, hava 19432, meydan 774 ve garnizon 114 kontrolde hata yok. Gerçek telefonda sürüş hissi, model duruşları ve performans doğrulanmadı. Yayın yapılmadı.

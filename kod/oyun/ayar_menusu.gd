@@ -134,6 +134,15 @@ func _ready() -> void:
 	_satir("Menzilli silah (yeni savaşta)").add_child(menzil)
 	menzil.select(maxi(0, Ayarlar.Menzil.KIMLIKLER.find(Ayarlar.menzilli_silah)))
 	menzil.item_selected.connect(func(i: int): Ayarlar.ata("menzilli_silah", Ayarlar.Menzil.KIMLIKLER[i]))
+	var binek := OptionButton.new()
+	binek.name = "BinekSecimi"
+	for tur in Ayarlar.Binek.KIMLIKLER:
+		var p := Ayarlar.Binek.profil(tur)
+		binek.add_item("%s · %.1f m/sn" % [p.ad, p.hiz])
+	binek.custom_minimum_size = Vector2(_u * 2.4, _u * 0.55)
+	_satir("Binek (yeni savaşta)").add_child(binek)
+	binek.select(maxi(0, Ayarlar.Binek.KIMLIKLER.find(Ayarlar.binek_turu)))
+	binek.item_selected.connect(func(i: int): Ayarlar.ata("binek_turu", Ayarlar.Binek.KIMLIKLER[i]))
 	var silah := OptionButton.new()
 	silah.name = "SilahSecimi"
 	for ad in Ayarlar.SILAHLAR:

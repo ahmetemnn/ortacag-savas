@@ -35,8 +35,29 @@ var zirh := 0.0
 ## Binek dayanıklılığı biniciden ayrıdır, inip binince sıfırlanmaz.
 var dayaniklilik_azami := 100.0
 var dayaniklilik := 100.0
+var binek_turu := "hafif_savas_ati"
+var azami_hiz := 9.5
+var ivme := 5.0
+var donus := 2.4
 var camur_hizi := 0.72
 var yokus_hizi := 0.68
+
+## Yalnız yeni bir binek oluşturulurken uygulanır.
+func profil_uygula(tur: String) -> void:
+	var p := Ayarlar.Binek.profil(tur)
+	if p.is_empty():
+		tur = "hafif_savas_ati"
+		p = Ayarlar.Binek.profil(tur)
+	binek_turu = tur
+	azami_hiz = p.hiz
+	ivme = p.ivme
+	donus = p.donus
+	can_ayarla(p.can)
+	zirh = p.zirh
+	dayaniklilik_azami = p.dayaniklilik
+	dayaniklilik = dayaniklilik_azami
+	camur_hizi = p.camur
+	yokus_hizi = p.yokus
 
 func dayaniklilik_orani() -> float:
 	return clampf(dayaniklilik / maxf(1.0, dayaniklilik_azami), 0.0, 1.0)
