@@ -65,6 +65,17 @@ static var batarya: Mancinik
 static var araclar := {}
 static var kuleler := {}  # merdiven x -> henüz yanaşmamış olabilecek KusatmaAraci
 static var gedik := false
+## 0.77 kampanya kuşatması: iki kırılır sur parçası, yıkılan kuleler, sokaklar, iç sur ve iç kapı.
+const IC_Z := -46.0
+const IC_KAPI_AZAMI := 260.0
+static var ic_duzen := false
+static var gedikler: Array = []   # açılan gediklerin x'leri
+static var yikilan_kule := 0
+static var ic_kapi_can := 0.0
+static var ic_kapi_kirik := true
+static var _parcalar := {}        # x -> sur parçası
+static var _kuleler_d := {}       # x -> köşe kulesi
+static var _ic_kapi: Node3D = null
 const KAPI_AZAMI := 600.0
 const DARBE_SURESI := 2.2
 static var koc_ekibi := 0
@@ -140,6 +151,14 @@ static func engelde(p: Vector3) -> bool:
 func kur(tohum: int) -> void:
 	batarya = null
 	gedik = false
+	ic_duzen = kusatma != "" and not araclar.is_empty() and not arena and not vitrin
+	gedikler.clear()
+	yikilan_kule = 0
+	ic_kapi_can = 0.0
+	ic_kapi_kirik = true
+	_parcalar.clear()
+	_kuleler_d.clear()
+	_ic_kapi = null
 	kuleler.clear()
 	KusatmaAraci.sifirla()
 	_vitrin = vitrin
@@ -225,7 +244,7 @@ func _vitrin_uygula() -> void:
 
 ## Zemin ve fizik aynı yüksekliği örnekler; yan kanatta sığ akarsu yatağı.
 func yukseklik(x: float, z: float) -> float:
-	var d := maxf(absf(x) / ALAN.x, absf(z) / ALAN.y)
+	var d := maxf(absf(x) / ALAN.x, absf(z) / (ALAN.y if z > 0.0 or not ic_duzen else 76.0))
 	var t := smoothstep(1.0, 1.9, d)
 	var yatak := Arazi.yatak(_arazi_tohumu, x, z) if _akarsu_aktif else 0.0
 	if t <= 0.0:
@@ -519,6 +538,8 @@ func _zemin() -> void:
 
 ## Yatağın, patikanın ve çevre dekorunun üstündeki rastgele bitki/taşları ele.
 func _yerde_dekor_yasak(x: float, z: float, pay: float) -> bool:
+	if ic_duzen and z < SUR_Z - 1.0 and z > -80.0 and absf(x) < 58.0:
+		return true  # şehrin içi
 	if _akarsu_aktif and absf(z) < Arazi.UZUNLUK + pay and absf(x - Arazi.akarsu_x(_arazi_tohumu, z)) < Arazi.YATAK_YARI + pay:
 		return true
 	if _patika_aktif and absf(x) < 50.0 + pay and Arazi.yol_mesafesi(x, z) < 1.25 + pay:
@@ -1017,25 +1038,34 @@ func _surlar() -> void:
 	var uzun := 64.0
 	# Sol ve sağ duvar, kapının üstünde kemer
 	gedik = false
-	var parca := StaticBody3D.new()
-	parca.set_meta("temas_malzeme", "tas")
-	parca.position = Vector3(GEDIK, SUR_H * 0.5, SUR_Z)
-	add_child(parca)
-	var cs := CollisionShape3D.new()
-	var kutu := BoxShape3D.new()
-	kutu.size = Vector3(4, SUR_H, d)
-	cs.shape = kutu
-	parca.add_child(cs)
-	var blok := _kutu(kutu.size, parca.position, _m(tas))
-	blok.reparent(parca)
-	for dx in [-1.5, 0.5]:
-		var dis := _kutu(Vector3(1, 1.2, 0.6), Vector3(GEDIK + dx, SUR_H + 0.6, SUR_Z + 1.7), _m(tas))
-		dis.reparent(parca)
+	var gler: Array = [GEDIK, -GEDIK] if ic_duzen else [GEDIK]
+	var parca: StaticBody3D
+	for gx: float in gler:
+		var pr := StaticBody3D.new()
+		pr.set_meta("temas_malzeme", "tas")
+		pr.position = Vector3(gx, SUR_H * 0.5, SUR_Z)
+		add_child(pr)
+		var cs := CollisionShape3D.new()
+		var kutu := BoxShape3D.new()
+		kutu.size = Vector3(4, SUR_H, d)
+		cs.shape = kutu
+		pr.add_child(cs)
+		var blok := _kutu(kutu.size, pr.position, _m(tas))
+		blok.reparent(pr)
+		for dx in [-1.5, 0.5]:
+			var dis := _kutu(Vector3(1, 1.2, 0.6), Vector3(gx + dx, SUR_H + 0.6, SUR_Z + 1.7), _m(tas))
+			dis.reparent(pr)
+		_parcalar[gx] = pr
+		if parca == null:
+			parca = pr
 	if araclar.is_empty() or int(araclar.get("agir", 0)) > 0:
 		batarya = Mancinik.new()
 		add_child(batarya)
 		batarya.kur(parca, _ahsap_malzeme())
-	for sinir in [Vector2(-uzun, -KAPI), Vector2(KAPI, GEDIK - 2), Vector2(GEDIK + 2, uzun)]:
+	var sinirlar := [Vector2(-uzun, -KAPI), Vector2(KAPI, GEDIK - 2), Vector2(GEDIK + 2, uzun)]
+	if ic_duzen:
+		sinirlar = [Vector2(-uzun, -GEDIK - 2), Vector2(-GEDIK + 2, -KAPI), Vector2(KAPI, GEDIK - 2), Vector2(GEDIK + 2, uzun)]
+	for sinir in sinirlar:
 		var orta := Vector3((sinir.x + sinir.y) * 0.5, SUR_H * 0.5, SUR_Z)
 		var b := Vector3(sinir.y - sinir.x, SUR_H, d)
 		HaritaSahne.kutu(st, orta, b, tas)
@@ -1045,27 +1075,30 @@ func _surlar() -> void:
 	# Mazgallar (ön kenar) ve arka korkuluk
 	var x := -uzun
 	while x < uzun:
-		if absf(x + 0.5 - GEDIK) < 2 or absf(absf(x + 0.5) - 13.0) < 1.5:
+		if gler.any(func(gx): return absf(x + 0.5 - gx) < 2) or absf(absf(x + 0.5) - 13.0) < 1.5:
 			x += 2.0
 			continue
 		HaritaSahne.kutu(st, Vector3(x + 0.5, SUR_H + 0.6, SUR_Z + d * 0.5 - 0.3), Vector3(1.0, 1.2, 0.6), tas * r.randf_range(0.9, 1.0))
 		x += 2.0
 	# Mazgal çarpışması merdiven başlarında açık
 	var bos: Array = MERDIVENLER.duplicate()
-	bos.append(GEDIK)
+	bos.append_array(gler)
 	bos.sort()
 	var bas := -uzun
 	for lx: float in bos:
-		var yari := 2.0 if lx == GEDIK else 1.1
+		var yari := 2.0 if gler.has(lx) else 1.1
 		var son := lx - yari
 		carp.call(Vector3((bas + son) * 0.5, SUR_H + 0.6, SUR_Z + d * 0.5 - 0.3), Vector3(son - bas, 1.2, 0.6))
 		bas = lx + yari
 	carp.call(Vector3((bas + uzun) * 0.5, SUR_H + 0.6, SUR_Z + d * 0.5 - 0.3), Vector3(uzun - bas, 1.2, 0.6))
-	for aralik in [Vector2(-uzun, GEDIK - 2), Vector2(GEDIK + 2, uzun)]:
+	for aralik in ([Vector2(-uzun, GEDIK - 2), Vector2(GEDIK + 2, uzun)] if not ic_duzen else [Vector2(-uzun, -GEDIK - 2), Vector2(-GEDIK + 2, GEDIK - 2), Vector2(GEDIK + 2, uzun)]):
 		HaritaSahne.kutu(st, Vector3((aralik.x + aralik.y) * 0.5, SUR_H + 0.35, SUR_Z - 1.85), Vector3(aralik.y - aralik.x, 0.7, 0.3), tas * 0.85)
 	# Kuleler (okçuların dışında)
 	for kx: float in [-24.0, 24.0, -46.0, 46.0]:
 		var b := Vector3(6.5, SUR_H + 4.0, 6.5)
+		if ic_duzen and absf(kx) == 24.0:
+			_yikilir_kule(kx, b, tas)
+			continue
 		HaritaSahne.kutu(st, Vector3(kx, b.y * 0.5, SUR_Z), b, tas * 0.92)
 		carp.call(Vector3(kx, b.y * 0.5, SUR_Z), b)
 		for i in 4:
@@ -1190,7 +1223,9 @@ func _surlar() -> void:
 	var catilar := [Color(0.55, 0.25, 0.18), Color(0.45, 0.22, 0.16), Color(0.35, 0.28, 0.22)]
 	if biyom == "col":
 		catilar = [Color(0.85, 0.78, 0.62)]
-	var ev_sayisi := 34 if kusatma == "sehir" else 10
+	if ic_duzen:
+		_ic_sehir(st, r, tas, catilar, carp)
+	var ev_sayisi := (34 if kusatma == "sehir" else 10) if not ic_duzen else 0
 	for i in ev_sayisi:
 		var p := Vector3(r.randf_range(-55, 55), 0, r.randf_range(-36, -75))
 		p.y = yukseklik(p.x, p.z)
@@ -1201,7 +1236,7 @@ func _surlar() -> void:
 		HaritaSahne.kutu(st, p + Vector3(0, h * 0.5, 0), Vector3(w, h, dd), tas * r.randf_range(0.85, 1.05), a)
 		HaritaSahne.prizma(st, p + Vector3(0, h, 0), Vector3(w * 1.1, h * 0.55, dd * 1.08), catilar[r.randi() % catilar.size()], a)
 	# İç kale
-	var ic := Vector3(0, yukseklik(0, -58), -58)
+	var ic := Vector3(0, yukseklik(0, -58), -58) if not ic_duzen else Vector3(0, 0, -67)
 	HaritaSahne.kutu(st, ic + Vector3(0, 8, 0), Vector3(14, 16, 14), tas * 0.95)
 	for i in 4:
 		var a := PI * 0.25 + i * PI * 0.5
@@ -1214,6 +1249,181 @@ func _surlar() -> void:
 	var renk: Color = Kampanya.bekleyen_savas.get("kurulum", {}).get("d_renk", Savas.KIRMIZI)
 	for sx: float in [-24.0, 24.0]:
 		_sancak(Vector3(sx, SUR_H + 4.0, SUR_Z), renk, 4.0)
+	if ic_duzen:
+		_sancak(Vector3(0, 16.0, -67), renk, 5.0)
+		if float(araclar.get("hasar", 0.0)) >= 0.25:
+			sur_yik(GEDIK)  # önceki hücumun onarılmamış gediği
+			if is_instance_valid(batarya):
+				batarya.yonel(_parcalar[-GEDIK].position + Vector3(0, 0.5, 2), _parcalar[-GEDIK])
+
+func _yikilir_kule(kx: float, b: Vector3, tas: Color) -> void:
+	var g := StaticBody3D.new()
+	g.set_meta("temas_malzeme", "tas")
+	g.position = Vector3(kx, 0, SUR_Z)
+	add_child(g)
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = b
+	cs.shape = bs
+	cs.position.y = b.y * 0.5
+	g.add_child(cs)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	HaritaSahne.kutu(st, Vector3(0, b.y * 0.5, 0), b, tas * 0.92)
+	for i in 4:
+		var a := i * PI * 0.5
+		HaritaSahne.kutu(st, Vector3(cos(a) * 2.8, b.y + 0.6, sin(a) * 2.8), Vector3(1.4, 1.2, 1.4), tas)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = Kaplama.malzeme("tas_duvar", true, 0.3)
+	g.add_child(mi)
+	_kuleler_d[kx] = g
+
+## Sokaklar, iç sur ve iç kapı. Ana sokak (|x| < 6) kapıdan iç kapıya çıkar.
+func _ic_sehir(st: SurfaceTool, r: RandomNumberGenerator, tas: Color, catilar: Array, carp: Callable) -> void:
+	for yan: float in [-1.0, 1.0]:
+		for i in 7 if kusatma == "sehir" else 4:
+			var w := 5.0
+			var x := yan * (8.6 + i * 6.6)
+			var h := r.randf_range(3.6, 5.6)
+			HaritaSahne.kutu(st, Vector3(x, h * 0.5, -41.6), Vector3(w, h, 4.6), tas * r.randf_range(0.85, 1.05))
+			HaritaSahne.prizma(st, Vector3(x, h, -41.6), Vector3(w * 1.12, h * 0.5, 5.2), catilar[r.randi() % catilar.size()])
+			carp.call(Vector3(x, h * 0.5, -41.6), Vector3(w, h, 4.6))
+	# İç kalenin iki yanındaki uzak evler (çarpışmasız, avlunun dışında)
+	for i in 16 if kusatma == "sehir" else 5:
+		var p := Vector3(r.randf_range(18, 52) * (1.0 if i % 2 == 0 else -1.0), 0, r.randf_range(-54, -76))
+		p.y = yukseklik(p.x, p.z)
+		var h := r.randf_range(3.5, 6.5)
+		var w := r.randf_range(4, 7)
+		HaritaSahne.kutu(st, p + Vector3(0, h * 0.5, 0), Vector3(w, h, 6.0), tas * r.randf_range(0.85, 1.05), r.randf_range(-0.2, 0.2))
+		HaritaSahne.prizma(st, p + Vector3(0, h, 0), Vector3(w * 1.1, h * 0.55, 6.5), catilar[r.randi() % catilar.size()])
+	var ih := 4.4
+	for yan: float in [-1.0, 1.0]:
+		var m := Vector3(yan * (KAPI + 64.0) * 0.5, ih * 0.5, IC_Z)
+		HaritaSahne.kutu(st, m, Vector3(64.0 - KAPI, ih, 1.6), tas * 0.88)
+		carp.call(m + Vector3(0, 1.5, 0), Vector3(64.0 - KAPI, ih + 3.0, 1.6))
+		HaritaSahne.kutu(st, Vector3(yan * (KAPI + 1.2), 3.2, IC_Z), Vector3(2.4, 6.4, 3.0), tas * 0.95)
+		carp.call(Vector3(yan * (KAPI + 1.2), 3.2, IC_Z), Vector3(2.4, 6.4, 3.0))
+	HaritaSahne.kutu(st, Vector3(0, 4.9, IC_Z), Vector3(KAPI * 2, 1.4, 1.6), tas * 0.95)
+	var x := -40.0
+	while x < 40.0:
+		if absf(x) > KAPI + 3.0:
+			HaritaSahne.kutu(st, Vector3(x, ih + 0.4, IC_Z + 0.5), Vector3(1.0, 0.8, 0.5), tas * 0.95)
+		x += 2.0
+	_ic_kapi = StaticBody3D.new()
+	_ic_kapi.set_meta("temas_malzeme", "ahsap")
+	_ic_kapi.position = Vector3(0, 2.1, IC_Z)
+	add_child(_ic_kapi)
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(KAPI * 2, 4.2, 0.4)
+	cs.shape = bs
+	_ic_kapi.add_child(cs)
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = bs.size
+	mi.mesh = bm
+	mi.material_override = _ahsap_malzeme()
+	_ic_kapi.add_child(mi)
+	ic_kapi_can = IC_KAPI_AZAMI
+	ic_kapi_kirik = false
+
+func _moloz(m: Vector3, genis: float, tas: Color) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var r := RandomNumberGenerator.new()
+	r.seed = int(m.x * 10.0)
+	for i in 16:
+		var b := Vector3(r.randf_range(0.4, 1.3), r.randf_range(0.2, 0.55), r.randf_range(0.4, 1.2))
+		HaritaSahne.kutu(st, Vector3(r.randf_range(-genis, genis), b.y * 0.4, r.randf_range(-2.6, 3.4)), b, tas * r.randf_range(0.75, 1.0), r.randf() * TAU)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = Kaplama.malzeme("tas_duvar", true, 0.3)
+	mi.position = m
+	add_child(mi)
+
+## Sur parçası çöker: gedik açılır.
+func sur_yik(x: float) -> void:
+	if gedikler.has(x):
+		return
+	var pr = _parcalar.get(x)
+	if is_instance_valid(pr):
+		pr.queue_free()
+	gedikler.append(x)
+	gedik = true
+	_moloz(Vector3(x, 0, SUR_Z), 1.9, Color(0.66, 0.63, 0.57))
+
+## Köşe kulesi çöker; üstündeki balista da gider. Yıkıntı geçit vermez.
+func kule_yik(x: float) -> void:
+	var g = _kuleler_d.get(x)
+	if not is_instance_valid(g) or g.is_queued_for_deletion():
+		return
+	g.queue_free()
+	yikilan_kule += 1
+	var y := StaticBody3D.new()
+	y.set_meta("temas_malzeme", "tas")
+	y.position = Vector3(x, 1.1, SUR_Z)
+	add_child(y)
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(6.5, 12.0, 6.5)
+	cs.shape = bs
+	y.add_child(cs)
+	var k := _kutu(Vector3(6.3, 2.2, 6.3), y.position, Kaplama.malzeme("tas_duvar"))
+	k.rotation_degrees = Vector3(3, 0, -4)
+	_moloz(Vector3(x, 1.9, SUR_Z), 2.6, Color(0.66, 0.63, 0.57))
+	for a in KusatmaAraci.hepsi.duplicate():
+		if a.tur == "sur" and absf(a.position.x - x) < 3.0:
+			a.cok()
+
+## Ağır mancınığın sıradaki hedefi: [tür, x]; bitmişse boş.
+static func agir_hedef() -> Array:
+	for x in [GEDIK, -GEDIK]:
+		if not gedikler.has(x) and (ic_duzen or x > 0.0):
+			return ["gedik", x]
+	if ic_duzen:
+		for x in [-24.0, 24.0]:
+			if is_instance_valid(_kuleler_d.get(x)) and not _kuleler_d[x].is_queued_for_deletion():
+				return ["kule", x]
+	return []
+
+## İç kapıya balta ve omuz vuranlar; true: şimdi kırıldı.
+static func ic_kapi_vur(kisi: int, delta: float) -> bool:
+	if ic_kapi_kirik or kisi <= 0:
+		return false
+	ic_kapi_can = maxf(0.0, ic_kapi_can - 7.0 * mini(kisi, 6) * delta)
+	if ic_kapi_can > 0.0:
+		return false
+	ic_kapi_kirik = true
+	if is_instance_valid(_ic_kapi):
+		_ic_kapi.queue_free()
+	return true
+
+## Bu savaşta surların aldığı hasar (0..1); kampanyaya yazılır.
+static func sur_hasari() -> float:
+	if not ic_duzen:
+		return 0.0
+	return 0.2 * gedikler.size() + 0.15 * yikilan_kule + (0.1 if kapi_kirik else 0.0) + (0.05 if ic_kapi_kirik else 0.0)
+
+## p noktasından geçilecek açık gedik; yoksa INF.
+static func gedik_seridi(p: Vector3) -> float:
+	if not gedik:
+		return INF
+	for x in gedikler if not gedikler.is_empty() else [GEDIK]:
+		var yan: float = p.x * signf(x)
+		if yan > 7.5 and yan < 22.0:
+			return x
+	return INF
+
+static func ic_kapi_yolu(p: Vector3) -> Vector3:
+	var a := Vector3(clampf(p.x, -1.6, 1.6), 0, IC_Z + 1.4 if not ic_kapi_kirik else IC_Z - 3.0)
+	if absf(p.x) > 4.5:
+		a = Vector3(0, 0, -36.5)  # evlerin önünden ana sokağa
+	elif absf(p.x) > 1.8 and p.z < IC_Z + 3.0:
+		a = Vector3(0, 0, IC_Z + 3.0)
+	a -= p
+	a.y = 0
+	return a.normalized() if a.length() > 0.5 else Vector3.ZERO
 
 ## Kampta yapılan mancınık ve balistalar ile garnizonun sur balistaları
 func _araclari_kur() -> void:
@@ -1286,11 +1496,13 @@ static func koc_guncelle(delta: float, itici: int) -> bool:
 	return kapi_kirik
 
 ## Kuşatmada yükseltiye (sura) ya da surun ardına giden yol: merdiven ya da kırık kapı.
-## 0: surun önünde, 1: sur tepesinde, 2: surun ardında
+## 0: surun önünde, 1: sur tepesinde, 2: surun ardında, 3: iç avluda
 static func taraf(p: Vector3) -> int:
 	if p.y > 3.0:
 		return 1
-	return 0 if p.z > SUR_Z else 2
+	if p.z > SUR_Z:
+		return 0
+	return 3 if ic_duzen and p.z < IC_Z else 2
 
 ## Kuleler suru dört bağımsız bölüme ayırır.
 static func sur_merdiveni(x: float) -> float:
@@ -1303,6 +1515,17 @@ static func kusatma_yolu(p: Vector3, hedef: Vector3) -> Vector3:
 	var on_yuz := SUR_Z + 2.0
 	var tp := taraf(p)
 	var th := taraf(hedef)
+	if tp == 2 and th == 3:
+		return ic_kapi_yolu(p)
+	if tp == 3:
+		if th == 3 or not ic_kapi_kirik:
+			return Vector3.ZERO
+		var c := Vector3(0, 0, IC_Z + 3.0 if absf(p.x) < 1.8 else IC_Z - 3.0) - p
+		c.y = 0
+		return c.normalized()
+	if th == 3:  # önce şehre gir
+		hedef = Vector3(0, 0, SUR_Z - 8.0)
+		th = 2
 	if sur_gecisi(p, hedef):
 		# Üst yarıda taraf() zaten 1. Mazgaldan geçmeden yana kırma.
 		var lx := sur_merdiveni(p.x)
@@ -1334,8 +1557,9 @@ static func kusatma_yolu(p: Vector3, hedef: Vector3) -> Vector3:
 		var a := hedef - p
 		a.y = 0
 		return a.normalized() if a.length() > 0.01 else Vector3.ZERO
-	if gedik and th == 2 and p.x > 7.5 and p.x < 22.0:
-		var nokta := Vector3(GEDIK, p.y, SUR_Z - 4.0 if absf(p.x - GEDIK) < 1.2 else SUR_Z + 4.0)
+	var gx := gedik_seridi(p)
+	if gx < INF and th == 2:
+		var nokta := Vector3(gx, p.y, SUR_Z - 4.0 if absf(p.x - gx) < 1.2 else SUR_Z + 4.0)
 		return (nokta - p).normalized()
 	if kapi_kirik and th != 1 and (hedef.y < 2.5 or absf(hedef.x) < 8.0):
 		# Kapıdan geç

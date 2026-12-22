@@ -207,7 +207,9 @@ func _sahne(y: Dictionary) -> void:
 	denetle(sur.can < 1e5 - 300.0, "balista sur balistasına ulaşır (%.0f)" % (1e5 - sur.can))
 	# Gedik
 	var a := _arac("agir")
-	if not a.bitti:
+	for i in 8:
+		if a.bitti:
+			break
 		Dunya.batarya.kalan = 1
 		Dunya.batarya.zaman = 4.99
 		a.kirik = false

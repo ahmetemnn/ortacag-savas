@@ -26,7 +26,7 @@ const ARACLAR := {
 	"balista": ["Balista", 45.0, 110, 2, 0.03, "Uzun demir oklarla sur üstündekileri tek tek düşürür."],
 	"mancinik": ["Mancınık", 70.0, 160, 2, 0.04, "Taşı kalabalığın ortasına düşürür, sur balistalarını susturur."],
 	"kule": ["Yürüyen kule", 100.0, 210, 2, 0.06, "Üç kişi surun dibine iter. Yanaşınca askerin rahatça sura çıkar."],
-	"agir": ["Ağır mancınık", 130.0, 280, 1, 0.08, "Üç isabetle sağ surda gedik açar."],
+	"agir": ["Ağır mancınık", 130.0, 280, 1, 0.08, "Üç isabetle bir sur parçasını yıkar: önce sağ, sonra sol, ardından köşe kuleleri."],
 }
 const KOSULLAR := {
 	"serbest": ["Silahlarıyla çıksınlar", "En kolay kabul edilen koşul. Askerlerin yarısı en yakın lordlarına katılır, sahibi sana saygı duyar.", -18.0],
@@ -67,6 +67,46 @@ static func abluka_gunu(y: Dictionary, sikilik: float) -> int:
 
 static func aclik_carpani(y: Dictionary) -> float:
 	return clampf(1.0 - 0.06 * int(abluka(y).get("ac", 0)), 0.7, 1.0)
+
+# ---------------------------------------------------------------- sur hasarı ve onarımı
+
+const ONARIM_GUN := 0.07      # ustalar tutulunca günde
+const ONARIM_KENDI := 0.03    # başkasının yerinde her gün
+const ONARIM_BEDEL := 1100.0
+
+static func sur_hasar(y: Dictionary) -> float:
+	return float(y.get("sur_hasar", 0.0))
+
+static func hasar_ver(y: Dictionary, n: float) -> void:
+	if n > 0.0:
+		y["sur_hasar"] = clampf(maxf(sur_hasar(y), n) + minf(sur_hasar(y), n) * 0.5, 0.0, 0.9)
+
+static func onarim_bedeli(y: Dictionary) -> int:
+	return ceili(sur_hasar(y) * ONARIM_BEDEL * (1.0 if y["tur"] == "sehir" else 0.7))
+
+static func onar(y: Dictionary) -> String:
+	if sur_hasar(y) <= 0.0:
+		return "Surlar sağlam."
+	if y.get("sur_onarim", false):
+		return "Ustalar zaten çalışıyor."
+	if Kampanya.altin < onarim_bedeli(y):
+		return "Yeterli altının yok."
+	Kampanya.Maliye.kalem = "insaat"
+	Kampanya.altin -= onarim_bedeli(y)
+	y["sur_onarim"] = true
+	return ""
+
+static func onarim_gunu() -> void:
+	for y in Kampanya.yerlesimler:
+		if not y.has("sur_hasar") or not abluka(y).is_empty():
+			continue  # kuşatma altında usta çalışmaz
+		var benim: bool = y["sahip"] == "Sen"
+		y["sur_hasar"] = maxf(0.0, sur_hasar(y) - (ONARIM_KENDI if not benim else (ONARIM_GUN if y.get("sur_onarim", false) else 0.005)))
+		if y["sur_hasar"] <= 0.0:
+			y.erase("sur_hasar")
+			y.erase("sur_onarim")
+			if benim:
+				Kampanya.haber("Gün %d: %s surları onarıldı." % [Kampanya.gun(), y["ad"]])
 
 # ---------------------------------------------------------------- oyuncunun kuşatması
 
@@ -165,7 +205,7 @@ static func arac_payi() -> float:
 
 ## Savaş sahnesine giden araçlar; "sur" garnizonun kendi balistalarıdır.
 static func sahne_araclari(y: Dictionary) -> Dictionary:
-	var d := {"sur": 2 if y["tur"] == "sehir" else 1, "koc": 1 if koc_hazir() or not burada(y) else 0}
+	var d := {"sur": 2 if y["tur"] == "sehir" else 1, "koc": 1 if koc_hazir() or not burada(y) else 0, "hasar": sur_hasar(y)}
 	for t in ARACLAR:
 		d[t] = arac_sayisi(t) if burada(y) else 0
 	return d
@@ -205,6 +245,7 @@ static func _yz_kusatiyor(y: Dictionary) -> bool:
 
 static func gunluk() -> void:
 	var K := Kampanya
+	onarim_gunu()
 	# Oyuncu beklerken harita akmaz: yapay zekâ kuşatmaları da gün sayar
 	for o in K.ordular:
 		if o["tur"] == "lord" and o.get("durum", "") == "kusat":
@@ -568,6 +609,10 @@ static func _f(v, az: float, cok: float, yoksa: float) -> float:
 	return clampf(float(v), az, cok) if (v is int or v is float) and is_finite(float(v)) else yoksa
 
 static func abluka_dogrula(y: Dictionary) -> void:
+	if y.has("sur_hasar"):
+		y["sur_hasar"] = _f(y["sur_hasar"], 0.0, 0.9, 0.0)
+	if y.has("sur_onarim") and not y["sur_onarim"] is bool:
+		y.erase("sur_onarim")
 	if y.has("azik_gun") and not y["azik_gun"] is int:
 		y.erase("azik_gun")
 	if not y.has("abluka"):
