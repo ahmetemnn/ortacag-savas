@@ -36,7 +36,7 @@ const LISTE := {
 		"yetenek": {"liderlik": 25, "tek_el": 20, "binicilik": 20}, "ekipman": {"silah": 1, "zirh": 1, "migfer": 1, "at": 1},
 		"ozellik": {"karizma": 2, "zeka": 1}, "iz": "Ünün artınca tahtın için ayaklanma başlatabilirsin; kökenindeki krallık seni sevmez", "etki": {"taht": 1}},
 	"sovalye": {"ad": "Yoksul şövalye", "tarif": "Bir at, bir zırh, bir ad. Kese boş, turnuvalar dolu.", "bas": "parali",
-		"birlik": {"piyade": 1, "okcu": 0, "suvari": 2, "atli_okcu": 0}, "altin": 80, "un": 10,
+		"birlik": {"piyade": 1, "okcu": 0, "suvari": 2, "atli_okcu": 0}, "altin": 190, "un": 10,
 		"yetenek": {"tek_el": 30, "mizrak": 25, "binicilik": 30}, "ekipman": {"silah": 2, "zirh": 2, "migfer": 1, "at": 1},
 		"ozellik": {"kuvvet": 1, "dayaniklilik": 2}, "iz": "Turnuva ödülü yarı yarıya fazla", "etki": {"turnuva": 50}},
 	"gocebe": {"ad": "Göçebe", "tarif": "Obanın atlıları seninle. Yurdun sırtında, ufuk önünde.", "bas": "parali",

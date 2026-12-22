@@ -1169,7 +1169,7 @@ func _kayit_verisi() -> Dictionary:
 	return {"gecmis": gecmis, "meslek": meslek, "mizac": mizac, "ustalik": ustalik,
 		"yasa": yasa, "destek": destek, "oylama_gunu": oylama_gunu, "soy": soy, "es": es, "oyuncu_adi": oyuncu_adi, "oyuncu_model": oyuncu_model, "oyuncu_renk": oyuncu_renk, "oyuncu_renk2": oyuncu_renk2, "oyuncu_simge": oyuncu_simge,
 		"oyuncu_gorunus": oyuncu_gorunus, "oyuncu_hikaye": oyuncu_hikaye, "oyuncu_koken": oyuncu_koken, "gorevler": gorevler, "kesif": kesif, "ikmal": ikmal, "sifa": sifa, "ticaret": ticaret, "maliye": maliye, "taht": taht, "soylular": soylular, "diplomasi": diplomasi, "casusluk": casusluk, "icsavas": icsavas,
-		"ozet": {"ad": oyuncu_adi, "gun": gun(), "altin": altin, "asker": toplam(oyuncu()["birlik"]) if not ordular.is_empty() else 0, "baslangic": baslangic, "seviye": seviye},
+		"ozet": {"ad": oyuncu_adi, "gun": gun(), "altin": altin, "asker": toplam(oyuncu()["birlik"]) if not ordular.is_empty() else 0, "baslangic": baslangic, "gecmis": gecmis, "seviye": seviye},
 		"elci_gunleri": elci_gunleri, "muttefik": muttefik, "ittifak_sonu": ittifak_sonu,
 		"savaslar": savaslar, "iliski": iliski, "statu": statu, "kisisel_dusman": kisisel_dusman, "yikik": yikik, "oyuncu_krallik_adi": oyuncu_krallik_adi, "yoldaslar": yoldaslar,
 		"surum": 3, "can_yuzde": can_yuzde, "yetenek": yetenek, "yetenek_xp": yetenek_xp, "ozellik": ozellik, "odak": odak, "ozellik_puan": ozellik_puan, "odak_puan": odak_puan, "perk_secim": perk_secim, "seviye": seviye, "tecrube": tecrube, "bos_puan": bos_puan, "ekipman": ekipman, "envanter": envanter, "kusanilan": kusanilan, "turnuvalar": turnuvalar, "turnuva": turnuva, "yiyecek": yiyecek, "moral": moral, "un": un, "son_gun": _son_gun, "baslangic": baslangic, "oyuncu_krallik": oyuncu_krallik, "altin": altin, "saat": saat,
@@ -1288,7 +1288,7 @@ func yuva_ozeti(y: int) -> Dictionary:
 		return {}
 	var d: Dictionary = kaynak.veri
 	var o: Dictionary = d.get("ozet", {"ad": d.get("oyuncu_adi", "Adsız"), "gun": int(float(d.saat) / 24.0) + 1,
-		"altin": d.altin, "asker": toplam(d.ordular[0].birlik), "baslangic": d.baslangic, "seviye": d.get("seviye", 1)}).duplicate()
+		"altin": d.altin, "asker": toplam(d.ordular[0].birlik), "baslangic": d.baslangic, "gecmis": Gecmis.dogrula(d.get("gecmis")), "seviye": d.get("seviye", 1)}).duplicate()
 	o["zaman"] = FileAccess.get_modified_time(kaynak.yol)
 	o["uyumlu"] = true
 	o["yedek"] = kaynak.kurtarildi
@@ -2103,7 +2103,7 @@ func kusatma_kazanildi(y: Dictionary) -> String:
 	iliski_degistir(eski_k, -25)
 	if oyuncu_krallik >= 0:
 		yorgunluk_ekle(eski_k, 4)
-	if (statu == "bagimsiz" or statu == "haydut") and un >= KRALLIK_UN:
+	if (statu == "bagimsiz" or statu == "haydut") and un >= KRALLIK_UN and not IcSavas.taht_umudu():
 		krallik_kur((klan_adi() if klan_adi() != "" else y["ad"]) + " Beyliği")
 	if statu == "vasal" or statu == "kral":
 		y["krallik"] = oyuncu_krallik
@@ -2118,7 +2118,7 @@ func kusatma_kazanildi(y: Dictionary) -> String:
 	y.erase("garnizon_kadro")
 	haber("Gün %d: %s'i yağmaladın." % [gun(), y["ad"]])
 	y["refah"] = refah(y) * 0.6
-	var neden := "Paralı asker olduğun için burayı elinde tutamazsın." if statu == "parali" else "Kendi krallığını kurmak için en az %d ün gerekir (şu an %d)." % [KRALLIK_UN, un]
+	var neden := "Paralı asker olduğun için burayı elinde tutamazsın." if statu == "parali" else "Önce babanın tahtı: %d ün ve %d altınla Krallıklar sayfasındaki Hizip ve sürgün penceresinden sancağını kaldır." % [Gecmis.TAHT_UN, Gecmis.TAHT_BEDEL] if IcSavas.taht_umudu() else "Kendi krallığını kurmak için en az %d ün gerekir (şu an %d)." % [KRALLIK_UN, un]
 	return "ZAFER! %s düştü ve yağmalandı: %d altın.\n%s" % [y["ad"], ganimet, neden]
 
 ## Yapay zekâ lordu bir yerleşimi ele geçirdi
@@ -2275,7 +2275,8 @@ func alis_carpani() -> float:
 ## Satış çarpanı alış çarpanını hiçbir zaman geçemez: aynı pazarda al-sat kazandırmaz.
 func satis_carpani() -> float:
 	var c := (SATIS_PAYI + yetenek_al("ticaret") * 0.0006) * (1.0 + perk("fiyat")) * Gecmis.artis("pazar")
-	return minf(c, alis_carpani() * (1.0 - ASGARI_MAKAS))
+	# Geçmişin alış indirimi satış tavanını düşürmesin; yine de satış alışın altında kalır
+	return minf(minf(c, alis_carpani() / Gecmis.indirim("pazar") * (1.0 - ASGARI_MAKAS)), alis_carpani() * 0.99)
 
 ## Bir sonraki birimin alış fiyatı: birim alındıktan sonraki (daha az) stokla hesaplanır.
 func alis_fiyati(y: Dictionary, m: String) -> int:

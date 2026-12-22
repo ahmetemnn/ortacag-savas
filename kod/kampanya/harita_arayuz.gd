@@ -2526,8 +2526,8 @@ func _icsavas_penceresi(kaydirma := 0) -> void:
 	if t.is_empty() and K.Gecmis.etki("taht") > 0.0 and K.statu != "kral":
 		var s := _kart_kutusu(ic)
 		var e: String = I.taht_engeli()
-		_isletme_yazisi(s, "Tahtını iste · %d altın\n%s ikiye bölünür, eski dostların senin yanında savaşır. Yirmi günden sonra güç payınız %%55'i geçerse bütün krallık senin olur.%s" % [K.Gecmis.TAHT_BEDEL, K.kr(clampi(K.oyuncu_koken, 0, 7))["ad"], "\n" + e if e != "" else ""])
-		_dugme(s, "Sancağı kaldır", func(): onay.call("Sancağı kaldır", "Geri dönüşü yok: yenilirsen bütün toprağını kaybedersin.", I.taht_iste, "Taht savaşı başladı")).disabled = e != ""
+		_isletme_yazisi(s, "Tahtını iste · %d altın\n%s ikiye bölünür, eski dostların senin yanında savaşır. Payınız senin ordunla birlikte sayılır.%s" % [K.Gecmis.TAHT_BEDEL, K.kr(clampi(K.oyuncu_koken, 0, 7))["ad"], "\n" + e if e != "" else ""])
+		_dugme(s, "Sancağı kaldır", func(): onay.call("Sancağı kaldır", "Önce kendin bir kale al. Yirminci günden sonra güç payınız yüzde 55'i geçerse bütün krallık senin olur. Altmışıncı günde payınız yüzde 30'un üstündeyse yarısı senin olur, altındaysa ya da kaleniz kalmazsa her şeyi kaybedersin.", I.taht_iste, "Taht savaşı başladı")).disabled = e != ""
 	if not t.is_empty():
 		var a: int = t["ana"]
 		var benim: bool = a == K.OYUNCU_K
@@ -2566,7 +2566,7 @@ func _icsavas_penceresi(kaydirma := 0) -> void:
 			_isletme_yazisi(s2, "Kılıçla geri al\nKendi toprağın sayıldığı için halk ve saraylar bunu yadırgamaz.")
 			_dugme(s2, "Savaş aç", func(): tazele.call(I.geri_al(), "Sancaklar kalktı"))
 		else:
-			_bos_satir(ic, "Tahtın için savaşıyorsun. Yirmi günden sonra güç payınız yüzde 55'i geçerse taht senin. Altmışıncı günde payınız yüzde 30'un altındaysa her şeyi kaybedersin, üstündeyse elindeki yarıyla kendi krallığını kurarsın." if t.get("prens", false) and K.oyuncu_krallik == I.ASI else "%s krallığı ikiye bölündü. Yirmi beş günden sonra ya taht el değiştirir, ya ayaklanma bastırılır, ya da asiler ayrı bir beylik olur." % K.kr(a)["ad"] if t["hal"] == "savas" else "%s, %s krallığından ayrıldı. İki taraf bir gün yeniden birleşebilir." % [t["lider"], K.kr(a)["ad"]])
+			_bos_satir(ic, "Tahtın için savaşıyorsun. Güç payına senin ordun da katılır. Yirminci günden sonra pay yüzde 55'i geçerse ve kendi aldığın bir kale varsa taht senin. Altmışıncı günde pay yüzde 30'un üstündeyse yarısı senin olur, altındaysa ya da kaleniz kalmazsa her şeyi kaybedersin." + ("" if I.prens_kalesi() else " Henüz kendi kalen yok.") if t.get("prens", false) and K.oyuncu_krallik == I.ASI else "%s krallığı ikiye bölündü. Yirmi beş günden sonra ya taht el değiştirir, ya ayaklanma bastırılır, ya da asiler ayrı bir beylik olur." % K.kr(a)["ad"] if t["hal"] == "savas" else "%s, %s krallığından ayrıldı. İki taraf bir gün yeniden birleşebilir." % [t["lider"], K.kr(a)["ad"]])
 			if t["hal"] == "savas":
 				for x in [["tac", "Tahta yardım et", K.kr(a)["ad"]], ["asi", "Asilere yardım et", K.kr(I.ASI)["ad"]]]:
 					if x[0] == "tac" and K.oyuncu_krallik == I.ASI:  # savaştığın tarafa yardım edilmez
@@ -2857,13 +2857,20 @@ func karakter_penceresi() -> void:
 	var v := _pencere_ac(K.oyuncu_adi, "", [], 15.0, true, "karakter")
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", int(u * 0.4))
+	h.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(h)
 	_model_kutusu(h, Vector2(u * 4.2, u * 5.6))
 	# Sağ: değerler
 	var sag := VBoxContainer.new()
 	sag.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sag.add_theme_constant_override("separation", int(u * 0.1))
-	h.add_child(sag)
+	# Sağ sütun küçük ekranda kayar, alttaki düğmeler hep görünür
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	h.add_child(sc)
+	sc.add_child(sag)
 	var ad := Label.new()
 	ad.text = _statu_metni()
 	ad.add_theme_font_size_override("font_size", int(u * 0.42))
@@ -2939,6 +2946,7 @@ func karakter_penceresi() -> void:
 	not_.add_theme_font_size_override("font_size", int(u * 0.26))
 	not_.modulate = Color(0.85, 0.8, 0.7)
 	sag.add_child(not_)
+	_kaydirilir(sag)
 	var alt := HBoxContainer.new()
 	alt.alignment = BoxContainer.ALIGNMENT_CENTER
 	alt.add_theme_constant_override("separation", int(u * 0.3))

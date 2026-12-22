@@ -51,7 +51,7 @@ static func dogrula(v) -> Dictionary:
 	var t = v.get("taraf")
 	if t is Dictionary and t.get("hal") in ["savas", "kopuk", "karar"] and t.get("lider") is String and _i(t.get("ana"), -1, 99, -1) in range(0, 9):
 		var y = t.get("yardim")
-		d["taraf"] = {"hal": t["hal"], "ana": int(t["ana"]), "lider": t["lider"], "gun": _i(t.get("gun"), 0, g, g), "teklif": _i(t.get("teklif"), 0, g + 200, 0), "yardim_gun": _i(t.get("yardim_gun"), 0, g, 0), "saf": t.get("saf") == true, "prens": t.get("prens") == true,
+		d["taraf"] = {"hal": t["hal"], "ana": int(t["ana"]), "lider": t["lider"], "gun": _i(t.get("gun"), 0, g, g), "teklif": _i(t.get("teklif"), 0, g + 200, 0), "yardim_gun": _i(t.get("yardim_gun"), 0, g, 0), "saf": t.get("saf") == true, "prens": t.get("prens") == true, "uyari": t.get("uyari") == true,
 			"yardim": {"asi": _i(y.get("asi"), 0, 3, 0), "tac": _i(y.get("tac"), 0, 3, 0)} if y is Dictionary else {"asi": 0, "tac": 0}}
 	if v.get("surgun") is Array:
 		for s in v["surgun"].slice(0, SURGUN_AZAMI):
@@ -337,7 +337,7 @@ static func basla(k: int, lider: String, uyeler: Array) -> bool:
 	var d := durum()
 	if var_mi() or not K.yasiyor(k):
 		return false
-	d["taraf"] = {"hal": "savas", "ana": k, "lider": lider, "gun": K.gun(), "yardim": {"asi": 0, "tac": 0}, "teklif": K.gun() + TEKLIF_GUN, "yardim_gun": 0, "saf": false, "prens": false}
+	d["taraf"] = {"hal": "savas", "ana": k, "lider": lider, "gun": K.gun(), "yardim": {"asi": 0, "tac": 0}, "teklif": K.gun() + TEKLIF_GUN, "yardim_gun": 0, "saf": false, "prens": false, "uyari": false}
 	var u: Array = uyeler.duplicate()
 	if not u.has(lider):
 		u.append(lider)
@@ -537,6 +537,9 @@ static func _bastirildi() -> void:
 		for y in K.yerlesimler:
 			if y["sahip"] == "Sen":
 				y["sahip"] = hukumdar(k)
+				for alan in ["vergi", "insaat", "kent", "timar"]:
+					y.erase(alan)
+				K.Halk.temizle(y)
 		K.oyuncu_krallik = -1
 		K.statu = "bagimsiz"
 		K.haber("Gün %d: Tahtın için kalkan sancaklar düştü. Sağ kalanlarınla yeniden yoldasın." % K.gun())
@@ -564,8 +567,17 @@ static func _kopus() -> void:
 			o["kusat_sure"] = 0.0
 	K.haber("Gün %d: %s kendi beyliğini ilan etti, %s bunu tanıdı. Haritada yeni bir sınır var." % [K.gun(), t["lider"], K.kr(int(t["ana"]))["ad"]])
 
+static func prens_savasi() -> bool:
+	return taraf().get("prens", false) and Kampanya.oyuncu_krallik == ASI
+
+## Prens tahtı ancak kendi aldığı bir kaleyle isteyebilir.
+static func prens_kalesi() -> bool:
+	return kaleler(ASI).any(func(y): return y["sahip"] == "Sen")
+
 static func asi_orani() -> float:
 	var a := Kampanya.krallik_gucu(ASI)
+	if prens_savasi() and Kampanya.oyuncu().get("durum", "") != "yenik":  # prensin kendi ordusu da tahtın payıdır
+		a += Kampanya.guc(Kampanya.oyuncu())
 	return a / maxf(1.0, a + Kampanya.krallik_gucu(ana()))
 
 ## Asilerin önderi; saf değiştirmişse boş
@@ -607,7 +619,8 @@ static func _taraf_gunu() -> void:
 		return
 	var asi := kaleler(ASI).size()
 	var lider := _onder()
-	if lider.is_empty() and t["hal"] != "karar" and asi > 0:  # önder saf değiştirdi ya da öldü
+	var prens: bool = prens_savasi() and t["hal"] == "savas"
+	if (lider.is_empty() or (prens and lider.get("esir", false))) and t["hal"] != "karar" and asi > 0:  # önder saf değiştirdi ya da öldü
 		var l: Array = lordlar(ASI).filter(func(o): return not o.get("esir", false))
 		if not l.is_empty():
 			l.sort_custom(func(a, b): return Kampanya.guc(a) > Kampanya.guc(b))
@@ -619,7 +632,10 @@ static func _taraf_gunu() -> void:
 		if sure >= 10:
 			karar("affet")
 		return
-	if lider.is_empty() or asi == 0 or (t["hal"] == "savas" and lider.get("esir", false)):
+	if prens and asi in [1, 2] and not t.get("uyari", false):
+		t["uyari"] = true
+		K.haber("Gün %d: Elinizde yalnız %d kale kaldı. Onlar da düşerse taht savaşın biter." % [K.gun(), asi])
+	if (lider.is_empty() and not prens) or asi == 0 or (not prens and t["hal"] == "savas" and lider.get("esir", false)):
 		if benim:
 			_coktu()
 		else:
@@ -649,10 +665,10 @@ static func _taraf_gunu() -> void:
 		return
 	if t.get("prens", false) and K.oyuncu_krallik == ASI:
 		# Prensin savaşını zar değil güç bitirir
-		if sure >= 20 and asi_orani() >= 0.55:
+		if sure >= 20 and asi_orani() >= 0.55 and prens_kalesi():
 			_taht_degisti()
 		elif sure >= 60:
-			if asi_orani() >= 0.3:
+			if asi_orani() >= 0.3 and prens_kalesi():
 				_kopus()
 			else:
 				_bastirildi()
@@ -668,6 +684,10 @@ static func _taraf_gunu() -> void:
 			_bastirildi()
 
 # ---------------------------------------------------------------- sürgün prens (0.70)
+
+## Tahtını hâlâ isteyebilir mi (oyun onu kendiliğinden başka bir krallığa kral yapmasın)
+static func taht_umudu() -> bool:
+	return Kampanya.Gecmis.etki("taht") > 0.0 and _ayrilabilir(clampi(Kampanya.oyuncu_koken, 0, 7))
 
 static func taht_engeli() -> String:
 	var K := Kampanya
@@ -700,6 +720,10 @@ static func taht_iste() -> String:
 	K.Maliye.isle("diplomasi", -K.Gecmis.TAHT_BEDEL)
 	taraf()["prens"] = true
 	taraf()["saf"] = true
+	for o in lordlar(ASI):  # dostların hazırlıklı gelir
+		var ek: Dictionary = K.krallik_birligi(ASI, 10)
+		for b in ek:
+			o["birlik"][b] = int(o["birlik"].get(b, 0)) + ek[b]
 	K.statu = "vasal"
 	K.oyuncu_krallik = ASI
 	K.kisisel_dusman.clear()
@@ -725,6 +749,8 @@ static func _prens_kazandi(tam: bool) -> void:
 			K.ordular.erase(eski)
 		for o in lordlar(k):
 			_lord_tasi(o, K.OYUNCU_K)
+			if o.get("esir", false):
+				K._serbest(o, 24.0)
 			K.Soylular.kayit(o["ad"])["bag"] = 45.0
 		K.savaslar = K.savaslar.filter(func(s): return int(s[0]) != k and int(s[1]) != k)
 		if not K.yikik.has(k):

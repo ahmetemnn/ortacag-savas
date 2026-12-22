@@ -4,7 +4,8 @@
 
 - `kod/kampanya/gecmis.gd`: on geçmiş (köylü, avcı, tüccar, paralı asker, haydut, demirci, soylu, sürgün prens, yoksul şövalye, göçebe) ve sekiz kültür özelliği. `Kampanya.gecmis` boşsa (eski kayıt) hiçbir etkisi yoktur; `bas` alanı eski dört başlangıç türüne bağlar.
 - Sürgün prens 80 ün ve 600 altınla taht savaşı başlatır (`IcSavas.taht_iste`): kökenindeki krallık bölünür, sonucu zar değil güç payı belirler.
-- Test: `gecmis_test`. Telefon yok. Sıradaki: 0.71 on sekiz beceri ve 120 yetenek.
+- İnceleme sonrası: prensin ordusu güç payına katılır, zafer için kendi aldığı bir kale gerekir; karakter oluşturma listesi parmakla kayar; karakter penceresinin sağ sütunu kayar; kayıt özeti geçmişi gösterir.
+- Test: `gecmis_test` 1134 denetim, 0 hata; tam regresyonda gerçek hata yok. Telefon yok. Sıradaki: 0.71 on sekiz beceri ve 120 yetenek.
 
 ## Önceki devam noktası
 

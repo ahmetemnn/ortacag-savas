@@ -582,6 +582,10 @@ func _goster() -> void:
 		7: _gorunum_adimi()
 		8: _ozellik_adimi()
 		9: _ad_adimi()
+	# Parmak bir seçeneğin üstünden kaysa da liste kaysın
+	for c in _icerik.find_children("*", "Control", true, false):
+		if c.mouse_filter == Control.MOUSE_FILTER_STOP:
+			c.mouse_filter = Control.MOUSE_FILTER_PASS
 	_onizleme()
 
 func _koken_adimi() -> void:
@@ -601,7 +605,7 @@ func _koken_adimi() -> void:
 		_secenek(g2, kr["ad"], _koken == i, func():
 			_koken = i
 			_kokene_gore_renk()
-			_goster(), Vector2(_u * 1.68, _u * 0.62), (kr["renk"] as Color).darkened(0.15))
+			_goster_kaydirmadan(), Vector2(_u * 1.68, _u * 0.62), (kr["renk"] as Color).darkened(0.15))
 	_metin("%s\nKültür özelliği · %s: %s" % [K.KRALLIKLAR[_koken]["tarif"], Gecmis.KULTUR[_koken][0], Gecmis.KULTUR[_koken][1]], 0.22)
 
 func _secim(evre: String) -> Array:

@@ -103,7 +103,14 @@ func _etkiler() -> void:
 			K.oyuncu_koken = k
 			for ti in [0, 150]:
 				K.yetenek.ticaret = ti
-				denetle(K.satis_carpani() < K.alis_carpani(), "makas %s %d" % [g, k])
+				for pk in [-1, 0, 1]:
+					K.perk_secim["ticaret"] = [pk, pk, pk, pk]
+					K.gecmis = g
+					var sc := K.satis_carpani()
+					denetle(sc < K.alis_carpani(), "makas %s %d" % [g, k])
+					K.gecmis = ""
+					denetle(sc >= K.satis_carpani() - 0.0001, "özellik satışı düşürmez %s %d" % [g, k])
+				K.perk_secim = {}
 	K.yetenek.ticaret = 0
 
 func _prens() -> void:
@@ -125,6 +132,23 @@ func _prens() -> void:
 		o.birlik.suvari = 300
 	var kral: String = I.hukumdar(2)
 	I._taraf_gunu()
+	denetle(I.var_mi(), "kendi kalesi olmadan taht yok")
+	I.kaleler(9)[0].sahip = "Sen"
+	# Prensin kendi ordusu paya katılır, önderin esirliği savaşı bitirmez
+	var pay1: float = I.asi_orani()
+	K.oyuncu().birlik.suvari = 60
+	denetle(I.asi_orani() > pay1, "prens ordusu sayılır")
+	var es: Dictionary = I.lordlar(2).filter(func(o): return o.lord_no > 0)[0]
+	K.esir_al(es)
+	I.taraf().gun = K.gun()
+	K.esir_al(I._lord(I.taraf().lider))
+	I._taraf_gunu()
+	denetle(I.var_mi() and not I._lord(I.taraf().lider).get("esir", false), "prensin savaşı öndersiz kalmaz")
+	I.taraf().gun = K.gun() - 21
+	for o in I.lordlar(9):
+		o.birlik.suvari = 300
+	I._taraf_gunu()
+	denetle(not K.lordlarim().any(func(o): return o.get("esir", false)), "zaferde esir lord kalmaz")
 	denetle(K.statu == "kral" and K.oyuncu_krallik == 8 and not I.var_mi() and K.yikik.has(2), "taht alındı")
 	denetle(K.yerlesimler.filter(func(y): return y.krallik == 8).size() == n and I._lord(kral).is_empty() and K.yerlesimler.any(func(y): return y.krallik == 8 and y.sahip == "Sen") and not K.yerlesimler.any(func(y): return y.sahip == kral), "bütün krallık onun")
 	denetle(K.lordlarim().size() >= 8 and K.lordlarim().all(func(o): return o.get("oyuncu_lordu", false)), "lordlar onun")
@@ -157,7 +181,13 @@ func _prens() -> void:
 			denetle(K.statu == "kral" and not K.yikik.has(5) and not K.savasta(5, 8) and K.lordlarim().size() >= 1, "yarım krallık")
 		elif sonuc == "yenilgi":
 			denetle(K.statu == "bagimsiz" and K.oyuncu_krallik == -1 and not K.yerlesimler.any(func(y): return y.sahip == "Sen"), "yenilen prens")
+	# Kale alan prens kendiliğinden başka krallığa kral olmaz
+	_kur("prens", 4)
+	K.un = 60
+	K.kusatma_kazanildi(I.kaleler(3)[0])
+	denetle(K.statu == "bagimsiz", "prens tahtını bekler")
 	_kur("sovalye")
+	denetle(K.altin >= K.TURNUVA_UCRETI + 50, "şövalye turnuvaya girebilir")
 	denetle(I.taht_engeli() != "", "başkası taht istemez")
 
 func _kayit() -> void:
@@ -175,6 +205,21 @@ func _ekran() -> void:
 		e._goster()
 		denetle(e._bas == G.LISTE[g].bas and e._temel_ozellik().values().reduce(func(a, x): return a + x, 0) >= 15, "ekran " + g)
 		await get_tree().process_frame
+	# Kartın üstünden kaydırma, krallık seçince yerinde kalma
+	e._adim = 0
+	e._goster()
+	await get_tree().process_frame
+	denetle(e._icerik.find_children("*", "Button", true, false).all(func(b): return b.mouse_filter == Control.MOUSE_FILTER_PASS), "seçenekler kaydırmayı geçirir")
+	await get_tree().process_frame
+	e._kaydir.scroll_vertical = 400
+	var yer: int = e._kaydir.scroll_vertical
+	for b in e._icerik.find_children("*", "Button", true, false):
+		if b.text == "Karvhal":
+			b.pressed.emit()
+			break
+	for i in 4:
+		await get_tree().process_frame
+	denetle(yer > 0 and e._kaydir.scroll_vertical == yer and e._koken == 1, "krallık seçince liste yerinde (%d/%d)" % [e._kaydir.scroll_vertical, yer])
 	for i in 10:
 		e._adim = i
 		e._goster()
@@ -187,6 +232,11 @@ func _ekran() -> void:
 	ui.set_process(false)
 	ui.karakter_penceresi()
 	denetle(ui._pencere.find_children("*", "Label", true, false).any(func(l): return l.text.begins_with("Sürgün prens")), "karakterde geçmiş")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	for b in ui._pencere.find_children("*", "Button", true, false):
+		if b.text == "Kapat":
+			denetle(b.get_global_rect().end.y <= ui.get_viewport_rect().size.y, "karakterde Kapat ekranda")
 	ui._icsavas_penceresi()
 	denetle(ui._pencere.find_children("*", "Button", true, false).any(func(b): return b.text == "Sancağı kaldır" and b.disabled), "taht kartı kapalı")
 	K.un = 100
