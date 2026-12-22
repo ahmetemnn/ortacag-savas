@@ -17,6 +17,10 @@ func _ready() -> void:
 	Ayarlar.asker_sayisi = 1.0
 	_hesap()
 	await _dalgalar()
+	await _bilesim()
+	await _bitis()
+	_dizilis()
+	_harita_dugmeleri()
 	await _kusatma()
 	await _uctan_uca()
 	Ayarlar.asker_sayisi = eski
@@ -135,10 +139,132 @@ func _dalgalar() -> void:
 	await get_tree().process_frame
 	denetle(Savasci.hepsi.filter(func(x): return not x.canli()).size() <= Savas.CESET_AZAMI + 12, "ceset sınırı (%d)" % Savasci.hepsi.filter(func(x): return not x.canli()).size())
 
+## Takviye kadroyu ve bölük oranını korur; tablo kaldırılan cesetleri saymaya devam eder.
+func _bilesim() -> void:
+	var kadro := {"piyade": [], "okcu": [], "suvari": [], "atli_okcu": []}
+	var kimlik: Array = Savas.Birlikler.LISTE.keys().filter(func(id): return Savas.Birlikler.LISTE[id][2] == "piyade")
+	for i in 300:
+		kadro["piyade"].append([kimlik[i % 10], false])
+	var s := _ac(_b(300), _b(300), {"m_kadro": kadro})
+	await get_tree().physics_frame
+	var turler := [{}, {}]
+	for dalga in 3:
+		var once := Savasci.hepsi.size()
+		for t in 2:
+			_oldur(t, 12)
+			s._takviye_bekle[t] = 0.0
+		s._say()
+		_tik(s)
+		for x in Savasci.hepsi.slice(once):
+			var ad: String = x.tur_adi if x.takim == 0 else x.govde.gorsel.silah_turu if "silah_turu" in x.govde.gorsel else ""
+			turler[x.takim][ad] = int(turler[x.takim].get(ad, 0)) + 1
+	denetle(turler[0].size() >= 6, "takviye kadronun türlerini korur (%d tür)" % turler[0].size())
+	s._takviyede = true
+	var pay := {}
+	for i in 50:
+		for x in s._siniflar(1, 1):
+			pay[x] = int(pay.get(x, 0)) + 1
+	s._takviyede = false
+	denetle(pay.size() == 3 and pay.values().all(func(n): return n >= 13 and n <= 19), "bölük oranı korunur %s" % pay)
+	# Tablo
+	s = _ac(_b(200, 40, 60), _b(200, 40, 60))
+	await get_tree().physics_frame
+	for i in 8:
+		for t in 2:
+			_oldur(t, 12)
+			s._takviye_bekle[t] = 0.0
+		s._say()
+		_tik(s)
+		await get_tree().process_frame
+		await get_tree().process_frame
+	var hud := Hud.new()
+	for t in 2:
+		var olu := 0
+		for sat in hud._tablo(s.muttefik_birlikleri if t == 0 else s.dusman_birlikleri):
+			olu += sat[3]
+		denetle(olu == s._olu[t], "tablo ölüleri %d = %d" % [olu, s._olu[t]])
+	hud.free()
+	var artik := sahne.find_children("*", "AskerGorsel", true, false).filter(func(g): return not g.get_parent() is Atli and g.get_parent() == s._kok and not g.is_queued_for_deletion())
+	denetle(s._olu[0] + s._olu[1] > Savas.CESET_AZAMI and artik.size() <= Savas.CESET_AZAMI, "düşen binicinin görseli de kalkar (%d)" % artik.size())
+	denetle(s._cesetler.size() <= Savas.CESET_AZAMI, "ceset sırası sınırlı")
+
+func _bitis() -> void:
+	var s := _ac(_b(300), _b(300))
+	await get_tree().physics_frame
+	_oldur(0, int(s.muttefik_canli * 0.6))
+	s._say()
+	s._takviye_tik(0.1)
+	denetle(s.yedekte(0) > s.havuz_toplam(0), "müttefik dalgası doğuyor")
+	_oldur(1, 999)
+	s._say()
+	for i in 3:
+		s._process(0.02)
+	denetle(not s.bitti() and s.yedekte(1) > 0, "öteki dalga doğarken savaş bitmez")
+	for i in 60:
+		s._process(0.02)
+	denetle(s.dusman_canli > 0, "boş sahaya düşman yedeği girer")
+	# Kampın önü düşman doluysa takviye kanattan girer
+	s = _ac(_b(300), _b(300))
+	await get_tree().physics_frame
+	denetle(s._takviye_yeri(1).x == 0.0, "boş kampta yer ortada")
+	for x in Savasci.hepsi:
+		if x.takim == 0 and x.canli():
+			x.govde.global_position = Vector3(0, 0.1, -30.0)
+	denetle(absf(s._takviye_yeri(1).x) > 20.0, "takviye düşmanın üstüne doğmaz")
+	# Oyuncu düştü, sahada yaya yok, kampta piyade var
+	s = _ac(_b(200, 100, 100), _b(200))
+	await get_tree().physics_frame
+	for x in Savasci.hepsi.duplicate():
+		x.moral = 1e6
+	for x in Savasci.hepsi.duplicate():
+		if x.takim == 0 and (x.oyuncu_mu or x.govde is Asker):
+			x.darbe_al(null, 99999.0)
+	s._takviye_bekle[0] = 9.0
+	s._say()
+	for i in 50:
+		s._process(0.1)
+	denetle(not s.bitti() and s.oyuncu.devralinacak() != null, "yedek piyade gelir, oyuncu ona geçebilir")
+
+func _dizilis() -> void:
+	for boy in [1.0, 100.0 / 45.0, 4.0, 250.0 / 45.0]:
+		Ayarlar.asker_sayisi = boy
+		for o in [_b(320, 120, 60), _b(250, 100, 100, 50), _b(500)]:
+			var s := _ac(o, o)
+			for l in [s.muttefik_birlikleri, s.dusman_birlikleri]:
+				var cift := 0
+				var tasan := 0
+				for i in l.size():
+					for a in l[i].uyeler:
+						var p: Vector3 = l[i].yuva_konumu(a.yuva)
+						if absf(p.x) > 39.0 or absf(p.z) > 34.0 or absf(p.z) < 5.0:
+							tasan += 1
+						for j in range(i + 1, l.size()):
+							for b in l[j].uyeler:
+								if p.distance_to(l[j].yuva_konumu(b.yuva)) < 1.2:
+									cift += 1
+				denetle(cift == 0 and tasan == 0, "diziliş %d kişi %s: iç içe %d, taşan %d" % [roundi(boy * 45), o, cift, tasan])
+			var m := preload("res://kod/oyun/mevzi.gd").new(s)
+			m.sifirla(s)
+			for i in s.muttefik_birlikleri.size():
+				m.secim = i
+				m.yerlestir(s, m.hedefler[i].round())
+				denetle(m.uyari == "", "varsayılan yer kabul edilir")
+	Ayarlar.asker_sayisi = 1.0
+
+func _harita_dugmeleri() -> void:
+	var s := _ac(_b(200, 100, 60, 40), _b(200), {"savunma": true, "kusatma": true, "sur_turu": "kale"})
+	var h := preload("res://kod/oyun/taktik_harita.gd").new()
+	h.boyut(Vector2(1280, 720))
+	while s.muttefik_birlikleri.size() < 8:
+		s.muttefik_birlikleri.append(s.muttefik_birlikleri[0])
+	for i in 8:
+		denetle(not h.dugme(i).intersects(h.yavas_alani()) and not h.dugme(i).intersects(h.kapat_alani()) and (i == 0 or not h.dugme(i).intersects(h.dugme(i - 1))), "harita düğmesi %d çakışmaz" % i)
+
 func _kusatma() -> void:
 	var s := _ac(_b(160, 40), _b(60, 30), {"kusatma": true, "sur_turu": "kale", "araclar": {"koc": 1, "sur": 1, "mancinik": 1}})
 	await get_tree().physics_frame
 	denetle(s.havuz_toplam(0) > 0 and s.havuz_toplam(1) > 0, "kuşatmada yedek")
+	denetle(float(s.havuz_toplam(1)) / s.dusman_canli < 0.7 * s.havuz_toplam(0) / s.muttefik_canli, "garnizon yedeği daha az")
 	for x in Savasci.hepsi.duplicate():
 		if x.takim == 0 and x.govde.has_meta("koc"):
 			x.darbe_al(null, 99999.0)
@@ -152,6 +278,22 @@ func _kusatma() -> void:
 	_tik(s)
 	var yeni := Savasci.hepsi.slice(once)
 	denetle(not yeni.is_empty() and yeni.all(func(x): return x.takim == 1 and Dunya.taraf(x.govde.global_position) == 2), "garnizon takviyesi şehirden çıkar")
+
+	s = _ac(_b(200), _b(200), {"kusatma": true, "sur_turu": "sehir", "araclar": {"koc": 1}})
+	await get_tree().physics_frame
+	s.havuz[1] = {}
+	var kalan := 0
+	for x in Savasci.hepsi.duplicate():
+		x.moral = 1e6
+	for x in Savasci.hepsi.duplicate():
+		if x.takim == 1 and not (kalan == 0 and x.govde.birlik.has_meta("ickale")):
+			x.darbe_al(null, 99999.0)
+		elif x.takim == 1:
+			kalan += 1
+			x.moral = 90.0
+	s._say()
+	s._moral_tik()
+	denetle(kalan == 1 and Savasci.hepsi.filter(func(x): return x.takim == 1 and x.savasiyor()).is_empty(), "son muhafız teslim olur")
 
 func _uctan_uca() -> void:
 	var s := _ac(_b(150, 30, 20), _b(150, 40, 10))

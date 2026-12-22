@@ -4,7 +4,7 @@
 
 - Büyük savaşta sahaya sığmayan askerler kampta bekler (`Savas.havuz`), saf seyrelince dalga dalga gelir. Kayıp oranı bütün katılanlara göre hesaplanır. Bozgunda yedekler dağılır, eski cesetler kalkar.
 - Ayarlar: sahadaki asker 30, 45, 60, 100, 180 ve deneysel 250. Özel savaşta iki yan 500'e kadar.
-- Test: `takviye_test`. Telefonda kare hızı ölçülmedi. Sıradaki: 0.80 isteğe bağlı Kırık Tahtın Varisleri, sonra web yayını.
+- Test: `takviye_test` 101 denetim, 0 hata. Telefonda kare hızı ölçülmedi. Sıradaki: 0.80 isteğe bağlı Kırık Tahtın Varisleri, sonra web yayını.
 
 ## Önceki devam noktası
 

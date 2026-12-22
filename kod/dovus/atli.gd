@@ -158,6 +158,8 @@ func _at_oldu() -> void:
 	Ses.cal("dusme", global_position + Vector3.UP * 0.5, 2.0)
 	savasci.sessiz_cik()
 	gorsel.queue_free()
+	if Savas.ornek != null:
+		Savas.ornek.ceset_govde(self)
 	collision_layer = 0
 	collision_mask = 1
 	velocity = Vector3.ZERO

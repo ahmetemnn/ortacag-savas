@@ -29,7 +29,10 @@ func dunya(p: Vector2) -> Vector2:
 	return (p - harita.position) / u + alan.position
 
 func dugme(i: int) -> Rect2:
-	return Rect2(panel.position + Vector2(0, 7 + i * 10) * u, Vector2(35, 8.8) * u)
+	# Altıncı birlikten sonra düğmeler incelir: hız ve kapat düğmelerine binmesin
+	var n := Savas.ornek.muttefik_birlikleri.size() if Savas.ornek != null else 5
+	var adim := minf(10.0, 50.0 / maxi(1, n))
+	return Rect2(panel.position + Vector2(0, 7 + i * adim) * u, Vector2(35, adim - 1.2) * u)
 
 func yavas_alani() -> Rect2:
 	return Rect2(panel.position + Vector2(0, 57) * u, Vector2(35, 9) * u)

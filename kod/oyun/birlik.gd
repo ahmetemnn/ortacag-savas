@@ -76,6 +76,8 @@ func _manevra(delta: float) -> void:
 		yon = atan2(-cephe.x, -cephe.z)
 
 var uyeler: Array = []  # Asker veya Okcu
+var giden_olu := 0    # gövdesi kaldırılan ölüler ve sahadan çıkan kaçaklar: skor tablosu için
+var giden_kacan := 0
 var merkez := Vector3.ZERO
 var yon := 0.0  # saf cephesinin baktığı açı (rotation.y)
 var sutun := 8
@@ -114,7 +116,9 @@ func kat(yeni: Birlik) -> void:
 			s.bozguna_ugradi.disconnect(yeni.yuvalari_sik)
 		if not s.bozguna_ugradi.is_connected(yuvalari_sik):
 			s.bozguna_ugradi.connect(yuvalari_sik)
+	var once := uyeler.size()
 	uyeler = uyeler.filter(func(u): return is_instance_valid(u))
+	giden_olu += once - uyeler.size()
 	uyeler_degisti()
 	yuvalari_sik()
 	yeni.uyeler = []
