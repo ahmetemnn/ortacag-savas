@@ -96,7 +96,7 @@ func _input(e: InputEvent) -> void:
 		_skor_acik = false
 		if s.kurulum.get("turnuva", false):
 			Kampanya.savas_kazanimi(s.oyuncu.kazanim)
-			var tm: String = Kampanya.turnuva_sonucu(s.kazandi, s.turnuva_gecen)
+			var tm: String = Kampanya.turnuva_sonucu(s.kazandi, s.turnuva_gecen, int(s.seyirci), s.ok_puani)
 			if tm == "":
 				Kampanya.bekleyen_savas = {"turnuva": true, "kurulum": Kampanya.turnuva_kurulumu()}
 				Kampanya.kaydet()
@@ -258,7 +258,9 @@ func _draw() -> void:
 	var cw := u * 4.6
 	var cr := Rect2(b.x * 0.5 - cw * 0.5, u * 0.22, cw, u * 0.5)
 	_kutu(cr.grow(u * 0.08), "normal", u)
-	if not s.kurulum.has("t_takimlar"):
+	if s.kurulum.get("t_cesit", "") == "okculuk":
+		_yazi("%d puan  ·  %d ok  ·  %d sn" % [s.ok_puani, s.oyuncu.ok_sayisi, maxi(0, int(Kampanya.Turnuva.OK_SURE - s.evre_suresi)) if not s.geri_sayimda() else int(Kampanya.Turnuva.OK_SURE)], cr.position + Vector2(0, cr.size.y * 0.68), int(u * 0.24), Tema.ALTIN_ACIK, HORIZONTAL_ALIGNMENT_CENTER, cr.size.x)
+	elif not s.kurulum.has("t_takimlar"):
 		var toplam := maxf(1.0, float(s.muttefik_canli + s.dusman_canli))
 		var mo := s.muttefik_canli / toplam
 		var cic := cr.grow(-u * 0.06)
@@ -270,6 +272,11 @@ func _draw() -> void:
 	else:
 		_turnuva_seridi(s, cr, u)
 	_skor_alani = cr.grow(u * 0.15)
+	if s.kurulum.get("turnuva", false) and not s.bitti():  # seyirci ilgisi
+		var si := Rect2(cr.position.x, cr.end.y + u * 0.44, cw, u * 0.26)
+		draw_rect(si, Color(0.04, 0.03, 0.02, 0.8))
+		draw_rect(Rect2(si.position, Vector2(si.size.x * s.seyirci / 100.0, si.size.y)), Color(Tema.ALTIN, 0.75))
+		_yazi("Seyirci %%%d" % int(s.seyirci), si.position + Vector2(0, si.size.y * 0.76), int(u * 0.17), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, si.size.x)
 	if not s.bitti() and s.kurulum.get("kusatma", false) and is_instance_valid(Dunya.koc):
 		var alan := Rect2(cr.position.x, cr.end.y + u * 0.1, cw, u * 0.32)
 		draw_rect(alan, Color(0.04, 0.03, 0.02, 0.86))
@@ -453,7 +460,7 @@ func _draw() -> void:
 		_kutu(_yeniden_alani, "normal", u)
 		var dugme_yazi := "Haritaya dön" if not s.kurulum.is_empty() and not s.kurulum.get("ozel", false) else ("Tekrar çalış" if s.kurulum.get("egitim", false) else "Yeniden Savaş")
 		if s.kurulum.get("turnuva", false):
-			dugme_yazi = "Sonraki tur" if s.kazandi and s.kurulum.get("tur_adi", "") != "Final" else "Haritaya dön"
+			dugme_yazi = "Sonraki tur" if s.kazandi and not s.kurulum.get("t_son", s.kurulum.get("tur_adi", "") == "Final") else "Haritaya dön"
 		_baslik_yazi(dugme_yazi, _yeniden_alani.position + Vector2(0, _yeniden_alani.size.y * 0.64), int(u * 0.26), Tema.ALTIN_ACIK, _yeniden_alani.size.x)
 
 func _kontroller(g: Dokunmatik, u: float, o: Savasci) -> void:
@@ -629,6 +636,14 @@ func _tablo(liste: Array) -> Array:
 func _skor_tablosu(s: Savas, r: Rect2, u: float) -> float:
 	if s.kurulum.has("t_takimlar"):
 		return _turnuva_tablosu(s, r, u)
+	if s.kurulum.get("t_cesit", "") == "okculuk":
+		var sy := r.position.y + u * 0.3
+		var sl: Array = Kampanya.Turnuva.ok_siralamasi(Kampanya.turnuva, s.ok_puani) if s.bitti() and not Kampanya.turnuva.is_empty() else [["Sen", s.ok_puani]]
+		for i in sl.size():
+			_yazi("%d. %s" % [i + 1, sl[i][0]], Vector2(r.position.x + u * 0.2, sy), int(u * 0.2), Tema.ALTIN_ACIK if sl[i][0] == "Sen" else Color.WHITE)
+			_yazi("%d puan" % sl[i][1], Vector2(r.position.x, sy), int(u * 0.2), Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - u * 0.2)
+			sy += u * 0.32
+		return sy
 	var fs := int(u * 0.18)
 	var sutun := [0.0, 0.34, 0.5, 0.66, 0.82]
 	var basliklar := ["", "Başta", "Ayakta", "Ölü", "Kaçan"]

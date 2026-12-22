@@ -255,6 +255,8 @@ func _carpisma(p0: Vector3, p1: Vector3) -> bool:
 		if yerde:
 			add_to_group(&"yerdeki_ok")
 		var ses := "ok_yer"
+		if not yerde and not engel.is_empty() and engel.collider.has_meta("hedef_tahtasi") and Savas.ornek != null:
+			Savas.ornek.hedef_vuruldu(engel.collider, carpma)
 		if not yerde and not engel.is_empty():
 			ses = Savasci.TemasSesi.efekt(str(engel.collider.get_meta("temas_malzeme", "")), ses)
 		_saplan(null, ses)

@@ -156,8 +156,12 @@ func baslat() -> void:
 		Ayarlar.oyuncu_silah = Ayarlar.SILAH_SINIFLARI.find("kilic")
 	elif turnuva and kurulum.has("t_set"):
 		Ayarlar.oyuncu_silah = maxi(0, Ayarlar.SILAH_SINIFLARI.find(kurulum["t_set"]))  # turun silah seti
+	var eski_menzil: String = Ayarlar.menzilli_silah
+	if kurulum.get("t_cesit", "") == "okculuk" and not (eski_menzil.ends_with("yay") or eski_menzil.ends_with("yayi")):
+		Ayarlar.menzilli_silah = "uzun_yay"  # yarışa arbalet ve ciritle girilmez
 	oyuncu = Oyuncu.olustur(0, m_renk)
 	Ayarlar.oyuncu_silah = eski_silah
+	Ayarlar.menzilli_silah = eski_menzil
 	_kok.add_child(oyuncu)
 	oyuncu.global_position = Vector3(0, 0.1, 11.5)
 	if kurulum.has("oyuncu"):
@@ -190,6 +194,13 @@ func baslat() -> void:
 		}
 	else:
 		_kiyafet = {}
+	seyirci = 0.0
+	ok_puani = 0
+	ok_hedefleri = []
+	if turnuva:
+		_seyirci_bagla()
+	if kurulum.get("t_cesit", "") == "okculuk":
+		_hedefleri_kur()
 	if turnuva and kurulum.has("t_takimlar"):
 		_turnuva_takimlari()
 		m = {"piyade": 0, "okcu": 0, "suvari": 0, "atli_okcu": 0}
@@ -331,11 +342,12 @@ func _turnuva_takimlari() -> void:
 	var sinif: String = kurulum.get("t_set", "kilic")
 	var C := Dunya.ARENA_MERKEZ
 	var n := takimlar.size()
+	var atli: bool = kurulum.get("t_cesit", "") == "atli"
 	for t in n:
 		var tk: Dictionary = takimlar[t]
 		var a := PI * 0.5 + TAU * t / n  # takım 0 güneyde (+z), oyuncunun durduğu yer
 		var yon_vec := Vector3(cos(a), 0, sin(a))
-		var merkez := C + yon_vec * 7.0
+		var merkez := C + yon_vec * (Dunya.arena_r - 5.5)
 		var yan := Vector3(-yon_vec.z, 0, yon_vec.x)
 		var bakis := atan2(yon_vec.x, yon_vec.z)  # merkeze bakış
 		var uyeler: Array = tk["uyeler"]
@@ -343,7 +355,7 @@ func _turnuva_takimlari() -> void:
 		var adet := uyeler.size() + (1 if t == 0 else 0)
 		for j in uyeler.size():
 			var u: Dictionary = uyeler[j]
-			var asker := Asker.olustur(u["model"], t, tk["renk"], u["ad"], float(u["beceri"]), sinif)
+			var asker: Node3D = Atli.olustur(u["model"], t, tk["renk"], u["ad"], float(u["beceri"]), Atli.Tur.HUCUM) if atli else Asker.olustur(u["model"], t, tk["renk"], u["ad"], float(u["beceri"]), sinif)
 			if asker.gorsel != null:
 				# Takım rengi tabard ve kalkan: kim kimin takımında, uzaktan belli olsun
 				asker.gorsel.gorunum_uygula(0, 1, tk["renk"], (tk["renk"] as Color).lightened(0.45))
@@ -355,10 +367,16 @@ func _turnuva_takimlari() -> void:
 		if t == 0:
 			oyuncu.global_position = merkez + yan * ((0 - (adet - 1) * 0.5) * 1.6) + Vector3(0, 0.1, 0)
 			oyuncu.rotation.y = bakis
+			if atli:
+				oyuncu.yedek_at_koy(oyuncu.global_position, bakis, tk["renk"])
+				oyuncu.ata_bin()
+				oyuncu.kamera_modu(true)  # dar alanda at üstünde rakibi görmek için
 		if liste.is_empty():
 			continue
 		var b := Birlik.new()
 		b.takim = t
+		if atli:
+			b.tur = "suvari"
 		b.sutun = maxi(1, liste.size())
 		b.aralik = 1.6
 		_kok.add_child(b)
@@ -402,6 +420,95 @@ func _turnuva_izle(delta: float) -> void:
 	var hedef_konum := gp + arka * 4.5 + Vector3(0, 2.6, 0)
 	_izle_kam.global_position = _izle_kam.global_position.lerp(hedef_konum, minf(1.0, delta * 2.5))
 	_izle_kam.look_at(gp + Vector3(0, 1.2, 0))
+
+# ---------------------------------------------------------------- seyirci ve okçuluk (0.74)
+
+## Seyircinin ilgisi (0..100): isabet, blok ve devirme coşturur, beklemek soğutur.
+var seyirci := 0.0
+var ok_puani := 0
+var ok_hedefleri: Array = []  # [gövde, merkez x, sallanma genliği, çarpan]
+var _ok_bekleme := 0.0
+
+func _seyirci_bagla() -> void:
+	var s := oyuncu.savasci
+	s.isabet_etti.connect(func(h: Savasci, _m): seyirci = minf(100.0, seyirci + (22.0 if not h.canli() else 7.0)))
+	s.blokladi.connect(func(_a): seyirci = minf(100.0, seyirci + 3.0))
+	s.saldirisi_bloklandi.connect(func(_a): seyirci = minf(100.0, seyirci + 1.0))
+
+func _hedefleri_kur() -> void:
+	var C := Dunya.ARENA_MERKEZ
+	oyuncu.global_position = C + Vector3(0, 0.1, Dunya.arena_r - 4.0)
+	oyuncu.rotation.y = 0.0
+	oyuncu.ok_sayisi = Kampanya.Turnuva.OK_HAKKI
+	oyuncu.ok_azami = Kampanya.Turnuva.OK_HAKKI
+	oyuncu.yay_kus(true)
+	var halkalar := [[0.75, Color("e8dcc0")], [0.5, Color("7a2c25")], [0.24, Color("d6a83a")]]
+	for h in [[-5.0, 12.0, 0.0, 1.0], [0.0, 22.0, 0.0, 1.2], [5.0, 30.0, 2.2, 1.4]]:
+		var g := StaticBody3D.new()
+		g.name = "HedefTahtasi"
+		g.set_meta("hedef_tahtasi", true)
+		g.set_meta("temas_malzeme", "ahsap")
+		_kok.add_child(g)
+		g.global_position = C + Vector3(h[0], 1.45, Dunya.arena_r - 4.0 - h[1])
+		var sk := CollisionShape3D.new()
+		var bx := BoxShape3D.new()
+		bx.size = Vector3(1.5, 1.5, 0.16)
+		sk.shape = bx
+		g.add_child(sk)
+		for i in halkalar.size():
+			var mi := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = halkalar[i][0]
+			cm.bottom_radius = halkalar[i][0]
+			cm.height = 0.12
+			cm.radial_segments = 20
+			cm.rings = 1
+			mi.mesh = cm
+			var ml := StandardMaterial3D.new()
+			ml.albedo_color = halkalar[i][1]
+			ml.roughness = 0.95
+			mi.material_override = ml
+			mi.rotation.x = PI * 0.5
+			mi.position.z = 0.02 + i * 0.012
+			g.add_child(mi)
+		for x in [-0.5, 0.5]:  # ayaklar
+			var ay := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(0.1, 1.5, 0.1)
+			ay.mesh = bm
+			var am := StandardMaterial3D.new()
+			am.albedo_color = Color("5a4028")
+			ay.material_override = am
+			ay.position = Vector3(x, -0.72, -0.1)
+			g.add_child(ay)
+		ok_hedefleri.append([g, g.global_position.x, h[2], h[3]])
+
+## Halkaya göre puan: orta 10, kırmızı 7, dış 4; uzak hedef daha değerli.
+static func halka_puani(uzaklik: float, carpan: float) -> int:
+	return roundi((10 if uzaklik <= 0.24 else (7 if uzaklik <= 0.5 else (4 if uzaklik <= 0.78 else 0))) * carpan)
+
+func hedef_vuruldu(govde: Node3D, nokta: Vector3) -> void:
+	for h in ok_hedefleri:
+		if h[0] == govde:
+			var f: Vector3 = nokta - govde.global_position
+			var p := halka_puani(Vector2(f.x, f.y).length(), h[3])
+			if p <= 0:
+				return
+			ok_puani += p
+			seyirci = minf(100.0, seyirci + p * 1.6)
+			oyuncu.bildir("+%d puan" % p, Tema.ALTIN_ACIK)
+			return
+
+func _okculuk_tik(delta: float) -> void:
+	for h in ok_hedefleri:
+		if h[2] > 0.0:
+			h[0].global_position.x = h[1] + sin(evre_suresi * 0.9) * h[2]
+	if oyuncu.ok_sayisi <= 0:
+		_ok_bekleme += delta  # son okun hedefe varmasını bekle
+	else:
+		_ok_bekleme = 0.0
+	if _ok_bekleme > 2.0 or evre_suresi > Kampanya.Turnuva.OK_SURE:
+		_bitir(Kampanya.Turnuva.ok_siralamasi(Kampanya.turnuva, ok_puani)[0][0] == "Sen" if not Kampanya.turnuva.is_empty() else ok_puani >= 60)
 
 func _birlik_ekle(liste: Array[Birlik], b: Birlik) -> void:
 	if b != null:
@@ -766,7 +873,7 @@ func _plan_sec() -> void:
 func plan_adi() -> String:
 	if zeka != null:
 		return zeka.tanit()
-	if kurulum.has("t_takimlar"):
+	if kurulum.has("t_takimlar") or kurulum.has("t_cesit"):
 		return "%s: %s · %s" % [kurulum.get("tur_adi", "Turnuva"), kurulum["t_aciklama"], kurulum["t_set_adi"]]
 	if kurulum.get("turnuva", false):
 		return "%s: %s karşında!" % [kurulum.get("tur_adi", "Turnuva"), kurulum.get("dusman_adi", "Rakip")]
@@ -1317,7 +1424,11 @@ func _process(delta: float) -> void:
 			if _moral_sayac <= 0.0:
 				_moral_sayac = 1.0
 				_moral_tik()
-			if kurulum.has("t_takimlar"):
+			if kurulum.get("turnuva", false):
+				seyirci = maxf(0.0, seyirci - delta * 1.2)
+			if kurulum.get("t_cesit", "") == "okculuk":
+				_okculuk_tik(delta)
+			elif kurulum.has("t_takimlar"):
 				# Turnuva: son iki (finalde son bir) takım kalınca tur biter
 				var ayakta := _turnuva_ayakta()
 				if ayakta.size() <= int(kurulum.get("t_gecen", 2)):

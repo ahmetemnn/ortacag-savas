@@ -1,0 +1,4 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://araclar/turnuva_test.gd" id="1"]
+[node name="TurnuvaTest" type="Node"]
+script = ExtResource("1")

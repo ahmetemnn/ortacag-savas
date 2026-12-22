@@ -326,6 +326,10 @@ func _hucum(delta: float) -> Array:
 			_hucum_noktasi = global_position - ara.normalized() * 14.0 + ara.cross(Vector3.UP).normalized() * 8.0 * _donme_yonu
 		else:
 			_hucum_noktasi = hp + ara.normalized() * 12.0
+		if Dunya.arena:  # arenada duvara değil, kumun kenarına kadar sür
+			var ck := _hucum_noktasi - Dunya.ARENA_MERKEZ
+			ck.y = 0
+			_hucum_noktasi = Dunya.ARENA_MERKEZ + ck.limit_length(Dunya.arena_r - 4.5)
 		_hucum_suresi = 0.0
 	# Hedef ile hücum noktası arasındayken hedefe kilitlen (hedef kıpırdasa da)
 	var hedefe := hp - global_position
