@@ -49,6 +49,7 @@ var _patika_aktif := false
 var _bitki_ayrinti: Array[MultiMeshInstance3D] = []
 const ARENA_MERKEZ := Vector3(0, 0, 4)
 const ARENA_R := 12.5
+static var arena_r := ARENA_R  # atlı dövüş ve okçuluk daha geniş alanda yapılır
 ## Sur hattı (z), yüksekliği ve kapı yarı genişliği
 const SUR_Z := -27.0
 const SUR_H := 5.0
@@ -690,7 +691,7 @@ func _cimen() -> void:
 				# Toprak açıklıklarında seyrek, yapraklı çimende iri
 				if m.r > 0.62 and rng.randf() < 0.85:
 					continue
-				if arena and Vector2(x - ARENA_MERKEZ.x, z - ARENA_MERKEZ.z).length() < ARENA_R + 70.0:
+				if arena and Vector2(x - ARENA_MERKEZ.x, z - ARENA_MERKEZ.z).length() < arena_r + 70.0:
 					continue
 				var s := rng.randf_range(0.7, 1.35) * (1.25 if m.r < 0.35 else 1.0)
 				var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.8, 1.3), s))
@@ -1462,7 +1463,7 @@ const ARENA_KADEME := 7
 const ARENA_KAPI := [PI * 0.5, PI * 1.5]  # kapı kulelerinin açıları (±z)
 func _arena() -> void:
 	var C := ARENA_MERKEZ
-	var R := ARENA_R
+	var R := arena_r
 	# Kum zemin: dokulu, normal haritalı
 	var kum := MeshInstance3D.new()
 	var pm := PlaneMesh.new()

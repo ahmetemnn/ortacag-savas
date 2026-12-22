@@ -706,7 +706,7 @@ func yerlesim_ac(y: Dictionary) -> void:
 			dugmeler.append(["Taverna", func(): _taverna_penceresi(y), "taverna"])
 			dugmeler.append(["Silahçı (eşya al-sat)", func(): envanter_penceresi(y, "dukkan"), "demirci"])
 		if K.turnuva_var_mi(y):
-			metin += "\n\nŞehirde turnuva var! (%d. güne kadar)" % int(K.turnuvalar[y["ad"]])
+			metin += "\n\nŞehirde turnuva var! (%d. güne kadar)" % K.Turnuva.bitis(y)
 			dugmeler.append(["Turnuva", func(): _turnuva_penceresi(y), "kupa"])
 		if y["tur"] == "sehir" and K.baslangic != "haydut":
 			dugmeler.append(["İşletme", func(): _atolye_penceresi(y), "atolye"])
@@ -3202,9 +3202,9 @@ func _ekipman_penceresi(y: Dictionary) -> void:
 	_dugme(alt, "Geri", func(): yerlesim_ac(y))
 
 ## Harita ve şehir sahnesinden ortak: turnuva savaşına geç.
-func _turnuva_katil(y: Dictionary, bahis: int) -> String:
+func _turnuva_katil(y: Dictionary, bahis: int, cesit := "meydan", buyuk := false) -> String:
 	var K = Kampanya
-	var hata: String = K.turnuva_basla(y, bahis)
+	var hata: String = K.turnuva_basla(y, bahis, cesit, buyuk)
 	if hata != "":
 		return hata
 	K.bekleyen_savas = {"turnuva": true, "kurulum": K.turnuva_kurulumu()}
@@ -3212,20 +3212,64 @@ func _turnuva_katil(y: Dictionary, bahis: int) -> String:
 	get_tree().change_scene_to_file("res://sahneler/ana.tscn")
 	return ""
 
-func _turnuva_penceresi(y: Dictionary) -> void:
-	var K = Kampanya
-	var metin := "%s arenasında 16 savaşçılık turnuva, 4 tur:\n1. tur 4 takım × 4 kişi · 2. tur 4 takım × 2 kişi · Yarı final herkes kendi için (4 kişi) · Final bire bir.\nFinale kadar son iki takım tur atlar ve +2 ün kazanırsın. Yere düşsen bile takımın seni taşıyabilir. Finalde son ayakta kalan kazanır. Her turda herkese aynı silah verilir.\n\nGiriş ücreti: %d altın · Şampiyonluk ödülü: %d altın, +15 ün ve bir ekipman armağanı.\nKendi zaferine bahis koyabilirsin: şampiyon olursan bahsin 4 katını alırsın.\n\nAltının: %d" % [y["ad"], K.TURNUVA_UCRETI, int(K.TURNUVA_ODULU * K.Gecmis.artis("turnuva")), K.altin]
-	var dugmeler := []
-	for bahis: int in [0, 100, 300]:
-		var bh := bahis
-		var yazi := "Katıl" if bahis == 0 else "Katıl + %d bahis" % bahis
-		dugmeler.append([yazi, func():
-			var hata: String = _turnuva_katil(y, bh)
-			if hata != "":
-				kisa_mesaj(hata)])
-	dugmeler.append(["Geri", func(): yerlesim_ac(y)])
-	_pencere_ac("%s — Turnuva" % y["ad"], metin, dugmeler, 13.0)
+const TURNUVA_ANLATI := {
+	"meydan": "On altı savaşçı, dört tur. Takım dövüşüyle başlar, bire bir finalle biter. Finale kadar son iki takım tur atlar; yere düşsen bile takımın seni taşıyabilir. Herkese aynı silah verilir.",
+	"duello": "Sekiz savaşçı, bire bir üç tur. Her turda iki tarafa da aynı silah verilir. Yere düşen elenir.",
+	"atli": "Sekiz atlı, geniş arenada bire bir üç tur. Mızrakla ve atla başlarsın. Dörtnala vuran daha ağır vurur, attan düşen yaya sürdürür.",
+	"okculuk": "Üç hedef, on ok, seksen saniye. Ortadaki halka 10, kırmızı 7, dış halka 4 puan; ikinci hedef bir buçuk, uzakta sallanan hedef iki kat sayılır. İlk üç ödül alır.",
+}
 
+func _turnuva_penceresi(y: Dictionary) -> void:
+	var K := Kampanya
+	var T := K.Turnuva
+	var p := _kayan_pencere("%s arenası" % y["ad"], 15.0, 0)
+	var ic: VBoxContainer = p[1]
+	_bos_satir(ic, "Altının: %d · Giriş ücreti: %d · Sıralamada yerin: %d" % [K.altin, K.TURNUVA_UCRETI, T.yerin()])
+	var secenekler := []
+	if T.davetli(y):
+		secenekler.append([["duello", "atli", "okculuk"][int(T.durum()["davet"]["bitis"]) % 3], true])
+	if int(K.turnuvalar.get(y["ad"], 0)) >= K.gun():
+		secenekler.append([T.cesit(y), false])
+	for x in secenekler:
+		var c: String = x[0]
+		var buyuk: bool = x[1]
+		ic.add_child(Tema.baslik(("Büyük şampiyona · " if buyuk else "") + T.CESITLER[c][0], u, 0.38))
+		var s := _kart_kutusu(ic)
+		_isletme_yazisi(s, "%s\nBirincilik: %d altın, +%d ün ve bir teçhizat armağanı. Seyirciyi coşturursan ödülün büyür.%s" % [TURNUVA_ANLATI[c], K.turnuva_odulu(c, buyuk), 40 if buyuk else 15, " Yılın en iyi sekiz savaşçısı burada." if buyuk else ""])
+		var s2 := _kart_kutusu(ic)
+		_isletme_yazisi(s2, "Kendi zaferine bahis koyabilirsin. Birinci olursan bahsin dört katını alırsın.")
+		for bahis: int in [0, 100, 300]:
+			_dugme(s2, "Katıl" if bahis == 0 else "%d bahisle" % bahis, func():
+				var hata: String = _turnuva_katil(y, bahis, c, buyuk)
+				if hata != "":
+					kisa_mesaj(hata)).disabled = K.altin < K.TURNUVA_UCRETI + bahis
+	_kaydirilir(ic)
+	_dugme(p[3], "Sıralama", func(): _siralama_penceresi(func(): _turnuva_penceresi(y)))
+	_dugme(p[3], "Geri", func(): yerlesim_ac(y))
+
+## 0.74: sezonun arena sıralaması ve geçmiş şampiyonlar
+func _siralama_penceresi(geri: Callable) -> void:
+	var K := Kampanya
+	var T := K.Turnuva
+	var d: Dictionary = T.durum()
+	var p := _kayan_pencere("Arena sıralaması", 13.0, 0)
+	var ic: VBoxContainer = p[1]
+	var davet: String = T.davet_ozeti()
+	_bos_satir(ic, davet if davet != "" else "Sezon %d gün sonra biter. İlk sekize giren büyük şampiyonaya çağrılır. Birinci %d, finalist %d, yarı finalistler %d puan alır." % [maxi(0, int(d["bitis"]) - K.gun()), T.PUAN[0], T.PUAN[1], T.PUAN[2]])
+	var l: Array = T.siralama()
+	for i in l.size():
+		var s := _kart_kutusu(ic)
+		_isletme_yazisi(s, "%d. %s" % [i + 1, "%s (sen)" % K.oyuncu_adi if l[i][0] == "Sen" else l[i][0]])
+		var pl := Label.new()
+		pl.text = "%d puan" % l[i][1]
+		pl.modulate = Tema.ALTIN_ACIK if l[i][0] == "Sen" else (Color.WHITE if i < 8 else Color(1, 1, 1, 0.55))
+		s.add_child(pl)
+	if not d["unvan"].is_empty():
+		ic.add_child(Tema.baslik("Şampiyonlar", u, 0.36))
+		for i in range(d["unvan"].size() - 1, -1, -1):
+			_bos_satir(ic, "%d. gün · %s" % [d["unvan"][i][1], K.oyuncu_adi if d["unvan"][i][0] == "Sen" else d["unvan"][i][0]])
+	_kaydirilir(ic)
+	_dugme(p[3], "Geri", geri)
 
 # ---------------------------------------------------------------- ipuçları, bilgi kartı, günlük
 
@@ -3389,7 +3433,7 @@ func bilgi_karti(nesne: Dictionary, yerlesim: bool, ekran: Vector2) -> void:
 		if K.oyuncuya_dusman(K.yer_krallik(y)):
 			satir.call("", "Sana karşı", "Düşman", Tema.KIRMIZI)
 		if K.turnuva_var_mi(y):
-			satir.call("kupa", "Turnuva", "%d. güne kadar" % int(K.turnuvalar[y["ad"]]), Tema.ALTIN_ACIK)
+			satir.call("kupa", "Turnuva", "%d. güne kadar" % K.Turnuva.bitis(y), Tema.ALTIN_ACIK)
 	else:
 		var d := nesne
 		var oy: bool = d["tur"] == "oyuncu"

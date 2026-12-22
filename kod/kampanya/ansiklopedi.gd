@@ -479,7 +479,7 @@ static func _yerlesim_sayfasi(a, sayfa: VBoxContainer, ad: String) -> void:
 	_satir(a, sayfa, "pazar", "Ürettikleri", ", ".join(ur) if not ur.is_empty() else "—")
 	_satir(a, sayfa, "harita", "Arazi", {"ova": "Ova", "orman": "Orman", "dag": "Dağlık", "kar": "Karlı dağ", "col": "Çöl", "bozkir": "Bozkır", "kiyi": "Kıyı", "volkan": "Volkanik"}.get(resim.biyom, resim.biyom))
 	if K.turnuva_var_mi(y):
-		_satir(a, sayfa, "kupa", "Turnuva", "%d. güne kadar" % int(K.turnuvalar[y["ad"]]), Tema.ALTIN_ACIK)
+		_satir(a, sayfa, "kupa", "Turnuva", "%d. güne kadar" % K.Turnuva.bitis(y), Tema.ALTIN_ACIK)
 	_satir(a, sayfa, "krallik", "Durum", "Tarafsız" if bagimsiz else ("Savaşta" if K.krallik_savasta(y["krallik"]) else "Barışta"),
 		Tema.KIRMIZI if not bagimsiz and K.krallik_savasta(y["krallik"]) else Tema.YESIL)
 	_bolum(a, sayfa, "Yakındaki yerleşimler")

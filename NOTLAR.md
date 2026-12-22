@@ -969,3 +969,10 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 - Aynı olay otuz gün içinde yinelenirse etkisi yarıya, üçte bire iner. Korku günde 0,25, saygı 0,08, güven 0,06 söner.
 - Aynı anda en çok üç söz. Tutulan söz lordun krallığıyla ilişkiyi 3 artırır, bozulan 6 azaltır; kendi lordunda bağlılığa yansır.
 - Dokunmama sözü saldırı anında bozulur; lord saldırırsa ya da savaş bitip söz anlamsızlaşırsa cezasız düşer. Aynı lorda 25 günde bir söz verilir. Hal hatır ve övgü saygıyı ve güveni 25'ten öteye taşımaz.
+
+### 0.74.0 · Turnuvalar ve şampiyona
+- Çeşit, şehir adı ve bitiş gününden türetilir. Birincilik: meydan 600, düello 450, atlı 550, okçuluk 400, şampiyona 2000 altın; seyirci ilgisi ödülü en çok %40 artırır.
+- Sezon puanı 10/6/3/3. Oyuncunun katılmadığı turnuvalarda puanı müdavimler paylaşır.
+- Okçuluk: on ok, seksen saniye; halkalar 10/7/4, uzaklığa göre 1, 1,5 ve 2 kat. Atış çizgisi geçilmez, yere düşen ok geri alınmaz.
+- Tur sonucu düğmeye basılmadan, savaş biter bitmez işlenir ve kaydedilir (`Savas._turnuva_isle`). İlk turlarda elenen puan almaz (`[9, 2, 1]`, meydanda `[9, 9, 2, 1]`).
+- Davet edilen şehirde olağan turnuva olmayabilir: son gün her yerde `Turnuva.bitis(y)` ile okunur.

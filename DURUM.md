@@ -1,5 +1,13 @@
 # Devam noktası
 
+**0.74.0 · claude/0.74-turnuvalar → geliştirme dalı**
+
+- `kod/kampanya/turnuva.gd` (kayıt: `sampiyona`): meydan, düello, atlı dövüş ve okçuluk; arena müdavimlerinin sıralaması, altmış günlük sezon, ilk sekize büyük şampiyona daveti.
+- Sahne: atlı dövüş ve okçuluk geniş arenada (`Dunya.arena_r`), okçulukta üç hedef tahtası (`Savas.hedef_vuruldu`), seyirci ilgisi çubuğu ödülü büyütür. Süren eski turnuva kayıtları (çeşit alanı yok) meydan sayılır.
+- Test: `turnuva_test` 99 denetim, 0 hata (PT=115 ile). Telefon yok. Sıradaki: 0.75 kuşatma süresi, kamp, kaynak, ikmal, teslim ve yardım ordusu.
+
+## Önceki devam noktası
+
 **0.73.0 · claude/0.73-hafiza → geliştirme dalı**
 
 - `kod/kampanya/hafiza.gd` (kayıt: `hafiza`, lord adına göre): saygı, korku, güven, son beş anı, üç yengiden sonra rakiplik, üç tür söz (dokunmama, altın, düşmanını yenme) ve huya göre konuşma.

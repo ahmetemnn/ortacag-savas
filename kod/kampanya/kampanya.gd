@@ -122,6 +122,7 @@ var altin := 0:
 var taht := {}  # yönetim biçimi, başkent, meşruiyet, kanunlar: yonetim.gd
 var soylular := {}  # lordların bağlılığı, saray koltukları, istekler, veraset: soylular.gd
 var diplomasi := {}  # güven, saldırmazlık, haraç, savaş nedeni, teklifler: diplomasi.gd
+var sampiyona := {}  # arena sıralaması, sezon ve davet: turnuva.gd
 var hafiza := {}  # lordların oyuncu hakkındaki anıları ve sözler: hafiza.gd
 var aile := {}  # yaş, çocuklar, soy ağacı: aile.gd
 var gecmis := ""  # 0.70 başlangıç geçmişi (gecmis.gd); eski kayıtta boş
@@ -634,6 +635,7 @@ func yeni_oyun(bas: String, krallik := -1, hemen_kaydet := true, gecmis_ := "") 
 	casusluk = {}
 	icsavas = {}
 	hafiza = {}
+	sampiyona = {}
 	Aile.baslat()
 	taht = {}
 	soylular = {}
@@ -1171,7 +1173,7 @@ func yenildi(o: Dictionary) -> void:
 # ---------------------------------------------------------------- kayıt
 
 func _kayit_verisi() -> Dictionary:
-	return {"gecmis": gecmis, "aile": aile, "hafiza": hafiza, "meslek": meslek, "mizac": mizac, "ustalik": ustalik,
+	return {"gecmis": gecmis, "aile": aile, "hafiza": hafiza, "sampiyona": sampiyona, "meslek": meslek, "mizac": mizac, "ustalik": ustalik,
 		"yasa": yasa, "destek": destek, "oylama_gunu": oylama_gunu, "soy": soy, "es": es, "oyuncu_adi": oyuncu_adi, "oyuncu_model": oyuncu_model, "oyuncu_renk": oyuncu_renk, "oyuncu_renk2": oyuncu_renk2, "oyuncu_simge": oyuncu_simge,
 		"oyuncu_gorunus": oyuncu_gorunus, "oyuncu_hikaye": oyuncu_hikaye, "oyuncu_koken": oyuncu_koken, "gorevler": gorevler, "kesif": kesif, "ikmal": ikmal, "sifa": sifa, "ticaret": ticaret, "maliye": maliye, "taht": taht, "soylular": soylular, "diplomasi": diplomasi, "casusluk": casusluk, "icsavas": icsavas,
 		"ozet": {"ad": oyuncu_adi, "gun": gun(), "altin": altin, "asker": toplam(oyuncu()["birlik"]) if not ordular.is_empty() else 0, "baslangic": baslangic, "gecmis": gecmis, "seviye": seviye},
@@ -1374,6 +1376,7 @@ func yukle(y := -1) -> bool:
 	diplomasi = Diplomasi.dogrula(d["diplomasi"]) if d.get("diplomasi") is Dictionary and not d["diplomasi"].is_empty() else {}
 	casusluk = Casusluk.dogrula(d["casusluk"]) if d.get("casusluk") is Dictionary and not d["casusluk"].is_empty() else {}
 	icsavas = IcSavas.dogrula(d.get("icsavas"))
+	sampiyona = Turnuva.dogrula(d.get("sampiyona"))
 	hafiza = Hafiza.dogrula(d.get("hafiza"))
 	aile = Aile.dogrula(d.get("aile"))
 	Aile.es_onar()
@@ -2682,6 +2685,7 @@ func atolye_sayisi() -> int:
 
 const Uretim := preload("res://kod/kampanya/uretim.gd")
 
+const Turnuva := preload("res://kod/kampanya/turnuva.gd")
 const Hafiza := preload("res://kod/kampanya/hafiza.gd")
 const Aile := preload("res://kod/kampanya/aile.gd")
 const Beceri := preload("res://kod/kampanya/beceri.gd")
@@ -3946,6 +3950,8 @@ const TURNUVA_UCRETI := 100
 const TURNUVA_ODULU := 600
 
 func turnuva_var_mi(y: Dictionary) -> bool:
+	if Turnuva.davetli(y):
+		return true
 	return y["tur"] == "sehir" and int(turnuvalar.get(y["ad"], 0)) >= gun() and not oyuncuya_dusman(yer_krallik(y))
 
 func _turnuva_ac() -> void:
@@ -3962,6 +3968,8 @@ func _turnuva_gunu() -> void:
 			etkin += 1
 		else:
 			turnuvalar.erase(ad)
+			Turnuva.baskalari()
+	Turnuva.gunluk()
 	if etkin < 4 and randf() < 0.35:
 		_turnuva_ac()
 
@@ -3977,25 +3985,24 @@ const TURNUVA_SETLERI := [["kilic", "Kılıç ve kalkan"], ["balta", "Balta ve k
 const TURNUVA_RENKLERI := [Color("41587f"), Color("8a3a2c"), Color("a3843e"), Color("4d6a3c")]
 const TURNUVA_RENK_ADLARI := ["Mavi", "Kızıl", "Sarı", "Yeşil"]
 
-func turnuva_basla(y: Dictionary, bahis: int) -> String:
+func turnuva_basla(y: Dictionary, bahis: int, cesit := "meydan", buyuk := false) -> String:
 	if not turnuva.is_empty() or not bekleyen_savas.is_empty():
 		return "Devam eden bir karşılaşma var."
+	if not Turnuva.CESITLER.has(cesit) or (buyuk and not Turnuva.davetli(y)):
+		return "Böyle bir turnuva yok."
 	if bahis not in [0, 100, 300]:
 		return "Geçersiz bahis."
 	if altin < TURNUVA_UCRETI + bahis:
 		return "Yeterli altının yok."
 	altin -= TURNUVA_UCRETI + bahis
-	var adlar := TURNUVA_ADLARI.duplicate()
-	adlar.shuffle()
-	var katilimci := [{"ad": "Sen", "beceri": 0.0, "model": "paladin"}]
-	for i in 15:
-		var ad: String = adlar[i] if i < adlar.size() else "Savaşçı %d" % (i + 1)
-		katilimci.append({"ad": ad, "beceri": randf_range(0.4, 0.74), "model": ["paladin", "sovalye"][randi() % 2]})
-	var kalan := []
-	for i in 16:
-		kalan.append(i)
-	turnuva = {"yer": y["ad"], "tur": 0, "katilimci": katilimci, "kalan": kalan, "bahis": bahis}
-	turnuvalar.erase(y["ad"])
+	var t := {"yer": y["ad"], "tur": 0, "bahis": bahis, "cesit": cesit, "buyuk": buyuk, "tohum": randi() % 100000}
+	t["katilimci"] = Turnuva.katilimcilar(Turnuva.kisi_sayisi(t), buyuk)
+	t["kalan"] = range(Turnuva.kisi_sayisi(t))
+	turnuva = t
+	if buyuk:
+		Turnuva.durum()["davet"] = {}
+	else:
+		turnuvalar.erase(y["ad"])
 	_turnuva_eslestir()
 	return ""
 
@@ -4003,12 +4010,13 @@ func turnuva_basla(y: Dictionary, bahis: int) -> String:
 func _turnuva_gecerli() -> bool:
 	if not turnuva.has_all(["tur", "yer", "katilimci", "takimlar", "set", "bahis"]):
 		return false
-	if not turnuva.tur is int or turnuva.tur < 0 or turnuva.tur >= TURNUVA_TURLARI.size():
+	if not turnuva.tur is int or turnuva.tur < 0 or turnuva.tur >= Turnuva.turlar(turnuva).size() or not Turnuva.CESITLER.has(turnuva.get("cesit", "meydan")):
 		return false
 	if not turnuva.set is int or turnuva.set < 0 or turnuva.set >= TURNUVA_SETLERI.size():
 		return false
-	var bicim: Dictionary = TURNUVA_TURLARI[turnuva.tur]
-	if not turnuva.katilimci is Array or turnuva.katilimci.size() != 16:
+	var bicim: Dictionary = Turnuva.turlar(turnuva)[turnuva.tur]
+	var kisi_sayisi := Turnuva.kisi_sayisi(turnuva)
+	if not turnuva.katilimci is Array or turnuva.katilimci.size() != kisi_sayisi:
 		return false
 	if not turnuva.takimlar is Array or turnuva.takimlar.size() != bicim.takim:
 		return false
@@ -4017,7 +4025,7 @@ func _turnuva_gecerli() -> bool:
 		if not takim is Array or takim.size() != bicim.kisi:
 			return false
 		for id in takim:
-			if not id is int or id < 0 or id >= 16 or gorulen.has(id):
+			if not id is int or id < 0 or id >= kisi_sayisi or gorulen.has(id):
 				return false
 			var kisi = turnuva.katilimci[id]
 			if not kisi is Dictionary or not kisi.has_all(["ad", "model", "beceri"]):
@@ -4026,7 +4034,7 @@ func _turnuva_gecerli() -> bool:
 	return turnuva.takimlar[0].has(0)
 
 func _turnuva_eslestir() -> void:
-	var bicim: Dictionary = TURNUVA_TURLARI[int(turnuva["tur"])]
+	var bicim: Dictionary = Turnuva.turlar(turnuva)[int(turnuva["tur"])]
 	var digerleri: Array = (turnuva["kalan"] as Array).filter(func(i): return i != 0)
 	digerleri.shuffle()
 	var takimlar := []
@@ -4040,6 +4048,8 @@ func _turnuva_eslestir() -> void:
 		takimlar.append(uyeler)
 	turnuva["takimlar"] = takimlar
 	turnuva["set"] = randi() % TURNUVA_SETLERI.size()
+	if turnuva.get("cesit", "") == "atli":
+		turnuva["set"] = 2  # mızrak
 
 func turnuva_kurulumu() -> Dictionary:
 	if not turnuva.has("takimlar"):
@@ -4048,7 +4058,8 @@ func turnuva_kurulumu() -> Dictionary:
 	var y := yerlesim_bul(turnuva["yer"])
 	var p: Vector2 = y["konum"] if not y.is_empty() else o["konum"]
 	var tur := int(turnuva["tur"])
-	var bicim: Dictionary = TURNUVA_TURLARI[tur]
+	var cesit: String = turnuva.get("cesit", "meydan")
+	var bicim: Dictionary = Turnuva.turlar(turnuva)[tur]
 	var takimlar := []
 	for t in (turnuva["takimlar"] as Array).size():
 		var uyeler := []
@@ -4060,31 +4071,46 @@ func turnuva_kurulumu() -> Dictionary:
 		takimlar.append({"renk": TURNUVA_RENKLERI[t], "ad": TURNUVA_RENK_ADLARI[t], "uyeler": uyeler})
 	var set_: Array = TURNUVA_SETLERI[int(turnuva["set"])]
 	var aciklama := "%d takım × %d kişi" % [bicim["takim"], bicim["kisi"]] if int(bicim["kisi"]) > 1 else ("herkes kendi için, %d kişi" % bicim["takim"] if int(bicim["takim"]) > 2 else "bire bir")
-	return {"turnuva": true, "muttefik": {"piyade": 0, "okcu": 0, "suvari": 0, "atli_okcu": 0},
+	var kur := {"turnuva": true, "muttefik": {"piyade": 0, "okcu": 0, "suvari": 0, "atli_okcu": 0},
 		"dusman": {"piyade": 1, "okcu": 0, "suvari": 0, "atli_okcu": 0},
 		"m_renk": TURNUVA_RENKLERI[0], "d_renk": TURNUVA_RENKLERI[1], "m_model": "paladin", "d_model": "sovalye",
 		"m_boluk": [["kilic", 1.0]], "d_boluk": [["kilic", 1.0]], "d_beceri": 0.5,
 		"m_beceri": 0.5, "m_moral": 100.0, "m_can": 100.0, "biyom": biyom(p.x, p.y), "dusman_adi": "Rakipler",
 		"tur_adi": bicim["ad"], "oyuncu": oyuncu_gelisimi(set_[0]),
 		"t_takimlar": takimlar, "t_set": set_[0], "t_set_adi": set_[1], "t_aciklama": aciklama,
-		"t_gecen": 1 if tur == TURNUVA_TURLARI.size() - 1 else 2}
+		"t_gecen": 2 if cesit == "meydan" and tur < TURNUVA_TURLARI.size() - 1 else 1, "t_cesit": cesit, "t_buyuk": turnuva.get("buyuk", false), "t_son": tur == Turnuva.turlar(turnuva).size() - 1}
+	if cesit == "okculuk":
+		kur.erase("t_takimlar")
+		kur["dusman"]["piyade"] = 0
+		kur["t_aciklama"] = "üç hedef, %d ok" % Turnuva.OK_HAKKI
+		kur["t_set_adi"] = "yay"
+	return kur
 
 ## Bir tur bitti. gecen: üst tura geçen takımların sırası. Turnuva sürüyorsa "" döner, bittiyse sonuç metni.
-func turnuva_sonucu(kazandi: bool, gecen: Array = []) -> String:
+func turnuva_sonucu(kazandi: bool, gecen: Array = [], seyirci := 0, ok_puani := 0) -> String:
 	if not _turnuva_gecerli():
 		turnuva = {}
 		return "Turnuva kaydı geçersiz. Kampanyaya dönüyorsun."
 	var t := turnuva
 	var tur: int = t["tur"]
-	var bicim: Dictionary = TURNUVA_TURLARI[tur]
+	var bicim: Dictionary = Turnuva.turlar(t)[tur]
+	var cesit: String = t.get("cesit", "meydan")
+	var buyuk: bool = t.get("buyuk", false)
+	var tek: bool = cesit != "meydan"
+	if cesit == "okculuk":
+		return _okculuk_sonucu(t, ok_puani, seyirci)
 	if not kazandi:
 		turnuva = {}
+		if buyuk:
+			Turnuva._baskasi_sampiyon()
+		else:
+			Turnuva.bitti([9, 2, 1][tur] if tek else [9, 9, 2, 1][tur], t["katilimci"])
 		# Geçilen turların ünü zaten işlendi.
 		haber("Gün %d: %s turnuvasında elendin (%s)." % [gun(), t.yer, bicim.ad])
-		return "TURNUVA: %s aşamasında takımın yenildi ve elendin.\n%s" % [bicim["ad"],
+		return "TURNUVA: %s aşamasında %s ve elendin.\n%s" % [bicim["ad"], "yenildin" if tek else "takımın yenildi",
 			("Bahsini (%d altın) kaybettin." % t["bahis"]) if t["bahis"] > 0 else "Bir dahaki sefere!"]
 	# Eksik/tekrarlı sonuçta bir sonraki turu boş takımlarla başlatma.
-	var gerekli := 1 if tur == TURNUVA_TURLARI.size() - 1 else 2
+	var gerekli := 1 if tek or tur == TURNUVA_TURLARI.size() - 1 else 2
 	var kazananlar := [0]
 	for ti in gecen:
 		if ti is int and ti > 0 and ti < t.takimlar.size() and not kazananlar.has(ti):
@@ -4094,24 +4120,66 @@ func turnuva_sonucu(kazandi: bool, gecen: Array = []) -> String:
 	var yeni := []
 	for ti in kazananlar:
 		yeni.append_array(t.takimlar[ti])
+	if tek:
+		yeni = Turnuva.eleme(t["kalan"], t["katilimci"], int(t["takimlar"][1][0]))
 	t["kalan"] = yeni
 	t["tur"] = tur + 1
-	if int(t["tur"]) < TURNUVA_TURLARI.size():
+	t["seyirci"] = maxi(int(t.get("seyirci", 0)), seyirci)
+	if int(t["tur"]) < Turnuva.turlar(t).size():
 		un += 2
 		_turnuva_eslestir()
 		return ""
 	# Şampiyon
+	return _turnuva_kazanildi(t, turnuva_odulu(cesit, buyuk))
+
+## Birincilik ödülü (bahis ve seyirci payı hariç)
+func turnuva_odulu(cesit: String, buyuk := false) -> int:
+	var o: int = Turnuva.SAMPIYON_ODULU if buyuk else {"duello": 450, "atli": 550, "okculuk": 400}.get(cesit, TURNUVA_ODULU)
+	return int(o * Gecmis.artis("turnuva"))
+
+func _turnuva_kazanildi(t: Dictionary, taban: int) -> String:
 	turnuva = {}
-	var odul := int(TURNUVA_ODULU * Gecmis.artis("turnuva")) + int(t["bahis"]) * 4
+	var buyuk: bool = t.get("buyuk", false)
+	var ilgi := int(t.get("seyirci", 0))
+	var atilan := int(taban * ilgi / 250.0)  # coşan seyirci arenaya para atar
+	var odul := taban + atilan + int(t["bahis"]) * 4
+	Maliye.kalem = "sozlesme"
 	altin += odul
-	un += 15
-	var metin := "TURNUVA ŞAMPİYONU! %s turnuvasını kazandın.\nÖdül: %d altın%s · +15 ün" % [t["yer"], odul, (" (bahsin 4 katı dahil)" if t["bahis"] > 0 else "")]
+	var unu := 40 if buyuk else 15
+	un += unu
+	if buyuk:
+		Turnuva._sampiyon("Sen")
+		Turnuva._yeni_sezon()
+	else:
+		Turnuva.bitti(0, t["katilimci"])
+	var metin := "%s %s turnuvasını kazandın.\nÖdül: %d altın%s · +%d ün" % ["BÜYÜK ŞAMPİYON!" if buyuk else "TURNUVA ŞAMPİYONU!", t["yer"], odul, (" (bahsin 4 katı dahil)" if t["bahis"] > 0 else ""), unu]
+	if atilan > 0:
+		metin += "\nSeyirci ilgisi %%%d: arenaya %d altın attılar." % [ilgi, atilan]
 	var armagan := Esyalar.rastgele(3, 4)
 	if armagan != "":
 		esya_ekle(armagan)
 		metin += "\nArmağan: %s (envanterine eklendi)" % Esyalar.ad(armagan)
 	haber("Gün %d: %s turnuvasını kazandın!" % [gun(), t["yer"]])
 	return metin
+
+func _okculuk_sonucu(t: Dictionary, puan: int, seyirci: int) -> String:
+	var l: Array = Turnuva.ok_siralamasi(t, puan)
+	var sira: int = l.find_custom(func(x): return x[0] == "Sen")
+	var liste := "\n".join(range(mini(4, l.size())).map(func(i): return "%d. %s · %d puan" % [i + 1, l[i][0], l[i][1]]))
+	t["seyirci"] = seyirci
+	if sira == 0:
+		return _turnuva_kazanildi(t, turnuva_odulu("okculuk", t.get("buyuk", false))) + "\n" + liste
+	turnuva = {}
+	if t.get("buyuk", false):
+		Turnuva._baskasi_sampiyon()
+	else:
+		Turnuva.bitti(sira, t["katilimci"])
+	var pay := int(turnuva_odulu("okculuk") * [0.0, 0.5, 0.25][sira]) if sira < 3 else 0
+	Maliye.kalem = "sozlesme"
+	altin += pay
+	haber("Gün %d: %s okçuluk turnuvasında %d. oldun." % [gun(), t["yer"], sira + 1])
+	return "OKÇULUK: %d. oldun, %d puan topladın.%s%s\n%s" % [sira + 1, puan, "\nÖdül: %d altın" % pay if pay > 0 else "",
+		"\nBahsini (%d altın) kaybettin." % t["bahis"] if t["bahis"] > 0 else "", liste]
 
 # ---------------------------------------------------------------- görevler (karakter hikâyesinin yola çıkış olayı)
 
@@ -4285,6 +4353,7 @@ func _miras_uygula(ad: String, son: String) -> void:
 	if not es.is_empty():
 		ad = es.varis  # meclis düzeninde son sözü lordlar söyler
 	Aile.devral(ad, son)
+	Turnuva.devral(oyuncu_adi)
 	oyuncu_adi = ad
 	if statu == "kral":
 		if not taht.is_empty():
