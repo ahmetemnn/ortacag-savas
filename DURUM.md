@@ -4,6 +4,7 @@
 
 - `kod/kampanya/casusluk.gd` (kayıt: `casusluk`): tavernada tutulan casuslar, beş görev (haber, kapı planı, ambar, lord nifakı, söylenti), yakalanma ve kurtarma, dört kademe karşı istihbarat, yabancı casus kararları, saray komplosu ve ipuçları.
 - Casus tutulmadıkça ve oyuncunun toprağı olmadıkça hiçbir etkisi yoktur. Telefon yok.
+- İnceleme sonrası: onay penceresinden dönen kayan pencereler `_kayma()` kullanır (silinmiş ScrollContainer okunmaz); taverna artık kayan pencere, "Geri" sabit. `casus_test` 96 denetim, 0 hata; tam regresyonda gerçek hata yok.
 - Sıradaki: 0.69 iç savaş, kopuş, lord hizipleri, taht iddiası, sürgün ve yeniden birleşme; sonra 0.70 ve web yayını.
 
 ## Önceki devam noktası

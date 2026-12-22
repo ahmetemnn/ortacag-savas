@@ -943,4 +943,5 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 ### 0.68.0 · Casusluk ve saray komploları
 - Casus başına haftada beceri x 12 altın; en çok üç casus, kurnazlık 6'da dört. Başarı 0,46 + beceri x 0,09 - görev zorluğu. Başarısızlığın yarısında yakalanır.
 - Karşı istihbarat haftada 0/25/60/110 altın, yabancı casusu %10/35/60/82 yakalar.
-- Komplo: bağlılığı 38 altındaki bir lorddan, üç lorddan fazlası varken çıkar; 16 gün sürer. İpucu şüphelileri yarıya indirir, haini hiç elemez. Yanlış suçlama 6 meşruiyet ve ağır küskünlük getirir.
+- Karşı istihbarat ücreti her gün yedide bir kesilir; casus ücreti ve bu ücret gerekirse kasadan tamamlanır. Aynı ambar 15 günde bir yakılabilir. Söylenti müttefiki hedef seçmez.
+- Komplo: en az üç lord ve bağlılığı 38 altında bir lord varken çıkar; elebaşı bağlılığı 60 altındakilerden (en az üç aday) ağırlıkla seçilir. 16 gün sürer. İpucu şüphelileri yarıya indirir, haini hiç elemez. Yanlış suçlama 6 meşruiyet ve ağır küskünlük getirir.

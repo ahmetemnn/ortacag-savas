@@ -385,6 +385,9 @@ func pencere_acik() -> bool:
 	return _pencere != null
 
 func _pencere_kapat() -> void:
+	if is_instance_valid(_kayan):
+		_kayan_yer = _kayan.scroll_vertical
+		_kayan = null
 	if _pencere != null:
 		_pencere.queue_free()
 		_pencere = null
@@ -1901,36 +1904,43 @@ func _taverna_penceresi(y: Dictionary) -> void:
 	K.yoldas_hazirla(y)
 	var ad: String = y.get("yoldas", "")
 	var metin := "Yoldaşların: %d/%d" % [K.yoldaslar.size(), K.Yoldas.azami()]
-	var dugmeler := []
+	var bolumler := []
 	if ad == "":
-		metin += "\n\nBugün tavernada işine yarayacak kimse yok. Birkaç gün sonra tekrar uğra."
+		bolumler.append([metin + "\n\nBugün tavernada işine yarayacak kimse yok. Birkaç gün sonra tekrar uğra."])
 	else:
 		var kisi: Array = K.Yoldas.KISILER.get(ad, [])
 		var oyku: Dictionary = K.Yoldas.Oykuler.LISTE.get(ad, {})
 		metin += "\n\n%s. %s\n\"%s\"" % [ad, oyku.get("tarif", ""), oyku.get("teklif", "Kılıcım satılık.")]
 		if not kisi.is_empty():
 			metin += "\nEn iyi yaptığı iş: %s." % K.Yoldas.GOREVLER[kisi[1]][0].to_lower()
-		dugmeler.append(["Yanına al (%d altın)" % K.Yoldas.fiyat(ad), func():
+		bolumler.append([metin, "Yanına al (%d altın)" % K.Yoldas.fiyat(ad), func():
 			var h: String = K.yoldas_al(y)
 			kisa_mesaj(h if h != "" else "%s sana katıldı!" % ad)
 			_taverna_penceresi(y)])
 	var pt: Dictionary = K.Birlikler.parali_teklif(y)
 	if not pt.is_empty():
 		var B := Kampanya.Birlikler
-		metin += "\n\nKöşede %d kişilik bir paralı bölük içiyor: %s (%s). Her biri iki kat maaş ister, maaş aksarsa giderler." % [pt["sayi"], B.ad(pt["id"]), K.TUR_ADI[B.tur(pt["id"])].to_lower()]
-		dugmeler.append(["Bölüğü tut (%d altın)" % pt["bedel"], func():
+		metin = "Köşede %d kişilik bir paralı bölük içiyor: %s (%s). Her biri iki kat maaş ister, maaş aksarsa giderler." % [pt["sayi"], B.ad(pt["id"]), K.TUR_ADI[B.tur(pt["id"])].to_lower()]
+		bolumler.append([metin, "Bölüğü tut (%d altın)" % pt["bedel"], func():
 			var h: String = B.parali_tut(y)
 			kisa_mesaj(h if h != "" else "Bölük sancağının altına girdi")
 			_taverna_penceresi(y)])
 	var cs: Dictionary = K.Casusluk.aday(y)
 	if not cs.is_empty():
-		metin += "\n\nKapıya yakın masada bir %s oturuyor. Adının %s olduğunu, her kapının bir de arkası bulunduğunu söylüyor. Casusluk becerisi %d/5, haftalığı %d altın." % [cs["kilik"], cs["ad"], cs["beceri"], cs["beceri"] * K.Casusluk.HAFTALIK]
-		dugmeler.append(["Casus tut (%d altın)" % cs["bedel"], func():
+		metin = "Kapıya yakın masada bir %s oturuyor. Adının %s olduğunu, her kapının bir de arkası bulunduğunu söylüyor. Casusluk becerisi %d/5, haftalığı %d altın." % [cs["kilik"], cs["ad"], cs["beceri"], cs["beceri"] * K.Casusluk.HAFTALIK]
+		bolumler.append([metin, "Casus tut (%d altın)" % cs["bedel"], func():
 			var h: String = K.Casusluk.tut(y)
 			kisa_mesaj(h if h != "" else "%s artık senin için dinliyor. Klan ekranından görev ver." % cs["ad"], 4.0)
 			_taverna_penceresi(y)])
-	dugmeler.append(["Geri", func(): yerlesim_ac(y)])
-	_pencere_ac("%s — Taverna" % y["ad"], metin, dugmeler, 12.0)
+	var p := _kayan_pencere("%s — Taverna" % y["ad"], 12.0, 0)
+	var ic: VBoxContainer = p[1]
+	for i in bolumler.size():
+		var s := _kart_kutusu(ic)
+		_isletme_yazisi(s, bolumler[i][0])
+		if bolumler[i].size() > 1:
+			_dugme(s, bolumler[i][1], bolumler[i][2])
+	_kaydirilir(ic)
+	_dugme(p[3], "Geri", func(): yerlesim_ac(y))
 	Ses.ortam_muzik("sehir", "sakin")
 
 ## Yoldaş sayfası: tanıtım, sadakat, görev
@@ -2433,13 +2443,13 @@ func _casus_penceresi(kaydirma := 0) -> void:
 	var ic: VBoxContainer = p[1]
 	var sc: ScrollContainer = p[2]
 	var tazele := func(h: String, basari: String):
-		_casus_penceresi(sc.scroll_vertical)
+		_casus_penceresi(_kayma())
 		if h != "" or basari != "":
 			kisa_mesaj(h if h != "" else basari, 3.0)
 	var ko: Dictionary = d["komplo"]
 	if not ko.is_empty():
 		ic.add_child(Tema.baslik("Sarayda komplo var", u, 0.36))
-		_bos_satir(ic, "Lordlarından biri sana karşı çalışıyor. %d gün içinde bulmazsan planını gerçekleştirir. İpuçları şüphelileri azaltır; karşı istihbarat ipucu bulma olasılığını artırır. Hain, sana küskün olanlardan biridir; gönlünü alırsan vazgeçer." % maxi(0, C.KOMPLO_SURE - (K.gun() - int(ko["gun"]))))
+		_bos_satir(ic, "Lordlarından biri sana karşı çalışıyor. %d gün içinde bulmazsan planını gerçekleştirir. İpuçları şüphelileri azaltır; karşı istihbarat ipucu bulma olasılığını artırır. Küskün lordlar daha çok kuşku çeker ama elebaşı gülümseyen biri de olabilir. Hainin gönlünü alırsan vazgeçer." % maxi(0, C.KOMPLO_SURE - (K.gun() - int(ko["gun"]))))
 		var s0 := _kart_kutusu(ic)
 		_isletme_yazisi(s0, "%d şüpheli · %d ipucu" % [ko["supheli"].size(), ko["ipucu"]])
 		_dugme(s0, "Hizmetkârları sorgula · %d" % C.SORGU_BEDELI, func(): tazele.call(C.sorgu(), "Biri dilini tutamadı")).disabled = ko["supheli"].size() <= 1 or K.altin < C.SORGU_BEDELI
@@ -2447,7 +2457,7 @@ func _casus_penceresi(kaydirma := 0) -> void:
 			var s := _kart_kutusu(ic)
 			_isletme_yazisi(s, "%s · %s" % [ad, K.Soylular.HUYLAR[K.Soylular.huy(ad)][0].to_lower()])
 			_dugme(s, "Suçla", func(): _pencere_ac("Suçlama", "%s suçluysa toprakları sana kalır, kendisi sürülür. Suçsuzsa sana ağır küser, meşruiyetin 6 azalır ve asıl hain izini kaybettirir." % ad, [
-				["Suçla", func(): tazele.call(C.sucla(ad), "Hain bulundu!")], ["Vazgeç", func(): _casus_penceresi(sc.scroll_vertical if is_instance_valid(sc) else 0)]], 12.0))
+				["Suçla", func(): tazele.call(C.sucla(ad), "Hain bulundu!")], ["Vazgeç", func(): _casus_penceresi(_kayma())]], 12.0))
 	var yb: Dictionary = d["yabanci"]
 	if not yb.is_empty():
 		ic.add_child(Tema.baslik("Zindanda yabancı casus", u, 0.36))
@@ -2507,7 +2517,9 @@ func _casus_gorevi(no: int, gorev := "", k := -1) -> void:
 			var x: Array = C.GOREVLER[g]
 			var s := _kart_kutusu(ic)
 			_isletme_yazisi(s, "%s · %d altın · %d gün\n%s" % [x[0], x[3], x[2], x[1]])
-			_dugme(s, "Seç", func(): _casus_gorevi(no, g)).disabled = K.altin < int(x[3])
+			_dugme(s, "Seç", func(): _casus_gorevi(no, g)).disabled = K.altin < int(x[3]) or (g == "nifak" and K.statu != "kral")
+			if g == "nifak" and K.statu != "kral":
+				_bos_satir(ic, "Lordlar ancak kendi krallığın varsa sana katılır.")
 	elif k < 0:
 		for i in K.KRALLIKLAR.size():
 			if C.hedef_krallik(i):
@@ -2521,11 +2533,13 @@ func _casus_gorevi(no: int, gorev := "", k := -1) -> void:
 			_bos_satir(ic, "Bu krallıkta uygun hedef yok.")
 		for h in l:
 			var s := _kart_kutusu(ic)
-			_isletme_yazisi(s, h[2])
+			var engel: String = C.yolla_engeli(c, gorev, k, h[1])
+			_isletme_yazisi(s, h[2] + ("\n" + engel if engel != "" else ""))
 			_dugme(s, "Yolla", func():
 				var m: String = C.yolla(no, gorev, k, h[1])
-				_casus_penceresi()
-				kisa_mesaj(m if m != "" else "%s karanlıkta kayboldu" % c["ad"], 3.0))
+				if m == "": _casus_penceresi()
+				else: _casus_gorevi(no, gorev, k)
+				kisa_mesaj(m if m != "" else "%s karanlıkta kayboldu" % c["ad"], 3.0)).disabled = engel != ""
 	_kaydirilir(ic)
 	_dugme(p[3], "Geri", func():
 		if k >= 0: _casus_gorevi(no, gorev)
@@ -3579,7 +3593,15 @@ func _kayan_pencere(baslik: String, genislik: float, kaydirma: int) -> Array:
 	alt.alignment = BoxContainer.ALIGNMENT_CENTER
 	alt.add_theme_constant_override("separation", int(u * 0.3))
 	v.add_child(alt)
+	_kayan = sc
 	return [v, ic, sc, alt]
+
+## Son kayan pencerenin yeri; araya onay penceresi girip onu silmiş olsa da hatırlanır.
+var _kayan: ScrollContainer = null
+var _kayan_yer := 0
+
+func _kayma() -> int:
+	return _kayan.scroll_vertical if is_instance_valid(_kayan) and not _kayan.is_queued_for_deletion() else _kayan_yer
 
 func _taht_penceresi(kaydirma := 0) -> void:
 	var K := Kampanya
