@@ -103,6 +103,10 @@ func _koyler() -> void:
 	N.gunluk()
 	denetle(K.ordu_bul(o["id"]).is_empty(), "yarım kalan soygun temizlenir")
 	K.kanun = {}
+	var bk: Dictionary = K.yerlesimler.filter(func(v): return v["tur"] == "koy" and v.get("bagimsiz", false))[0]
+	N.harac_iste(bk)
+	denetle(range(8).all(func(k): return N.aranma(k) == 0.0), "bağımsız köy hiçbir sarayda suç yazmaz")
+	K.kanun = {}
 	K.statu = "vasal"
 	K.oyuncu_krallik = 2
 	denetle(N.koy_engeli(y) != "" and N.koy_engeli(_yer("koy", 3)) == "", "kendi ülkesi korunur")
@@ -122,6 +126,7 @@ func _kervan() -> void:
 	K.oyuncu()["yuk"] = {}
 	K.oyuncu()["katir"] = 30
 	var o := N.kervan_ordusu(t)
+	denetle(K.Kesif.pusuya_dustu(o), "pusudaki kervan baskın yer")
 	K.oyuncu_yendi(o)
 	K.yenildi(o)
 	for m in t["yuk"]:
@@ -144,6 +149,18 @@ func _avci() -> void:
 		if not N.avcilar().is_empty(): break
 	a = N.avcilar()
 	denetle(not a.is_empty() and K.dusman_mi(K.oyuncu(), a), "avcı çıkar")
+	var h = load("res://kod/kampanya/harita.gd").new()
+	h.K = K
+	a["birlik"] = {"piyade": 8, "okcu": 0, "suvari": 0, "atli_okcu": 0}
+	K.oyuncu()["kacis"] = 0.0
+	h._yz_karar(a)
+	denetle(a["durum"] == "kovala" and int(a["takip"]) == int(K.oyuncu()["id"]), "avcı güce bakmadan kovalar")
+	K.Kesif.durum()["hal"] = "pusu"
+	a["konum"] = K.oyuncu()["konum"] + Vector2(20, 0)
+	h._yz_karar(a)
+	denetle(a["durum"] == "bekle", "pusu izi kaybettirir")
+	K.Kesif.durum()["hal"] = ""
+	h.free()
 	var lord: Dictionary = K.ordular.filter(func(o): return o["tur"] == "lord")[0]
 	denetle(not K.dusman_mi(lord, a), "lordlar avcıya karışmaz")
 	K.statu = "haydut"
@@ -195,13 +212,34 @@ func _af() -> void:
 		var h: Dictionary = K._ordu("haydut", "Çete", -1, K.oyuncu()["konum"], {"piyade": 5, "okcu": 0, "suvari": 0, "atli_okcu": 0})
 		K.oyuncu_yendi(h)
 	denetle(N.aranma(4) == 0.0 and N.durum()["kefaret"].is_empty(), "kefaret siler")
+	N.suc(4, 25.0)
+	N.kefaret_al(4)
+	N.suc(4, 40.0)
+	for i in N.KEFARET_CETE:
+		K.oyuncu_yendi(K._ordu("haydut", "Çete", -1, K.oyuncu()["konum"], {"piyade": 5, "okcu": 0, "suvari": 0, "atli_okcu": 0}))
+	denetle(is_equal_approx(N.aranma(4), 40.0), "kefaret sonraki suçu silmez")
+	K.kanun = {}
+	# Yalnız azılılıktan doğan düşmanlık: barış satılmaz, kuşatma savaş ilanıdır
+	N.suc(2, 90.0)
+	K.altin = 5000
+	denetle("ceza" in K.baris_teklif(2, true) and K.altin == 5000, "azılıya barış satılmaz")
+	var kale := _yer("kale", 2)
+	var eski_yer: Vector2 = K.oyuncu()["konum"]
+	K.oyuncu()["konum"] = kale["konum"] + Vector2(1, 1)
+	denetle(K.Kusatma.kur(kale) == "" and K.kisisel_dusman.has(2), "kuşatma savaş ilanıdır")
+	N.durum()["aranma"][2] = 0.0
+	denetle(K.Kusatma.gecerli(kale), "suç soğuyunca kuşatma sürer")
+	K.Kusatma.kaldir()
+	K.oyuncu()["konum"] = eski_yer
 	for k in 3:
 		N.suc(k, 95.0)
 	N.gunluk()
 	denetle(K.statu == "haydut" and K.oyuncuya_dusman(6), "üç sarayda azılı olan haydut ilan edilir")
 	K.altin = 10000
+	K.kisisel_dusman = [5]
 	var b := N.af_bedeli()
 	denetle(b > N.HAYDUT_AF and N.genel_af(5) == "" and K.statu == "bagimsiz" and K.altin == 10000 - b, "genel af")
+	denetle(not K.kisisel_dusman.has(5), "affeden sarayla savaş biter")
 	denetle(N.aranma(5) == 0.0 and N.aranma(0) < N.ARANIYOR and not K.oyuncuya_dusman(0), "aftan sonra kovalanmaz")
 	N.gunluk()
 	denetle(K.statu == "bagimsiz", "af hemen bozulmaz")
@@ -265,6 +303,18 @@ func _sozlesme() -> void:
 	altin = K.altin
 	N._sozlesme_gunu()
 	denetle(K.altin == altin + 280 and int(N.durum()["itibar"]) == 1 and int(N.sozlesme()["zafer"]) == 0, "prim ve yenileme")
+	denetle(N.sozlesme()["serbest"] and N.dogrula(K.kanun)["sozlesme"]["serbest"], "süresini dolduran serbesttir")
+	altin = K.altin
+	var iliski: int = K.iliski[3]
+	denetle(K.ayril() == "" and K.altin == altin and int(N.durum()["itibar"]) == 1 and K.iliski[3] == iliski and K.parali_olabilir(4) == "", "süresini dolduran cezasız ayrılır")
+	K.kanun = {}
+	K.statu = "parali"
+	K.oyuncu_krallik = 3
+	denetle(N.sozlesme()["serbest"] and K.ayril() == "" and K.parali_olabilir(4) == "", "eski kayıttaki paralı asker cezasız ayrılır")
+	K.parali_ol(3)
+	N.durum()["itibar"] = 1
+	N.fethetti()
+	denetle(int(N.sozlesme()["zafer"]) == 2, "alınan kale sayılır")
 	N.sozlesme()["pesin"] = 100
 	altin = K.altin
 	denetle(K.ayril() == "" and K.altin == altin - 100 and int(N.durum()["itibar"]) == 0 and K.parali_olabilir(4) != "", "erken bozan öder")

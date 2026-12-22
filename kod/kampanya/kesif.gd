@@ -204,7 +204,7 @@ static func pusuda() -> bool:
 
 ## Yerleşik kamp pusuya düşmez; yalnız yoldaki ordular düşer.
 static func pusuya_dustu(d: Dictionary) -> bool:
-	return pusuda() and not (d.has("gizli_kamp") or d.has("sabit") or d.has("kamp_koyu") or d.has("himaye_avi") or d.has("ayaklanma") or d.get("taht", false))
+	return pusuda() and (d.has("baskin") or not (d.has("gizli_kamp") or d.has("sabit") or d.has("kamp_koyu") or d.has("himaye_avi") or d.has("ayaklanma") or d.get("taht", false)))
 
 static func pusu_engeli() -> String:
 	var K := Kampanya
