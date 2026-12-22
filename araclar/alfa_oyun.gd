@@ -116,42 +116,122 @@ func _karar() -> void:
 		if not y.is_empty() and _git(y["konum"]):
 			K.yiyecek_al(y, 8 if K.altin > K.yiyecek_fiyati(y, 8) * 2 else 3)
 		return
-	if n < K.ordu_siniri() * 0.85 and K.altin > 60 and K.altin > K.gunluk_maas() * 3:
+	for t in ["piyade", "okcu", "suvari", "atli_okcu"]:  # tecrübe birikti: önce terfi
+		for k in 2:
+			if K.altin > 500 and K.yukseltilebilir(o, t, k):
+				K.yukselt(o, t, k)
+	if n < K.ordu_siniri() * 0.85 and _hedef_pazar == "" and K.altin > 60 and K.altin > (K.gunluk_maas() - K.gunluk_gelir()) * 12 + (300 if n >= 15 else 0):
 		var y := _yakin(K.yerlesimler, func(v): return acik.call(v) and K.toplam(v.get("gonullu", {})) >= 3)
 		if not y.is_empty():
 			if _git(y["konum"]):
 				for t in ["suvari", "piyade", "okcu", "atli_okcu"]:
-					while K.toplam(o["birlik"]) < K.ordu_siniri() and K.altin > K.gonullu_fiyat(y, t) + K.gunluk_maas() * 2 and K.asker_al(y, t) == "":
+					while K.toplam(o["birlik"]) < K.ordu_siniri() and K.altin > K.gonullu_fiyat(y, t) + maxi(40, (K.gunluk_maas() - K.gunluk_gelir()) * 10) and K.asker_al(y, t) == "":
 						pass
 				if K.toplam(y.get("gonullu", {})) >= 3:
 					y["_bot"] = K.gun()  # parası yetmedi: bugün yeniden deneme
 			if int(y.get("_bot", -1)) != K.gun():
 				return
+	if _hedef_pazar == "" and (n >= 20 or K.statu == "haydut"):
+		# Kuşatma
+		if n >= 35:
+			var g: float = K.guc(o)
+			var hedef := _yakin(K.yerlesimler, func(v): return K.kusatilabilir(v) and (v["konum"] as Vector2).distance_to(o["konum"]) < 90.0 and K.guc(K.garnizon_ordusu(v)) * K.sur_carpani(v) < g * 0.8)
+			if not hedef.is_empty() and (K.statu != "bagimsiz" or K.un >= K.KRALLIK_UN):
+				if _git(K.kapi_onu(hedef)) or (o["konum"] as Vector2).distance_to(hedef["konum"]) < K.Kusatma.MESAFE - 1.0:
+					o["yol"] = PackedVector2Array()
+					if K.Kusatma.kur(hedef) == "":
+						sayac["kusatma"] += 1
+				return
+		# Av
+		var av := _yakin(K.ordular, func(d): return d["tur"] in ["haydut", "lord"] and d.get("durum", "") != "yenik" and not d.get("esir", false) and K.dusman_mi(o, d) and K.guc(d) * 1.25 < K.guc(o) and (d["konum"] as Vector2).distance_to(o["konum"]) < 80.0)
+		if not av.is_empty():
+			if _git(av["konum"]) and float(o["kacis"]) <= K.saat:
+				_savas(av)
+			return
+	if _haydut() if K.statu == "haydut" else _ticaret():
+		return
 	for t in ["piyade", "okcu", "suvari", "atli_okcu"]:
 		for k in 2:
 			if K.altin > 400 and K.yukseltilebilir(o, t, k):
 				K.yukselt(o, t, k)
-	# Kuşatma
-	if n >= 35:
-		var g: float = K.guc(o)
-		var hedef := _yakin(K.yerlesimler, func(v): return K.kusatilabilir(v) and (v["konum"] as Vector2).distance_to(o["konum"]) < 90.0 and K.guc(K.garnizon_ordusu(v)) * K.sur_carpani(v) < g * 0.8)
-		if not hedef.is_empty() and (K.statu != "bagimsiz" or K.un >= K.KRALLIK_UN):
-			if _git(K.kapi_onu(hedef)) or (o["konum"] as Vector2).distance_to(hedef["konum"]) < K.Kusatma.MESAFE - 1.0:
-				o["yol"] = PackedVector2Array()
-				if K.Kusatma.kur(hedef) == "":
-					sayac["kusatma"] += 1
-			return
-	# Av
-	var av := _yakin(K.ordular, func(d): return d["tur"] in ["haydut", "lord"] and d.get("durum", "") != "yenik" and not d.get("esir", false) and K.dusman_mi(o, d) and K.guc(d) * 1.25 < K.guc(o) and (d["konum"] as Vector2).distance_to(o["konum"]) < 60.0)
-	if not av.is_empty():
-		if _git(av["konum"]) and float(o["kacis"]) <= K.saat:
-			_savas(av)
-		return
 	# Boşta: rastgele dost yere git
 	if o["yol"].is_empty():
 		var l: Array = K.yerlesimler.filter(func(v): return (v["konum"] as Vector2).distance_to(o["konum"]) < 70.0)
 		if not l.is_empty():
 			_git(l[randi() % l.size()]["konum"])
+
+var _hedef_pazar := ""
+var _ticaret_kari := 0
+
+## Şehirler arası mal taşır; ordu zayıf ya da kese boşken asıl geçim yolu. true: ticaretle meşgul.
+func _ticaret() -> bool:
+	if K.statu == "haydut" or (K.altin > 1500 and _hedef_pazar == ""):
+		return false
+	var o: Dictionary = K.oyuncu()
+	var acik := func(v): return v["tur"] == "sehir" and not K.oyuncuya_dusman(K.yer_krallik(v)) and K.Ticaret.pazar_engeli(v) == ""
+	if _hedef_pazar != "":
+		var h_: Dictionary = K.yerlesim_bul(_hedef_pazar)
+		if not acik.call(h_):
+			_hedef_pazar = ""
+			return false
+		if not _git(h_["konum"]):
+			return true
+		K.kesfet(h_)
+		_esya_sat(h_)
+		var once: int = K.altin
+		for m in K.yuk(o).keys():
+			while int(K.yuk(o).get(m, 0)) > 0 and K.satis_fiyati(h_, m) > int(K.MALLAR[m][1]) * 0.6 and K.mal_sat(h_, m) == "":
+				pass
+		_ticaret_kari += K.altin - once
+		_hedef_pazar = ""
+	var y := _yakin(K.yerlesimler, acik)
+	if y.is_empty() or K.altin < 60:
+		return false
+	if not _git(y["konum"]):
+		return true
+	K.kesfet(y)
+	var l: Array = K.Ticaret.rotalar(y)
+	if l.is_empty():  # başka pazar tanımıyor: en yakın ikinci şehri keşfet
+		var z := _yakin(K.yerlesimler, func(v): return acik.call(v) and v["ad"] != y["ad"] and not v.has("kesif_gunu"))
+		if z.is_empty():
+			return false
+		_hedef_pazar = z["ad"]
+		return true
+	var kese: int = int(K.altin * 0.7)
+	for r in l:
+		if r["yer"] != l[0]["yer"]:
+			continue
+		while kese >= K.alis_fiyati(y, r["mal"]) and K.alis_fiyati(y, r["mal"]) < r["al"] + r["kar"] * 0.6:
+			var f: int = K.alis_fiyati(y, r["mal"])
+			if K.mal_al(y, r["mal"]) != "":
+				break
+			kese -= f
+			_ticaret_kari -= f
+	_hedef_pazar = l[0]["yer"]
+	return true
+
+## Ganimet eşyası şehirde satılır
+func _esya_sat(y: Dictionary) -> void:
+	for id in K.envanter.keys():
+		while int(K.envanter.get(id, 0)) > 0 and K.esya_sat(y, id) == "":
+			pass
+
+## Haydut geçimi: kamptan adam, köyden haraç
+func _haydut() -> bool:
+	var o: Dictionary = K.oyuncu()
+	var N := K.Kanun
+	if K.toplam(o["birlik"]) < 8 and N.yandas_engeli() == "":
+		var kamp := _yakin(K.Kesif.yasayan_kamplar(), func(_k): return true)
+		if not kamp.is_empty() and _git(kamp["konum"]):
+			N.yandas_al()
+		return not kamp.is_empty()
+	if K.altin < 500 and K.toplam(o["birlik"]) >= 6:
+		var y := _yakin(K.yerlesimler, func(v): return v["tur"] == "koy" and N.koy_engeli(v) == "" and N.harac_sansi(v) > 0.2)
+		if not y.is_empty():
+			if _git(y["konum"]):
+				N.harac_iste(y)
+			return true
+	return false
 
 func _kusatma() -> void:
 	var y: Dictionary = K.Kusatma.yeri()
@@ -221,5 +301,8 @@ func _gun_isi() -> void:
 	elif K.statu == "vasal":
 		if K.yerlesimler.filter(func(y): return y["sahip"] == "Sen").size() >= 4 and K.un >= 150:
 			K.ayril()
+	if K.gun() % 10 == 0:
+		var o: Dictionary = K.oyuncu()
+		print("GÜN %d %s altın %d gelir %d maaş %d yemek %d asker %d güç %.0f ün %d moral %.0f ticaret %d sayaç %s" % [K.gun(), K.statu, K.altin, K.gunluk_gelir(), K.gunluk_maas(), K.yiyecek_gunu(), K.toplam(o["birlik"]), K.guc(o), K.un, K.moral, _ticaret_kari, sayac])
 	for z in K.zafer.get("kazanildi", {}):
 		_tas("zafer: " + z)

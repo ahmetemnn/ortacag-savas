@@ -61,7 +61,11 @@ static func _gecmis(n: Dictionary) -> String:
 static func kamp_ac(a: HaritaArayuz, k: Dictionary) -> void:
 	var K := Kampanya
 	if K.statu == "haydut":
-		a._pencere_ac("Haydut kampı", "Ateşin başındakiler seni tanıyor. Bir tas çorba uzatıyorlar.", [["Ayrıl", a._pencere_kapat]], 10.0)
+		a._pencere_ac("Haydut kampı", "Ateşin başındakiler seni tanıyor. Bir tas çorba uzatıyorlar." + ("" if K.Kanun.yandas_engeli() == "" else "\n\n" + K.Kanun.yandas_engeli()), ([["Benimle gelin", func():
+			var h: String = K.Kanun.yandas_al()
+			K.kaydet()
+			a._pencere_kapat()
+			a.kisa_mesaj(h if h != "" else "Yedi kişi peşine takıldı", 3.0)]] if K.Kanun.yandas_engeli() == "" else []) + [["Ayrıl", a._pencere_kapat]], 10.0)
 		return
 	var n := Kesif.kamp_mevcudu(k)
 	a._pencere_ac("Haydut kampı", "Kuytuda çadırlar, ortada tüten bir ateş. Yaklaşık %d haydut var, sen %d kişisin.\n\nKamp yıkılırsa çevreden çete çıkmaz. %d gün sonra başkaları yerleşebilir." % [n, K.toplam(K.oyuncu()["birlik"]), Kesif.KAMP_DONUS], [
