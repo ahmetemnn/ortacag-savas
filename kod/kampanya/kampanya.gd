@@ -125,6 +125,7 @@ var diplomasi := {}  # güven, saldırmazlık, haraç, savaş nedeni, teklifler:
 var sampiyona := {}  # arena sıralaması, sezon ve davet: turnuva.gd
 var savunma := {}  # oyuncunun içinde olduğu kuşatılmış yer: kusatma.gd
 var kusatma := {}  # oyuncunun süren kuşatması: kusatma.gd
+var kamp := {}  # ordu kampı işleri ve günün buyruğu: kamp.gd
 var tarih: Array = []  # dünyanın kalıcı tarihçesi: tarihce.gd
 var denge := {}  # kalesiz ve yıkılmış krallıkların günü: dunya_dengesi.gd
 var isler := {}  # yapılan yerleşim görevlerinin günü: isler.gd
@@ -647,6 +648,7 @@ func yeni_oyun(bas: String, krallik := -1, hemen_kaydet := true, gecmis_ := "") 
 	isler = {}
 	denge = {}
 	tarih = []
+	kamp = {}
 	kusatma = {}
 	savunma = {}
 	sampiyona = {}
@@ -1054,7 +1056,7 @@ func guc(o: Dictionary) -> float:
 		g *= Birlikler.komutan_carpani(o)
 	var beceri := 0.4 if o["tur"] == "haydut" else (0.55 if o["krallik"] < 0 else float(kr(o["krallik"])["beceri"]))
 	if o["tur"] == "oyuncu":
-		g *= Ikmal.guc_carpani()
+		g *= Ikmal.guc_carpani() * Kamp.carpan("guc")
 		g += 4.0
 		g *= (1.0 + yetenek_al("taktik") * 0.004) * (1.0 + perk("taktik_guc"))
 	return g * (0.6 + beceri)
@@ -1076,7 +1078,7 @@ func hiz(o: Dictionary) -> float:
 	if (b == "orman" or b == "kar") and not (o["tur"] == "oyuncu" and Gecmis.etki(b) > 0.0):
 		v *= 0.8
 	if o["tur"] == "oyuncu":
-		v *= Ikmal.hiz_carpani(b) * Sifa.hiz_carpani(o)
+		v *= Ikmal.hiz_carpani(b) * Sifa.hiz_carpani(o) * Kamp.carpan("hiz")
 	return v
 
 func oyuncu() -> Dictionary:
@@ -1188,7 +1190,7 @@ func yenildi(o: Dictionary) -> void:
 # ---------------------------------------------------------------- kayıt
 
 func _kayit_verisi() -> Dictionary:
-	return {"gecmis": gecmis, "aile": aile, "hafiza": hafiza, "hikaye": hikaye, "isler": isler, "denge": denge, "tarih": tarih, "kusatma": kusatma, "savunma": savunma, "sampiyona": sampiyona, "meslek": meslek, "mizac": mizac, "ustalik": ustalik,
+	return {"gecmis": gecmis, "aile": aile, "hafiza": hafiza, "hikaye": hikaye, "isler": isler, "denge": denge, "tarih": tarih, "kamp": kamp, "kusatma": kusatma, "savunma": savunma, "sampiyona": sampiyona, "meslek": meslek, "mizac": mizac, "ustalik": ustalik,
 		"yasa": yasa, "destek": destek, "oylama_gunu": oylama_gunu, "soy": soy, "es": es, "oyuncu_adi": oyuncu_adi, "oyuncu_model": oyuncu_model, "oyuncu_renk": oyuncu_renk, "oyuncu_renk2": oyuncu_renk2, "oyuncu_simge": oyuncu_simge,
 		"oyuncu_gorunus": oyuncu_gorunus, "oyuncu_hikaye": oyuncu_hikaye, "oyuncu_koken": oyuncu_koken, "gorevler": gorevler, "kesif": kesif, "ikmal": ikmal, "sifa": sifa, "ticaret": ticaret, "maliye": maliye, "taht": taht, "soylular": soylular, "diplomasi": diplomasi, "casusluk": casusluk, "icsavas": icsavas,
 		"ozet": {"ad": oyuncu_adi, "gun": gun(), "altin": altin, "asker": toplam(oyuncu()["birlik"]) if not ordular.is_empty() else 0, "baslangic": baslangic, "gecmis": gecmis, "seviye": seviye},
@@ -1395,6 +1397,7 @@ func yukle(y := -1) -> bool:
 	hafiza = Hafiza.dogrula(d.get("hafiza"))
 	hikaye = Hikaye.dogrula(d.get("hikaye"))
 	isler = Isler.dogrula(d.get("isler"))
+	kamp = Kamp.dogrula(d.get("kamp"))
 	denge = DunyaDengesi.dogrula(d.get("denge"))
 	aile = Aile.dogrula(d.get("aile"))
 	Aile.es_onar()
@@ -1518,7 +1521,7 @@ func savas_kurulumu(d: Dictionary) -> Dictionary:
 		"uzman": {"suvari": Birlikler.karma(o, "suvari", 2), "atli_okcu": Birlikler.karma(o, "atli_okcu", 2)},
 		"m_kadro": Birlikler.savas_sirasi(o), "m_komutan": Birlikler.etkin_komutan(o),
 		"m_renk": renk(o), "d_renk": renk(d), "m_model": model(o), "d_model": model(d),
-		"m_boluk": _boluk(o), "d_boluk": _boluk(d), "d_beceri": db, "m_beceri": 0.36 + ortalama_kademe(o) * 0.17, "m_moral": moral, "m_can": can_yuzde,
+		"m_boluk": _boluk(o), "d_boluk": _boluk(d), "d_beceri": db, "m_beceri": 0.36 + ortalama_kademe(o) * 0.17, "m_moral": Kamp.savas_morali(), "m_can": can_yuzde,
 		"biyom": biyom(p.x, p.y), "dusman_adi": d["ad"], "haydut": d["tur"] == "haydut",
 		"m_kultur": kultur(o), "d_kultur": kultur(d), "m_kademe": ortalama_kademe(o), "d_kademe": ortalama_kademe(d),
 		"m_renk2": renk2(o), "d_renk2": renk2(d)}
@@ -2164,7 +2167,7 @@ func kusatma_kurulumu(y: Dictionary) -> Dictionary:
 		"m_renk": renk(o), "d_renk": kd["renk"], "m_model": model(o), "d_model": kd["model"],
 		"m_boluk": _boluk(o), "d_boluk": kd["piyade"], "d_beceri": maxf(0.1, float(kd["beceri"]) + 0.05 + (Yapi.sur_carpani(y) * Casusluk.plan_carpani(y) - SUR_CARPANI) * 0.25 - Yoldas.etki("muhendis") * 0.004 - (1.0 - Beceri.sur()) * 0.4 - (1.0 - Kusatma.hucum_carpani(y, false)) * 0.45), "m_dal": Yoldas.savas_dallari(),
 		"m_kadro": kadro, "m_komutan": Birlikler.etkin_komutan(o),
-		"m_beceri": 0.36 + ortalama_kademe(o) * 0.17, "m_moral": moral, "m_can": can_yuzde,
+		"m_beceri": 0.36 + ortalama_kademe(o) * 0.17, "m_moral": Kamp.savas_morali(), "m_can": can_yuzde,
 		"biyom": biyom(y["konum"].x, y["konum"].y), "dusman_adi": y["ad"] + " garnizonu", "kusatma": true, "araclar": Kusatma.sahne_araclari(y), "d_aclik": mini(40, 6 * int(Kusatma.abluka(y).get("ac", 0))), "m_onarim": 1.0 + Yoldas.etki("muhendis") / 50.0,
 		"sur_turu": y["tur"]}
 
@@ -2754,6 +2757,7 @@ const Uretim := preload("res://kod/kampanya/uretim.gd")
 const Turnuva := preload("res://kod/kampanya/turnuva.gd")
 const Kusatma := preload("res://kod/kampanya/kusatma.gd")
 const Hafiza := preload("res://kod/kampanya/hafiza.gd")
+const Kamp := preload("res://kod/kampanya/kamp.gd")
 const Tarihce := preload("res://kod/kampanya/tarihce.gd")
 const DunyaDengesi := preload("res://kod/kampanya/dunya_dengesi.gd")
 const Isler := preload("res://kod/kampanya/isler.gd")

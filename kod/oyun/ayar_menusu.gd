@@ -181,7 +181,7 @@ func _ready() -> void:
 			_kapat()
 			Savas.ornek.baslat())
 		_kutu.add_child(yeniden)
-	var kampanyada: bool = sahne.ends_with("harita.tscn") or sahne.ends_with("sehir.tscn")
+	var kampanyada: bool = sahne.ends_with("harita.tscn") or sahne.ends_with("sehir.tscn") or sahne.ends_with("kamp.tscn")
 	if not sahne.ends_with("ana_menu.tscn") and not kampanya_savasi:
 		var menu := Button.new()
 		menu.text = "Ana menüye dön" + (" (kaydedilir)" if kampanyada else "")

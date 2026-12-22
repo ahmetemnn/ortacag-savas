@@ -103,7 +103,7 @@ static func gorus() -> float:
 	var K := Kampanya
 	var p: Vector2 = K.oyuncu()["konum"]
 	var h := float(K.HavaProfili.durum(K.saat, K.biyom(p.x, p.y)).gorus)
-	return GORUS * lerpf(0.75, 1.0, h) * (1.0 + K.Yoldas.etki("izci") / 100.0) * K.Beceri.gorus()
+	return GORUS * lerpf(0.75, 1.0, h) * (1.0 + K.Yoldas.etki("izci") / 100.0) * K.Beceri.gorus() * K.Kamp.carpan("gorus")
 
 ## Oyuncu yürüdükçe: sis açılır, görüşe giren kalıntı ve kamplar bulunur. Bulunanların adlarını döndürür.
 static func guncelle() -> Array:
