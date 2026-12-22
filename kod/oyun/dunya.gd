@@ -200,7 +200,7 @@ func kur(tohum: int) -> void:
 ## En yüksek kalite: yumuşak dört bölmeli gölgeler, uzak ağaçlar da gölge düşürür, tam çimen, parıltı.
 func _vitrin_uygula() -> void:
 	gunes.shadow_enabled = Ayarlar.golgeler
-	gunes.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	gunes.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	gunes.directional_shadow_max_distance = 70.0
 	gunes.directional_shadow_blend_splits = true
 	gunes.shadow_blur = 1.2
@@ -861,7 +861,7 @@ func _aglar(yol: String) -> Array:
 	sahne.free()
 	return sonuc
 
-func _dagit(yol: String, adet: int, en_az: float, en_cok: float, olcek: Vector2, gom := 0.1) -> void:
+func _dagit(yol: String, adet: int, en_az: float, en_cok: float, olcek: Vector2, gom := 0.1, kucuk := false) -> void:
 	var aglar := _aglar(yol)
 	var listeler := []
 	for a in aglar:
@@ -885,7 +885,10 @@ func _dagit(yol: String, adet: int, en_az: float, en_cok: float, olcek: Vector2,
 		for k in aglar.size():
 			(listeler[k] as Array[Transform3D]).append(t * (aglar[k][1] as Transform3D))
 	for k in aglar.size():
-		_uzak_detay_coklu(aglar[k][0], listeler[k])
+		if kucuk:
+			_kucuk_coklu(aglar[k][0], listeler[k])
+		else:
+			_uzak_detay_coklu(aglar[k][0], listeler[k])
 
 ## Kaya/kütük ayrıntılarını dört bölgeye ayır; görünürlük mesafesi
 ## sahne merkezine değil bölgesel örneklerin ortasına uygulanır.
@@ -908,18 +911,59 @@ func _uzak_detay_coklu(mesh: Mesh, liste: Array[Transform3D]) -> void:
 			yerel.append(y)
 		var mmi := _coklu(mesh, yerel)
 		mmi.position = merkez
-		_uzak_golge.append(mmi)
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_bitki_ayrinti.append(mmi)
+
+const KUCUK_MENZIL := 60.0
+const KUCUK_HUCRE := 40.0
+## Küçük dekor (taş, kütük, fıçı): gölge düşürmez, uzakta çizilmez. Mesafe örgü merkezine
+## ölçüldüğünden hücrelere bölünür; yoksa yakındaki taş, uzak öbeğin merkeziyle birlikte silinirdi.
+func _kucuk_coklu(mesh: Mesh, liste: Array[Transform3D]) -> void:
+	var hucreler := {}
+	for t in liste:
+		var h := Vector2i(floori(t.origin.x / KUCUK_HUCRE), floori(t.origin.z / KUCUK_HUCRE))
+		if not hucreler.has(h):
+			hucreler[h] = []
+		hucreler[h].append(t)
+	for h in hucreler:
+		var o := Vector3.ZERO
+		for t: Transform3D in hucreler[h]:
+			o += t.origin
+		o /= hucreler[h].size()
+		var yerel: Array[Transform3D] = []
+		for t: Transform3D in hucreler[h]:
+			yerel.append(t.translated(-o))
+		var mmi := _coklu(mesh, yerel, null, false)
+		mmi.position = o
+		mmi.visibility_range_end = KUCUK_MENZIL
+		mmi.visibility_range_end_margin = 5.0
+		mmi.add_to_group(&"kucuk_dekor")
+
+## Aynı malzemeli kutuları tek örgüde toplar: [boyut, dönüşüm]
+func _toplu(kutular: Array, m: Material, golge := false) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in kutular:
+		var bm := BoxMesh.new()
+		bm.size = k[0]
+		st.append_from(bm, 0, k[1])
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = m
+	if not golge:
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	return mi
 
 func _kayalar() -> void:
 	_dagit(DOGA + "boulder_01/boulder_01.gltf", 34, 26, 150, Vector2(0.6, 2.2), 0.25)
-	_dagit(DOGA + "rock_moss_set_01/rock_moss_set_01.gltf", 22, 22, 120, Vector2(0.8, 1.6), 0.05)
-	_dagit(DOGA + "tree_stump_01/tree_stump_01.gltf", 26, 30, 110, Vector2(0.8, 1.2), 0.05)
-	_dagit(DOGA + "dead_tree_trunk/dead_tree_trunk.gltf", 12, 30, 110, Vector2(0.8, 1.1), 0.05)
+	_dagit(DOGA + "rock_moss_set_01/rock_moss_set_01.gltf", 22, 22, 120, Vector2(0.8, 1.6), 0.05, true)
+	_dagit(DOGA + "tree_stump_01/tree_stump_01.gltf", 26, 30, 110, Vector2(0.8, 1.2), 0.05, true)
+	_dagit(DOGA + "dead_tree_trunk/dead_tree_trunk.gltf", 12, 30, 110, Vector2(0.8, 1.1), 0.05, true)
 	if not arena and not _vitrin:
 		# Savaş alanının sınırını taş öbekleri çizer; rastgele akış değişmesin diye durum geri alınır
 		var akis := rng.state
-		_dagit(DOGA + "rock_moss_set_01/rock_moss_set_01.gltf", 26, 48, 66, Vector2(1.3, 2.6), 0.12)
+		_dagit(DOGA + "rock_moss_set_01/rock_moss_set_01.gltf", 26, 48, 66, Vector2(1.3, 2.6), 0.12, true)
 		rng.state = akis
 
 # ---------------------------------------------------------------- ordugâh
@@ -1351,18 +1395,23 @@ func _kamp(merkez: Vector3, renk: Color) -> void:
 	var bez := _kanvas(Color("cbbf9e"), false)
 	var takim := _kanvas(renk.darkened(0.25), true)
 	var takim_cadir := _kanvas(renk.darkened(0.3), false)
-	var agac := _m(Color("5a3f27"))
 	var yon := signf(merkez.z)
+	var cadirlar := [[], []]
 	# Sırt çadırları
 	for i in range(-3, 4):
-		var cadir := MeshInstance3D.new()
+		var yer := merkez + Vector3(i * 6.5 + rng.randf_range(-1, 1), 1.25, absf(i) * 1.6 * yon)
+		cadirlar[posmod(i, 2)].append(Transform3D(Basis(Vector3.UP, rng.randf_range(-0.2, 0.2)), yer))
+		engeller.append([Vector2(yer.x, yer.z), 1.9, 2.5])
+	for k in 2:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var pm := PrismMesh.new(); pm.size = Vector3(3.2, 2.5, 4.4)
-		cadir.mesh = pm
-		cadir.material_override = bez if i % 2 == 0 else takim_cadir
-		cadir.position = merkez + Vector3(i * 6.5 + rng.randf_range(-1, 1), 1.25, absf(i) * 1.6 * yon)
-		cadir.rotation.y = rng.randf_range(-0.2, 0.2)
+		for t: Transform3D in cadirlar[k]:
+			st.append_from(pm, 0, t)
+		var cadir := MeshInstance3D.new()
+		cadir.mesh = st.commit()
+		cadir.material_override = bez if k == 0 else takim_cadir
 		add_child(cadir)
-		engeller.append([Vector2(cadir.position.x, cadir.position.z), 1.9, 2.5])
 	# Komutan otağı: yuvarlak, çizgili
 	var otag := merkez + Vector3(0, 0, 9 * yon)
 	_silindir(3.6, 3.6, 2.4, otag + Vector3(0, 1.2, 0), takim, 16)
@@ -1373,13 +1422,15 @@ func _kamp(merkez: Vector3, renk: Color) -> void:
 		_sancak(merkez + Vector3(i * 12, 0, -yon * 9), renk)
 	# Kamp ateşi
 	var ates := merkez + Vector3(-14, 0, -2 * yon)
+	var odun := []
+	var tas := []
 	for k in 5:
-		var odun := _kutu(Vector3(0.14, 0.14, 1.1), ates + Vector3(0, 0.12, 0), _m(Color("3a2a1c")))
-		odun.rotation = Vector3(0.35, k * TAU / 5.0, 0)
+		odun.append([Vector3(0.14, 0.14, 1.1), Transform3D(Basis.from_euler(Vector3(0.35, k * TAU / 5.0, 0)), ates + Vector3(0, 0.12, 0))])
 	for k in 8:
 		var a := k * TAU / 8.0
-		var tas := _kutu(Vector3(0.35, 0.25, 0.3), ates + Vector3(cos(a) * 0.75, 0.1, sin(a) * 0.75), _m(Color("6d6a64"), 0.9))
-		tas.rotation.y = a
+		tas.append([Vector3(0.35, 0.25, 0.3), Transform3D(Basis(Vector3.UP, a), ates + Vector3(cos(a) * 0.75, 0.1, sin(a) * 0.75))])
+	for mi: MeshInstance3D in [_toplu(odun, _m(Color("3a2a1c"))), _toplu(tas, _m(Color("6d6a64"), 0.9))]:
+		mi.visibility_range_end = KUCUK_MENZIL
 	Efekt.ates(self, ates + Vector3(0, 0.2, 0))
 	# Fıçılar ve sandıklar
 	var fici: Array[Transform3D] = []
@@ -1396,16 +1447,14 @@ func _kamp(merkez: Vector3, renk: Color) -> void:
 			sandik.append(Transform3D(d, p))
 			sandik.append(Transform3D(d * Basis(Vector3.UP, 0.25), p + Vector3(0, 0.455, 0)))
 			sandik.append(Transform3D(d * Basis(Vector3.UP, -0.1), p + d * Vector3(0.75, 0, 0)))
-	_coklu(load("res://modeller/cevre/varil/varil_hafif.res"), fici, null, Ayarlar.kalite > 0)
-	_coklu(load("res://modeller/cevre/sandik/sandik_hafif.res"), sandik, null, Ayarlar.kalite > 0)
+	_kucuk_coklu(load("res://modeller/cevre/varil/varil_hafif.res"), fici)
+	_kucuk_coklu(load("res://modeller/cevre/sandik/sandik_hafif.res"), sandik)
 	# Çit (ortada geçit)
-	for i in range(-9, 10):
-		if absi(i) <= 1:
-			continue
-		var p: Vector3 = merkez + Vector3(i * 2.4, 0.6, -yon * 6.5)
-		_kutu(Vector3(0.14, 1.2, 0.14), p, agac)
-		if i < 9 and i != -2:
-			_kutu(Vector3(2.4, 0.1, 0.07), p + Vector3(1.2, 0.25, 0), agac)
+	var cit: Array[Transform3D] = []
+	for i in range(-9, 9):
+		if absi(i) > 1 and i != -2:
+			cit.append(Transform3D(Basis.IDENTITY, merkez + Vector3(i * 2.4 + 1.2, 0, -yon * 6.5)))
+	_kucuk_coklu(load("res://modeller/cevre/cit/cit.res"), cit)
 
 ## Turnuva arenası: taş bariyerli kum meydan, kademeli taş tribünler ve kalabalık,
 ## iki kapı kulesi, onur locası, surlarda sancaklar, arkada şehir evleri.
@@ -1498,6 +1547,7 @@ func _arena() -> void:
 			HaritaSahne.kutu(st, m + u.call(a) * 1.0 + Vector3(0, dis_h * 0.4, 0), Vector3(1.2, dis_h * 0.8, 1.0), tas * 0.84, -a + PI * 0.5)
 	# 4) Kapı kuleleri: içte kemerli karanlık giriş ve demir parmaklık
 	var demir := _m(Color(0.16, 0.15, 0.14), 0.6)
+	var parmaklik := []
 	for ka: float in ARENA_KAPI:
 		var d: Vector3 = u.call(ka)
 		var yan := Vector3(-d.z, 0, d.x)
@@ -1515,15 +1565,16 @@ func _arena() -> void:
 		HaritaSahne.kutu(st, yuz + Vector3(0, 3.9, 0) - d * 0.05, Vector3(4.0, 0.6, 0.3), tas * 1.1, -ka + PI * 0.5)
 		for b in 7:
 			var bx := (b - 3) * 0.48
-			_kutu(Vector3(0.07, 3.5, 0.07), yuz + yan * bx + Vector3(0, 1.75, 0) - d * 0.1, demir)
+			parmaklik.append([Vector3(0.07, 3.5, 0.07), Transform3D(Basis.IDENTITY, yuz + yan * bx + Vector3(0, 1.75, 0) - d * 0.1)])
 		for b in 4:
-			_kutu(Vector3(3.2, 0.07, 0.07), yuz + Vector3(0, 0.5 + b * 0.95, 0) - d * 0.1, demir, Vector3(0, rad_to_deg(-ka + PI * 0.5), 0))
+			parmaklik.append([Vector3(3.2, 0.07, 0.07), Transform3D(Basis(Vector3.UP, -ka + PI * 0.5), yuz + Vector3(0, 0.5 + b * 0.95, 0) - d * 0.1)])
 		_sancak(orta + Vector3(0, boy + 1.0, 0), Savas.MAVI if ka < PI else Savas.KIRMIZI, 5.0)
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	var tm := Kaplama.malzeme("tas_duvar", true, 0.4)
 	mi.material_override = tm
 	add_child(mi)
+	_toplu(parmaklik, demir)
 
 	_arena_susleri(C, R, t0, kapida)
 
@@ -1571,6 +1622,7 @@ func _arena_susleri(C: Vector3, R: float, t0: float, kapida: Callable) -> void:
 		yerler.append(Transform3D(Basis(Vector3.UP, -a - PI * 0.5).scaled_local(Vector3(gen, 1.15, 1)), C + y * (R - 0.06)))
 	var mmi := _coklu(load("res://modeller/cevre/bariyer/bariyer.res"), yerler, null, false)
 	mmi.name = "AhsapBariyer"
+	mmi.visibility_range_end = KUCUK_MENZIL
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var renkler := [Color("8e3a2c"), Color("d8c9a0"), Color("39507a"), Color("b08a35"), Color("4c6238")]

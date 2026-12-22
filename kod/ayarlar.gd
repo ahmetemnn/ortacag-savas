@@ -138,7 +138,7 @@ func vitrin(acik: bool) -> void:
 
 ## Bir alt görüntü alanını (SubViewport) da vitrin kalitesine getirir.
 func vitrin_alani(vp: Viewport) -> void:
-	vp.msaa_3d = Viewport.MSAA_4X if kalite == 2 else Viewport.MSAA_DISABLED
+	vp.msaa_3d = Viewport.MSAA_2X if kalite == 2 else Viewport.MSAA_DISABLED
 	vp.scaling_3d_scale = cozunurluk
 	vp.positional_shadow_atlas_size = 2048 if golgeler and kalite == 2 else 0
 
@@ -179,8 +179,8 @@ func uygula() -> void:
 	var vp := get_viewport()
 	vp.scaling_3d_scale = _olcek
 	var yuksek := vitrin_acik and kalite == 2
-	vp.msaa_3d = Viewport.MSAA_4X if yuksek else Viewport.MSAA_DISABLED
-	RenderingServer.directional_shadow_atlas_set_size(4096 if yuksek else (1024 if kalite == 0 else 2048), true)
+	vp.msaa_3d = Viewport.MSAA_2X if yuksek else Viewport.MSAA_DISABLED
+	RenderingServer.directional_shadow_atlas_set_size(1024 if kalite == 0 else 2048, true)
 	var filtre := RenderingServer.SHADOW_QUALITY_HARD
 	if yuksek:
 		filtre = RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM

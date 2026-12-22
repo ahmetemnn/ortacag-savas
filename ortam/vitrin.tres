@@ -33,3 +33,7 @@ adjustment_saturation = 0.86
 glow_intensity = 0.35
 glow_bloom = 0.05
 glow_hdr_threshold = 1.2
+ssao_enabled = false
+ssil_enabled = false
+sdfgi_enabled = false
+volumetric_fog_enabled = false

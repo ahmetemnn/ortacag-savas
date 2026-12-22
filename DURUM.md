@@ -9,6 +9,7 @@
 - Çizim çağrısı (uyumluluk çizicisi, aynı bakış): şehir 123→107, köy 96→103, turnuva 163→165, savaş 242→251, harita 880→881. Web paketi Faz 5 sonunda 35,3 MB (0.60 yayınıyla aynı; karakter dokuları VRAM sıkıştırmalı). Üçgen şehirde yaklaşık iki katı. Telefon yok.
 - Işık: `ortam/*.tres` ve `kod/oyun/atmosfer.gd`; saat ve hava `GunIsigi` ile üstüne biner. Turnuva hep gündüzdür. Gece pozlaması `gece_poz` (şehir 2,8, savaş 2,0, harita 1).
 - `materyaller/` 12 malzeme, `modeller/cevre/` eşyalar (Poly Haven, CC0; çit ve bariyer kodla). Araçlar: `polyhaven_indir.py`, `doku_kucult.py`, `cit_uret`, `esya_hafiflet`; test: `materyal_test`.
+- Mobil bütçe: MSAA en çok 2x (yalnız vitrin), gölge atlası 2048, en çok 2 bölme; savaş/şehir gölge menzili kaliteye göre 26–60 m, harita 60–260 (kamera yukarıda). Küçük dekor `kucuk_dekor` grubunda, gölgesiz, 45–60 m menzilli, dar öbekli. Çizim çağrısı: savaş 251→119, kuşatma 253→165, turnuva 165→124, köy 106→99. `materyal_test` bütçeyi denetler.
 - Bilinen eksikler: atlar düz renk, fenerler gece ışık vermez, telefonda kare hızı ölçülmedi.
 
 ## Önceki devam noktası

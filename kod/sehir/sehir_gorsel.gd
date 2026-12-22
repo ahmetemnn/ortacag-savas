@@ -11,7 +11,7 @@ const CATI := {"besik": 0.45, "uzun": 0.75, "tekne": 0.5, "dik": 0.95, "sira": 0
 const Kaplama := preload("res://kod/oyun/kaplama.gd")
 ## Kültürün çatı örtüsü; köylerde beşik çatı samandır
 const CATI_MLZ := {"besik": "kiremit", "uzun": "saman", "tekne": "ahsap_kalas", "dik": "kiremit", "sira": "kiremit", "cadir": "keten", "blok": "kiremit", "duz": "siva_duvar"}
-const ESYA_GORUS := 55.0
+const ESYA_PARCA := 24.0  # mesafe öbek merkezine ölçülür: küçük öbek, yakındaki eşya silinmesin
 const MLZ := ["tas_duvar", "ahsap_kalas", "siva_duvar", "cati", "keten"]
 
 var kok: Node3D
@@ -113,13 +113,13 @@ func _esya_parcasi(ad: String, mesh: Mesh, yerler: Array) -> void:
 	mmi.multimesh = mm
 	mmi.name = "Esya_%s" % ad
 	mmi.position = o
-	var cit: bool = ad == "cit"
-	mmi.visibility_range_end = 0.0 if cit else ESYA_GORUS * (0.7 if Ayarlar.kalite == 0 else 1.0)
-	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ad in ["varil_hafif", "sandik_hafif", "cit"] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.visibility_range_end = 60.0 if ad == "cit" else (45.0 if Ayarlar.kalite == 0 else 55.0)
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.add_to_group(&"kucuk_dekor")
 	kok.add_child(mmi)
 
 func _esya(ad: String, p: Vector3, aci := 0.0, olcek := Vector3.ONE) -> void:
-	var a := Vector2i(floori(p.x / PARCA), floori(p.z / PARCA))
+	var a := Vector2i(floori(p.x / ESYA_PARCA), floori(p.z / ESYA_PARCA))
 	if not _esyalar.has(ad):
 		_esyalar[ad] = {}
 	if not _esyalar[ad].has(a):

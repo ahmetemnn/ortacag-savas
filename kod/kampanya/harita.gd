@@ -189,7 +189,7 @@ func _ortam() -> void:
 	g.light_color = Color("fff0d8")
 	g.shadow_enabled = true
 	g.directional_shadow_max_distance = 220.0
-	g.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	g.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	g.directional_shadow_blend_splits = true
 	g.shadow_blur = 1.3
 	g.shadow_bias = 0.05
@@ -206,7 +206,7 @@ func _harita_grafik(e: Environment) -> void:
 	e.glow_enabled = k == 2
 	_son_dilim = -1
 	_saati_uygula()
-	_gunes.directional_shadow_mode = [DirectionalLight3D.SHADOW_ORTHOGONAL, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS][k]
+	_gunes.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if k == 0 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	_gunes.directional_shadow_blend_splits = k == 2
 	_gunes.shadow_blur = 1.3 if k == 2 else 1.0
 
@@ -1610,7 +1610,7 @@ func _ganimet(d: Dictionary) -> int:
 func _kamera_guncelle() -> void:
 	# Gölge mesafesi yakınlaştırmaya göre: yakındayken keskin, uzaktayken geniş
 	if _gunes != null:
-		_gunes.directional_shadow_max_distance = clampf(mesafe * 2.4, 70.0, [120.0, 230.0, 420.0][Ayarlar.kalite])
+		_gunes.directional_shadow_max_distance = clampf(mesafe * 1.9, 60.0, [110.0, 180.0, 260.0][Ayarlar.kalite])  # kamera yukarıda: araziye ulaşmayan menzil gölgeyi siler
 	var egim := deg_to_rad(lerpf(48.0, 62.0, inverse_lerp(40.0, 260.0, mesafe)))
 	kamera.position = odak + Vector3(0, sin(egim), cos(egim)) * mesafe
 	kamera.look_at(odak)

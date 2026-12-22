@@ -28,6 +28,7 @@ func _ready() -> void:
 	for ad in ["cit", "bariyer"]:
 		var m: Mesh = load("res://modeller/cevre/%s/%s.res" % [ad, ad])
 		denetle(m != null and m.get_surface_count() == 1 and m.surface_get_material(0) != null, ad)
+	_butce()
 	_karakter()
 	_tema()
 	_kaplama()
@@ -131,6 +132,42 @@ func _tema() -> void:
 	denetle(is_equal_approx(b.get_stylebox("normal", "Button").u, 120.0) and b.default_font_size == 2 * a.default_font_size, "tema ölçeklenir")
 	denetle(is_equal_approx(Tema.kaynak().get_stylebox("normal", "Button").u, Tema.TABAN), "kaynak tema bozulmaz")
 	denetle(Tema.dugme(30.0, "pressed").u == 30.0 and is_equal_approx(Tema.panel(40.0, false, 0.5).zemin.a, 0.5), "kutu üretimi")
+
+## Mobil çizim bütçesi: ağır efekt yok, küçük dekor gölgesiz ve menzilli, dokular sıkıştırmalı
+func _butce() -> void:
+	for f in DirAccess.get_files_at("res://ortam"):
+		var e: Environment = load("res://ortam/" + f)
+		denetle(not (e.ssao_enabled or e.ssil_enabled or e.sdfgi_enabled or e.volumetric_fog_enabled or e.ssr_enabled) and e.fog_enabled, f + " ağır efektsiz")
+	denetle(ProjectSettings.get_setting("rendering/renderer/rendering_method") == "mobile" and int(ProjectSettings.get_setting("rendering/anti_aliasing/quality/msaa_3d")) <= 1 and int(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/size")) <= 2048, "çizici ayarları")
+	for kok in ["res://dokular", "res://modeller", "res://assets/doga/dokular", "res://assets/karakterler"]:
+		_import_denetle(kok)
+	for ar in [false, true]:
+		Dunya.arena = ar
+		Dunya.vitrin = false
+		var d := Dunya.new()
+		add_child(d)
+		d.kur(12)
+		var kucuk := 0
+		for n: GeometryInstance3D in d.find_children("*", "GeometryInstance3D", true, false):
+			if n.is_in_group(&"kucuk_dekor"):
+				kucuk += 1
+				denetle(n.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and n.visibility_range_end >= 45.0 and n.visibility_range_end <= 60.0, "küçük dekor menzili")
+				# Öbek küçük olmalı: menzil merkezine ölçülür
+				denetle(n.get_aabb().size.length() < 75.0, "dekor öbeği dar: %s" % n.get_aabb().size)
+		denetle(kucuk > 0, "küçük dekor var")
+		var golgeli := d.find_children("*", "Light3D", true, false).filter(func(l): return l.shadow_enabled)
+		denetle(golgeli.size() <= 1 and d.gunes.directional_shadow_mode != DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS and d.gunes.directional_shadow_max_distance <= 70.0, "tek gölgeli güneş")
+		d.queue_free()
+	Dunya.arena = false
+
+func _import_denetle(kok: String) -> void:
+	for k in DirAccess.get_directories_at(kok):
+		_import_denetle(kok + "/" + k)
+	for f in DirAccess.get_files_at(kok):
+		if f.ends_with(".jpg.import") or f.ends_with(".png.import"):
+			var c := ConfigFile.new()
+			c.load(kok + "/" + f)
+			denetle(c.get_value("params", "compress/mode") == 2 and c.get_value("params", "mipmaps/generate") == true, f + " VRAM ve mipmap")
 
 func _exr(p: String) -> int:
 	var n := 0
