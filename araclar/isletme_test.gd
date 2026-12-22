@@ -118,6 +118,13 @@ func _ocak_ve_zincir() -> void:
 	denetle(K.kervan_kur(y) == "", "kervan")
 	var k: Dictionary = K.kervanlar()[-1]
 	denetle(K.Ticaret.rota_ver(k, y["ad"], z["ad"]) == "" and K.atolye_kar(y, "demirci") > yari, "kervan hattı zinciri güçlendirir")
+	var z2: Dictionary = _sehirler().filter(func(q): return q != y and q != z)[0]
+	_kur(z2, "demirmaden")
+	denetle(is_equal_approx(I.zincir(y, "demirci")[0]["pay"], 0.2), "en iyi halka seçilir")
+	z2.erase("atolye")
+	I.durum(z)["duruk"] = 3
+	denetle(I.zincir(y, "demirci").is_empty(), "duran maden beslemez")
+	I.durum(z)["duruk"] = 0
 	z.erase("atolye")
 	denetle(I.zincir(y, "demirci").is_empty(), "maden kapanınca zincir kopar")
 	K.ordular.erase(k)
@@ -178,8 +185,28 @@ func _mal() -> void:
 	denetle(K.atolye_adet(y, "dokuma") == 4, "ambar pazar boşken üretimi sürdürür")
 	I.gunluk()
 	denetle(int(e["ambar"]["yun"]) == 4 and y["stok"]["yun"] == 0.0, "önce ambar tükenir")
+	# Dolu ambarda pay yanmaz
+	e["mal_al"] = true
+	e["ambar"] = {"kumas": 60}
+	e["birikim"] = 0.0
+	_bol(y)
+	var bekle := K.atolye_kar(y, "dokuma")
+	denetle(absi(I.gunluk() - bekle) <= 1 and int(y["atolye_giren"]) > 0 and int(e["ambar"]["kumas"]) == 60, "dolu ambar altın öder")
+	# Ambar doldurup satma sömürüsü: pazarı boşaltıp ambara koymak zarar ettirir
+	e["ambar"] = {}
+	y["stok"]["yun"] = 40.0
+	K.yuk(o).clear()
+	o["katir"] = 20
+	var once: int = K.altin
+	var alinan := 0
+	while alinan < 38 and K.mal_al(y, "yun") == "":
+		alinan += 1
+	I.ambara_koy(y, "yun", 99)
+	denetle(alinan > 20 and I.ambar_degeri(y) < once - K.altin, "ambar satışı kazandırmaz: %d adet, %d < %d" % [alinan, I.ambar_degeri(y), once - K.altin])
+	var stok_once: float = y["stok"]["yun"]
 	var altin: int = K.altin
 	K.atolye_sat(y)
+	denetle(is_equal_approx(y["stok"]["yun"], stok_once + alinan), "dökülen mal pazara döner")
 	denetle(K.altin > altin + 840 and not y.has("isletme"), "satışta ambar da değerlenir")
 
 func _sinir() -> void:

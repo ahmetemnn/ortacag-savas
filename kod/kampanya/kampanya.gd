@@ -2608,9 +2608,11 @@ func atolye_kur(y: Dictionary, tur: String) -> String:
 func atolye_sat(y: Dictionary) -> void:
 	var f: int = ATOLYELER[y["atolye"]][3]
 	altin += int(f * 0.6) + Isletme.ambar_degeri(y)
+	Isletme.ambar_dok(y)
 	y.erase("atolye")
 	y.erase("isletme")
 	y.erase("atolye_son")
+	y.erase("atolye_giren")
 
 func _atolye_gunu() -> int:
 	return Isletme.gunluk()

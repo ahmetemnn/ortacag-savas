@@ -266,6 +266,7 @@ static func _gelir(a, sayfa: VBoxContainer) -> void:
 	var K = Kampanya
 	var u: float = a.u
 	var gelir: Array = []  # [ad, değer]
+	var isletme_gideri: Array = []
 	for y in K.yerlesimler:
 		if y["sahip"] == "Sen":
 			gelir.append(["%s vergisi" % y["ad"], int(K.vergi_geliri(y))])
@@ -277,8 +278,11 @@ static func _gelir(a, sayfa: VBoxContainer) -> void:
 		gelir.append(["Paralı asker ücreti", K.parali_ucret()])
 	for y in K.yerlesimler:
 		if y.has("atolye") and not K.atolye_kapali(y):
-			gelir.append(["%s (%s)" % [K.ATOLYELER[y["atolye"]][0], y["ad"]], int(y.get("atolye_son", 0))])
-	var gider: Array = []
+			# Kârı mal olarak alınan işletmenin altını yoktur; eksiye düşen gider sayılır
+			var giren := int(y.get("atolye_giren", y.get("atolye_son", 0)))
+			if giren != 0:
+				(gelir if giren > 0 else isletme_gideri).append(["%s (%s)" % [K.ATOLYELER[y["atolye"]][0], y["ad"]], absi(giren)])
+	var gider: Array = isletme_gideri
 	var o: Dictionary = K.oyuncu()
 	K.kademe_esitle(o)
 	var kidem: float = 1.0 - K.yetenek_al("liderlik") * 0.002

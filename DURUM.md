@@ -1,5 +1,14 @@
 # Devam noktası
 
+**0.61.0 · claude/0.61-isletme → geliştirme dalı**
+
+- `kod/kampanya/isletme.gd` (ayrıntı `y["isletme"]`, tür `y["atolye"]`): 15 işletme; işçi, ustalık, kömürlü ocak, yöreye bağlı madenler, derin kazı ve göçük, kârı mal olarak alma, ambar, zincir primi (+%10, kervan hattıyla +%20). Eski kayıttaki işletmenin kârı aynıdır.
+- Bağımsız incelemenin 13 bulgusu giderildi. Godot 4.8 başsız testler hatasız. Telefon yok.
+- Bilinen: bira ve dokuma uzun sürede kendi pazarını doyurup neredeyse kazandırmaz (0.60'tan beri böyle).
+- Sıradaki: 0.62 yirmi yapı ve görsel aşamaları, sadakat, nüfus, güvenlik.
+
+## Önceki devam noktası
+
 **Görsel yenileme · dal gorsel-yenileme (sürüm değil)**
 
 - Beş fazın hepsi bitti. Dal geliştirme dalına birleştirilmedi, web'de yayımlanmadı; kullanıcı kararı bekleniyor. Sürüm planı 0.61'den kullanıcı isteyince sürer.

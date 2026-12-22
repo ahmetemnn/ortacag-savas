@@ -1001,11 +1001,14 @@ func _atolye_penceresi(y: Dictionary, kaydirma := 0) -> void:
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var ust := Label.new()
-	ust.text = "Altın: %d  ·  İşletmelerin: %d/%d  ·  Kâr bu şehrin fiyatlarına bağlıdır" % [K.altin, K.atolye_sayisi(), K.Isletme.azami()]
+	ust.text = "Altın: %d  ·  İşletmelerin: %d/%d  ·  Kâr bugünkü fiyatlarla hesaplanır; ~0 ise ürün burada fazla ucuz ya da girdisi pahalıdır" % [K.altin, K.atolye_sayisi(), K.Isletme.azami()]
 	ust.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ust.modulate = Tema.SOLUK
+	ust.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ust.add_theme_font_size_override("font_size", int(u * 0.28))
 	v.add_child(ust)
 	v.add_child(sc)
+	sc.set_deferred("scroll_vertical", kaydirma)
 	var g := GridContainer.new()
 	g.columns = 4
 	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1025,6 +1028,9 @@ func _atolye_penceresi(y: Dictionary, kaydirma := 0) -> void:
 		var uret := Label.new()
 		uret.text = ("%s → %s" % [K.atolye_girdi(t), K.MALLAR[a[2]][0]]) if a[1] != "" else K.MALLAR[a[2]][0]
 		uret.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if engel != "":
+			uret.text += " · " + engel
+			uret.modulate = Tema.SOLUK
 		var kl := Label.new()
 		kl.text = "~%d" % kar if engel == "" else "yok"
 		kl.modulate = Tema.SOLUK if engel != "" else (Color(0.6, 1, 0.6) if kar > 40 else (Color(1, 0.6, 0.55) if kar <= 0 else Color.WHITE))
@@ -1032,9 +1038,10 @@ func _atolye_penceresi(y: Dictionary, kaydirma := 0) -> void:
 			g.add_child(l)
 		var tur: String = t
 		var d := _dugme(g, "Kur (%d)" % a[3] if engel == "" else "Yöre uygun değil", func():
+			var yer := sc.scroll_vertical
 			var hata: String = K.atolye_kur(y, tur)
-			kisa_mesaj(hata if hata != "" else "%s kuruldu" % K.ATOLYELER[tur][0])
-			_atolye_penceresi(y))
+			_atolye_penceresi(y, yer if hata != "" else 0)
+			kisa_mesaj(hata if hata != "" else "%s kuruldu" % K.ATOLYELER[tur][0], 3.0))
 		d.disabled = engel != ""
 	_dugme(v, "Geri", func(): yerlesim_ac(y))
 
@@ -1068,17 +1075,19 @@ func _isletme_penceresi(y: Dictionary, kaydirma := 0) -> void:
 		durum = "Göçük temizleniyor, %d gün sonra açılır." % int(e["duruk"])
 	elif int(h["adet"]) == 0:
 		durum = "Yeterli malzeme yok, üretim durdu. Gerekli: %s." % K.atolye_girdi(tur).to_lower()
-	_bos_satir(ic, durum)
+	_bos_satir(ic, "%s  ·  Altının: %d" % [durum, K.altin])
 	if a[1] != "":
 		_bos_satir(ic, "Her %s için %s kullanır." % [K.MALLAR[a[2]][0].to_lower(), " + ".join(I.Uretim.recete(tur).keys().map(func(m): return "%d %s" % [I.Uretim.recete(tur)[m], K.MALLAR[m][0].to_lower()]))])
 	# İşçiler
 	var s := _kart_kutusu(ic)
 	_isletme_yazisi(s, "%d işçi (en çok %d) · ustalık %d\nUstalık her iş günü artar ve kârı %%25'e kadar yükseltir. Dörtten sonrası yarım verim katar." % [int(e["isci"]), I.isci_siniri(y), int(e["ustalik"])])
 	_dugme(s, "İşçi çıkar", func(): tazele.call(I.isci_cikar(y)))
-	_dugme(s, "İşçi al · %d" % I.ISCI_BEDELI, func(): tazele.call(I.isci_al(y)))
+	_dugme(s, "İşçi al · %d" % I.ISCI_BEDELI, func(): 
+		var m: String = I.isci_al(y)
+		tazele.call(m if m != "" else "Bir işçi işe başladı"))
 	# Kârın alınışı
 	s = _kart_kutusu(ic)
-	_isletme_yazisi(s, "Kârını mal olarak alıyorsun: %s ambarda birikir, payın %%15 fazladır, satması sana kalır." % K.MALLAR[a[2]][0].to_lower() if e["mal_al"] else "Ürün pazarda satılıyor, kâr her gün kasana giriyor.")
+	_isletme_yazisi(s, "Kârını mal olarak alıyorsun: %s ambarda birikir, payın %%15 fazladır, satması sana kalır. Ambar dolunca kâr altın olarak girer." % K.MALLAR[a[2]][0].to_lower() if e["mal_al"] else "Ürün pazarda satılıyor, kâr her gün kasana giriyor.")
 	_dugme(s, "Altın olarak al" if e["mal_al"] else "Mal olarak al", func():
 		e["mal_al"] = not e["mal_al"]
 		tazele.call(""))
@@ -1088,7 +1097,7 @@ func _isletme_penceresi(y: Dictionary, kaydirma := 0) -> void:
 		_dugme(s, "Temkinli kaz" if e["derin"] else "Derin kaz", func():
 			e["derin"] = not e["derin"]
 			tazele.call(""))
-	if tur in I.OCAKLI:
+	if tur in I.OCAKLI and int(h["adet"]) > 0:
 		_bos_satir(ic, "Ocak harlı: kömür kârı %15 artırıyor." if h["ocak"] else "Ocak sönük: pazarda ya da ambarda kömür olsa kâr %15 artardı.")
 	for z in h["zincir"]:
 		_bos_satir(ic, "Zincir: %s kendi işletmenden, %s şehrinden. Kâr +%%%d%s" % [K.MALLAR[z["mal"]][0].to_lower(), z["yer"], roundi(z["pay"] * 100), "." if z["pay"] > 0.15 else "; arada kervan hattı olursa +%20."])

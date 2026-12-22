@@ -127,13 +127,18 @@ static func zincir(y: Dictionary, tur: String) -> Array:
 		girdiler.append("komur")
 	var l: Array = []
 	for z in K.yerlesimler:
-		if not z.has("atolye") or is_same(z, y) or K.atolye_kapali(z):
+		if not z.has("atolye") or is_same(z, y) or adet(z, z["atolye"]) == 0:  # duran işletme beslemez
 			continue
 		var urun: String = K.ATOLYELER[z["atolye"]][2]
-		if not girdiler.has(urun) or l.any(func(x): return x["mal"] == urun):
+		if not girdiler.has(urun):
 			continue
 		var hat: bool = K.kervanlar().any(func(k): return k.get("rota") is Array and y["ad"] in k["rota"] and z["ad"] in k["rota"] and K.Ticaret.rota_acik(k))
-		l.append({"mal": urun, "yer": z["ad"], "pay": 0.2 if hat else 0.1})
+		var h := {"mal": urun, "yer": z["ad"], "pay": 0.2 if hat else 0.1}
+		var i := l.find_custom(func(x): return x["mal"] == urun)
+		if i < 0:
+			l.append(h)
+		elif h["pay"] > l[i]["pay"]:
+			l[i] = h
 	return l
 
 static func kar(y: Dictionary, tur: String) -> int:
@@ -189,6 +194,7 @@ static func gunluk() -> int:
 		var tur: String = y["atolye"]
 		var e := durum(y)
 		y["atolye_son"] = 0
+		y["atolye_giren"] = 0
 		if int(e["duruk"]) > 0:
 			e["duruk"] = int(e["duruk"]) - 1
 			if int(e["duruk"]) == 0:
@@ -201,7 +207,12 @@ static func gunluk() -> int:
 		var urun: String = K.ATOLYELER[tur][2]
 		var recete := Uretim.recete(tur)
 		if h["ocak"]:
-			_tuket(y, e, "komur", n * YAKIT)
+			# Önce pazarın kömürü yanar, ambardaki yedektir
+			var yakit := n * YAKIT
+			var pazardan := minf(yakit, K._stok(y, "komur"))
+			y["stok"]["komur"] = K._stok(y, "komur") - pazardan
+			if yakit - pazardan >= 0.5:
+				_tuket(y, e, "komur", ceilf(yakit - pazardan))
 		for m in recete:
 			_tuket(y, e, m, n * int(recete[m]))
 		var gelir: int = h["kar"]
@@ -210,14 +221,20 @@ static func gunluk() -> int:
 			# Kârı mal olarak: satma işini oyuncu üstlenir, payı biraz artar
 			var birim: float = maxf(1.0, K.fiyat(y, urun))
 			var hak := gelir * 1.15 + float(e["birikim"])
-			var al := mini(int(hak / birim), AMBAR - int(e["ambar"].get(urun, 0)))
+			var yer := AMBAR - int(e["ambar"].get(urun, 0))
+			var al := mini(int(hak / birim), yer)
 			if al > 0:
 				e["ambar"][urun] = int(e["ambar"].get(urun, 0)) + al
-			e["birikim"] = minf(hak - al * birim, birim * 2.0)
+			hak -= al * birim
 			pazara = maxi(0, n - al)
 			gelir = 0
+			if al == yer:  # ambar dolu: kalan pay altın olarak kasaya girer
+				gelir = int(hak / 1.15)
+				hak = 0.0
+			e["birikim"] = hak
 		y["stok"][urun] = K._stok(y, urun) + pazara
 		y["atolye_son"] = h["kar"]
+		y["atolye_giren"] = gelir
 		t += gelir
 		e["ustalik"] = minf(100.0, float(e["ustalik"]) + 0.8)
 		if tur in MADEN and e["derin"] and randf() < GOCUK_SANS:
@@ -270,9 +287,15 @@ static func ambardan_al(y: Dictionary, m: String) -> int:
 	yk[m] = int(yk.get(m, 0)) + k
 	return k
 
-## İşletme satılırken ambarda kalan mal pazar değerine gider
+## İşletme satılırken ambarda kalan mal pazara dökülür: her birim fiyatı düşürür
 static func ambar_degeri(y: Dictionary) -> int:
-	var t := 0
+	var K := Kampanya
+	var t := 0.0
 	for m in durum(y)["ambar"]:
-		t += int(durum(y)["ambar"][m]) * Kampanya.satis_fiyati(y, m)
+		for i in int(durum(y)["ambar"][m]):
+			t += K._stok_fiyati(y, m, K._stok(y, m) + i + 1.0) * K.satis_carpani()
 	return int(t * 0.8)
+
+static func ambar_dok(y: Dictionary) -> void:
+	for m in durum(y)["ambar"]:
+		y["stok"][m] = Kampanya._stok(y, m) + int(durum(y)["ambar"][m])

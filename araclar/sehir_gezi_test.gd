@@ -172,7 +172,7 @@ func _sahne() -> void:
 	denetle(_dugme(s, "Geri") != null, "pazar penceresi açıldı")
 	_dugme(s, "Geri").pressed.emit()
 	denetle(not s.arayuz.pencere_acik(), "Geri sokağa döner")
-	for cift in [["silahci", "Mallara"], ["demirci", "Atölye"], ["han", "Yoldaş"], ["saray", ""], ["kisla", "Asker"]]:
+	for cift in [["silahci", "Mallara"], ["demirci", "İşletme"], ["han", "Yoldaş"], ["saray", ""], ["kisla", "Asker"]]:
 		s.mekan_ac(cift[0])
 		var b := _dugme(s, cift[1]) if cift[1] != "" else (s.arayuz._pencere.find_children("*", "Button", true, false)[0] as Button)
 		b.pressed.emit()
@@ -190,7 +190,7 @@ func _sahne() -> void:
 	s.y = y
 	# Haydut kökenli kral ticaret yapamaz (haritadaki kural)
 	K.baslangic = "haydut"
-	for cift in [["pazar", "Alışveriş"], ["demirci", "Atölye"], ["ahir", "Kervan"]]:
+	for cift in [["pazar", "Alışveriş"], ["demirci", "İşletme"], ["ahir", "Kervan"]]:
 		s.mekan_ac(cift[0])
 		denetle(_dugme(s, cift[1]) == null, "haydut kökenliye ticaret kapalı: " + cift[0])
 	K.baslangic = "tuccar"
