@@ -910,3 +910,9 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 - Fethedilen şehir 28 sadakatle başlar. Sur çarpanı 1,6 × (1 + yapı) ve halkın sadakati; sahnedeki kuşatmada savunanın becerisine de yansır.
 - Şehir içi arsalar türe göre sabittir ve cephesi açık evlerden seçilir.
 - `kaplama.gd` malzemeleri `kaplama` metası taşır; beden malzemesi bununla ayırt edilir (köşe rengi bayrağı içe aktarılan modelde de açıktır).
+
+### 0.63.0 · Zümreler, dilekçeler ve ayaklanma
+- Zümre ağırlıkları halk 0,5, işçi 0,3, soylu 0,2; sadakate katkı (ortalama - 50) x 0,45.
+- 70 üstü ve 30 altı: halk gönüllü/göç, soylu garnizon dolumu, işçi inşaat hızı/iş bırakma.
+- Öfke sadakat 30 altındayken birikir (günde en çok 12), 40 ve 70'te haber verir, 100'de ayaklanma çıkar.
+- Uzlaşma vergiyi düşük kademeye çeker. Dilekçeler 7 günde yanıtlanmazsa zümre kırılır; bedeller nüfusla ölçeklenir.

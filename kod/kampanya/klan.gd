@@ -238,6 +238,10 @@ static func _topraklar(a, sayfa: VBoxContainer) -> void:
 			var vv := _kart(a, _hucre(g), resim, y["ad"], "%s · sahibi %s" % [Ansiklopedi.YER_TUR[y["tur"]], sahip], islemler)
 			var gar: String = (" · Garnizon %d" % Kampanya.toplam(K.garnizon(y))) if y["tur"] != "koy" else ""
 			_kucuk(a, vv, "Refah %d (%s) · Milis %d%s" % [int(K.refah(y)), K.refah_adi(y), K.milis(y), gar])
+			if K.Halk.isyanda(y):
+				_kucuk(a, vv, "Ayaklandı! Vergi vermiyor", Tema.KIRMIZI)
+			elif K.sehir_yonetilir(y):
+				_kucuk(a, vv, "Sadakat %d%s" % [roundi(K.Yapi.deger(y, "sadakat")), " · dilekçe bekliyor" if String(K.Halk.deger(y, "dilekce")) != "" else ""])
 			_kucuk(a, vv, "Vergi: günde %d altın" % (int(K.vergi_geliri(y)) if y["sahip"] == "Sen" else 0), Tema.YESIL)
 	var at: Array = K.yerlesimler.filter(func(y): return y.has("atolye"))
 	Ansiklopedi._bolum(a, sayfa, "İşletmelerin (%d / %d)" % [at.size(), K.Isletme.azami()])

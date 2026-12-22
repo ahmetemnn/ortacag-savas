@@ -950,7 +950,10 @@ func dusman_mi(a: Dictionary, b: Dictionary) -> bool:
 		return oyuncuya_dusman(digeri["krallik"])
 	if ta == "haydut" or tb == "haydut":
 		# Haraç avcılarıyla uğraşmak haminin işidir, lordlar karışmaz
-		return not a.has("himaye_avi") and not b.has("himaye_avi")
+		for d in [a, b]:
+			if d.has("himaye_avi") or d.has("ayaklanma"):  # bunlar oyuncunun meselesi
+				return false
+		return true
 	return savasta(a["krallik"], b["krallik"])
 
 static func toplam(b: Dictionary) -> int:
@@ -1125,6 +1128,8 @@ func yenildi(o: Dictionary) -> void:
 		if o.get("taht", false):
 			destek = 50
 			haber("İsyan bastırıldı. Vergi gelirlerin normale döndü.")
+		if o.has("ayaklanma"):
+			Halk.bastirildi(o)
 		if o.has("kamp_koyu"):
 			var koy := yerlesim_bul(o.kamp_koyu)
 			if not koy.is_empty() and koy.get("kamp_var", false):
@@ -1341,8 +1346,10 @@ func yukle(y := -1) -> bool:
 	for yer in yerlesimler:
 		Isletme.dogrula(yer)
 		Yapi.dogrula(yer)
+		Halk.dogrula(yer)
 		if yer.has("garnizon_kadro"):
 			yer["garnizon_kadro"] = Birlikler.dogrula(yer["garnizon_kadro"])
+	Halk.sahipsizleri_sil()
 	sonraki_id = d["sonraki_id"]
 	olaylar = d["olaylar"]
 	gunluk = d.get("gunluk", olaylar.duplicate())
@@ -1664,7 +1671,12 @@ func _insaat_gunu() -> void:
 	for y in yerlesimler:
 		if not y.has("insaat") or not sehir_yonetilir(y):
 			continue
+		if Halk.isyanda(y) or Halk.kuskun(y, "isci"):
+			continue  # işçiler iş bıraktı
 		var r := Insaat.ilerlet(y)
+		if Halk.hosnut(y, "isci") and _son_gun % 3 == 0 and not r.insaat.is_empty():
+			y.insaat = r.insaat
+			r = Insaat.ilerlet(y)
 		y.binalar = r.binalar
 		if r.insaat.is_empty():
 			y.erase("insaat")
@@ -1794,6 +1806,8 @@ func _gonullu_yenile(y: Dictionary, ilk := false) -> void:
 					t = turler[j]
 					break
 		g[t] += 1
+	if not ilk and Halk.hosnut(y, "halk") and int(g["piyade"]) < 14:
+		g["piyade"] += 2
 	if not ilk and Yapi.yonetilen(y) and int(g["suvari"]) < 4:
 		g["suvari"] += int(Yapi.etki(y, "suvari"))
 
@@ -1854,6 +1868,7 @@ func _gun_gecti() -> void:
 	_gorev_gunu()
 	_insaat_gunu()
 	_refah_gunu()
+	Halk.gunluk()
 	Yapi.gunluk()
 	KoyYasami.gunluk()
 	konsey_gunu()
@@ -1914,7 +1929,7 @@ func _gun_gecti() -> void:
 			if y.has("garnizon_kadro"):
 				Birlikler.garnizon_kadrosu(y)
 			var bos := garnizon_siniri(y) - toplam(gz)
-			if bos > 0 and randf() < 0.7:
+			if bos > 0 and randf() < (0.2 if Halk.kuskun(y, "soylu") else (1.0 if Halk.hosnut(y, "soylu") else 0.7)):
 				var ek := krallik_birligi(y["krallik"], 3 + (bina_seviye(y, "kisla") if y["sahip"] == "Sen" else 0))
 				for t in ek:
 					var al := mini(bos, int(ek[t]))
@@ -2055,6 +2070,7 @@ func yz_ele_gecir(lord: Dictionary, y: Dictionary) -> void:
 	y.erase("vergi")
 	y.erase("insaat")
 	y.erase("kent")
+	Halk.temizle(y)
 	y["garnizon"] = krallik_birligi(lord["krallik"], 10)
 	y.erase("garnizon_kadro")
 	y["refah"] = refah(y) * 0.8
@@ -2573,6 +2589,7 @@ func atolye_sayisi() -> int:
 
 const Uretim := preload("res://kod/kampanya/uretim.gd")
 
+const Halk := preload("res://kod/kampanya/halk.gd")
 const Yapi := preload("res://kod/kampanya/yapi.gd")
 const Isletme := preload("res://kod/kampanya/isletme.gd")
 
@@ -3170,12 +3187,15 @@ func lord_yap(i: int, y: Dictionary) -> String:
 		return "Lord atamak için kendi krallığın olmalı."
 	if y.is_empty() or y["sahip"] != "Sen" or y["krallik"] != OYUNCU_K:
 		return "Verecek bir toprağın yok."
+	if Halk.isyanda(y):
+		return "Ayaklanmış şehri kimse kabul etmez. Önce ayaklanmayı çöz."
 	var yd: Dictionary = yoldaslar[i]
 	yoldaslar.remove_at(i)
 	y["sahip"] = yd["ad"]
 	y.erase("vergi")
 	y.erase("insaat")
 	y.erase("kent")
+	Halk.temizle(y)
 	var o := _ordu("lord", yd["ad"], OYUNCU_K, y["konum"] + Vector2(3, -3), krallik_birligi(OYUNCU_K, 16))
 	o["oyuncu_lordu"] = true
 	o["emir"] = "serbest"
