@@ -44,7 +44,7 @@ static func ilanlar(y: Dictionary) -> Array:
 		K.pazar_hazirla(y)
 		uretim = y["uretim"]
 	# Yer kendi ürettiğini aramaz; pazara giremeyen haydut da mal getiremez
-	var adaylar := tumu().filter(func(k): return _sablon(k)["kim"] == y["tur"] and (not _sablon(k)["adim"].has("getir") or (K.baslangic != "haydut" and not uretim.has(_gorev(k)[2]["mal"]))))
+	var adaylar := tumu().filter(func(k): return _sablon(k)["kim"] == y["tur"] and (not _sablon(k)["adim"].has("getir") or (K.statu != "haydut" and not uretim.has(_gorev(k)[2]["mal"]))))
 	var secilen: Array = []
 	var alinan := K.gorevler.filter(func(g): return g["tur"] == "is" and g.get("veren", "") == y["ad"] and int(g.get("donem", -1)) == donem).map(func(g): return g["kimlik"])
 	for deneme in 2:

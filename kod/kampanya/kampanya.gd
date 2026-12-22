@@ -130,6 +130,7 @@ var demirci := {}  # nadir malzeme ve sıra numarası
 var kamp := {}  # ordu kampı işleri ve günün buyruğu: kamp.gd
 var tarih: Array = []  # dünyanın kalıcı tarihçesi: tarihce.gd
 var denge := {}  # kalesiz ve yıkılmış krallıkların günü: dunya_dengesi.gd
+var kanun := {}  # aranma, sığınak, ödül avcıları, sözleşme: kanun.gd
 var isler := {}  # yapılan yerleşim görevlerinin günü: isler.gd
 var hikaye := {}  # isteğe bağlı ana hikâye: hikaye.gd
 var hafiza := {}  # lordların oyuncu hakkındaki anıları ve sözler: hafiza.gd
@@ -648,6 +649,7 @@ func yeni_oyun(bas: String, krallik := -1, hemen_kaydet := true, gecmis_ := "") 
 	hafiza = {}
 	hikaye = {}
 	isler = {}
+	kanun = {}
 	denge = {}
 	tarih = []
 	kamp = {}
@@ -978,7 +980,7 @@ func oyuncuya_dusman(k: int) -> bool:
 		return true
 	if oyuncu_krallik >= 0:
 		return savasta(oyuncu_krallik, k)
-	return kisisel_dusman.has(k)
+	return kisisel_dusman.has(k) or Kanun.azili(k)
 
 func dusman_mi(a: Dictionary, b: Dictionary) -> bool:
 	var ta: String = a["tur"]
@@ -990,14 +992,14 @@ func dusman_mi(a: Dictionary, b: Dictionary) -> bool:
 	if ta == "oyuncu" or tb == "oyuncu" or ta == "kervan" or tb == "kervan":
 		var digeri := b if (ta == "oyuncu" or ta == "kervan") else a
 		if statu == "haydut":
-			return digeri["tur"] != "haydut" or digeri.has("sabit")
+			return digeri["tur"] != "haydut" or digeri.has("sabit") or digeri.has("avci")
 		if digeri["tur"] == "haydut":
 			return true
 		return oyuncuya_dusman(digeri["krallik"])
 	if ta == "haydut" or tb == "haydut":
 		# Haraç avcılarıyla uğraşmak haminin işidir, lordlar karışmaz
 		for d in [a, b]:
-			if d.has("himaye_avi") or d.has("ayaklanma") or d.has("sabit"):  # bunlar oyuncunun meselesi
+			if d.has("himaye_avi") or d.has("ayaklanma") or d.has("sabit") or d.has("avci"):  # bunlar oyuncunun meselesi
 				return false
 		return true
 	return savasta(a["krallik"], b["krallik"])
@@ -1194,7 +1196,7 @@ func yenildi(o: Dictionary) -> void:
 # ---------------------------------------------------------------- kayıt
 
 func _kayit_verisi() -> Dictionary:
-	return {"gecmis": gecmis, "aile": aile, "hafiza": hafiza, "hikaye": hikaye, "isler": isler, "denge": denge, "tarih": tarih, "kamp": kamp, "ozel_esya": ozel_esya, "demirci": demirci, "kusatma": kusatma, "savunma": savunma, "sampiyona": sampiyona, "meslek": meslek, "mizac": mizac, "ustalik": ustalik,
+	return {"gecmis": gecmis, "aile": aile, "hafiza": hafiza, "hikaye": hikaye, "isler": isler, "kanun": kanun, "denge": denge, "tarih": tarih, "kamp": kamp, "ozel_esya": ozel_esya, "demirci": demirci, "kusatma": kusatma, "savunma": savunma, "sampiyona": sampiyona, "meslek": meslek, "mizac": mizac, "ustalik": ustalik,
 		"yasa": yasa, "destek": destek, "oylama_gunu": oylama_gunu, "soy": soy, "es": es, "oyuncu_adi": oyuncu_adi, "oyuncu_model": oyuncu_model, "oyuncu_renk": oyuncu_renk, "oyuncu_renk2": oyuncu_renk2, "oyuncu_simge": oyuncu_simge,
 		"oyuncu_gorunus": oyuncu_gorunus, "oyuncu_hikaye": oyuncu_hikaye, "oyuncu_koken": oyuncu_koken, "gorevler": gorevler, "kesif": kesif, "ikmal": ikmal, "sifa": sifa, "ticaret": ticaret, "maliye": maliye, "taht": taht, "soylular": soylular, "diplomasi": diplomasi, "casusluk": casusluk, "icsavas": icsavas,
 		"ozet": {"ad": oyuncu_adi, "gun": gun(), "altin": altin, "asker": toplam(oyuncu()["birlik"]) if not ordular.is_empty() else 0, "baslangic": baslangic, "gecmis": gecmis, "seviye": seviye},
@@ -1401,6 +1403,7 @@ func yukle(y := -1) -> bool:
 	hafiza = Hafiza.dogrula(d.get("hafiza"))
 	hikaye = Hikaye.dogrula(d.get("hikaye"))
 	isler = Isler.dogrula(d.get("isler"))
+	kanun = Kanun.dogrula(d.get("kanun"))
 	kamp = Kamp.dogrula(d.get("kamp"))
 	denge = DunyaDengesi.dogrula(d.get("denge"))
 	aile = Aile.dogrula(d.get("aile"))
@@ -1663,7 +1666,7 @@ func yenilgi_uygula(d: Dictionary) -> String:
 	Aile.yenilgi()
 	haber("Gün %d: %s seni yendi." % [gun(), d["ad"]])
 	return "YENİLGİ. %s seni yendi.\nOrdunun çoğu dağıldı (%d → %d asker, %d yaralı), %d altın kaybettin.%s\nYaralı halde %s yakınlarına çekildin; bir gün geçti." % [
-		d["ad"], once, toplam(o["birlik"]), yarali, kayip_altin, ("\nYükünün yarısı yağmalandı (~%d altınlık mal)." % kayip_mal) if kayip_mal > 0 else "", en.get("ad", "güvenli bir yer")]
+		d["ad"], once, toplam(o["birlik"]), yarali, kayip_altin, ("\nYükünün yarısı yağmalandı (~%d altınlık mal)." % kayip_mal) if kayip_mal > 0 else "", en.get("ad", "güvenli bir yer")] + Kanun.yenildin(d)
 
 
 # ---------------------------------------------------------------- ekonomi: asker, kademe, maaş, yiyecek
@@ -1936,7 +1939,7 @@ func gonullu_kademe(y: Dictionary) -> int:
 
 func gonullu_fiyat(y: Dictionary, tur: String) -> int:
 	var f := float(FIYAT[tur]) * (2.2 if gonullu_kademe(y) == 1 else 1.0)
-	if baslangic == "haydut":
+	if statu == "haydut":
 		f *= 1.5
 	if y["tur"] == "koy":
 		f *= Gecmis.indirim("koy_asker")
@@ -2022,6 +2025,7 @@ func _gun_gecti() -> void:
 	Aile.gunluk()
 	Hafiza.gunluk()
 	Isler.gunluk()
+	Kanun.gunluk()
 	var m := gunluk_maas()
 	Maliye.maasi_tamamla(m)
 	Maliye.kalem = "maas"
@@ -2193,6 +2197,7 @@ func kusatma_kazanildi(y: Dictionary, teslim := false) -> String:
 	Hikaye.oldu("fetih")
 	Hikaye.oldu("zafer")
 	Isler.yendin({"tur": "sur"})
+	Kanun.fethetti()
 	Demirci.yendin({"tur": "sur"})
 	var eski_k: int = y["krallik"]
 	iliski_degistir(eski_k, -25)
@@ -2667,7 +2672,7 @@ func _himaye_gunu() -> void:
 			y.erase("himaye_tehdit")
 			haber("Gün %d: %s meclisi bir haydudun himayesini reddetti." % [gun(), y["ad"]])
 			continue
-		var tehdit := ordular.any(func(o): return o["tur"] == "haydut" and not o.has("sabit") and (o["konum"] as Vector2).distance_to(y["konum"]) <= HIMAYE_TEHDIT_MESAFE)
+		var tehdit := ordular.any(func(o): return o["tur"] == "haydut" and not o.has("sabit") and not o.has("avci") and (o["konum"] as Vector2).distance_to(y["konum"]) <= HIMAYE_TEHDIT_MESAFE)
 		y["himaye_tehdit"] = int(y.get("himaye_tehdit", 0)) + 1 if tehdit else 0
 		if int(y["himaye_tehdit"]) >= HIMAYE_SABIR:
 			y.erase("hami")
@@ -2769,6 +2774,7 @@ const Demirci := preload("res://kod/kampanya/demirci.gd")
 const Kamp := preload("res://kod/kampanya/kamp.gd")
 const Tarihce := preload("res://kod/kampanya/tarihce.gd")
 const DunyaDengesi := preload("res://kod/kampanya/dunya_dengesi.gd")
+const Kanun := preload("res://kod/kampanya/kanun.gd")
 const Isler := preload("res://kod/kampanya/isler.gd")
 const Hikaye := preload("res://kod/kampanya/hikaye.gd")
 const Aile := preload("res://kod/kampanya/aile.gd")
@@ -3208,7 +3214,7 @@ func _krallik_yikildi(k: int) -> void:
 # ---- oyuncunun diplomatik işlemleri
 
 func parali_ucret() -> int:
-	return 10 + int(guc(oyuncu()) * 0.6)
+	return int((10 + int(guc(oyuncu()) * 0.6)) * Kanun.ucret_carpani())
 
 func parali_olabilir(k: int) -> String:
 	if statu != "bagimsiz":
@@ -3217,7 +3223,7 @@ func parali_olabilir(k: int) -> String:
 		return "Onlarla savaştasın."
 	if int(iliski[k]) < -10:
 		return "İlişkiniz çok kötü (%d)." % int(iliski[k])
-	return ""
+	return Kanun.parali_engeli(k)
 
 func parali_ol(k: int) -> String:
 	var h := parali_olabilir(k)
@@ -3225,12 +3231,15 @@ func parali_ol(k: int) -> String:
 		return h
 	statu = "parali"
 	oyuncu_krallik = k
+	Kanun.parali_basladi(k)
 	haber("Gün %d: %s krallığına paralı asker olarak katıldın." % [gun(), kr(k)["ad"]])
 	return ""
 
 func vasal_olabilir(k: int) -> String:
 	if statu == "haydut":
 		return "Haydutların biatını kimse kabul etmez."
+	if Kanun.seviye(k) >= 1:
+		return "Orada aranıyorsun. Önce cezanı öde ya da kefaretini tamamla."
 	if statu == "vasal":
 		return "Zaten bir krallığa bağlısın."
 	if statu == "parali" and oyuncu_krallik != k:
@@ -3264,6 +3273,7 @@ func vasal_ol(k: int) -> String:
 func ayril() -> String:
 	var k := oyuncu_krallik
 	if statu == "parali":
+		Kanun.parali_ayrildi()
 		statu = "bagimsiz"
 		oyuncu_krallik = -1
 		haber("Gün %d: %s ile sözleşmeni bitirdin." % [gun(), kr(k)["ad"]])
@@ -3289,6 +3299,7 @@ func klan_adi() -> String:
 
 func krallik_kur(ad: String) -> void:
 	var eski := oyuncu_krallik
+	var haydutken := statu == "haydut"
 	statu = "kral"
 	oyuncu_krallik = OYUNCU_K
 	oyuncu_krallik_adi = ad
@@ -3300,7 +3311,7 @@ func krallik_kur(ad: String) -> void:
 	destek = maxi(destek, 60)
 	yasa = ""
 	kisisel_dusman.clear()
-	if baslangic == "haydut":
+	if haydutken:
 		# Eski haydut: bütün krallıklar düşman olarak başlar
 		for k in KRALLIKLAR.size():
 			if not yikik.has(k):
@@ -3340,7 +3351,7 @@ func baris_harac(k: int) -> int:
 func baris_teklif(k: int, harac_ode: bool) -> String:
 	if statu == "bagimsiz":
 		if not kisisel_dusman.has(k):
-			return "Onlarla savaşta değilsin."
+			return "Onlarla savaşta değilsin. Suçundan ötürü aranıyorsun, cezanı öde." if Kanun.azili(k) else "Onlarla savaşta değilsin."
 		var h := baris_harac(k)
 		if h > 0 and not harac_ode:
 			return "harac:%d" % h
@@ -3377,6 +3388,8 @@ func oyuncu_yendi(d: Dictionary) -> void:
 		gorev_tamamla(d["gorev"])
 	if d.has("gizli_kamp"):
 		d["oyuncu_yendi_kamp"] = true
+	if Kanun.yendin(d):
+		return
 	if d["tur"] == "haydut":
 		var p: Vector2 = d["konum"]
 		iliski_degistir(bolge(p.x, p.y), 2)

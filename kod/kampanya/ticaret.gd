@@ -148,7 +148,7 @@ static func pazar_engeli(y: Dictionary) -> String:
 		return ""
 	if durum()["yasak"].has(k):
 		return "%s sana ambargo koydu. İlişkin %d'in üstüne çıkınca ya da %d altın kefaretle kalkar." % [K.kr(k)["ad"], AMBARGO_KALK, kefaret(k)]
-	return ""
+	return K.Kanun.kapi_engeli(y)
 
 static func kefaret(k: int) -> int:
 	return 300 + maxi(0, -int(Kampanya.iliski[k])) * 10

@@ -159,6 +159,9 @@ static func _uyeler(a, sayfa: VBoxContainer) -> void:
 	else:
 		var gorevde: int = cd.get("casuslar", []).filter(func(c): return c["gorev"] != "").size()
 		_kucuk(a, cv, "%d casus görevde." % gorevde if gorevde > 0 else "Casus şehir tavernalarında bulunur.")
+	var od: int = K.Kanun.odul()
+	var nv := _kart(a, _hucre(g), Ikon.kutu("haber", u * 0.7), "Kanun ve namın", "Başındaki ödül: %d altın" % od if od > 0 else "Aranmıyorsun", [["Aç", func(): a.KanunArayuz.ac(a)]])
+	_kucuk(a, nv, "Sığınak, af, kefaret ve sözleşme")
 	var ih: Dictionary = K.icsavas.get("hizip", {})
 	if not ih.is_empty() or K.IcSavas.var_mi() or not K.icsavas.get("surgun", []).is_empty():
 		var iv := _kart(a, _hucre(g), Ikon.kutu("kilic", u * 0.7), "İç savaş ve hizipler", "%d sürgün" % K.icsavas.get("surgun", []).size(), [["Aç", func(): a._icsavas_penceresi()]])

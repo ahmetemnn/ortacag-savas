@@ -395,7 +395,10 @@ func _pencere() -> void:
 	denetle(_bas(ui, "Hizip ve sürgün"), "krallıklardan açılır")
 	_kustur(l, 4)
 	Klan.ac(ui, "uyeler")
-	denetle(_bas(ui, "Aç") and _bas(ui, "Hizipten kopar") and I.durum().hizip.uyeler.size() == 3, "pencereden koparma")
+	# Üyeler sayfasında birden çok "Aç" var: iç savaş kartı en sonda
+	var aclar := ui._pencere.find_children("*", "Button", true, false).filter(func(b): return b.text == "Aç")
+	aclar[-1].pressed.emit()
+	denetle(_bas(ui, "Hizipten kopar") and I.durum().hizip.uyeler.size() == 3, "pencereden koparma")
 	I.durum().hizip.son = K.gun() + 3
 	ui._icsavas_penceresi()
 	denetle(_bas(ui, "Reddet"), "reddet")
