@@ -675,6 +675,10 @@ func yerlesim_ac(y: Dictionary) -> void:
 			metin += "\nİşletmen: %s%s" % [K.ATOLYELER[y["atolye"]][0], " (%s yüzünden kapalı)" % K.atolye_kapali_nedeni(y) if K.atolye_kapali(y) else ""]
 		metin += "\n\nGönüllüler: %s" % birlik_metni(y["gonullu"])
 		if K.sehir_yonetilir(y):
+			if K.Halk.isyanda(y):
+				metin += "\nŞehir ayaklandı! Şehir yönetiminden uzlaş ya da isyancıları dağıt."
+			elif String(K.Halk.deger(y, "dilekce")) != "":
+				metin += "\nBir dilekçe yanıtını bekliyor: %s." % K.Halk.Dilekce.LISTE[K.Halk.deger(y, "dilekce")]["ad"]
 			dugmeler.append(["Şehir yönetimi", func(): _sehir_yonet(y), "kale"])
 		if K.pazar_var(y) and K.baslangic != "haydut":
 			dugmeler.append(["Pazar", func(): _pazar_penceresi(y), "pazar"])
@@ -752,11 +756,13 @@ func _sehir_yonet(y: Dictionary, klandan := false, kaydirma := 0) -> void:
 		var h: float = Y.hedef(y, ad[0])
 		_kent_karti(hal, ad[1], "%d · %s" % [roundi(d), Y.hal(d)], "%s, hedef %d" % ["yükseliyor" if h > d else "düşüyor", roundi(h)] if absf(h - d) >= 1.0 else "değişmiyor", Tema.KIRMIZI if d < Y.DUSUK else (Tema.YESIL if d > Y.YUKSEK else Tema.YAZI))
 	_kent_karti(hal, "Vergi geliri", "günde %d altın" % K.vergi_geliri(y), "hazinende %d" % K.altin, Tema.ALTIN_ACIK)
+	_halk_bolumu(ic, y, tazele)
 	for ad in [["Sadakat", Y.sadakat_kalemleri(y)], ["Güvenlik", Y.guvenlik_kalemleri(y)]]:
 		_bos_satir(ic, "%s: %s" % [ad[0], ", ".join(ad[1].map(func(x): return "%s %+d" % [x[0].to_lower(), roundi(x[1])]))])
 	_bos_satir(ic, "Garnizon %d/%d. Hoşnut ve güvenli şehir daha çok vergi öder. İkisinden biri 40 puanın altına inerse vergi hızla azalır. Sadakat 75 puanı aşarsa halk da surları savunur." % [K.toplam(K.garnizon(y)), K.garnizon_siniri(y)])
 	# Vergi ve buyruklar
 	var s := _kart_kutusu(ic)
+	var vergi_yeri: Control = s.get_parent()
 	_isletme_yazisi(s, "Vergi: %s" % K.VERGI_AD[K.vergi_kademesi(y)].to_lower())
 	for i in 3:
 		var kademe := i
@@ -765,12 +771,17 @@ func _sehir_yonet(y: Dictionary, klandan := false, kaydirma := 0) -> void:
 	_isletme_yazisi(s, "Şenlik sadakati hemen 8 puan artırır, 8 gün hoşnut tutar, 3 gönüllü ve 1 ün getirir. Devriye 10 gün güvenliği yükseltir, haydut kampının zararını keser.")
 	_dugme(s, "Şenlik · %d altın" % Y.senlik_bedeli(y), func(): tazele.call(Y.senlik(y), "Meydanda davullar çalıyor"))
 	_dugme(s, "Devriye · %d altın" % Y.devriye_bedeli(y), func(): tazele.call(Y.devriye(y), "Devriyeler sokağa çıktı"))
+	s = _kart_kutusu(ic)
+	_isletme_yazisi(s, "Vergi yükü kimde? %s" % {"esit": "Herkes payını veriyor.", "soylu": "Konaklar ödüyor, gelir +%6.", "isci": "Çalışan ödüyor, gelir +%8.", "halk": "Çarşı pazar ödüyor, gelir +%10."}[K.Halk.deger(y, "yuk")])
+	for yk in K.Halk.YUK:
+		_dugme(s, K.Halk.YUK[yk][0], func(): tazele.call(K.Halk.yuk_sec(y, yk))).disabled = yk == K.Halk.deger(y, "yuk")
 	# Yapılar
 	var proje := K.Insaat._proje(y, K.Insaat._binalar(y))
 	var baslik := "Yapılar · %d/%d seviye" % [Y.toplam_seviye(y), Y.sinir(y)]
 	if not proje.is_empty():
 		baslik += " · %s yapılıyor, %d gün kaldı" % [K.Insaat.BINALAR[proje.tur][0], proje.kalan]
-	ic.add_child(Tema.baslik(baslik, u, 0.36))
+	var yapi_yeri := Tema.baslik(baslik, u, 0.36)
+	ic.add_child(yapi_yeri)
 	_bos_satir(ic, "Nüfus her 800 kişide bir yapı seviyesi daha kaldırır. Hepsine yer yok, şehrine bir yol seç.")
 	var g := GridContainer.new()
 	g.columns = 5
@@ -806,12 +817,57 @@ func _sehir_yonet(y: Dictionary, klandan := false, kaydirma := 0) -> void:
 	_kaydirilir(ic)
 	var alt := HBoxContainer.new()
 	alt.alignment = BoxContainer.ALIGNMENT_CENTER
+	alt.add_theme_constant_override("separation", int(u * 0.3))
 	v.add_child(alt)
+	# Uzun sayfada kısa yol
+	for yer in [["Halk", hal], ["Vergi", vergi_yeri], ["Yapılar", yapi_yeri]]:
+		_dugme(alt, yer[0], func(): sc.scroll_vertical = int((yer[1] as Control).position.y))
 	if klandan:
 		_dugme(alt, "Topraklara dön", func(): Klan.ac(self, "topraklar"))
 	else:
 		_dugme(alt, "Geri", func(): yerlesim_ac(y))
 	Ses.ortam_muzik("sehir", "sakin")
+
+## Zümreler, bekleyen dilekçe ve ayaklanma
+func _halk_bolumu(ic: Control, y: Dictionary, tazele: Callable) -> void:
+	var K := Kampanya
+	var H := K.Halk
+	if H.isyanda(y):
+		var o: Dictionary = H.isyancilar(y)
+		var kalan: int = maxi(0, H.ISYAN_SURE - (K.gun() - int(H.deger(y, "isyan"))))
+		var s := _kart_kutusu(ic)
+		_isletme_yazisi(s, "Şehir ayaklandı! Surların dışında %d isyancı var. Vergi ve inşaat durdu. %d gün içinde çözülmezse garnizona saldırırlar ve şehri kaybedebilirsin." % [K.toplam(o.get("birlik", {})), kalan])
+		_dugme(s, "Uzlaş · %d altın" % H.uzlasma_bedeli(y), func(): tazele.call(H.uzlas(y), "Kalabalık evine döndü. Vergi düşük kademede."))
+		_dugme(s, "Garnizonu sür", func(): tazele.call(H.garnizonla_dagit(y)))
+		if HaritaSahne.ornek != null and not o.is_empty():
+			_dugme(s, "Üstlerine yürü", func():
+				_pencere_kapat()
+				HaritaSahne.ornek.ordu_kovala(o))
+	var d: String = H.deger(y, "dilekce")
+	if d != "":
+		var L: Dictionary = H.Dilekce.LISTE[d]
+		ic.add_child(Tema.baslik("Dilekçe · " + L["ad"], u, 0.36))
+		_bos_satir(ic, "%s\n%s · yanıt için %d gün" % [L["metin"], H.ZUMRE[L["zumre"]][0], maxi(0, H.DILEKCE_SURE - (K.gun() - int(H.deger(y, "dilekce_gun"))))])
+		for i in L["secenekler"].size():
+			var se: Array = L["secenekler"][i]
+			var s := _kart_kutusu(ic)
+			_isletme_yazisi(s, "%s\n%s" % [se[0], H.etki_yazisi(y, se[1])])
+			_dugme(s, "Buyur", func(): tazele.call(H.yanitla(y, i), "Buyruğun tellallara verildi")).disabled = K.altin + H.bedel(y, se[1]) < 0
+	var g := GridContainer.new()
+	g.columns = 3
+	g.add_theme_constant_override("h_separation", int(u * 0.12))
+	ic.add_child(g)
+	for z in H.ZUMRE:
+		var v: float = H.deger(y, z)
+		var nereye: float = H.hedef(y, z)
+		_kent_karti(g, H.ZUMRE[z][0], "%d · %s" % [roundi(v), "küskün" if v < H.KUSKUN else ("hoşnut" if v > H.HOSNUT else "sakin")],
+			"%s, hedef %d" % ["yükseliyor" if nereye > v else "düşüyor", roundi(nereye)] if absf(nereye - v) >= 1.0 else "değişmiyor",
+			Tema.KIRMIZI if v < H.KUSKUN else (Tema.YESIL if v > H.HOSNUT else Tema.YAZI))
+	var ofke: float = H.deger(y, "ofke")
+	if ofke > 0.0 and not H.isyanda(y):
+		_bos_satir(ic, "Öfke %d/100. Sadakat 30 puanın altında kaldıkça birikir, dolunca şehir ayaklanır." % roundi(ofke))
+	for z in H.ZUMRE:
+		_bos_satir(ic, "%s: %s. %s." % [H.ZUMRE[z][0], ", ".join(H.kalemler(y, z).map(func(x): return "%s %+d" % [x[0].to_lower(), roundi(x[1])])), H.ZUMRE[z][2]])
 
 ## Kaydırılan listede kartlar ve düğmeler sürüklemeyi listeye geçirsin: parmak nereden başlarsa başlasın kayar.
 func _kaydirilir(kok: Control) -> void:

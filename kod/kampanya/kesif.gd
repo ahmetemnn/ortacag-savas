@@ -157,7 +157,7 @@ static func gorunen_ordular() -> Dictionary:
 	var sonuc := {}
 	for o in K.ordular:
 		var p: Vector2 = o["konum"]
-		if o["tur"] in ["oyuncu", "kervan"] or o.has("himaye_avi") or o.has("kamp_koyu") or o.get("taht", false):  # yeri sana bildirilenler
+		if o["tur"] in ["oyuncu", "kervan"] or o.has("himaye_avi") or o.has("ayaklanma") or o.has("kamp_koyu") or o.get("taht", false):  # yeri sana bildirilenler
 			sonuc[o["id"]] = true
 			continue
 		for g in gozler:

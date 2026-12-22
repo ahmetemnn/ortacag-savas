@@ -1,5 +1,14 @@
 # Devam noktası
 
+**0.63.0 · claude/0.63-halk → geliştirme dalı**
+
+- `kod/kampanya/halk.gd` (durum `y["halk"]`): halk, soylular ve işçilerin hoşnutluğu (50 nötr), vergi yükünün kime bindiği, suç, göç, öfke ve ayaklanma. `dilekceler.gd`: 24 dilekçe, üçer yanıt.
+- Ayaklanma ordusu `o["ayaklanma"]` şehir adını taşır, yerinde durur, lordlar karışmaz. On gün çözülmezse garnizona saldırır; kazanırsa şehir en yakın uygun lorda geçer.
+- Sunucuda 120 günlük benzetim: dokunulmayan şehir 0.62 ile aynı geliri verir; yüksek vergi ve savaş birlikteyse iki ayaklanma çıkar. Telefon yok.
+- Sıradaki: 0.64 haftalık bütçe, borç, hazineler, kervan kârı, ticaret zaferi.
+
+## Önceki devam noktası
+
 **0.62.0 · claude/0.62-yapilar → geliştirme dalı**
 
 - 20 şehir yapısı, üçer seviye: `kod/kampanya/insaat.gd` (bedel, süre), `yapi.gd` (etki, sadakat, güvenlik, nüfus; durum `y["kent"]`, yalnız oyuncunun şehirlerinde). 55 sadakat ve 50 güvenlik nötr noktadır, eski kayıtların geliri değişmez. Nüfus toplam yapı seviyesini sınırlar.

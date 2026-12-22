@@ -142,6 +142,7 @@ static func sadakat_kalemleri(y: Dictionary) -> Array:
 	var K := Kampanya
 	var k: Array = [["Halkın alışkanlığı", 55.0], ["Vergi", [12.0, 0.0, -14.0][K.vergi_kademesi(y)]], ["Yapılar", etki(y, "sadakat")]]
 	k.append(["Asayiş", clampf((deger(y, "guvenlik") - 50.0) * 0.2, -10.0, 8.0)])
+	k.append(["Zümreler", K.Halk.sadakat_payi(y)])
 	if K.krallik_savasta(y["krallik"]):
 		k.append(["Savaş", -5.0])
 	if y.get("kamp_var", false) and deger(y, "devriye") <= K.gun():
@@ -173,7 +174,7 @@ static func hedef(y: Dictionary, ad: String) -> float:
 	match ad:
 		"sadakat": return _topla(sadakat_kalemleri(y))
 		"guvenlik": return _topla(guvenlik_kalemleri(y))
-	var o := 1.0 + etki(y, "nufus") / 100.0
+	var o: float = 1.0 + etki(y, "nufus") / 100.0 + float(Kampanya.Halk.deger(y, "goc"))
 	for d in ["sadakat", "guvenlik"]:
 		o -= maxf(0.0, DUSUK - deger(y, d)) * 0.005
 	return clampf(o + maxf(0.0, deger(y, "sadakat") - YUKSEK) * 0.004, 0.5, 2.0)
@@ -181,13 +182,17 @@ static func hedef(y: Dictionary, ad: String) -> float:
 ## Vergiye çarpan: hoşnut ve güvenli şehir biraz fazla öder; küskün halk ödemez, hırsız kasaya
 ## ortak olur; kalabalık şehir çok öder.
 static func vergi_carpani(y: Dictionary) -> float:
-	if not yonetilen(y) or not y.get("kent") is Dictionary:
+	if not yonetilen(y):
 		return 1.0
+	if Kampanya.Halk.isyanda(y):
+		return 0.0
+	if not y.get("kent") is Dictionary:
+		return Kampanya.Halk.gelir_carpani(y)
 	var s := deger(y, "sadakat")
 	var c := 1.0 - maxf(0.0, DUSUK - s) * 0.01 + maxf(0.0, s - OLAGAN["sadakat"]) * 0.003
 	var g := deger(y, "guvenlik")
 	c *= 1.0 - maxf(0.0, DUSUK - g) * 0.005 + maxf(0.0, g - OLAGAN["guvenlik"]) * 0.002
-	return c * clampf(deger(y, "oran"), 0.75, 1.4)
+	return c * clampf(deger(y, "oran"), 0.75, 1.4) * Kampanya.Halk.gelir_carpani(y)
 
 ## Surun gücü: yapılar güçlendirir; seven halk savunur, küskün halk kapıyı aralar.
 static func sur_carpani(y: Dictionary) -> float:

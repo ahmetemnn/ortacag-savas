@@ -1256,7 +1256,7 @@ func _oyuncu_yuru(o: Dictionary, dt_h: float) -> void:
 		_arayuz.yerlesim_ac(y)
 
 func _yz(d: Dictionary, dt_h: float, karar: bool) -> void:
-	if d.has("kamp_koyu") or d.has("gizli_kamp") or d.has("himaye_avi") or d.get("taht", false):
+	if d.has("kamp_koyu") or d.has("gizli_kamp") or d.has("himaye_avi") or d.has("ayaklanma") or d.get("taht", false):
 		return
 	if d.get("durum", "") == "yenik":
 		if K.saat >= d["dirilis"]:
@@ -1485,7 +1485,7 @@ func _carpismalar() -> void:
 				K.yenildi(kazanan)
 			return
 	# Haydutlar azaldıysa yenileri çıkar
-	if K.ordular.filter(func(x): return x["tur"] == "haydut" and not x.has("kamp_koyu") and not x.has("himaye_avi") and not x.has("gizli_kamp") and not x.has("taht")).size() < K.Kesif.cete_hedefi() and randf() < 0.02:
+	if K.ordular.filter(func(x): return x["tur"] == "haydut" and not x.has("kamp_koyu") and not x.has("himaye_avi") and not x.has("gizli_kamp") and not x.has("taht") and not x.has("ayaklanma")).size() < K.Kesif.cete_hedefi() and randf() < 0.02:
 		K._haydut_cikar()
 
 ## Yürüyüş emrini bütün hedefleriyle iptal eder. Yalnız yolu silmek "vardı" sayılır ve
