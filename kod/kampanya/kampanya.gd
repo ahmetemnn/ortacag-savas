@@ -125,6 +125,7 @@ var diplomasi := {}  # güven, saldırmazlık, haraç, savaş nedeni, teklifler:
 var sampiyona := {}  # arena sıralaması, sezon ve davet: turnuva.gd
 var savunma := {}  # oyuncunun içinde olduğu kuşatılmış yer: kusatma.gd
 var kusatma := {}  # oyuncunun süren kuşatması: kusatma.gd
+var hikaye := {}  # isteğe bağlı ana hikâye: hikaye.gd
 var hafiza := {}  # lordların oyuncu hakkındaki anıları ve sözler: hafiza.gd
 var aile := {}  # yaş, çocuklar, soy ağacı: aile.gd
 var gecmis := ""  # 0.70 başlangıç geçmişi (gecmis.gd); eski kayıtta boş
@@ -637,6 +638,7 @@ func yeni_oyun(bas: String, krallik := -1, hemen_kaydet := true, gecmis_ := "") 
 	casusluk = {}
 	icsavas = {}
 	hafiza = {}
+	hikaye = {}
 	kusatma = {}
 	savunma = {}
 	sampiyona = {}
@@ -974,14 +976,14 @@ func dusman_mi(a: Dictionary, b: Dictionary) -> bool:
 	if ta == "oyuncu" or tb == "oyuncu" or ta == "kervan" or tb == "kervan":
 		var digeri := b if (ta == "oyuncu" or ta == "kervan") else a
 		if statu == "haydut":
-			return digeri["tur"] != "haydut"
+			return digeri["tur"] != "haydut" or digeri.has("hikaye")
 		if digeri["tur"] == "haydut":
 			return true
 		return oyuncuya_dusman(digeri["krallik"])
 	if ta == "haydut" or tb == "haydut":
 		# Haraç avcılarıyla uğraşmak haminin işidir, lordlar karışmaz
 		for d in [a, b]:
-			if d.has("himaye_avi") or d.has("ayaklanma"):  # bunlar oyuncunun meselesi
+			if d.has("himaye_avi") or d.has("ayaklanma") or d.has("hikaye"):  # bunlar oyuncunun meselesi
 				return false
 		return true
 	return savasta(a["krallik"], b["krallik"])
@@ -1177,7 +1179,7 @@ func yenildi(o: Dictionary) -> void:
 # ---------------------------------------------------------------- kayıt
 
 func _kayit_verisi() -> Dictionary:
-	return {"gecmis": gecmis, "aile": aile, "hafiza": hafiza, "kusatma": kusatma, "savunma": savunma, "sampiyona": sampiyona, "meslek": meslek, "mizac": mizac, "ustalik": ustalik,
+	return {"gecmis": gecmis, "aile": aile, "hafiza": hafiza, "hikaye": hikaye, "kusatma": kusatma, "savunma": savunma, "sampiyona": sampiyona, "meslek": meslek, "mizac": mizac, "ustalik": ustalik,
 		"yasa": yasa, "destek": destek, "oylama_gunu": oylama_gunu, "soy": soy, "es": es, "oyuncu_adi": oyuncu_adi, "oyuncu_model": oyuncu_model, "oyuncu_renk": oyuncu_renk, "oyuncu_renk2": oyuncu_renk2, "oyuncu_simge": oyuncu_simge,
 		"oyuncu_gorunus": oyuncu_gorunus, "oyuncu_hikaye": oyuncu_hikaye, "oyuncu_koken": oyuncu_koken, "gorevler": gorevler, "kesif": kesif, "ikmal": ikmal, "sifa": sifa, "ticaret": ticaret, "maliye": maliye, "taht": taht, "soylular": soylular, "diplomasi": diplomasi, "casusluk": casusluk, "icsavas": icsavas,
 		"ozet": {"ad": oyuncu_adi, "gun": gun(), "altin": altin, "asker": toplam(oyuncu()["birlik"]) if not ordular.is_empty() else 0, "baslangic": baslangic, "gecmis": gecmis, "seviye": seviye},
@@ -1382,6 +1384,7 @@ func yukle(y := -1) -> bool:
 	icsavas = IcSavas.dogrula(d.get("icsavas"))
 	sampiyona = Turnuva.dogrula(d.get("sampiyona"))
 	hafiza = Hafiza.dogrula(d.get("hafiza"))
+	hikaye = Hikaye.dogrula(d.get("hikaye"))
 	aile = Aile.dogrula(d.get("aile"))
 	Aile.es_onar()
 	yerlesimler = d["yerlesimler"]
@@ -1398,6 +1401,7 @@ func yukle(y := -1) -> bool:
 		if yer.has("garnizon_kadro"):
 			yer["garnizon_kadro"] = Birlikler.dogrula(yer["garnizon_kadro"])
 	Halk.sahipsizleri_sil()
+	Hikaye.sahipsizleri_sil()
 	kusatma = Kusatma.dogrula(d.get("kusatma"))
 	savunma = Kusatma.savunma_dogrula(d.get("savunma"))
 	sonraki_id = d["sonraki_id"]
@@ -2154,6 +2158,8 @@ func kusatma_kazanildi(y: Dictionary, teslim := false) -> String:
 	moral = minf(100.0, moral + 12.0)
 	Yoldas.oldu("zafer")
 	Yoldas.oldu("fetih")
+	Hikaye.oldu("fetih")
+	Hikaye.oldu("zafer")
 	var eski_k: int = y["krallik"]
 	iliski_degistir(eski_k, -25)
 	if oyuncu_krallik >= 0:
@@ -2620,7 +2626,7 @@ func _himaye_gunu() -> void:
 			y.erase("himaye_tehdit")
 			haber("Gün %d: %s meclisi bir haydudun himayesini reddetti." % [gun(), y["ad"]])
 			continue
-		var tehdit := ordular.any(func(o): return o["tur"] == "haydut" and (o["konum"] as Vector2).distance_to(y["konum"]) <= HIMAYE_TEHDIT_MESAFE)
+		var tehdit := ordular.any(func(o): return o["tur"] == "haydut" and not o.has("hikaye") and (o["konum"] as Vector2).distance_to(y["konum"]) <= HIMAYE_TEHDIT_MESAFE)
 		y["himaye_tehdit"] = int(y.get("himaye_tehdit", 0)) + 1 if tehdit else 0
 		if int(y["himaye_tehdit"]) >= HIMAYE_SABIR:
 			y.erase("hami")
@@ -2718,6 +2724,7 @@ const Uretim := preload("res://kod/kampanya/uretim.gd")
 const Turnuva := preload("res://kod/kampanya/turnuva.gd")
 const Kusatma := preload("res://kod/kampanya/kusatma.gd")
 const Hafiza := preload("res://kod/kampanya/hafiza.gd")
+const Hikaye := preload("res://kod/kampanya/hikaye.gd")
 const Aile := preload("res://kod/kampanya/aile.gd")
 const Beceri := preload("res://kod/kampanya/beceri.gd")
 const Gecmis := preload("res://kod/kampanya/gecmis.gd")
@@ -3314,6 +3321,7 @@ func oyuncu_yendi(d: Dictionary) -> void:
 	Yoldas.oldu("zafer", 1.0 if d["tur"] == "lord" else 0.4)
 	Kesif.komutan_tanindi(d)
 	Hafiza.yendin(d)
+	Hikaye.yendin(d)
 	if d.has("gorev"):
 		d["oyuncu_yendi"] = true
 		gorev_tamamla(d["gorev"])

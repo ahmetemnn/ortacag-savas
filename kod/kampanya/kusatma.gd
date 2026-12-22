@@ -815,6 +815,7 @@ static func savunma_sonucu(d: Dictionary, y: Dictionary, kazandi: bool, m_oran: 
 		var sahip: String = y["sahip"]
 		if sahip != "Sen":
 			K.Hafiza._etki(sahip, 10.0, 0.0, 12.0)
+		K.Hikaye.oldu("fetih")
 		K.oyuncu_yendi(d)
 		K.yenildi(d)
 		K.esir_al(d)
