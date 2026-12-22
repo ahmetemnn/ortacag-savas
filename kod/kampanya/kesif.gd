@@ -383,6 +383,9 @@ static func kamp_yikildi(no: int) -> void:
 	K.altin += ganimet
 	K.un += 2
 	K.haber("Gün %d: Haydut kampı yakıldı. Zulalarından %d altın çıktı, yollar biraz daha güvenli." % [K.gun(), ganimet])
+	var nadir: String = K.Demirci.bul(0.3)
+	if nadir != "":
+		K.haber("Gün %d: %s" % [K.gun(), nadir])
 
 # ---------------------------------------------------------------- kalıntı seçimleri
 
@@ -429,7 +432,8 @@ static func nokta_sec(n: Dictionary, i: int) -> String:
 	durum()["nokta"][n["no"]]["secim"] = i
 	var iyi := s.size() < 6 or randi() % 100 < int(s[3])
 	var etki: Dictionary = s[2] if iyi else s[5]
-	return String(s[1] if iyi else s[4]) + etki_uygula(etki, n["konum"])
+	var nadir: String = Kampanya.Demirci.bul(0.22) if iyi else ""
+	return String(s[1] if iyi else s[4]) + etki_uygula(etki, n["konum"]) + ("\n" + nadir if nadir != "" else "")
 
 ## Onarılan kervansaraylar kervan kârını kalıcı artırır (her biri %5, en çok %20).
 static func kervan_carpani() -> float:

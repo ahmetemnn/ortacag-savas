@@ -1,5 +1,13 @@
 # Devam noktası
 
+**0.85.0 · claude/0.85-demircilik → geliştirme dalı**
+
+- Şehirlerde demirci ocağı: dokuz tür, demir, çelik ve beş nadir malzeme, denge, süs; altı nitelik zanaat becerisine göre çıkar. Eşyaya ad verilir, zaferle nam kazanır, metal eşya eritilir.
+- Kod: `demirci.gd` (kurallar, `Kampanya.ozel_esya`), `demirci_arayuz.gd`. `Esyalar` işlevleri özel eşyayı katalog satırı gibi okur.
+- Test: `demirci_test` 506 denetim, 0 hata. Telefonda denenmedi. Sıradaki: 0.86 altı kalitede 250 eşya.
+
+## Önceki devam noktası
+
 **0.84.0 · claude/0.84-kamp → geliştirme dalı**
 
 - Haritada kamp kurunca "Kampta dolaş": otağda konsey ve günün buyruğu, şifa çadırında yaralı ziyareti, talim alanı, ateş başı, ağırlıklar, nöbet yeri. Kurallar `kod/kampanya/kamp.gd`, sahne `kod/sehir/kamp_sahnesi.gd` (şehir gezisinin alt sınıfı).

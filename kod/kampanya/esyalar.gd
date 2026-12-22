@@ -64,31 +64,37 @@ const LISTE := {
 	"zirhli_kosum": ["Zırhlı koşum", "eyer", 3, 1400, 0.0, 20.0, "e_eyer"],
 }
 
+## Katalog satırı; oyuncunun dövdüğü eşyalar (0.85) aynı biçimde okunur.
+static func _satir(id: String) -> Array:
+	return LISTE[id] if LISTE.has(id) else Kampanya.Demirci.satir(id)
+
 static func var_mi(id: String) -> bool:
-	return LISTE.has(id)
+	return LISTE.has(id) or Kampanya.Demirci.ozel_mi(id)
 
 static func ad(id: String) -> String:
-	return LISTE[id][0]
+	return _satir(id)[0]
 
 static func tur(id: String) -> String:
-	return LISTE[id][1]
+	return _satir(id)[1]
 
 static func kademe(id: String) -> int:
-	return LISTE[id][2]
+	return _satir(id)[2]
 
 static func fiyat(id: String) -> int:
-	return LISTE[id][3]
+	return _satir(id)[3]
 
 static func agirlik(id: String) -> float:
-	return LISTE[id][4]
+	return _satir(id)[4]
 
 static func deger(id: String) -> float:
-	return LISTE[id][5]
+	return _satir(id)[5]
 
 static func simge(id: String) -> String:
-	return LISTE[id][6]
+	return _satir(id)[6]
 
 static func renk(id: String) -> Color:
+	if Kampanya.Demirci.ozel_mi(id):
+		return Kampanya.Demirci.NITELIK_RENK[Kampanya.Demirci.kayit(id)["nitelik"]]
 	return KADEME_RENK[clampi(kademe(id), 0, 4)]
 
 ## Eşya bu yuvaya takılabilir mi?
@@ -100,6 +106,9 @@ static func yuvaya_uyar(id: String, yuva: String) -> bool:
 
 ## Kısa değer açıklaması
 static func aciklama(id: String) -> String:
+	return _deger_yazisi(id) + (" · " + Kampanya.Demirci.aciklama(id) if Kampanya.Demirci.ozel_mi(id) else "")
+
+static func _deger_yazisi(id: String) -> String:
 	var t := tur(id)
 	var d := deger(id)
 	match t:

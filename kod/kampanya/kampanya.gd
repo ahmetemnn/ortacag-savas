@@ -125,6 +125,8 @@ var diplomasi := {}  # güven, saldırmazlık, haraç, savaş nedeni, teklifler:
 var sampiyona := {}  # arena sıralaması, sezon ve davet: turnuva.gd
 var savunma := {}  # oyuncunun içinde olduğu kuşatılmış yer: kusatma.gd
 var kusatma := {}  # oyuncunun süren kuşatması: kusatma.gd
+var ozel_esya := {}  # oyuncunun dövdüğü eşyalar: demirci.gd
+var demirci := {}  # nadir malzeme ve sıra numarası
 var kamp := {}  # ordu kampı işleri ve günün buyruğu: kamp.gd
 var tarih: Array = []  # dünyanın kalıcı tarihçesi: tarihce.gd
 var denge := {}  # kalesiz ve yıkılmış krallıkların günü: dunya_dengesi.gd
@@ -649,6 +651,8 @@ func yeni_oyun(bas: String, krallik := -1, hemen_kaydet := true, gecmis_ := "") 
 	denge = {}
 	tarih = []
 	kamp = {}
+	ozel_esya = {}
+	demirci = {}
 	kusatma = {}
 	savunma = {}
 	sampiyona = {}
@@ -1190,7 +1194,7 @@ func yenildi(o: Dictionary) -> void:
 # ---------------------------------------------------------------- kayıt
 
 func _kayit_verisi() -> Dictionary:
-	return {"gecmis": gecmis, "aile": aile, "hafiza": hafiza, "hikaye": hikaye, "isler": isler, "denge": denge, "tarih": tarih, "kamp": kamp, "kusatma": kusatma, "savunma": savunma, "sampiyona": sampiyona, "meslek": meslek, "mizac": mizac, "ustalik": ustalik,
+	return {"gecmis": gecmis, "aile": aile, "hafiza": hafiza, "hikaye": hikaye, "isler": isler, "denge": denge, "tarih": tarih, "kamp": kamp, "ozel_esya": ozel_esya, "demirci": demirci, "kusatma": kusatma, "savunma": savunma, "sampiyona": sampiyona, "meslek": meslek, "mizac": mizac, "ustalik": ustalik,
 		"yasa": yasa, "destek": destek, "oylama_gunu": oylama_gunu, "soy": soy, "es": es, "oyuncu_adi": oyuncu_adi, "oyuncu_model": oyuncu_model, "oyuncu_renk": oyuncu_renk, "oyuncu_renk2": oyuncu_renk2, "oyuncu_simge": oyuncu_simge,
 		"oyuncu_gorunus": oyuncu_gorunus, "oyuncu_hikaye": oyuncu_hikaye, "oyuncu_koken": oyuncu_koken, "gorevler": gorevler, "kesif": kesif, "ikmal": ikmal, "sifa": sifa, "ticaret": ticaret, "maliye": maliye, "taht": taht, "soylular": soylular, "diplomasi": diplomasi, "casusluk": casusluk, "icsavas": icsavas,
 		"ozet": {"ad": oyuncu_adi, "gun": gun(), "altin": altin, "asker": toplam(oyuncu()["birlik"]) if not ordular.is_empty() else 0, "baslangic": baslangic, "gecmis": gecmis, "seviye": seviye},
@@ -1475,6 +1479,9 @@ func yukle(y := -1) -> bool:
 	ekipman = d.get("ekipman", {"silah": 0, "zirh": 0, "migfer": 0, "at": 0})
 	envanter = d.get("envanter", {})
 	kusanilan = d.get("kusanilan", {})
+	ozel_esya = Demirci.esya_dogrula(d.get("ozel_esya"))
+	demirci = Demirci.dogrula(d.get("demirci"))
+	Demirci.onar()
 	if kusanilan.is_empty():
 		_esya_gecis()
 	turnuvalar = d.get("turnuvalar", {})
@@ -2186,6 +2193,7 @@ func kusatma_kazanildi(y: Dictionary, teslim := false) -> String:
 	Hikaye.oldu("fetih")
 	Hikaye.oldu("zafer")
 	Isler.yendin({"tur": "sur"})
+	Demirci.yendin({"tur": "sur"})
 	var eski_k: int = y["krallik"]
 	iliski_degistir(eski_k, -25)
 	if oyuncu_krallik >= 0:
@@ -2757,6 +2765,7 @@ const Uretim := preload("res://kod/kampanya/uretim.gd")
 const Turnuva := preload("res://kod/kampanya/turnuva.gd")
 const Kusatma := preload("res://kod/kampanya/kusatma.gd")
 const Hafiza := preload("res://kod/kampanya/hafiza.gd")
+const Demirci := preload("res://kod/kampanya/demirci.gd")
 const Kamp := preload("res://kod/kampanya/kamp.gd")
 const Tarihce := preload("res://kod/kampanya/tarihce.gd")
 const DunyaDengesi := preload("res://kod/kampanya/dunya_dengesi.gd")
@@ -3362,6 +3371,7 @@ func oyuncu_yendi(d: Dictionary) -> void:
 	Hafiza.yendin(d)
 	Hikaye.yendin(d)
 	Isler.yendin(d)
+	Demirci.yendin(d)
 	if d.has("gorev"):
 		d["oyuncu_yendi"] = true
 		gorev_tamamla(d["gorev"])
@@ -3901,6 +3911,11 @@ func esya_kusan(id: String, yuva := "") -> String:
 			if Esyalar.yuvaya_uyar(id, yv) and not kusanilan.has(yv):
 				yuva = yv
 				break
+		if yuva == "":  # dolu silah yuvalarında aynı türün yerine geçer: yeni yay kılıcı indirmesin
+			for yv in kusanilan:
+				if Esyalar.yuvaya_uyar(id, yv) and Esyalar.var_mi(kusanilan[yv]) and Esyalar.tur(kusanilan[yv]) == Esyalar.tur(id):
+					yuva = yv
+					break
 		if yuva == "":
 			for yv in Esyalar.YUVALAR:
 				if Esyalar.yuvaya_uyar(id, yv):
@@ -3947,7 +3962,7 @@ func esya_alis_fiyati(id: String) -> int:
 
 func esya_satis_fiyati(id: String) -> int:
 	# İndirimler birikse de al-sat kazandırmaz
-	return mini(int(Esyalar.fiyat(id) * (0.45 + yetenek_al("ticaret") * 0.0008) * (1.0 + perk("fiyat"))), int(esya_alis_fiyati(id) * 0.9))
+	return mini(int(Esyalar.fiyat(id) * (0.45 + (0.0 if Demirci.ozel_mi(id) else yetenek_al("ticaret") * 0.0008)) * (1.0 + perk("fiyat"))), int(esya_alis_fiyati(id) * 0.9))
 
 func esya_satin_al(y: Dictionary, id: String) -> String:
 	var st := dukkan(y)

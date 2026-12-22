@@ -10,6 +10,8 @@ const ESYA := {
 	"tahta_kalkan": "tahta", "demir_kalkan": "tahta", "kusatma_kalkani": "tahta",
 }
 static func esya(id: String) -> String:
+	if Kampanya.Demirci.ozel_mi(id):
+		return {"govde": "zincir", "bas": "levha", "kalkan": "tahta"}.get(Kampanya.Demirci.kayit(id)["tur"], "")
 	return ESYA.get(id, "")
 static func efekt(malzeme: String, varsayilan: String) -> String:
 	return "temas_" + malzeme if malzeme in MALZEMELER else varsayilan

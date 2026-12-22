@@ -740,6 +740,7 @@ func yerlesim_ac(y: Dictionary) -> void:
 					kisa_mesaj(hata), "kapi"])
 			dugmeler.append(["Taverna", func(): _taverna_penceresi(y), "taverna"])
 			dugmeler.append(["Silahçı (eşya al-sat)", func(): envanter_penceresi(y, "dukkan"), "demirci"])
+			dugmeler.append(["Demirci ocağı (silah döv)", func(): load("res://kod/kampanya/demirci_arayuz.gd").ac(self, y, func(): yerlesim_ac(y)), "demirci"])
 		if K.turnuva_var_mi(y):
 			metin += "\n\nŞehirde turnuva var! (%d. güne kadar)" % K.Turnuva.bitis(y)
 			dugmeler.append(["Turnuva", func(): _turnuva_penceresi(y), "kupa"])
@@ -3993,6 +3994,7 @@ func _esya_satiri(ebeveyn: Control, id: String, adet: int, y: Dictionary, kaynak
 				karsi = "  (%s%s)" % ["+" if fark > 0 else "", ("%d" % int(fark)) if absf(fark) >= 1.0 else ("%.2f" % fark)]
 			break
 	alt.text = "%s · %s%s · %.1f kg" % [Esyalar.TUR_ADI[t], Esyalar.aciklama(id), karsi, Esyalar.agirlik(id)]
+	alt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # özel eşyanın uzun tanımı pencereyi taşırmasın
 	alt.add_theme_font_size_override("font_size", int(u * 0.2))
 	alt.add_theme_color_override("font_color", Tema.SOLUK)
 	orta.add_child(alt)
