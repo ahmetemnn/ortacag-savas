@@ -779,7 +779,7 @@ func _sehir_yonet(y: Dictionary, klandan := false, kaydirma := 0) -> void:
 	var proje := K.Insaat._proje(y, K.Insaat._binalar(y))
 	var baslik := "Yapılar · %d/%d seviye" % [Y.toplam_seviye(y), Y.sinir(y)]
 	if not proje.is_empty():
-		baslik += " · %s yapılıyor, %d gün kaldı" % [K.Insaat.BINALAR[proje.tur][0], proje.kalan]
+		baslik += " · %s %s" % [K.Insaat.BINALAR[proje.tur][0], "durdu, şehir ayaklandı" if K.Halk.isyanda(y) else ("durdu, işçiler iş bıraktı" if K.Halk.kuskun(y, "isci") else "yapılıyor, %d gün kaldı" % proje.kalan)]
 	var yapi_yeri := Tema.baslik(baslik, u, 0.36)
 	ic.add_child(yapi_yeri)
 	_bos_satir(ic, "Nüfus her 800 kişide bir yapı seviyesi daha kaldırır. Hepsine yer yok, şehrine bir yol seç.")

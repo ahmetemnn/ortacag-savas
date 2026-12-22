@@ -6,7 +6,7 @@ extends RefCounted
 const Dilekce := preload("res://kod/kampanya/dilekceler.gd")
 const ZUMRE := {
 	"halk": ["Halk", 0.5, "70 üstünde gönüllüler artar, 30 altında insanlar göç eder"],
-	"soylu": ["Soylular", 0.2, "70 üstünde garnizona adam yollar, 30 altında garnizon dolmaz"],
+	"soylu": ["Soylular", 0.2, "70 üstünde garnizona adam yollar, 30 altında garnizon çok yavaş dolar"],
 	"isci": ["İşçiler", 0.3, "70 üstünde inşaat hızlanır, 30 altında iş bırakır"],
 }
 const VERGI := {"halk": [10.0, 0.0, -12.0], "soylu": [6.0, 0.0, -8.0], "isci": [8.0, 0.0, -10.0]}
@@ -19,16 +19,17 @@ const YAPI := {
 ## Yükün kime bindiği: ad, gelir çarpanı, zümre etkileri
 const YUK := {
 	"esit": ["Eşit", 1.0, {}],
-	"soylu": ["Soylulara", 1.06, {"soylu": -18.0, "halk": 6.0, "isci": 5.0}],
-	"isci": ["İşçilere", 1.08, {"isci": -18.0, "soylu": 6.0}],
-	"halk": ["Halka", 1.10, {"halk": -16.0, "soylu": 6.0}],
+	"soylu": ["Soylulara", 1.06, {"soylu": -24.0, "halk": 4.0, "isci": 3.0}],
+	"isci": ["İşçilere", 1.08, {"isci": -24.0, "soylu": 6.0}],
+	"halk": ["Halka", 1.10, {"halk": -22.0, "soylu": 6.0}],
 }
 const BOS := {"halk": 50.0, "soylu": 50.0, "isci": 50.0, "yuk": "esit", "ofke": 0.0, "goc": 0.0,
-	"dilekce": "", "dilekce_gun": 0, "isyan": 0}
+	"dilekce": "", "dilekce_gun": 0, "isyan": 0, "son": ""}
 const KUSKUN := 30.0
 const HOSNUT := 70.0
 const OFKE_ESIK := 30.0      # sadakat bunun altındayken öfke birikir
 const DILEKCE_SURE := 7
+const KAMP_YAKIN := 35.0
 const ISYAN_SURE := 10       # bu kadar gün çözülmezse isyancılar kapıya dayanır
 
 # ---------------------------------------------------------------- durum
@@ -62,6 +63,8 @@ static func dogrula(y: Dictionary) -> void:
 		t["yuk"] = "esit"
 	if not Dilekce.LISTE.has(t["dilekce"]):
 		t["dilekce"] = ""
+	if not Dilekce.LISTE.has(t["son"]):
+		t["son"] = ""
 	y["halk"] = t
 
 # ---------------------------------------------------------------- hoşnutluk
@@ -216,7 +219,8 @@ static func _kosul(y: Dictionary, k: String) -> bool:
 		"": return true
 		"savas": return K.krallik_savasta(y["krallik"])
 		"baris": return not K.krallik_savasta(y["krallik"])
-		"kamp": return y.get("kamp_var", false)
+		"kamp": return K.ordular.any(func(o): return o["tur"] == "haydut" and not o.has("ayaklanma") and (o["konum"] as Vector2).distance_to(y["konum"]) < KAMP_YAKIN) \
+			or K.yerlesimler.any(func(z): return z.get("kamp_var", false) and (z["konum"] as Vector2).distance_to(y["konum"]) < KAMP_YAKIN)
 		"suc": return K.Yapi.deger(y, "guvenlik") < 45.0
 		"yuksek_vergi": return K.vergi_kademesi(y) == 2
 		"insaat": return not K.Insaat._proje(y, K.Insaat._binalar(y)).is_empty()
@@ -228,7 +232,7 @@ static func _dilekce_sec(y: Dictionary, h: Dictionary) -> bool:
 	var acik := {}
 	for z in K.yerlesimler:
 		acik[deger(z, "dilekce")] = true
-	var uygun: Array = Dilekce.LISTE.keys().filter(func(d): return not acik.has(d) and d != h.get("son", "") and _kosul(y, Dilekce.LISTE[d].get("kosul", "")))
+	var uygun: Array = Dilekce.LISTE.keys().filter(func(d): return not acik.has(d) and d != h["son"] and _kosul(y, Dilekce.LISTE[d].get("kosul", "")))
 	if uygun.is_empty():
 		return false
 	# Koşullu dilekçe günün derdidir: iki kat olası
@@ -353,9 +357,10 @@ static func garnizonla_dagit(y: Dictionary) -> String:
 	if o.is_empty() or not K.bekleyen_savas.is_empty():
 		return "Ortada dağıtılacak kalabalık yok."
 	var g: Dictionary = K.garnizon_ordusu(y)
+	K.Birlikler.garnizon_kadrosu(y)
 	var kazandi: bool = K.otomatik_coz(g, o, 1.0)
 	y["garnizon"] = g["birlik"]
-	y.erase("garnizon_kadro")
+	K.Birlikler.garnizon_kadrosu(y)  # düşenler ocak askerleriyle milis arasında oranlanır
 	if kazandi or K.toplam(o["birlik"]) <= 0:
 		K.yenildi(o)
 		return "Garnizon isyancıları dağıttı."
@@ -372,6 +377,16 @@ static func bastirildi(o: Dictionary) -> void:
 	_bitir(y)
 	K.haber("Gün %d: %s ayaklanması bastırıldı. Sokaklar sessiz, ama kimse unutmadı." % [K.gun(), y["ad"]])
 
+## Şehir el değiştirince zümre kaydı ve ortadaki isyancılar da gider.
+static func temizle(y: Dictionary) -> void:
+	y.erase("halk")
+	Kampanya.ordular = Kampanya.ordular.filter(func(o): return o.get("ayaklanma", "") != y["ad"])
+
+## Yüklemede: şehri artık ayaklanmada olmayan isyancı ordular kalkar.
+static func sahipsizleri_sil() -> void:
+	var K := Kampanya
+	K.ordular = K.ordular.filter(func(o): return not o.has("ayaklanma") or isyanda(K.yerlesim_bul(String(o["ayaklanma"]))))
+
 static func _isyan_gunu(y: Dictionary, h: Dictionary) -> void:
 	var K := Kampanya
 	y["refah"] = K.refah(y) * 0.99
@@ -382,9 +397,10 @@ static func _isyan_gunu(y: Dictionary, h: Dictionary) -> void:
 	if K.gun() - int(h["isyan"]) < ISYAN_SURE or not K.bekleyen_savas.is_empty():
 		return
 	var g: Dictionary = K.garnizon_ordusu(y)
+	K.Birlikler.garnizon_kadrosu(y)
 	var aldi: bool = K.otomatik_coz(o, g, K.Yapi.sur_carpani(y))
 	y["garnizon"] = g["birlik"]
-	y.erase("garnizon_kadro")
+	K.Birlikler.garnizon_kadrosu(y)  # düşenler ocak askerleriyle milis arasında oranlanır
 	if not aldi:
 		K.yenildi(o)
 		return
@@ -395,6 +411,8 @@ static func _isyan_gunu(y: Dictionary, h: Dictionary) -> void:
 		return
 	K.haber("Gün %d: %s isyancıları surları aştı ve kapıyı %s için açtı." % [K.gun(), y["ad"], lord["ad"]])
 	K.yz_ele_gecir(lord, y)
+	if is_instance_valid(HaritaSahne.ornek):
+		HaritaSahne.ornek._yerlesim_yenile(y)
 
 ## Şehri devralacak lord: hizmet ettiğin krallıktan, kendi krallığın varsa toprağın eski halkından; yoksa en yakını.
 static func _yeni_efendi(y: Dictionary) -> Dictionary:

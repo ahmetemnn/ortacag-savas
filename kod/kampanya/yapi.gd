@@ -108,6 +108,8 @@ static func sinir(y: Dictionary) -> int:
 	return 8 + nufus(y) / 800
 
 static func engel(y: Dictionary, tur: String) -> String:
+	if Kampanya.Halk.isyanda(y):
+		return "Şehir ayaklanmışken inşaat yapılmaz."
 	if tur == "liman" and kiyi(y["konum"]) == 0:
 		return "Liman yalnız deniz kıyısındaki şehirde kurulur."
 	if toplam_seviye(y) >= sinir(y):

@@ -70,7 +70,7 @@ func _notr(y: Dictionary) -> void:
 func _zumre(y: Dictionary) -> void:
 	var h := _temiz(y)
 	denetle(H.yuk_sec(y, "soylu") == "" and K.vergi_geliri(y) == 85, "soylulara yük geliri artırır")
-	denetle(H.hedef(y, "soylu") == 32.0 and H.hedef(y, "halk") == 56.0, "yükün bedeli")
+	denetle(H.hedef(y, "soylu") < H.KUSKUN and H.hedef(y, "halk") == 54.0, "yükün bedeli")
 	denetle(H.yuk_sec(y, "olmaz") != "", "geçersiz yük")
 	h.soylu = 20.0
 	h.isci = 20.0
@@ -107,7 +107,7 @@ func _dilekce(y: Dictionary) -> void:
 	h.dilekce_gun = K.gun()
 	H.gunluk()
 	denetle(H.Dilekce.LISTE.has(h.dilekce), "yeni dilekçe gelir")
-	denetle(H.Dilekce.LISTE[h.dilekce].get("kosul", "") in ["", "baris", "suc"], "koşul tutar (%s)" % h.dilekce)
+	denetle(H.Dilekce.LISTE[h.dilekce].get("kosul", "") in ["", "baris", "suc", "kamp"], "koşul tutar (%s)" % h.dilekce)
 
 func _suc(y: Dictionary) -> void:
 	var h := _temiz(y)
@@ -158,8 +158,22 @@ func _isyan(y: Dictionary) -> void:
 	denetle(not H.isyanda(y) and not K.ordular.has(o), "savaşla bastırma")
 	H.ayaklan(y)
 	y.garnizon = {"piyade": 200, "okcu": 50, "suvari": 0, "atli_okcu": 0}
+	y.garnizon_kadro = K.Birlikler.dogrula({"ald_muhafiz": [40, 0, 0]})
+	K.Birlikler.garnizon_kadrosu(y)
 	H.garnizonla_dagit(y)
 	denetle(not H.isyanda(y) and y.sahip == "Sen", "garnizon dağıtır")
+	denetle(y.get("garnizon_kadro") is Dictionary and y.garnizon_kadro.has("ald_muhafiz"), "ocak askerleri milise dönüşmez")
+	y.erase("garnizon_kadro")
+	# Ayaklanan şehri düşman alırsa isyancı ortada kalmaz
+	H.ayaklan(y)
+	var eski: int = y.krallik
+	K.yz_ele_gecir({"krallik": (eski + 1) % 8, "ad": "Test"}, y)
+	denetle(not K.ordular.any(func(x): return x.has("ayaklanma")) and not y.has("halk"), "el değişince isyancılar dağılır")
+	y.krallik = eski
+	y.sahip = "Sen"
+	K.ordular.append(K._ordu("haydut", "Çete", -1, y.konum + Vector2(20, 0), {"piyade": 5, "okcu": 0, "suvari": 0, "atli_okcu": 0}))
+	denetle(H._kosul(y, "kamp"), "yakındaki çete dilekçe doğurur")
+	K.ordular.pop_back()
 
 func _kayip(y: Dictionary) -> void:
 	var h := _temiz(y)
@@ -178,9 +192,10 @@ func _kayit(ad: String) -> void:
 	H.ayaklan(y)
 	h.halk = 33.5
 	h.yuk = "isci"
+	h.son = "ozan"
 	denetle(K.kaydet() and K.yukle(), "kayıt")
 	y = K.yerlesim_bul(ad)
-	denetle(H.isyanda(y) and y.halk.halk == 33.5 and y.halk.yuk == "isci" and not H.isyancilar(y).is_empty(), "isyan geri yüklendi")
+	denetle(H.isyanda(y) and y.halk.halk == 33.5 and y.halk.yuk == "isci" and y.halk.son == "ozan" and not H.isyancilar(y).is_empty(), "isyan geri yüklendi")
 	for bozuk in [null, 3, {"halk": NAN, "yuk": 7, "goc": INF, "dilekce": "yok", "isyan": 1e12}, {"goc": "x"}, {}]:
 		var z := {"tur": "sehir", "ad": "x", "halk": bozuk}
 		H.dogrula(z)

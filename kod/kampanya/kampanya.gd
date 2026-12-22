@@ -1349,6 +1349,7 @@ func yukle(y := -1) -> bool:
 		Halk.dogrula(yer)
 		if yer.has("garnizon_kadro"):
 			yer["garnizon_kadro"] = Birlikler.dogrula(yer["garnizon_kadro"])
+	Halk.sahipsizleri_sil()
 	sonraki_id = d["sonraki_id"]
 	olaylar = d["olaylar"]
 	gunluk = d.get("gunluk", olaylar.duplicate())
@@ -1658,8 +1659,6 @@ func insaat_baslat(y: Dictionary, tur: String) -> String:
 	var t := Insaat.teklif(y, tur)
 	if t.hata != "":
 		return t.hata
-	if Halk.isyanda(y):
-		return "Şehir ayaklanmışken inşaat yapılmaz."
 	if Yapi.engel(y, tur) != "":
 		return Yapi.engel(y, tur)
 	if altin < t.altin:
@@ -2071,7 +2070,7 @@ func yz_ele_gecir(lord: Dictionary, y: Dictionary) -> void:
 	y.erase("vergi")
 	y.erase("insaat")
 	y.erase("kent")
-	y.erase("halk")
+	Halk.temizle(y)
 	y["garnizon"] = krallik_birligi(lord["krallik"], 10)
 	y.erase("garnizon_kadro")
 	y["refah"] = refah(y) * 0.8
@@ -3188,13 +3187,15 @@ func lord_yap(i: int, y: Dictionary) -> String:
 		return "Lord atamak için kendi krallığın olmalı."
 	if y.is_empty() or y["sahip"] != "Sen" or y["krallik"] != OYUNCU_K:
 		return "Verecek bir toprağın yok."
+	if Halk.isyanda(y):
+		return "Ayaklanmış şehri kimse kabul etmez. Önce ayaklanmayı çöz."
 	var yd: Dictionary = yoldaslar[i]
 	yoldaslar.remove_at(i)
 	y["sahip"] = yd["ad"]
 	y.erase("vergi")
 	y.erase("insaat")
 	y.erase("kent")
-	y.erase("halk")
+	Halk.temizle(y)
 	var o := _ordu("lord", yd["ad"], OYUNCU_K, y["konum"] + Vector2(3, -3), krallik_birligi(OYUNCU_K, 16))
 	o["oyuncu_lordu"] = true
 	o["emir"] = "serbest"
