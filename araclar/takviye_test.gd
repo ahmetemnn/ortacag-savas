@@ -203,6 +203,14 @@ func _bitis() -> void:
 	for i in 60:
 		s._process(0.02)
 	denetle(s.dusman_canli > 0, "boş sahaya düşman yedeği girer")
+	# Kampın önü düşman doluysa takviye kanattan girer
+	s = _ac(_b(300), _b(300))
+	await get_tree().physics_frame
+	denetle(s._takviye_yeri(1).x == 0.0, "boş kampta yer ortada")
+	for x in Savasci.hepsi:
+		if x.takim == 0 and x.canli():
+			x.govde.global_position = Vector3(0, 0.1, -30.0)
+	denetle(absf(s._takviye_yeri(1).x) > 20.0, "takviye düşmanın üstüne doğmaz")
 	# Oyuncu düştü, sahada yaya yok, kampta piyade var
 	s = _ac(_b(200, 100, 100), _b(200))
 	await get_tree().physics_frame
@@ -256,6 +264,7 @@ func _kusatma() -> void:
 	var s := _ac(_b(160, 40), _b(60, 30), {"kusatma": true, "sur_turu": "kale", "araclar": {"koc": 1, "sur": 1, "mancinik": 1}})
 	await get_tree().physics_frame
 	denetle(s.havuz_toplam(0) > 0 and s.havuz_toplam(1) > 0, "kuşatmada yedek")
+	denetle(float(s.havuz_toplam(1)) / s.dusman_canli < 0.7 * s.havuz_toplam(0) / s.muttefik_canli, "garnizon yedeği daha az")
 	for x in Savasci.hepsi.duplicate():
 		if x.takim == 0 and x.govde.has_meta("koc"):
 			x.darbe_al(null, 99999.0)
@@ -269,6 +278,22 @@ func _kusatma() -> void:
 	_tik(s)
 	var yeni := Savasci.hepsi.slice(once)
 	denetle(not yeni.is_empty() and yeni.all(func(x): return x.takim == 1 and Dunya.taraf(x.govde.global_position) == 2), "garnizon takviyesi şehirden çıkar")
+
+	s = _ac(_b(200), _b(200), {"kusatma": true, "sur_turu": "sehir", "araclar": {"koc": 1}})
+	await get_tree().physics_frame
+	s.havuz[1] = {}
+	var kalan := 0
+	for x in Savasci.hepsi.duplicate():
+		x.moral = 1e6
+	for x in Savasci.hepsi.duplicate():
+		if x.takim == 1 and not (kalan == 0 and x.govde.birlik.has_meta("ickale")):
+			x.darbe_al(null, 99999.0)
+		elif x.takim == 1:
+			kalan += 1
+			x.moral = 90.0
+	s._say()
+	s._moral_tik()
+	denetle(kalan == 1 and Savasci.hepsi.filter(func(x): return x.takim == 1 and x.savasiyor()).is_empty(), "son muhafız teslim olur")
 
 func _uctan_uca() -> void:
 	var s := _ac(_b(150, 30, 20), _b(150, 40, 10))

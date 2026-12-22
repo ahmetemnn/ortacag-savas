@@ -558,7 +558,9 @@ func _takviye_hazirla(m_model: String, d_model: String, m_renk: Color, d_renk: C
 	var r := yedek_orani(gercek, etkin)
 	for i in 2:
 		for t in say[i]:
-			var n := mini(roundi(int(say[i][t]) * r), int(kurulum[["muttefik", "dusman"][i]].get(t, 0)) - int(say[i][t]))
+			# Garnizon çarpışmanın dibinde, saldıran uzakta doğar: denge için garnizonun yedeği yarı yarıya
+			var pay := 0.5 if i == 1 and bool(kurulum.get("kusatma", false)) and not Dunya.savunma else 1.0
+			var n := mini(roundi(int(say[i][t]) * r * pay), int(kurulum[["muttefik", "dusman"][i]].get(t, 0)) - int(say[i][t]))
 			if n > 0:
 				havuz[i][t] = n
 		_havuz_ilk[i] = havuz_toplam(i)
@@ -636,11 +638,25 @@ func _dalga(t: int) -> int:
 func _takviye_yeri(t: int) -> Vector3:
 	if Dunya.kusatma != "":
 		return Vector3(0, 0, 30.0) if t == Dunya.saldiran() else Vector3(0, 0, (Dunya.IC_Z + 5.0) if Dunya.ic_duzen else Dunya.SUR_Z - 14.0)
-	return Vector3(0, 0, 32.0 if t == 0 else -32.0)
+	# Düşman kampın önüne yığıldıysa takviye boş kanattan girer
+	var z := 32.0 if t == 0 else -32.0
+	var en := Vector3(0, 0, z)
+	var en_az := 1 << 20
+	for x in [0.0, 24.0, -24.0]:
+		var yakin := 0
+		for s in Savasci.hepsi:
+			if s.takim != t and s.savasiyor() and Vector2(s.govde.global_position.x - x, s.govde.global_position.z - z).length() < 16.0:
+				yakin += 1
+		if yakin < 3:
+			return Vector3(x, 0, z)
+		if yakin < en_az:
+			en_az = yakin
+			en = Vector3(x, 0, z)
+	return en
 
 func _takviye_koy(t: int, tur: String, n: int) -> void:
 	var b: Dictionary = _takviye_bilgi[t]
-	var yer := _takviye_yeri(t) + Vector3(randf_range(-5.0, 5.0) if Dunya.kusatma == "" else randf_range(-2.0, 2.0), 0, 0) + Vector3({"piyade": 0.0, "okcu": 0.0, "suvari": 14.0, "atli_okcu": -14.0}[tur] if Dunya.kusatma == "" else 0.0, 0, 0)
+	var yer := _takviye_yeri(t) + Vector3(randf_range(-5.0, 5.0) if Dunya.kusatma == "" else randf_range(-2.0, 2.0), 0, 0) + Vector3({"piyade": 0.0, "okcu": 0.0, "suvari": 12.0, "atli_okcu": -12.0}[tur] if Dunya.kusatma == "" else 0.0, 0, 0)
 	var yon := 0.0 if yer.z > 0.0 else PI
 	var once := Savasci.hepsi.size()
 	var yeni: Birlik
@@ -1801,7 +1817,16 @@ func _moral_tik() -> void:
 				x.govde.velocity = Vector3.ZERO
 	if kurulum.get("turnuva", false):
 		return  # turnuvada kimse kaçmaz
-	if Dunya.ic_duzen and not Dunya.ic_kapi_kirik:
+	# Dışarıda kimse kalmadıysa bir iki muhafız iç kapının ardında savaşı uzatmaz
+	var son_muhafiz: bool = Dunya.ic_duzen and not Dunya.savunma and dusman_canli in [1, 2] and yedekte(1) == 0 and muttefik_canli >= 6
+	if son_muhafiz and not _bozgun_duyuruldu[1]:
+		_bozgun_duyuruldu[1] = true
+		_duyur("Son muhafızlar silah bıraktı!")
+	if son_muhafiz:
+		for s in Savasci.hepsi:
+			if s.takim == 1 and s.savasiyor():
+				s.moral_degis(-200.0)
+	elif Dunya.ic_duzen and not Dunya.ic_kapi_kirik:
 		# İç kapının ardındakiler son ana kadar yerini bilir
 		for b in dusman_birlikleri:
 			if b.has_meta("ickale"):
@@ -1809,7 +1834,7 @@ func _moral_tik() -> void:
 					if is_instance_valid(u) and u.savasci.canli():
 						u.savasci.moral = 90.0
 						u.savasci.kaciyor = false
-	var canli := [muttefik_canli + havuz_toplam(0), dusman_canli + havuz_toplam(1)]  # kamptakiler de moral verir
+	var canli := [muttefik_canli + yedekte(0), dusman_canli + yedekte(1)]  # kamptakiler de moral verir
 	for takim in 2:
 		var biz: float = canli[takim]
 		var onlar: float = canli[1 - takim]
