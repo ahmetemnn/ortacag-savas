@@ -788,7 +788,7 @@ static func savunma_kurulumu(d: Dictionary, y: Dictionary) -> Dictionary:
 		"m_renk": K.renk(o), "d_renk": K.renk(d), "m_renk2": K.renk2(o), "d_renk2": K.renk2(d), "m_model": K.model(o), "d_model": K.model(d), "m_boluk": K._boluk(o), "d_boluk": K._boluk(d),
 		"m_kultur": K.kultur(o), "d_kultur": K.kultur(d), "m_kademe": K.ortalama_kademe(o), "d_kademe": K.ortalama_kademe(d),
 		"m_beceri": 0.36 + K.ortalama_kademe(o) * 0.17, "d_beceri": float(K.kr(d["krallik"])["beceri"]) if d["krallik"] >= 0 else 0.5,
-		"m_moral": K.moral - minf(20.0, 4.0 * int(abluka(y).get("ac", 0))), "m_can": K.can_yuzde, "biyom": K.biyom(y["konum"].x, y["konum"].y), "dusman_adi": d["ad"]}
+		"m_moral": K.Kamp.savas_morali() - minf(20.0, 4.0 * int(abluka(y).get("ac", 0))), "m_can": K.can_yuzde, "biyom": K.biyom(y["konum"].x, y["konum"].y), "dusman_adi": d["ad"]}
 
 ## Savunma savaşı bitti: kayıplar oyuncu ile garnizon arasında oranla paylaşılır.
 static func savunma_sonucu(d: Dictionary, y: Dictionary, kazandi: bool, m_oran: float, d_oran: float) -> String:

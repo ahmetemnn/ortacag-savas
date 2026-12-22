@@ -26,6 +26,7 @@ const ROLLER := {
 	"agil": ["Çoban", ["Kurt dumanlı havayı sever, çeteler de.", "Her birinin adını bilirim."]],
 	"degirmen": ["Değirmenci", ["Taş döndükçe ekmek var.", "Rüzgâr bedava, un değil."]],
 	"koylu": ["Köylü", ["Yolcunun duası kabul olur derler.", "Tarladan geliyorum, hâlim yok ama buyur.", "Hayırlı günler."]],
+	"yoldas": ["Yoldaşın", ["Buradayım."]],
 	"asker": ["Asker", ["Buyur komutanım."]],
 	"sifaci": ["Sargıcı", ["Sessiz konuş, uyuyanlar var."]],
 	"talimci": ["Talim çavuşu", ["Kalkanı yukarı! Sana demedim komutanım."]],

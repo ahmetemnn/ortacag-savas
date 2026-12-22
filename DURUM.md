@@ -3,7 +3,7 @@
 **0.84.0 · claude/0.84-kamp → geliştirme dalı**
 
 - Haritada kamp kurunca "Kampta dolaş": otağda konsey ve günün buyruğu, şifa çadırında yaralı ziyareti, talim alanı, ateş başı, ağırlıklar, nöbet yeri. Kurallar `kod/kampanya/kamp.gd`, sahne `kod/sehir/kamp_sahnesi.gd` (şehir gezisinin alt sınıfı).
-- Test: `kamp_test` 861 denetim, 0 hata. Kampta çizim çağrısı 90-125 (sunucu, yazılımsal çizim). Telefonda denenmedi. Sıradaki: 0.85 demircilik.
+- Test: `kamp_test` 868 denetim, 0 hata. Kampta çizim çağrısı 90-125 (sunucu, yazılımsal çizim). Telefonda denenmedi. Sıradaki: 0.85 demircilik.
 
 ## Önceki devam noktası
 

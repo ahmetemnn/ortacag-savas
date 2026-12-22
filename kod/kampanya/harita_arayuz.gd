@@ -161,7 +161,7 @@ func _hal(yeni: String) -> void:
 	if is_instance_valid(HaritaSahne.ornek):
 		HaritaSahne.ornek.emri_iptal()
 		HaritaSahne.ornek.zaman_hizi = 3 if yeni == "kamp" else 1
-	kisa_mesaj("Kamp kuruldu: yaralar ve moral toparlanıyor" if yeni == "kamp" else "Pusudasın: yaklaşan düşman dağınık yakalanır")
+	kisa_mesaj("Kamp kuruldu" if yeni == "kamp" else "Pusudasın: yaklaşan düşman dağınık yakalanır")
 
 ## Alt çubuk: solda ordu durumu, ortada tarih ve zaman düğmeleri, sağda altın ve menü simgeleri.
 func _alt_cubuk() -> void:
@@ -4494,9 +4494,10 @@ func _konsey(sonuc := "", tahttan := false) -> void:
 	if not rakip.is_empty():
 		m += "\n%s · %d asker. Vergi geliri yarıya indi. Uzlaşma halk fermanını yürürlüğe koyar." % [rakip.ad, K.toplam(rakip.birlik)]
 		d.append(["Uzlaş (500 altın)", func(): _konsey(K.uzlas(), tahttan)])
-		d.append(["Rakibin üzerine yürü", func():
-			_pencere_kapat()
-			HaritaSahne.ornek.ordu_kovala(rakip)])
+		if HaritaSahne.ornek != null:  # şehirde ve kampta yürüyüş emri verilmez
+			d.append(["Rakibin üzerine yürü", func():
+				_pencere_kapat()
+				HaritaSahne.ornek.ordu_kovala(rakip)])
 	else:
 		m += "\nKonseye sormazsın; çoğunluk karşıysa halk desteği 5 azalır." if K.Yonetim.durum()["bicim"] == "mutlak" else "\nHalk temsilcisi, komutan ve hazinedardan iki oy gerekir."
 		m += "\nHalk · vergi −%15, destek +3\nSefer · maaş −%15, destek −1\nHazine · vergi +%20, destek −3"

@@ -1054,3 +1054,4 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 - Talim, kendi talimi, yaralı ziyareti ve ateş günde bir kezdir; gece yarısını aşan iş yeni günün hakkını kullanır.
 - Buyruklar 24 saat sürer: çift nöbet görüş +%15, zorlu yürüyüş hız +%8 ve yorgunluk x1,4, silah başı güç +%4 ve savaş morali +8.
 - Danışmanlar yalnız görülen orduları bildirir; sis bilgisi sızmaz.
+- Kampta ordular yürümediği için görülen bir düşman 14 birimden yakınken girilmez. Geçen saat kuşatma hazırlığına da işlenir (`Kamp.gecir`). Ateş hakkı takvim gününe değil geceye bağlıdır (`gece_no`).

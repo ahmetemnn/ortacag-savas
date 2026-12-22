@@ -36,6 +36,7 @@ func _ready() -> void:
 	add_child(katman)
 	arayuz = SehirArayuz.new()
 	arayuz.sahne = self
+	arayuz.ortam = "kamp"
 	katman.add_child(arayuz)
 	Ses.ortam_muzik("kamp", "sakin")
 
@@ -220,7 +221,7 @@ func mekan_ac(tur: String, soz := "", ek := "") -> void:
 			if K.Kesif.gozcu_kalan() > 0.0:
 				metin += "\n\nGözcülerin yolda, %d saat daha uzağı görecekler." % ceili(K.Kesif.gozcu_kalan())
 			else:
-				d.append(["Gözcü yolla", _is.bind(tur, K.Kesif.gozcu_yolla, "Gözcüler karanlığa karıştı.")])
+				d.append(["Gözcü yolla", _is.bind(tur, _gozcu_yolla, "Gözcüler karanlığa karıştı.")])
 	if ek != "":
 		metin += "\n\n" + ek
 	d.append(["Çık", _kapat])
@@ -237,6 +238,21 @@ func _is(tur: String, f: Callable, basari: String) -> void:
 		return
 	mekan_ac(tur, h if h != "" else basari, _gun_ozeti(once) if Kampanya.gun() != gun else "")
 
+## Gözcünün gördükleri hemen işlenir: kampta saat atlanırsa boşa gitmesin.
+func _gozcu_yolla() -> String:
+	var h: String = Kampanya.Kesif.gozcu_yolla()
+	if h == "":
+		Kampanya.Kesif.guncelle()
+	return h
+
+## Yol verilen yoldaş kampta durmaz.
+func _pencere_izle() -> void:
+	super()
+	for k in kisiler.duplicate():
+		if k.rol == "yoldas" and Kampanya.Yoldas.bul(k.get_meta("yoldas")).is_empty():
+			kisiler.erase(k)
+			k.queue_free()
+
 func _ates_basi(ickili: bool) -> void:
 	var s: Array = Kampanya.Kamp.ates(ickili)
 	Kampanya.kaydet()
@@ -244,10 +260,12 @@ func _ates_basi(ickili: bool) -> void:
 
 func _aksami_bekle() -> void:
 	var s := fmod(Kampanya.saat, 24.0)
-	Kampanya.saat_ekle(maxf(0.1, 18.0 - s), 6.0)
-	Kampanya.Kesif.dinlen(maxf(0.1, 18.0 - s))
+	Kampanya.Kamp.gecir(maxf(0.1, 18.0 - s), 6.0)
 	Kampanya.kaydet()
 	_saat_uygula()
+	if _uygun() != "":
+		cik()
+		return
 	mekan_ac("ates", "Gün battı, ilk odun atıldı.")
 
 func _buyruklar() -> void:

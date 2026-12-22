@@ -8,7 +8,7 @@ const BUYRUK_SURE := 24.0
 const BUYRUKLAR := {
 	"nobet": ["Çift nöbet", "Bir gün boyunca görüşün %15 artar."],
 	"yuruyus": ["Zorlu yürüyüş", "Bir gün boyunca ordu %8 hızlı yürür, ama daha çabuk yorulur."],
-	"silahbasi": ["Silah başı", "Bir gün içindeki savaşlara ordun daha dirençli ve %4 güçlü girer."],
+	"silahbasi": ["Silah başı", "Bir gün içindeki savaşlara ordun daha yüksek moralle girer, otomatik çözümde %4 güçlü sayılır."],
 }
 const HIKAYELER := [
 	"Yaşlı bir mızrakçı, ilk savaşında korkudan miğferini ters taktığını anlattı. Ateşin çevresi kahkahadan yıkıldı.",
@@ -42,7 +42,19 @@ static func engel() -> String:
 		return "Önce kamp kur."
 	if not K.bekleyen_savas.is_empty() or not K.savunma.is_empty():
 		return "Şimdi kampta dolaşmanın sırası değil."
-	return ""
+	return "Düşman yakında, herkes silah başında." if dusman_yakin() else ""
+
+const TEHLIKE := 14.0
+
+## Kampta ordular yürümediği için kovalanan ordu buraya sığınamaz. Yalnız görülen düşman sayılır.
+static func dusman_yakin() -> bool:
+	var K := Kampanya
+	var o: Dictionary = K.oyuncu()
+	var yakin: Array = K.ordular.filter(func(x): return x["tur"] != "oyuncu" and (x["konum"] as Vector2).distance_to(o["konum"]) < TEHLIKE and x.get("durum", "") != "yenik" and not x.get("esir", false) and not x.has("sabit") and not x.has("gizli_kamp") and not x.has("kamp_koyu") and K.dusman_mi(o, x))
+	if yakin.is_empty():
+		return false
+	var gor: Dictionary = K.Kesif.gorunen_ordular()
+	return yakin.any(func(x): return gor.has(x["id"]))
 
 static func yapildi(ne: String) -> bool:
 	return int(durum().get(ne, 0)) == Kampanya.gun()
@@ -77,7 +89,7 @@ static func talim() -> String:
 			if int(o["birlik"][t]) > 0:
 				o["tecrube"][t] = float(o["tecrube"][t]) + kazanc * float(o["birlik"][t]) / top
 	K.yetenek_kazan("liderlik", 4.0)
-	_gecir(TALIM_SAAT)
+	gecir(TALIM_SAAT)
 	durum()["talim"] = K.gun()  # gece yarısını aşan talim yeni günün hakkıdır
 	K.Ikmal.durum()["yorgun"] = minf(100.0, float(K.Ikmal.durum()["yorgun"]) + TALIM_YORGUN)
 	return ""
@@ -97,13 +109,27 @@ static func kendin(silah: String) -> String:
 	K.yetenek_kazan(K.SILAH_YETENEGI.get(silah, "tek_el"), 7.0)
 	K.yetenek_kazan("savunma", 3.0)
 	K.can_yuzde = maxf(5.0, K.can_yuzde - 4.0)
-	_gecir(KENDIN_SAAT)
+	gecir(KENDIN_SAAT)
 	durum()["kendin"] = K.gun()
 	return ""
 
-## Saat ilerler ama uyunmuş sayılmaz: dinlenme payı yalnız kampın kendi payıdır.
-static func _gecir(saat: float) -> void:
-	Kampanya.saat_ekle(saat, 0.0)
+## Kampta geçen süre: kuşatma hazırlığı da saat saat ilerler. dinlenme: saatte azalan yorgunluk.
+static func gecir(saat: float, dinlenme := 0.0) -> void:
+	var K := Kampanya
+	var kalan := saat
+	while kalan > 0.001:
+		var dt := minf(1.0, kalan)
+		kalan -= dt
+		K.saat_ekle(dt, 0.0)
+		if K.Kusatma.etkin():
+			K.Kusatma.ilerle(dt)
+	if dinlenme > 0.0:
+		K.Ikmal.dinlen(saat, dinlenme)
+		K.Kesif.dinlen(saat)
+
+## Gece yarısı günü böler, geceyi bölmez.
+static func gece_no() -> int:
+	return maxi(0, floori((Kampanya.saat - 5.0) / 24.0) + 1)
 
 # ---------------------------------------------------------------- yaralılar
 
@@ -113,7 +139,7 @@ static func ziyaret_engeli(otlu: bool) -> String:
 		return "Yatan yaralın yok."
 	if yapildi("ziyaret"):
 		return "Bugün yanlarındaydın, uyusunlar."
-	if otlu and int(K.yuk(K.oyuncu()).get("ot", 0)) <= 0:
+	if otlu and K.Ikmal.serbest(K.oyuncu(), "ot") <= 0:
 		return "Yükünde şifalı ot yok."
 	return ""
 
@@ -141,7 +167,7 @@ static func ziyaret(otlu: bool) -> String:
 static func ates_engeli() -> String:
 	if not gece():
 		return "Ateş gün batınca yakılır."
-	return "Bu gece ateşin başındaydın." if yapildi("ates") else ""
+	return "Bu gece ateşin başındaydın." if int(durum().get("ates", -1)) == gece_no() else ""
 
 ## Döner: [hata, hikâye]. İçki varsa bir yükü paylaşılır.
 static func ates(ickili: bool) -> Array:
@@ -159,9 +185,9 @@ static func ates(ickili: bool) -> Array:
 		if int(yk[icki]) <= 0:
 			yk.erase(icki)
 		pay = 7.0
-	durum()["ates"] = K.gun()
+	durum()["ates"] = gece_no()
 	K.moral = minf(100.0, K.moral + K.Ikmal.moral_payi(pay, K.moral))
-	return ["", HIKAYELER[absi(hash([K.gun(), "ates"])) % HIKAYELER.size()]]
+	return ["", HIKAYELER[absi(hash([gece_no(), "ates"])) % HIKAYELER.size()]]
 
 ## Nakliye emaneti içilmez.
 static func icki_var() -> String:

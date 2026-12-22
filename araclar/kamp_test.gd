@@ -75,6 +75,38 @@ func _kurallar() -> void:
 	denetle(s[0] == "" and s[1] != "" and K.moral > 54.0 and K.yuk(o)["bira"] == 1, "bira moral verir")
 	denetle(C.ates(false)[0] != "", "gecede bir")
 
+	# Gece yarısı aynı geceyi bölmez, ertesi akşam yeni gecedir
+	K.saat = floorf(K.saat / 24.0) * 24.0 + 25.0
+	denetle(C.ates(false)[0] != "", "gece yarısından sonra aynı gece")
+	K.saat += 18.0
+	denetle(C.ates(false)[0] == "", "ertesi akşam yeni ateş")
+	# Akşama kadar dinlenmek yorgunluğu düşürür
+	K.Ikmal.durum()["yorgun"] = 70.0
+	C.gecir(10.0, 6.0)
+	denetle(is_equal_approx(K.Ikmal.durum()["yorgun"], 10.0), "dinlenme yorgunluğu düşürür (%.0f)" % K.Ikmal.durum()["yorgun"])
+	# Yakındaki düşman
+	var d: Dictionary = K._ordu("haydut", "Kovalayan", -1, (o["konum"] as Vector2) + Vector2(3, 0), {"piyade": 9, "okcu": 0, "suvari": 0, "atli_okcu": 0})
+	K.ordular.append(d)
+	denetle(C.engel() != "", "düşman yakınken kampa sığınılmaz")
+	K.ordular.erase(d)
+	denetle(C.engel() == "", "düşman gidince açılır")
+	# Kuşatma hazırlığı kampta da ilerler
+	var kale: Dictionary = K.yerlesimler.filter(func(y): return y["tur"] == "kale" and K.yer_krallik(y) == 1)[0]
+	var eski: Vector2 = o["konum"]
+	o["konum"] = kale["konum"] + Vector2(0, 4)
+	K.savas_ilan(0, 1)
+	K.Kusatma.kur(kale)
+	denetle(K.Kusatma.etkin(), "kuşatma kuruldu")
+	var is_once: String = var_to_str(K.kusatma)
+	C.gecir(4.0)
+	denetle(var_to_str(K.kusatma) != is_once, "kampta geçen saat hazırlığa işler")
+	K.Kusatma.kaldir()
+	K.savaslar.clear()
+	o["konum"] = eski
+	K.Kesif.hal_sec("kamp")
+	K.yiyecek = 500.0
+	K.Ikmal.durum()["yorgun"] = 0.0
+
 func _buyruk() -> void:
 	var o: Dictionary = K.oyuncu()
 	var hiz: float = K.hiz(o)
