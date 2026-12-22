@@ -899,3 +899,7 @@ Oyun olayları `Yoldas.oldu(olay, pay)` ile duyurulur; kazanım sadakat yükseld
 ### 0.60.0 · Ticaret
 
 Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca söner. `MALLAR` sırası kayıttaki fiyat örneklerinin dizinidir, yeni mal yalnız sona eklenir. Kervanın `rota` alanı iki şehir adıdır; uçlardan biri kapanırsa `rota_kapali` ile serbest çalışır. İmtiyaz bedeli günlük getirinin 22 katı artı 80. Web yazı tipinde ●, ○, ★ ve ⚔ yoktur; arayüzde kullanma.
+
+### 0.61.0 · İşletmeler
+
+`atolye_kar` ve `atolye_adet` `Isletme`'ye devreder. Kâr gerçek mal akışından değil soyut formülden çıkar; ürünü bedelsiz ambara vermek sömürü olur, bu yüzden mal payı kâr tutarına bölünerek hesaplanır. Ambar satışı birim birim fiyat düşürür ve mal stoğa döner. `atolye_son` gösterilen kâr, `atolye_giren` kasaya giren altındır.

@@ -690,7 +690,7 @@ func _sehir_secenekleri(tur: String, metin: String, d: Array, ticaret: bool) -> 
 		"silahci", "zirhci":
 			d.append(["Mallara bak", func(): arayuz.envanter_penceresi(y, "dukkan")])
 		"demirci" when ticaret:
-			d.append(["Atölye", func(): arayuz._atolye_penceresi(y)])
+			d.append(["İşletme", func(): arayuz._atolye_penceresi(y)])
 			metin += "\n\nŞehirde bir atölye kurup her gün üretim yaptırabilirsin."
 		"han":
 			d.append(["Yoldaş ara", func(): arayuz._taverna_penceresi(y)])
