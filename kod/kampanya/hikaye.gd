@@ -125,6 +125,7 @@ static func _ordu_kur(a: Dictionary) -> void:
 	var okcu := int(n * 0.25)
 	var o: Dictionary = K._ordu("haydut", a["ad"], -1, yer, {"piyade": n - okcu - atli, "okcu": okcu, "suvari": atli, "atli_okcu": 0})
 	o["hikaye"] = no
+	o["sabit"] = true  # yerinden kıpırdamaz, lordlar karışmaz
 	K.ordular.append(o)
 
 static func _ordu_sil() -> void:

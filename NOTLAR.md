@@ -1026,3 +1026,9 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 - Üç eksen (adalet, demir, gölge) sonları açar: altı puan tek eksenli sonlar, Çocuğun Tahtı için Deva ve dört adalet, Külün Varisi için dört demir ve dört gölge. Kırık Taç her zaman açıktır.
 - Sekizinci bölümdeki kale `saray` olarak saklanır, final aynı yerde geçer. Orduya sığmayan asker ödülü altına döner.
 - İncelemede "son ordunun boyu küçülmüş orduya göre ufalıyor" bulgusu bilinçli ölçekleme sayıldı; yalnız 50 kişilik taban eklendi.
+
+### 0.81.0 · Yerleşim görevleri
+- Etkin iş `Kampanya.gorevler` içinde `tur: "is"` kaydıdır, kimliği "şablon/sıra". Listeye yalnız sona eklenir. Yapılanların günü `Kampanya.isler`; aynı görev 60 gün sonra yeniden çıkabilir.
+- İlan ve hedefler yer adı ile dönemden türeyen tohumla seçilir: pencere kapatılıp açılınca değişmez.
+- Taşınan yük için malın tam bedeli güvence alınır, yükü satmak kâr bırakmaz.
+- Yerinden kıpırdamayan hikâye ve görev orduları ortak `sabit` işaretini taşır.

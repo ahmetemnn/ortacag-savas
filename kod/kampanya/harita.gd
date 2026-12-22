@@ -1112,6 +1112,7 @@ var _sis_doku: ImageTexture
 var _nokta_mi: MeshInstance3D
 var _nokta_imza := -1
 const KesifArayuz := preload("res://kod/kampanya/kesif_arayuz.gd")
+const IslerArayuz := preload("res://kod/kampanya/isler_arayuz.gd")
 const HikayeArayuz := preload("res://kod/kampanya/hikaye_arayuz.gd")
 
 ## Keşif: yürüdükçe sis açılır, saat başı iz ve olay denetlenir, kampta dinlenilir.
@@ -1148,8 +1149,12 @@ func _kesif_adimi(o: Dictionary, dt_h: float) -> void:
 		Kesif.iz_birak()
 		if not _arayuz.pencere_acik():
 			var hikaye: String = K.Hikaye.denetle()
-			var e: Dictionary = Kesif.olay_denetle(not o["yol"].is_empty()) if hikaye == "" else {}
-			if hikaye != "":
+			var is_karari: Dictionary = K.Isler.karar_bekleyen()
+			var e: Dictionary = Kesif.olay_denetle(not o["yol"].is_empty()) if hikaye == "" and is_karari.is_empty() else {}
+			if not is_karari.is_empty() and hikaye in ["", "adim"]:
+				zaman_hizi = 0
+				IslerArayuz.karar(_arayuz, is_karari)
+			elif hikaye != "":
 				if hikaye != "adim":
 					zaman_hizi = 0
 				HikayeArayuz.ac(_arayuz, hikaye)
@@ -1310,7 +1315,7 @@ func _oyuncu_yuru(o: Dictionary, dt_h: float) -> void:
 		_arayuz.yerlesim_ac(y)
 
 func _yz(d: Dictionary, dt_h: float, karar: bool) -> void:
-	if d.has("kamp_koyu") or d.has("gizli_kamp") or d.has("himaye_avi") or d.has("ayaklanma") or d.has("hikaye") or d.get("taht", false):
+	if d.has("kamp_koyu") or d.has("gizli_kamp") or d.has("himaye_avi") or d.has("ayaklanma") or d.has("sabit") or d.get("taht", false):
 		return
 	if d.get("durum", "") == "yenik":
 		if K.saat >= d["dirilis"]:
@@ -1595,7 +1600,7 @@ func _carpismalar() -> void:
 				K.yenildi(kazanan)
 			return
 	# Haydutlar azaldıysa yenileri çıkar
-	if K.ordular.filter(func(x): return x["tur"] == "haydut" and not x.has("kamp_koyu") and not x.has("himaye_avi") and not x.has("gizli_kamp") and not x.has("taht") and not x.has("ayaklanma") and not x.has("hikaye")).size() < K.Kesif.cete_hedefi() and randf() < 0.02:
+	if K.ordular.filter(func(x): return x["tur"] == "haydut" and not x.has("kamp_koyu") and not x.has("himaye_avi") and not x.has("gizli_kamp") and not x.has("taht") and not x.has("ayaklanma") and not x.has("sabit")).size() < K.Kesif.cete_hedefi() and randf() < 0.02:
 		K._haydut_cikar()
 
 ## Yürüyüş emrini bütün hedefleriyle iptal eder. Yalnız yolu silmek "vardı" sayılır ve

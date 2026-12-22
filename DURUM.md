@@ -1,5 +1,13 @@
 # Devam noktası
 
+**0.81.0 · claude/0.81-gorevler → geliştirme dalı**
+
+- Köy, kale ve şehirlerde "İş ilanları": 30 şablon, 100 görev. Görevler adımlardan kurulur (getir, götür, git, dön, ara, avla, devriye, asker, koru, zafer, karar). En çok dört iş taşınır, ilanlar altı günde bir değişir.
+- Kod: `is_listesi.gd` (metin ve şablonlar), `isler.gd` (kurallar), `isler_arayuz.gd` (pencereler).
+- Test: `isler_test` 100 görevi baştan sona oynar. Telefonda denenmedi. Sıradaki: 0.82 oyuncusuz uzun dünya simülasyonu.
+
+## Önceki devam noktası
+
 **0.80.0 · claude/0.80-hikaye → geliştirme dalı · web yayını**
 
 - İsteğe bağlı ana hikâye "Kırık Tahtın Varisleri": on bölüm, her bölümün sonunda üç yollu karar, altı son, ardından serbest oyun. Davet üçüncü günden sonra gelir, reddedilirse Günlük > Hikâye sayfasından başlatılır. Eski kayıtlarda da çalışır.
