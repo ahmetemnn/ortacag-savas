@@ -159,7 +159,17 @@ func _ready() -> void:
 	_satir("Silahın (yeni savaşta)").add_child(silah)
 	silah.select(Ayarlar.silah_indisi())
 	silah.item_selected.connect(func(i: int): Ayarlar.ata("oyuncu_silah", i))
-	_kaydirici("Ordu büyüklüğü (yeni savaşta)", "asker_sayisi", 0.5, 2.0, 0.1, "%d%%", 100.0)
+	var boy := OptionButton.new()
+	boy.name = "SavasBoyu"
+	var secili := 0
+	for i in Ayarlar.SAVAS_BOYLARI.size():
+		boy.add_item(Ayarlar.SAVAS_BOYLARI[i][1])
+		if absf(Ayarlar.SAVAS_BOYLARI[i][0] - Ayarlar.asker_sayisi) < absf(Ayarlar.SAVAS_BOYLARI[secili][0] - Ayarlar.asker_sayisi):
+			secili = i
+	boy.custom_minimum_size = Vector2(_u * 2.4, _u * 0.55)
+	_satir("Sahadaki asker (yeni savaşta)").add_child(boy)
+	boy.select(secili)
+	boy.item_selected.connect(func(i: int): Ayarlar.ata("asker_sayisi", Ayarlar.SAVAS_BOYLARI[i][0]))
 	var sahne := get_tree().current_scene.scene_file_path if get_tree().current_scene else ""
 	var savasta := sahne.ends_with("ana.tscn") and Savas.ornek != null and is_instance_valid(Savas.ornek)
 	var kampanya_savasi: bool = savasta and not Savas.ornek.kurulum.is_empty() and not Savas.ornek.kurulum.get("ozel", false)

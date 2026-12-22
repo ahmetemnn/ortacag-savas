@@ -1009,3 +1009,8 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 - Hücum ertelenemez (`savunma.hucum`). Oyuncunun kentine kuşatmanın ilk iki gününde hücum edilmez.
 - Merdivende ya da mazgal ağzındaki saldıran üç kat yara alır. Sura çıkan düşman toplanınca iner (`surdan_in`); yapay zekâ iç merdivenleri (x = ±10) kullanır.
 - Ölçüm (30+22 savunan, 64 düşman, oyuncu hareketsiz, sahne): varsayılan düzen 2. günde 6/6, ağır mancınık gelen 7. günde 0/3, hepsi yedek 7. günde 3/3.
+
+### 0.79.0 · Takviyeli büyük savaş
+- Yedek oranı toplam asker / 200, en az 0,5 en çok 2 (`yedek_orani`): küçük savaş uzamaz, 500'e 500'de sahaya bütçenin üç katı asker girer. Kalanı oranla temsil edilir.
+- Dalga: canlı sayısı etkinin %65'ine inince, en az 9 saniye arayla. Karede en çok iki asker doğar.
+- Sunucu işlemcisinde (çizimsiz, başka testler koşarken) ortanca kare süresi 60 kişide 7 ms, 150 kişide 16 ms, 250 kişide 20 ms. Cihaz ölçümü değildir.

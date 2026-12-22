@@ -104,6 +104,22 @@ func kur(liste: Array, merkez_: Vector3, yon_: float) -> void:
 		if not s.bozguna_ugradi.is_connected(yuvalari_sik):
 			s.bozguna_ugradi.connect(yuvalari_sik)
 
+## Takviye: yeni gelenler bu birliğe katılır, boş birlik silinir.
+func kat(yeni: Birlik) -> void:
+	for u in yeni.uyeler:
+		uyeler.append(u)
+		u.birlik = self
+		var s: Savasci = u.savasci
+		if s.bozguna_ugradi.is_connected(yeni.yuvalari_sik):
+			s.bozguna_ugradi.disconnect(yeni.yuvalari_sik)
+		if not s.bozguna_ugradi.is_connected(yuvalari_sik):
+			s.bozguna_ugradi.connect(yuvalari_sik)
+	uyeler = uyeler.filter(func(u): return is_instance_valid(u))
+	uyeler_degisti()
+	yuvalari_sik()
+	yeni.uyeler = []
+	yeni.queue_free()
+
 func ileri() -> Vector3:
 	return Vector3(-sin(yon), 0, -cos(yon))
 

@@ -350,7 +350,7 @@ func _ozel_sayfa() -> void:
 		var satir := HBoxContainer.new()
 		satir.add_theme_constant_override("separation", int(_u * 0.1))
 		v.add_child(satir)
-		var eksi := _ozel_dugme("−", func(): _ozel[taraf + "_sayi"] = maxi(6, int(_ozel[taraf + "_sayi"]) - 2))
+		var eksi := _ozel_dugme("−", func(): _ozel[taraf + "_sayi"] = ozel_adim(int(_ozel[taraf + "_sayi"]), false))
 		satir.add_child(eksi)
 		var l := Label.new()
 		l.text = "%d asker" % int(_ozel[taraf + "_sayi"])
@@ -358,7 +358,7 @@ func _ozel_sayfa() -> void:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.add_theme_font_size_override("font_size", int(_u * 0.28))
 		satir.add_child(l)
-		satir.add_child(_ozel_dugme("+", func(): _ozel[taraf + "_sayi"] = mini(40, int(_ozel[taraf + "_sayi"]) + 2)))
+		satir.add_child(_ozel_dugme("+", func(): _ozel[taraf + "_sayi"] = ozel_adim(int(_ozel[taraf + "_sayi"]), true)))
 		var g2 := _ozel_izgara(v, 4)
 		for i in DUZENLER.size():
 			_ozel_secenek(g2, DUZENLER[i][0], _ozel[taraf + "_duzen"] == i, func(): _ozel[taraf + "_duzen"] = i)
@@ -371,12 +371,30 @@ func _ozel_sayfa() -> void:
 	for i in Ayarlar.SILAHLAR.size():
 		_ozel_secenek(g4, Ayarlar.SILAHLAR[i], _ozel["silah"] == i, func(): _ozel["silah"] = i)
 	var not_ := Label.new()
-	not_.text = "Telefonda toplam asker sayısı Ayarlar'daki ordu büyüklüğüne göre sınırlanır; büyük ordular oranlanarak küçültülür."
+	not_.text = "Aynı anda en çok %d asker savaşır (Ayarlar, sahadaki asker). Büyük ordularda kalanlar kamptan takviye gelir." % roundi(45.0 * Ayarlar.asker_sayisi)
 	not_.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	not_.custom_minimum_size = Vector2(_u * 6, 0)
 	not_.add_theme_font_size_override("font_size", int(_u * 0.2))
 	not_.add_theme_color_override("font_color", Color(0.8, 0.75, 0.65))
 	v.add_child(not_)
+
+const OZEL_BOYLAR := [60, 80, 100, 150, 200, 300, 400, 500]
+
+## Kırka kadar ikişer, sonra büyük adımlarla.
+static func ozel_adim(n: int, artir: bool) -> int:
+	if artir:
+		if n < 40:
+			return mini(40, n + 2)
+		for b in OZEL_BOYLAR:
+			if b > n:
+				return b
+		return OZEL_BOYLAR[-1]
+	if n <= 40:
+		return maxi(6, n - 2)
+	for i in range(OZEL_BOYLAR.size() - 1, -1, -1):
+		if OZEL_BOYLAR[i] < n:
+			return OZEL_BOYLAR[i]
+	return 40
 
 func _ozel_baslik(v: Control, metin: String) -> void:
 	var l := Label.new()
