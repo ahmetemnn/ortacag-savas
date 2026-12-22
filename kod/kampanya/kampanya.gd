@@ -3962,7 +3962,7 @@ func esya_alis_fiyati(id: String) -> int:
 
 func esya_satis_fiyati(id: String) -> int:
 	# İndirimler birikse de al-sat kazandırmaz
-	return mini(int(Esyalar.fiyat(id) * (0.45 + yetenek_al("ticaret") * 0.0008) * (1.0 + perk("fiyat"))), int(esya_alis_fiyati(id) * 0.9))
+	return mini(int(Esyalar.fiyat(id) * (0.45 + (0.0 if Demirci.ozel_mi(id) else yetenek_al("ticaret") * 0.0008)) * (1.0 + perk("fiyat"))), int(esya_alis_fiyati(id) * 0.9))
 
 func esya_satin_al(y: Dictionary, id: String) -> String:
 	var st := dukkan(y)

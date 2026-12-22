@@ -1058,6 +1058,6 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 
 ### 0.85.0 · Demircilik
 - Özel eşya kimliği "ozel:N". Hiçbir envanterde, yuvada ya da dükkânda bulunmayan kayıt yüklemede silinir.
-- Satış fiyatı malzeme ve işçilikten türer (`_masraf`): dövüp satmak para basmaz, ustaya küçük kâr bırakır.
+- Satış fiyatı malzeme ve işçilikten türer (`_masraf`): özel eşyanın satışına ticaret payı eklenmez. Zanaat ve ticaret 150 iken en iyi satış/gider oranı 1,05 ölçüldü.
 - Nadir malzeme lord yenince %12, gizli kamp yakınca %30, kalıntıda iyi seçimle %22 olasılıkla bulunur.
 - Kuşanırken dolu silah yuvalarında aynı türün yerine geçilir; eskiden yeni yay ilk yuvadaki kılıcı indiriyordu.

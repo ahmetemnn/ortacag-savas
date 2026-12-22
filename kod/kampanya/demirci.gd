@@ -7,9 +7,10 @@ const NITELIK_RENK := [Color(0.62, 0.58, 0.52), Color(0.75, 0.72, 0.66), Color(0
 ## Hasar çarpanlarında birin üstündeki paya, zırh ve kalkanda bütün değere uygulanır
 const HASAR_PAYI := [0.75, 0.9, 1.0, 1.08, 1.16, 1.25]
 const ZIRH_PAYI := [0.9, 0.96, 1.0, 1.04, 1.08, 1.13]
-const FIYAT_PAYI := [0.6, 0.8, 1.0, 1.2, 1.45, 1.8]
+const FIYAT_PAYI := [0.6, 0.8, 1.0, 1.15, 1.32, 1.5]
 const SURE := 8.0
 const AZAMI_OZEL := 40
+const AZAMI_AD := 32
 
 ## tür -> [ad, eşya türü, simge, [demir, çelik, nadir] değerleri, ağırlık, malzeme payı]
 const TURLER := {
@@ -26,7 +27,7 @@ const TURLER := {
 ## Nadir malzeme: [ad, uygun türler, değer çarpanı, ağırlık çarpanı, tarif]
 const NADIR := {
 	"gok": ["Göktaşı demiri", ["kilic", "balta", "topuz", "iki_elli", "mizrak"], 1.04, 1.1, "Gökten düşmüş, soğuması bir gece sürmüş. Ağırdır, keskinliği uzun sürer."],
-	"buz": ["Buz gümüşü", ["kilic", "iki_elli", "mizrak", "migfer"], 0.98, 0.7, "Kuzey madenlerinden, mavi damarlı. Tüy gibi hafif."],
+	"buz": ["Buz gümüşü", ["kilic", "iki_elli", "mizrak", "migfer"], 1.03, 0.7, "Kuzey madenlerinden, mavi damarlı. Tüy gibi hafif, çekice kolay boyun eğer."],
 	"kul": ["Kül çeliği", ["kilic", "balta", "topuz", "kalkan", "migfer", "zirh"], 1.02, 0.95, "Volkan külünde yüzlerce kez katlanmış. Drakmor ustaları sırrını satmaz."],
 	"kemik": ["Kemik ağacı", ["yay", "mizrak", "kalkan"], 1.03, 0.85, "Bozkırda tek başına büyüyen beyaz ağacın özü. Eğilir, kırılmaz."],
 	"kurt": ["Ak kurt derisi", ["zirh", "migfer", "kalkan"], 1.03, 0.75, "Buzulun beyaz kurdundan. Bıçak üstünden kayar."],
@@ -65,7 +66,7 @@ static func _basamak(m: String) -> int:
 
 ## Gereken mallar ve işçilik. t: {"tur", "malzeme", "denge", "sus"}
 static func maliyet(t: Dictionary) -> Dictionary:
-	var pay: float = TURLER[t["tur"]][5] * (1.25 if t["denge"] == "agir" else 1.0)
+	var pay: float = TURLER[t["tur"]][5] * float({"agir": 1.25, "hafif": 0.8}.get(t["denge"], 1.0))
 	var b := _basamak(t["malzeme"])
 	var mal := {}
 	if t["tur"] == "yay":
@@ -91,6 +92,10 @@ static func _masraf(t: Dictionary) -> int:
 		n += int(Kampanya.MALLAR[x][1]) * int(m["mal"][x])
 	return n + (700 if m["nadir"] != "" else 0)
 
+## Oyuncunun elindeki özel eşyalar; satılıp dükkânda bekleyenler sayılmaz.
+static func eldekiler() -> Array:
+	return (Kampanya.envanter.keys() + Kampanya.kusanilan.values()).filter(ozel_mi)
+
 static func engel(t: Dictionary) -> String:
 	var K := Kampanya
 	if not TURLER.has(t.get("tur")) or not DENGE.has(t.get("denge")) or not SUS.has(t.get("sus")) or not t.get("malzeme") in malzemeler(t["tur"]):
@@ -105,14 +110,14 @@ static func engel(t: Dictionary) -> String:
 		return "Eksik: %s." % ", ".join(eksik)
 	if K.altin < int(m["altin"]):
 		return "İşçilik için %d altın gerekli." % int(m["altin"])
-	if K.ozel_esya.size() >= AZAMI_OZEL:
+	if eldekiler().size() >= AZAMI_OZEL:
 		return "Çok fazla özel eşyan var. Birini erit ya da sat."
 	return ""
 
 ## Ustalık: 0-100. Zanaat becerisi, zekâ ve deri sargının verdiği kavrayış.
 static func ustalik(t: Dictionary) -> float:
 	var K := Kampanya
-	return clampf(12.0 + K.yetenek_al("zanaat") * 0.5 + K.ozellik_al("zeka") * 1.5 + float(SUS[t["sus"]][4]) - 8.0 * _basamak(t["malzeme"]), 0.0, 100.0)
+	return clampf(12.0 + K.yetenek_al("zanaat") * 0.5 + K.ozellik_al("zeka") * 1.5 + float(SUS[t["sus"]][4]) + float({"agir": -6.0, "hafif": 6.0}.get(t["denge"], 0.0)) + (8.0 if t["malzeme"] == "buz" else 0.0) - 8.0 * _basamak(t["malzeme"]), 0.0, 100.0)
 
 ## Her niteliğin olasılığı (toplam 1)
 static func sanslar(t: Dictionary) -> Array[float]:
@@ -150,6 +155,7 @@ static func dov(t: Dictionary) -> Array:
 	if h != "":
 		return [h, ""]
 	var K := Kampanya
+	onar()  # dükkândan kalkmış eşyaların kaydı birikmesin
 	var m := maliyet(t)
 	var yk: Dictionary = K.yuk(K.oyuncu())
 	for x in m["mal"]:
@@ -185,7 +191,7 @@ static func dov(t: Dictionary) -> Array:
 
 static func temiz_ad(s: String) -> String:
 	var t := s.strip_edges().replace("\n", " ").replace("%", "").replace(":", "")
-	return t.substr(0, 24).strip_edges()
+	return t.substr(0, AZAMI_AD).strip_edges()
 
 static func adlandir(id: String, ad: String) -> String:
 	var t := temiz_ad(ad)

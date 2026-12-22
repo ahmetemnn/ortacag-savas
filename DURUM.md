@@ -4,7 +4,7 @@
 
 - Şehirlerde demirci ocağı: dokuz tür, demir, çelik ve beş nadir malzeme, denge, süs; altı nitelik zanaat becerisine göre çıkar. Eşyaya ad verilir, zaferle nam kazanır, metal eşya eritilir.
 - Kod: `demirci.gd` (kurallar, `Kampanya.ozel_esya`), `demirci_arayuz.gd`. `Esyalar` işlevleri özel eşyayı katalog satırı gibi okur.
-- Test: `demirci_test`. Telefonda denenmedi. Sıradaki: 0.86 altı kalitede 250 eşya.
+- Test: `demirci_test` 506 denetim, 0 hata. Telefonda denenmedi. Sıradaki: 0.86 altı kalitede 250 eşya.
 
 ## Önceki devam noktası
 

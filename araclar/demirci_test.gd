@@ -81,17 +81,36 @@ func _nitelik() -> void:
 	denetle(absf(acemi.reduce(func(a, b): return a + b) - 1.0) < 0.001, "olasılıklar bir eder")
 	denetle(acemi[5] < 0.01 and usta[5] > 0.05 and usta[0] < 0.02 and acemi[0] > usta[0], "ustalık niteliği yükseltir %s %s" % [acemi, usta])
 
-## Pazardan alıp dövüp satmak ortalamada para basmaz (saat başına küçük kâr usta için olabilir).
+## Pazardan alıp dövüp satmak ustaya en çok küçük bir kâr bırakır: gerçek pazar ve satış fiyatlarıyla.
 func _ekonomi() -> void:
-	for beceri in [0, 80, 150]:
+	var sehirler: Array = K.yerlesimler.filter(func(y): return y["tur"] == "sehir")
+	for y in sehirler:
+		K.pazar_hazirla(y)
+	for beceri in [0, 60, 100, 150]:
 		K.yetenek["zanaat"] = beceri
-		for t in [{"tur": "kilic", "malzeme": "demir", "denge": "dengeli", "sus": "sade"}, {"tur": "zirh", "malzeme": "celik", "denge": "dengeli", "sus": "gumus"}, {"tur": "iki_elli", "malzeme": "celik", "denge": "agir", "sus": "deri"}, {"tur": "yay", "malzeme": "celik", "denge": "hafif", "sus": "sade"}]:
+		K.yetenek["ticaret"] = beceri
+		var en := -INF
+		var en_t := {}
+		for t in _hepsi():
+			if D.NADIR.has(t["malzeme"]):
+				continue
+			var m := D.maliyet(t)
+			var gider := float(m["altin"])
+			for x in m["mal"]:
+				gider += int(m["mal"][x]) * sehirler.reduce(func(a, y): return a + K.alis_fiyati(y, x), 0.0) / sehirler.size()
 			var s := D.sanslar(t)
 			var satis := 0.0
 			for i in 6:
-				satis += s[i] * D._masraf(t) * 1.9 * D.FIYAT_PAYI[i] * D.SUS[t["sus"]][3] * 0.45
-			denetle(satis < D._masraf(t) * 1.45, "zanaat %d %s: satış %.0f, masraf %d" % [beceri, t["tur"], satis, D._masraf(t)])
+				K.ozel_esya["ozel:0"] = {"fiyat": roundi(D._masraf(t) * 1.9 * D.FIYAT_PAYI[i] * D.SUS[t["sus"]][3])}
+				satis += s[i] * mini(int(K.ozel_esya["ozel:0"]["fiyat"] * 0.45), int(K.ozel_esya["ozel:0"]["fiyat"]))
+			K.ozel_esya.erase("ozel:0")
+			if satis / gider > en:
+				en = satis / gider
+				en_t = t
+		print("  zanaat ve ticaret %d: en iyi satış/gider %.2f %s" % [beceri, en, en_t])
+		denetle(en < 1.18, "dövüp satmak para basmaz: %d → %.2f" % [beceri, en])
 	K.yetenek["zanaat"] = 0
+	K.yetenek["ticaret"] = 0
 
 func _dov() -> void:
 	for t in [{"tur": "kilic", "malzeme": "celik", "denge": "dengeli", "sus": "deri"}, {"tur": "zirh", "malzeme": "kul", "denge": "agir", "sus": "sade"}, {"tur": "yay", "malzeme": "kemik", "denge": "hafif", "sus": "gumus"}, {"tur": "kalkan", "malzeme": "demir", "denge": "agir", "sus": "sade"}]:
@@ -109,6 +128,23 @@ func _dov() -> void:
 	denetle(g["hasar"] > 1.1 and g["zirh"] >= 2, "savaşta sayılır %s" % g["hasar"])
 	var id: String = K.kusanilan["govde"]
 	denetle(D.adlandir(id, "  Kış\nbağrı%: ") == "" and Esyalar.ad(id) == "Kış bağrı", "ad temizlenir")
+	for t in D.TURLER:
+		for m in D.MALZEME.keys() + D.NADIR.keys():
+			var ad := "%s %s" % [D.malzeme_adi(m), String(D.TURLER[t][0]).to_lower()]
+			denetle(D.temiz_ad(ad) == ad, "varsayılan ad kesilmez: " + ad)
+	# Kırk eşya satılınca ocak yeniden açılır
+	var dol := {"tur": "kilic", "malzeme": "demir", "denge": "hafif", "sus": "sade"}
+	var ornek: Dictionary = D.kayit(id).duplicate()
+	for i in D.AZAMI_OZEL:
+		K.ozel_esya["ozel:%d" % (500 + i)] = ornek.duplicate()
+		K.envanter["ozel:%d" % (500 + i)] = 1
+	_doldur(dol)
+	denetle(D.engel(dol) != "", "çok özel eşya")
+	for i in D.AZAMI_OZEL:
+		K.esya_sat(K.yerlesimler.filter(func(z): return z["tur"] == "sehir")[1], "ozel:%d" % (500 + i))
+	denetle(D.engel(dol) == "", "satınca yer açılır")
+	K.yerlesimler.filter(func(z): return z["tur"] == "sehir")[1].erase("dukkan")
+	D.onar()
 	denetle(D.adlandir(id, " ") != "" and D.ad_oner(id).length() > 3, "boş ad olmaz")
 	# Şehirde satılıp geri alınabilir
 	var y: Dictionary = K.yerlesimler.filter(func(z): return z["tur"] == "sehir")[0]

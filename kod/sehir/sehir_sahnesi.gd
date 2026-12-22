@@ -416,6 +416,7 @@ func _pencere_izle() -> void:
 	var acik := arayuz.pencere_acik()
 	if _pencere_vardi and not acik:
 		Kampanya.kaydet()
+		_saat_uygula()
 		_koy_yenile()
 		_gorunum_yenile()
 	_pencere_vardi = acik
@@ -760,7 +761,12 @@ func _sehir_secenekleri(tur: String, metin: String, d: Array, ticaret: bool) -> 
 	return metin
 
 func _ocak() -> void:
-	load("res://kod/kampanya/demirci_arayuz.gd").ac(arayuz, y, func(): mekan_ac("demirci"))
+	load("res://kod/kampanya/demirci_arayuz.gd").ac(arayuz, y, func():
+		_saat_uygula()
+		if _uygun() != "":  # dövme sürerken şehir düşmana geçti
+			cik()
+		else:
+			mekan_ac("demirci"))
 
 func _sonuc(tur: String, f: Callable, basari: String) -> void:
 	var hata: String = f.call()

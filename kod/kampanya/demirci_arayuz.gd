@@ -15,7 +15,11 @@ static func ac(a: HaritaArayuz, y: Dictionary, geri: Callable, kaydirma := 0) ->
 		ac(a, y, geri, sc.scroll_vertical)
 	_secim(a, ic, "Ne dövülecek", D.TURLER.keys().map(func(x): return [x, D.TURLER[x][0]]), "tur", tazele)
 	_secim(a, ic, "Malzeme", D.malzemeler(_t["tur"]).map(func(x): return [x, D.malzeme_adi(x) + (" (%d)" % int(D.durum()["nadir"][x]) if D.NADIR.has(x) else "")]), "malzeme", tazele)
+	var stok: Dictionary = D.durum()["nadir"]
+	if not stok.is_empty():
+		a._bos_satir(ic, "Nadir malzemelerin: " + " · ".join(stok.keys().map(func(n): return "%s ×%d (%s)" % [D.NADIR[n][0], int(stok[n]), ", ".join(D.NADIR[n][1].map(func(x): return String(D.TURLER[x][0]).to_lower()))])))
 	_secim(a, ic, "Denge", D.DENGE.keys().map(func(x): return [x, D.DENGE[x][0]]), "denge", tazele)
+	a._bos_satir(ic, "Hafif: ucuz ve kolay dövülür, biraz zayıftır. Ağır: güçlüdür, ama çok malzeme ve ustalık ister.")
 	_secim(a, ic, "Süs", D.SUS.keys().map(func(x): return [x, D.SUS[x][0]]), "sus", tazele)
 	if D.NADIR.has(_t["malzeme"]):
 		a._bos_satir(ic, D.NADIR[_t["malzeme"]][4])
@@ -39,15 +43,15 @@ static func ac(a: HaritaArayuz, y: Dictionary, geri: Callable, kaydirma := 0) ->
 			ac(a, y, geri, sc.scroll_vertical)
 			a.kisa_mesaj(r[0], 3.0)
 		else:
-			sonuc(a, y, geri, r[1])).disabled = e != ""
+			sonuc(a, y, geri, r[1], "", 0, true)).disabled = e != ""
 	# Eldeki özel eşyalar
 	var ozeller: Array = K.envanter.keys().filter(D.ozel_mi) + K.kusanilan.values().filter(D.ozel_mi)
 	if not ozeller.is_empty():
 		ic.add_child(Tema.baslik("Dövdüklerin", a.u, 0.32))
 	for id: String in ozeller:
 		var k: HBoxContainer = a._kart_kutusu(ic)
-		a._isletme_yazisi(k, "%s\n%s · %s" % [Esyalar.ad(id), Esyalar.aciklama(id), "kuşanılı" if K.kusanilan.values().has(id) else "%d zafer" % int(D.kayit(id)["zafer"])])
-		a._dugme(k, "Adlandır", func(): sonuc(a, y, geri, id))
+		a._isletme_yazisi(k, "%s\n%s · %s" % [Esyalar.ad(id), Esyalar.aciklama(id), "kuşanılı" if K.kusanilan.values().has(id) else "envanterde"])
+		a._dugme(k, "Adlandır", func(): sonuc(a, y, geri, id, "", sc.scroll_vertical))
 	var metal: Array = K.envanter.keys().filter(func(id): return Esyalar.var_mi(id) and D.erit_kazanci(id) > 0)
 	if not metal.is_empty():
 		ic.add_child(Tema.baslik("Eritilecekler", a.u, 0.32))
@@ -56,7 +60,8 @@ static func ac(a: HaritaArayuz, y: Dictionary, geri: Callable, kaydirma := 0) ->
 		a._isletme_yazisi(k, "%s%s · %d demir çıkar" % [Esyalar.ad(id), " ×%d" % int(K.envanter[id]) if int(K.envanter[id]) > 1 else "", D.erit_kazanci(id)])
 		a._dugme(k, "Erit", func():
 			if D.ozel_mi(id):
-				a._pencere_ac("Eritilsin mi?", "%s bir daha geri gelmez." % Esyalar.ad(id), [["Erit", func(): _erit(a, y, geri, id, 0)], ["Vazgeç", func(): ac(a, y, geri)]], 10.0)
+				var yer := sc.scroll_vertical
+				a._pencere_ac("Eritilsin mi?", "%s bir daha geri gelmez." % Esyalar.ad(id), [["Erit", func(): _erit(a, y, geri, id, yer)], ["Vazgeç", func(): ac(a, y, geri, yer)]], 10.0)
 			else:
 				_erit(a, y, geri, id, sc.scroll_vertical))
 	a._dugme(p[3], "Geri", geri)
@@ -95,10 +100,10 @@ static func _secim(a: HaritaArayuz, ic: Control, baslik: String, l: Array, anaht
 		f.add_child(b)
 
 ## Dövülen eşyanın tanıtımı ve ad verme.
-static func sonuc(a: HaritaArayuz, y: Dictionary, geri: Callable, id: String, oneri := "") -> void:
+static func sonuc(a: HaritaArayuz, y: Dictionary, geri: Callable, id: String, oneri := "", kaydirma := 0, yeni := false) -> void:
 	var x := D.kayit(id)
 	if x.is_empty():
-		ac(a, y, geri)
+		ac(a, y, geri, kaydirma)
 		return
 	var p: Array = a._kayan_pencere(D.NITELIK[x["nitelik"]], 11.0, 0)
 	var ic: VBoxContainer = p[1]
@@ -113,17 +118,17 @@ static func sonuc(a: HaritaArayuz, y: Dictionary, geri: Callable, id: String, on
 	var giris := AdGiris.new()
 	giris.soru = "Eşyanın adı"
 	giris.text = oneri if oneri != "" else x["ad"]
-	giris.max_length = 24
+	giris.max_length = D.AZAMI_AD
 	giris.custom_minimum_size = Vector2(a.u * 6.0, a.u * 0.8)
 	giris.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	ic.add_child(giris)
-	a._dugme(p[3], "Ad öner", func(): sonuc(a, y, geri, id, D.ad_oner(id)))
+	a._dugme(p[3], "Ad öner", func(): sonuc(a, y, geri, id, D.ad_oner(id), kaydirma, yeni))
 	a._dugme(p[3], "Adı ver", func():
 		var h := D.adlandir(id, giris.text)
 		if h != "":
 			a.kisa_mesaj(h, 2.5)
 			return
 		Kampanya.kaydet()
-		ac(a, y, geri)
-		a.kisa_mesaj("%s ocaktan çıktı" % Esyalar.ad(id), 2.5))
-	a._dugme(p[3], "Böyle kalsın", func(): ac(a, y, geri))
+		ac(a, y, geri, kaydirma)
+		a.kisa_mesaj(("%s ocaktan çıktı" if yeni else "Yeni adı: %s") % Esyalar.ad(id), 2.5))
+	a._dugme(p[3], "Böyle kalsın", func(): ac(a, y, geri, kaydirma))
