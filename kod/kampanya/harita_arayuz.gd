@@ -584,7 +584,8 @@ func karsilasma_ac(d: Dictionary) -> void:
 		["Savaş (kendin)", func(): _pencere_kapat(); h.savas_sec(d, "kendin")],
 		["Otomatik çöz", func(): _pencere_kapat(); h.savas_sec(d, "otomatik")],
 		["Kaç", func(): _pencere_kapat(); h.savas_sec(d, "kac")],
-	] + ([["Konuş", func(): _krallik_gorusme(d["krallik"], d)]] if d["tur"] == "lord" and (K.statu == "kral" or K.statu == "bagimsiz") else []), 12.0)
+	] + ([["Lordla konuş", func(): _lord_konusma(d["ad"], func(): karsilasma_ac(d), "", false)]] if d["tur"] == "lord" else [])
+		+ ([["Krallığı adına görüş", func(): _krallik_gorusme(d["krallik"], d)]] if d["tur"] == "lord" and (K.statu == "kral" or K.statu == "bagimsiz") else []), 12.0)
 	Ses.ortam_muzik("", "gerilim")
 
 static func _biyom_adi(b: String) -> String:
@@ -2064,7 +2065,7 @@ func _emir_adi(d: Dictionary) -> String:
 	return "kendi kararıyla"
 
 ## 0.73: lordla yüz yüze konuşma ve verilen söz
-func _lord_konusma(ad: String, geri: Callable, cevap := "") -> void:
+func _lord_konusma(ad: String, geri: Callable, cevap := "", kapanir := true) -> void:
 	var K := Kampanya
 	var H := K.Hafiza
 	var o: Dictionary = H._lord(ad)
@@ -2086,7 +2087,7 @@ func _lord_konusma(ad: String, geri: Callable, cevap := "") -> void:
 		if soz["tur"] == "altin":
 			_dugme(ss, "Sözünü tut · %d" % H.SOZ_ALTIN, func():
 				var e: String = H.soz_ode(ad)
-				_lord_konusma(ad, geri, "" if e != "" else "\"Parayı saymadım. Sana güveniyorum.\"")
+				_lord_konusma(ad, geri, "" if e != "" else ("\"Parayı saymadım. Sana güveniyorum.\"" if H.ruh(ad) == "dost" else "\"Saydım, eksiksiz. Sözünde durdun.\""), kapanir)
 				if e != "": kisa_mesaj(e)).disabled = K.altin < H.SOZ_ALTIN
 	var kalan: int = H.konus_kalan(ad)
 	var s1 := _kart_kutusu(ic)
@@ -2094,7 +2095,7 @@ func _lord_konusma(ad: String, geri: Callable, cevap := "") -> void:
 	for z in [["hal", "Halini sor"], ["ov", "Öv"], ["gozdagi", "Gözdağı ver"], ["armagan", "Armağan · 60"]]:
 		_dugme(s1, z[1], func():
 			var r: Array = H.konus(ad, z[0])
-			_lord_konusma(ad, geri, r[1])
+			_lord_konusma(ad, geri, r[1], kapanir)
 			if r[0] != "": kisa_mesaj(r[0])).disabled = kalan > 0 or (z[0] == "armagan" and K.altin < 60)
 	if soz.is_empty():
 		ic.add_child(Tema.baslik("Söz ver", u, 0.34))
@@ -2105,11 +2106,16 @@ func _lord_konusma(ad: String, geri: Callable, cevap := "") -> void:
 			_isletme_yazisi(s, "%s\n%s%s" % [H.SOZLER[t][0], H.SOZLER[t][1], "\n" + e if e != "" else ""])
 			_dugme(s, "Söz ver", func():
 				var m: String = H.soz_ver(ad, t)
-				_lord_konusma(ad, geri, "\"Sözünü duydum. Tutup tutmadığını da göreceğim.\"" if m == "" else "")
+				_lord_konusma(ad, geri, "\"Sözünü duydum. Tutup tutmadığını da göreceğim.\"" if m == "" else "", kapanir)
 				if m != "": kisa_mesaj(m)).disabled = e != ""
 	_kaydirilir(ic)
 	_dugme(p[3], "Geri", geri)
-	_dugme(p[3], "Kapat", _pencere_kapat)
+	if kapanir:  # karşılaşmadan konuşma kapatılarak kaçılmaz
+		_dugme(p[3], "Kapat", _pencere_kapat)
+	else:
+		for b in p[0].find_children("*", "Button", true, false):
+			if b.icon != null and b.text == "":
+				b.hide()
 
 func _lord_emir_penceresi(d: Dictionary) -> void:
 	var K = Kampanya
@@ -2150,6 +2156,7 @@ func _lord_emir_penceresi(d: Dictionary) -> void:
 	if not hedef.is_empty():
 		dugmeler.append(["%s'i kuşat" % hedef["ad"], func():
 			d["emir"] = "kusat:" + hedef["ad"]
+			K.Hafiza.saldirdin(hedef["sahip"])
 			d["durum"] = "gez"
 			tamam.call("%s, %s'e yürüyor" % [d["ad"], hedef["ad"]])])
 	dugmeler.append(["Kendi kararına bırak", func():

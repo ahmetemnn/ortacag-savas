@@ -968,3 +968,4 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 ### 0.73.0 · Lord hafızası ve sözler
 - Aynı olay otuz gün içinde yinelenirse etkisi yarıya, üçte bire iner. Korku günde 0,25, saygı 0,08, güven 0,06 söner.
 - Aynı anda en çok üç söz. Tutulan söz lordun krallığıyla ilişkiyi 3 artırır, bozulan 6 azaltır; kendi lordunda bağlılığa yansır.
+- Dokunmama sözü saldırı anında bozulur; lord saldırırsa ya da savaş bitip söz anlamsızlaşırsa cezasız düşer. Aynı lorda 25 günde bir söz verilir. Hal hatır ve övgü saygıyı ve güveni 25'ten öteye taşımaz.

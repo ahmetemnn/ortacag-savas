@@ -89,10 +89,14 @@ func _sozler() -> void:
 	K.saat += 24.0
 	var il: int = K.iliski[3]
 	H.gunluk()
-	denetle(H.bak(a.ad).soz.is_empty() and H.bak(a.ad).guven > 15.0 and K.iliski[3] == il + 3, "dokunmama sözü tutuldu")
+	denetle(H.bak(a.ad).soz.is_empty() and H.bak(a.ad).guven > 15.0 and K.iliski[3] == il + 1 and H.soz_engeli(a.ad, "altin") != "", "dokunmama sözü tutuldu")
 	# Bozma: ona saldırmak ve toprağını almak
+	H._kayit(a.ad).soz_gun = -99
 	H.soz_ver(a.ad, "dokunma")
-	K.oyuncu_yendi(a)
+	H.saldirdi(a.ad)
+	denetle(H.bak(a.ad).soz.is_empty() and H.bak(a.ad).ani[0][0] == "soz_tuttun", "savunma sözü bozmaz")
+	H.soz_ver(a.ad, "dokunma")
+	H.saldirdin(a.ad)
 	denetle(H.bak(a.ad).soz.is_empty() and H.bak(a.ad).ani[0][0] == "soz_bozdun", "söz bozuldu")
 	H._kayit(b.ad).guven = 0.0
 	H.soz_ver(b.ad, "dokunma")
@@ -107,6 +111,8 @@ func _sozler() -> void:
 	denetle(H.soz_ode(c.ad) != "", "parasız ödenmez")
 	K.altin = 500
 	denetle(H.soz_ode(c.ad) == "" and K.altin == 350 and H.bak(c.ad).guven > 10.0 and H.soz_ode(c.ad) != "", "ödendi")
+	denetle(H.soz_ver(c.ad, "altin") != "", "söz üst üste verilmez")
+	H._kayit(c.ad).soz_gun = -99
 	H.soz_ver(c.ad, "altin")
 	K.saat += 24.0 * 16
 	H.gunluk()
@@ -119,7 +125,13 @@ func _sozler() -> void:
 	denetle(not H.bak(d.ad).soz.is_empty(), "ilgisiz ordu saymaz")
 	K.oyuncu_yendi(_lordlar(7)[0])
 	denetle(H.bak(d.ad).soz.is_empty() and H.bak(d.ad).ani[0][0] == "soz_tuttun", "düşmanını yendin")
+	H._kayit(d.ad).soz_gun = -99
+	H.soz_ver(d.ad, "dusman")
+	var gv: float = H.bak(d.ad).guven
 	K.savaslar = []
+	H.gunluk()
+	denetle(H.bak(d.ad).soz.is_empty() and H.bak(d.ad).guven > gv - 1.0, "barış gelince söz cezasız düşer")
+	H._kayit(d.ad).soz_gun = -99
 	denetle(H.soz_engeli(d.ad, "dusman") != "", "barışta düşman sözü yok")
 	for i in [1, 2, 3]:
 		H.soz_ver(_lordlar(1)[i].ad, "altin")
@@ -139,6 +151,26 @@ func _konus() -> void:
 			var r: Array = H.konus(l.ad, ne)
 			denetle(r[0] == "" and r[1].begins_with("\""), "%s %s" % [h, ne])
 			denetle(H.konus(l.ad, ne)[0] != "", "ardışık konuşma yok")
+	# Bedava laf tavanda durur; bir kez karşılaşılan lord yabancı değildir
+	var ht: Dictionary = _huylu("gururlu")
+	K.hafiza.erase(ht.ad)
+	for i in 40:
+		H._kayit(ht.ad).konus = -99
+		H.konus(ht.ad, "ov")
+	denetle(H.bak(ht.ad).saygi == H.LAF_TAVAN and H.bak(ht.ad).guven <= H.LAF_TAVAN, "laf tavanı")
+	K.hafiza.erase(ht.ad)
+	H.oldu(ht.ad, "fidye")
+	denetle(H.ruh(ht.ad) == "tanidik", "tanıdık")
+	var kend: Dictionary = _huylu("hirsli")
+	kend.krallik = K.OYUNCU_K
+	K.hafiza.erase(kend.ad)
+	denetle(H.ruh(kend.ad) == "bagli" and "Yeminim" in H.konus(kend.ad, "gozdagi")[1], "kendi lordun")
+	# Masada bedelle verilen esir karşılıksız sayılmaz
+	var es: Dictionary = _huylu("acgozlu")
+	K.hafiza.erase(es.ad)
+	K.esir_al(es)
+	K.esir_birak(es, false)
+	denetle(H.bak(es.ad).ani[0][0] == "fidye", "bedelli bırakma")
 	for r in H.SELAM:
 		denetle(H.SELAM[r].size() == 3 and H.RUHLAR.has(r), "selam " + r)
 	var g: Dictionary = _huylu("gururlu")
@@ -190,6 +222,11 @@ func _pencere() -> void:
 	Klan.ac(ui, "uyeler")
 	denetle(_bas(ui, "Sözünü tut") and H.bak(l.ad).soz.is_empty(), "klandan söz ödeme")
 	await get_tree().process_frame
+	ui._lord_konusma(l.ad, _pencere_bos, "", false)
+	denetle(not ui._pencere.find_children("*", "Button", true, false).any(func(b): return b.visible and (b.text == "Kapat" or (b.text == "" and b.icon != null))), "karşılaşmadan kapatarak kaçılmaz")
 	Ansiklopedi.git(ui, "lord", l.ad)
 	denetle(ui._pencere.find_children("*", "Label", true, false).any(func(q): return "saygı" in q.text), "ansiklopedide hafıza")
 	ui.free()
+
+func _pencere_bos() -> void:
+	pass

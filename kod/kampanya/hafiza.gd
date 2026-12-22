@@ -4,6 +4,8 @@ extends RefCounted
 ## hiçbir hesabı değiştirmez; eski kayıtlar boş hafızayla açılır.
 
 const SOZ_AZAMI := 3
+const SOZ_ARA := 25          # aynı lorda yeni söz için
+const LAF_TAVAN := 25.0      # bedava konuşma saygı ve güveni bundan öteye taşımaz
 const KONUS_ARA := 3
 const RAKIP_YENGI := 3
 const ANI_AZAMI := 5
@@ -52,6 +54,7 @@ static func dogrula(v) -> Dictionary:
 			t[a] = _s(x.get(a), -100, 100, 0)
 		t["yengi"] = int(_s(x.get("yengi"), 0, 99, 0))
 		t["konus"] = int(_s(x.get("konus"), -99, g, -99))
+		t["soz_gun"] = int(_s(x.get("soz_gun"), -99, g, -99))
 		if x.get("ani") is Array:
 			for n in x["ani"].slice(0, ANI_AZAMI):
 				if n is Array and n.size() == 2 and OLAYLAR.has(n[0]):
@@ -63,7 +66,7 @@ static func dogrula(v) -> Dictionary:
 	return d
 
 static func _bos() -> Dictionary:
-	return {"saygi": 0.0, "korku": 0.0, "guven": 0.0, "yengi": 0, "konus": -99, "ani": [], "soz": {}}
+	return {"saygi": 0.0, "korku": 0.0, "guven": 0.0, "yengi": 0, "konus": -99, "soz_gun": -99, "ani": [], "soz": {}}
 
 ## Kaydı yoksa boş (salt okunur) değer
 static func bak(ad: String) -> Dictionary:
@@ -131,13 +134,15 @@ static func gozunde(ad: String) -> float:
 static func ruh(ad: String) -> String:
 	var x := bak(ad)
 	if rakip(ad): return "rakip"
+	var bagli: bool = int(_lord(ad).get("krallik", -1)) == Kampanya.OYUNCU_K
 	if float(x["guven"]) <= -20.0: return "kirgin"
 	if float(x["korku"]) >= 30.0 and float(x["saygi"]) < 25.0: return "korku"
 	if float(x["guven"]) >= 25.0: return "dost"
 	if float(x["saygi"]) >= 10.0 or float(x["guven"]) >= 10.0: return "saygi"
-	return "yabanci"
+	if bagli: return "bagli"
+	return "tanidik" if not x["ani"].is_empty() else "yabanci"
 
-const RUHLAR := {"rakip": "Rakibin", "kirgin": "Sana kırgın", "korku": "Senden çekiniyor", "dost": "Sana güveniyor", "saygi": "Sana saygı duyuyor", "yabanci": "Seni pek tanımıyor"}
+const RUHLAR := {"rakip": "Rakibin", "kirgin": "Sana kırgın", "korku": "Senden çekiniyor", "dost": "Sana güveniyor", "saygi": "Sana saygı duyuyor", "yabanci": "Seni pek tanımıyor", "tanidik": "Seni tanıyor", "bagli": "Sana yeminli"}
 
 # ---------------------------------------------------------------- konuşma
 
@@ -147,6 +152,8 @@ const SELAM := {
 	"korku": ["\"Buyur... ne istiyorsan konuşarak çözelim.\"", "\"Adamlarımı geri çektim. Kavga aramıyorum.\"", "\"Elin kabzada durmasa daha rahat konuşurduk.\""],
 	"dost": ["\"Gel otur, atını benimkilerin yanına bağlasınlar!\"", "\"Seni görmek yol yorgunluğunu alıyor.\"", "\"Kapım sana her zaman açık, bilirsin.\""],
 	"saygi": ["\"Adını duyduğum gibi buldum seni.\"", "\"Seninle konuşmak vakit kaybı sayılmaz.\"", "\"Bu yollarda senin gibisi az kaldı.\""],
+	"tanidik": ["\"Yine sen. Dinliyorum.\"", "\"Yüzünü unutmadım.\"", "\"Karşılaşmak kısmetmiş, söyle bakalım.\""],
+	"bagli": ["\"Emrindeyim, hükümdarım.\"", "\"Sancağın altında her şey yolunda.\"", "\"Bir buyruğun mu var?\""],
 	"yabanci": ["\"Seni tanır mıyım? Tozundan uzun yoldan geldiğin belli.\"", "\"Kimsin, kimin adına konuşuyorsun?\"", "\"Kısa konuş, atlar soğuyor.\""],
 }
 const HUY_SOZU := {
@@ -176,20 +183,25 @@ static func konus(ad: String, ne: String) -> Array:
 		return ["%s ile %d gün sonra yeniden konuşabilirsin." % [ad, konus_kalan(ad)], ""]
 	var h: String = K.Soylular.huy(ad)
 	var cevap := ""
+	var bagli: bool = int(o["krallik"]) == K.OYUNCU_K
 	match ne:
 		"hal":
-			_etki(ad, 2.0, 0.0, 2.0)
+			_laf(ad, 2.0, 2.0)
 			var k: int = o["krallik"]
 			var dus: Array = K.krallik_listesi().filter(func(i): return i != k and K.savasta(k, i))
-			cevap = HUY_SOZU[h] + ("\n\"%s ile savaştayız, uykular kısa.\"" % K.kr(dus[0])["ad"] if not dus.is_empty() else "\n\"Sınırlar sakin. Bu beni daha çok düşündürüyor.\"")
+			cevap = ("\"Kılıcım kınında ısınmaya vakit bulamıyor.\"" if h == "savasci" and not dus.is_empty() else HUY_SOZU[h]) + ("\n\"%s ile savaştayız, uykular kısa.\"" % K.kr(dus[0])["ad"] if not dus.is_empty() else "\n\"Sınırlar sakin. Bu beni daha çok düşündürüyor.\"")
 		"ov":
 			# Övgü gururluyu yumuşatır, sadıkla savaşçıya boş gelir
 			var n: float = {"gururlu": 8.0, "hirsli": 6.0, "acgozlu": 2.0, "barisci": 3.0, "savasci": 0.0, "sadik": -2.0}[h]
-			_etki(ad, n, 0.0, n * 0.4)
+			_laf(ad, n, n * 0.4)
 			cevap = "\"Gözün iyi görüyor.\"" if n >= 6.0 else ("\"Laf güzel.\"" if n > 0.0 else "\"Övgüyü saray soytarılarına sakla.\"")
 		"gozdagi":
 			var oran: float = K.guc(K.oyuncu()) / maxf(1.0, K.guc(o))
-			if oran < 1.2:
+			if bagli:
+				_etki(ad, -4.0, 0.0, -6.0)
+				K.Soylular.hatir(ad, -4.0)
+				cevap = "\"Yeminim duruyor. Bunu hatırlatmana gerek yoktu.\""
+			elif oran < 1.2:
 				_etki(ad, -6.0, 0.0, -4.0)
 				cevap = "\"Bununla mı? Arkandakileri say da öyle konuş.\""
 			else:
@@ -204,6 +216,11 @@ static func konus(ad: String, ne: String) -> Array:
 		_: return ["Geçersiz.", ""]
 	_kayit(ad)["konus"] = K.gun()
 	return ["", cevap]
+
+## Bedava laf: kazandırırsa tavanda durur, kırarsa tam işler
+static func _laf(ad: String, saygi: float, guven: float) -> void:
+	var x := _kayit(ad)
+	_etki(ad, saygi if saygi < 0.0 else clampf(LAF_TAVAN - float(x["saygi"]), 0.0, saygi), 0.0, guven if guven < 0.0 else clampf(LAF_TAVAN - float(x["guven"]), 0.0, guven))
 
 static func _etki(ad: String, saygi: float, korku: float, guven: float) -> void:
 	var x := _kayit(ad)
@@ -223,6 +240,11 @@ static func soz_engeli(ad: String, tur: String) -> String:
 		return "Geçersiz."
 	if not bak(ad)["soz"].is_empty():
 		return "Ona verilmiş bir sözün var."
+	var kalan: int = int(bak(ad)["soz_gun"]) + SOZ_ARA - K.gun()
+	if kalan > 0:
+		return "Son sözünün üstünden az geçti, %d gün sonra yeniden söz verebilirsin." % kalan
+	if tur == "altin" and int(o["krallik"]) == K.OYUNCU_K and float(K.Soylular.kayit(ad)["ihsan"]) >= 24.0:
+		return "Armağana doymuş, altınla gönlü alınmaz."
 	if sozler().size() >= SOZ_AZAMI:
 		return "En fazla üç söz taşıyabilirsin."
 	if float(bak(ad)["guven"]) <= -30.0:
@@ -255,17 +277,20 @@ static func soz_ode(ad: String) -> String:
 	return ""
 
 static func _tuttu(ad: String) -> void:
+	var tur: String = bak(ad)["soz"].get("tur", "")
 	_kayit(ad)["soz"] = {}
+	_kayit(ad)["soz_gun"] = Kampanya.gun()
 	oldu(ad, "soz_tuttun")
 	var o := _lord(ad)
 	if not o.is_empty() and int(o["krallik"]) == Kampanya.OYUNCU_K:
 		Kampanya.Soylular.hatir(ad, 15.0)
 	elif not o.is_empty():
-		Kampanya.iliski_degistir(int(o["krallik"]), 3)
+		Kampanya.iliski_degistir(int(o["krallik"]), 1 if tur == "dokunma" else 3)  # beklemek kolaydır
 	Kampanya.haber("Gün %d: Sözünü tuttun. %s bunu yanındakilere anlattı." % [Kampanya.gun(), ad])
 
 static func _bozdu(ad: String) -> void:
 	_kayit(ad)["soz"] = {}
+	_kayit(ad)["soz_gun"] = Kampanya.gun()
 	oldu(ad, "soz_bozdun")
 	var o := _lord(ad)
 	if not o.is_empty() and int(o["krallik"]) == Kampanya.OYUNCU_K:
@@ -274,14 +299,26 @@ static func _bozdu(ad: String) -> void:
 		Kampanya.iliski_degistir(int(o["krallik"]), -6)
 	Kampanya.haber("Gün %d: Sözünde durmadın. %s adını artık başka türlü anıyor." % [Kampanya.gun(), ad])
 
+## Oyuncu lorda, kalesine saldırdı ya da kendi lorduna saldırttı: dokunmama sözü o an bozulur
+static func saldirdin(ad: String) -> void:
+	if tanir(ad) and bak(ad)["soz"].get("tur", "") == "dokunma":
+		_bozdu(ad)
+
+## Lord oyuncuya saldırdı: verilen söz karşılıksız düşer
+static func saldirdi(ad: String) -> void:
+	if tanir(ad) and bak(ad)["soz"].get("tur", "") == "dokunma":
+		_dustu(ad, "%s sana saldırdı" % ad)
+
+static func _dustu(ad: String, neden: String) -> void:
+	_kayit(ad)["soz"] = {}
+	Kampanya.haber("Gün %d: %s. Verdiğin söz düştü, kimse seni suçlamıyor." % [Kampanya.gun(), neden])
+
 ## Oyuncu bir orduyu yendi
 static func yendin(d: Dictionary) -> void:
 	if d["tur"] != "lord":
 		return
 	var ad: String = d["ad"]
 	oldu(ad, "yendin")
-	if bak(ad)["soz"].get("tur", "") == "dokunma":
-		_bozdu(ad)
 	for x in sozler():
 		var o := _lord(x)
 		if bak(x)["soz"]["tur"] == "dusman" and x != ad and not o.is_empty() and Kampanya.savasta(int(o["krallik"]), int(d["krallik"])):
@@ -309,6 +346,12 @@ static func gunluk() -> void:
 		x["saygi"] = move_toward(float(x["saygi"]), 0.0, 0.08)
 		x["guven"] = move_toward(float(x["guven"]), 0.0, 0.06)
 		var s: Dictionary = x["soz"]
+		if s.get("tur", "") == "dusman" and _dusmanlari(o).is_empty():
+			_dustu(ad, "%s artık kimseyle savaşta değil" % K.kr(o["krallik"])["ad"])
+			continue
+		if s.get("tur", "") == "dokunma" and int(o["krallik"]) == K.oyuncu_krallik:
+			_dustu(ad, "%s ile aynı saftasınız" % ad)
+			continue
 		if not s.is_empty() and K.gun() >= int(s["bitis"]):
 			if s["tur"] == "dokunma":
 				_tuttu(ad)

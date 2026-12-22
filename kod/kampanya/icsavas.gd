@@ -156,6 +156,7 @@ static func _lord_tasi(o: Dictionary, k: int) -> void:
 	o["krallik"] = k
 	if k == K.OYUNCU_K:
 		o["oyuncu_lordu"] = true
+		K.Hafiza.katildi(o["ad"])
 	else:
 		o.erase("oyuncu_lordu")
 	o["emir"] = "serbest"

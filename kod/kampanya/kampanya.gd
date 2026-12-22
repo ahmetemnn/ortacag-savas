@@ -3374,12 +3374,12 @@ func _serbest(d: Dictionary, gecikme: float) -> void:
 	d["dirilis"] = saat + gecikme
 	Sifa.serbest_kaldi(d)
 
-func esir_birak(d: Dictionary) -> void:
+func esir_birak(d: Dictionary, karsiliksiz := true) -> void:
 	var agirlandi := Sifa.agirlandi(d)
 	_serbest(d, 24.0)
 	iliski_degistir(d["krallik"], 11 if agirlandi else 8)
 	Yoldas.oldu("merhamet")
-	Hafiza.oldu(d["ad"], "agirladin" if agirlandi else "saldin")
+	Hafiza.oldu(d["ad"], ("agirladin" if agirlandi else "saldin") if karsiliksiz else "fidye")
 	haber("Gün %d: %s'i serbest bıraktın." % [gun(), d["ad"]])
 
 func fidye_degeri(d: Dictionary) -> int:
@@ -3404,7 +3404,7 @@ func esir_ikna(d: Dictionary) -> String:
 	if d.get("ikna_denendi", false):
 		return "Zaten reddetti."
 	d["ikna_denendi"] = true
-	if randf() < (0.6 if Sifa.agirlandi(d) else 0.45) + (Yoldas.etki("elci") + Yonetim.etki("ikna") + Gecmis.etki("ikna") + Beceri.ikna() + Aile.ikna()) / 100.0:
+	if randf() < clampf((0.6 if Sifa.agirlandi(d) else 0.45) + Hafiza.ikna(d["ad"]) + (Yoldas.etki("elci") + Yonetim.etki("ikna") + Gecmis.etki("ikna") + Beceri.ikna() + Aile.ikna()) / 100.0, 0.05, 0.9):
 		_lord_katil(d)
 		_serbest(d, 12.0)
 		return ""
