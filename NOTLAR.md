@@ -951,3 +951,7 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 - Yabancı krallıklarda 45. günden sonra günde %1,5 olasılıkla ayaklanma; savaştan yorgun krallık öne çıkar. 25 günden sonra günde %6 olasılıkla sonuçlanır (güç payına göre taht değişimi, kopuş ya da bastırma).
 - Oyuncunun iç savaşı kendiliğinden bitmez: önder esir düşer ya da kaleler geri alınırsa karar verilir; 30 gün sonra ayrılık tanınabilir; başkent düşerse ayrılık kesinleşir.
 - Tanınan beylik 60 günden sonra günde %2 olasılıkla en yakın krallığa bağlanır. Yabancı ayrılık sürerken kalesi olan hizip bekler. Asi ordular kök krallığın kültürünü taşır. 1500 günlük deneme koşusunda 6 iç savaş çıktı.
+
+### 0.70.0 · Kültür ve geçmiş
+- Her geçmişin özellik toplamı 3 puandır; birlik, altın, beceri ve teçhizat birbirini dengeler. Etkiler yüzde olarak `Gecmis.etki(ad)` ile okunur, kültürle toplanır. Aynı pazarda al-sat hiçbir birleşimde kazandırmaz.
+- Prensin taht savaşı: prensin kendi ordusu paya katılır ve kendi aldığı en az bir kale gerekir. 20. günden sonra pay %55 ise bütün krallık, 60. günde %30 üstüyse yarısı oyuncunun olur; altındaysa ya da asilerin kalesi kalmazsa kaybeder. Önder esir düşerse yerine başkası geçer.

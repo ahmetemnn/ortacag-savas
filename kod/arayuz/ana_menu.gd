@@ -250,7 +250,7 @@ func _ozet_metni(y: int) -> Array:
 	var oz := Kampanya.yuva_ozeti(y)
 	if oz.is_empty():
 		return ["Yuva %d — boş" % y, "", oz]
-	var bas: String = Kampanya.BASLANGICLAR.get(oz.get("baslangic", ""), {}).get("ad", "")
+	var bas: String = Kampanya.Gecmis.LISTE.get(oz.get("gecmis", ""), Kampanya.BASLANGICLAR.get(oz.get("baslangic", ""), {})).get("ad", "")
 	var tarih := Time.get_datetime_string_from_unix_time(int(oz["zaman"]) + int(Time.get_time_zone_from_system().get("bias", 0)) * 60, true).substr(0, 16)
 	var alt := "Gün %d · Seviye %d · %d altın · %d asker\n%s · %s" % [int(oz.get("gun", 1)), int(oz.get("seviye", 1)), int(oz.get("altin", 0)), int(oz.get("asker", 0)), bas, tarih]
 	if not oz.get("uyumlu", true):
