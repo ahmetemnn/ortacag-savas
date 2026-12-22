@@ -369,6 +369,8 @@ func _process(delta: float) -> void:
 		var ey := get_viewport().get_visible_rect().size.y
 		_haber.position = Vector2(u * 0.3, ey - u * 1.35 - u * 0.4 * mini(2, K.olaylar.size()))
 		var h := HaritaSahne.ornek
+		if h == null:
+			return
 		h.duraklat = pencere_acik() or AyarMenusu.acik
 		for z in _zaman_dugmeleri:
 			(_zaman_dugmeleri[z] as Button).set_pressed_no_signal(z == h.zaman_hizi)
