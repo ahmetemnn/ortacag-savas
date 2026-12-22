@@ -102,6 +102,14 @@ func _denetle() -> void:
 		for m in y.get("stok", {}):
 			if not is_finite(float(y["stok"][m])) or float(y["stok"][m]) < 0.0 or float(y["stok"][m]) > 5000.0:
 				_hata("bozuk stok")
+	var adlar := {}
+	for o in K.ordular:
+		if o["tur"] == "lord":
+			if adlar.has(o["ad"]):
+				_hata("aynı lord iki kez")
+			adlar[o["ad"]] = true
+			if int(o["krallik"]) < 0 or not K.yasiyor(int(o["krallik"])):
+				_hata("sahipsiz lord")
 	for s in K.savaslar:
 		if s[0] == s[1] or (s[0] < 8 and K.yikik.has(s[0])) or (s[1] < 8 and K.yikik.has(s[1])):
 			_hata("geçersiz savaş kaydı")
@@ -132,6 +140,6 @@ func _ozet(g: int, bas: int) -> void:
 			c += float(K.alis_fiyati(y, m)) / K.MALLAR[m][1]
 		fiyat.append(c / K.MALLAR.size())
 	var ort := func(l: Array) -> float: return l.reduce(func(x, z): return x + z, 0.0) / maxi(1, l.size())
-	print("SIM g=%d pay=%s yikik=%s fetih=%d degisen=%d/80 savas=%d ordu=%s lordAsker=%d garnizon=%d refah=%d/%d/%d fiyat=%.2f(%.2f-%.2f) kayit=%dKB gunluk=%d uzun=%.0fms sure=%.0fs hata=%s" % [g, pay, K.yikik, fetih, degisen, K.savaslar.size(), tur, asker, gar,
+	print("SIM g=%d pay=%s yikik=%s kalesiz=%s fetih=%d degisen=%d/80 savas=%d ordu=%s lordAsker=%d garnizon=%d refah=%d/%d/%d fiyat=%.2f(%.2f-%.2f) kayit=%dKB gunluk=%d uzun=%.0fms sure=%.0fs hata=%s" % [g, pay, K.yikik, K.denge.get("kalesiz", {}), fetih, degisen, K.savaslar.size(), tur, asker, gar,
 		ort.call(refah["sehir"]), ort.call(refah["kale"]), ort.call(refah["koy"]), ort.call(fiyat), fiyat.min(), fiyat.max(), var_to_bytes(K._kayit_verisi()).size() / 1024, K.gunluk.size(), en_uzun, (Time.get_ticks_msec() - bas) / 1000.0, hatalar])
 	en_uzun = 0.0
