@@ -105,7 +105,7 @@ func _etki() -> void:
 		K.perk_secim[y] = a
 	K.gecmis = "demirci"
 	K.oyuncu_koken = 6
-	for id in Esyalar.LISTE if "LISTE" in Esyalar else []:
+	for id in Esyalar.hepsi():
 		denetle(K.esya_satis_fiyati(id) <= K.esya_alis_fiyati(id), "eşya makası " + id)
 	denetle(K.gunluk_yemek() > 1.0 and B.sur() >= 0.4 and B.yorgunluk() >= 0.3 and K.sur_carpani(kale) >= 1.0, "en üst düzeyde sınırlar")
 	K.gecmis = ""

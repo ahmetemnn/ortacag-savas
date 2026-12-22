@@ -12,7 +12,14 @@ const ESYA := {
 static func esya(id: String) -> String:
 	if Kampanya.Demirci.ozel_mi(id):
 		return {"govde": "zincir", "bas": "levha", "kalkan": "tahta"}.get(Kampanya.Demirci.kayit(id)["tur"], "")
-	return ESYA.get(id, "")
+	var k := Esyalar.kok(id)
+	if ESYA.has(k) or not Esyalar.var_mi(id):
+		return ESYA.get(k, "")
+	match Esyalar.tur(id):
+		"kalkan": return "tahta"
+		"eldiven", "bacak": return ["deri", "zincir", "levha"][clampi(Esyalar.kademe(id) - 1, 0, 2)]
+		"bas", "govde": return {"e_deri": "deri", "e_basl": "deri", "e_zincir": "zincir"}.get(Esyalar.simge(id), "levha")
+	return ""
 static func efekt(malzeme: String, varsayilan: String) -> String:
 	return "temas_" + malzeme if malzeme in MALZEMELER else varsayilan
 static func uret(malzeme: String, varyant: int) -> AudioStreamWAV:

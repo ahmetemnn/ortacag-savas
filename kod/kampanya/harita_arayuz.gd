@@ -3866,7 +3866,7 @@ func envanter_penceresi(y: Dictionary = {}, kaynak := "") -> void:
 	sh.add_child(yv2)
 	for yv in ["bas", "govde", "eldiven", "bacak", "pelerin", "eyer"]:
 		_yuva_dugmesi(yv1, yv, y, kaynak)
-	for yv in ["silah1", "silah2", "silah3", "silah4", "at"]:
+	for yv in ["silah1", "silah2", "silah3", "silah4", "at", "yadigar"]:
 		_yuva_dugmesi(yv2, yv, y, kaynak)
 	var gel: Dictionary = K.oyuncu_gelisimi()
 	var ozet := Label.new()
@@ -3901,6 +3901,10 @@ func envanter_penceresi(y: Dictionary = {}, kaynak := "") -> void:
 	var bos := Control.new()
 	bos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ust.add_child(bos)
+	if ticaret:  # süzgeçler ikinci satıra: tek satırda pencere taşıyor, Al düğmesi ekran dışında kalıyordu
+		ust = HBoxContainer.new()
+		ust.add_theme_constant_override("separation", int(u * 0.08))
+		sagv.add_child(ust)
 	for sz in [["hepsi", "Tümü"], ["silah", "Silah"], ["zirh", "Zırh"], ["at", "At"]]:
 		var b := Button.new()
 		b.text = sz[1]
@@ -3917,6 +3921,7 @@ func envanter_penceresi(y: Dictionary = {}, kaynak := "") -> void:
 	bilgi.text = "Altın: %d%s" % [K.altin, "   ·   Satış fiyatı alışın yaklaşık yarısıdır" if ticaret else "   ·   Ganimet ve turnuva ödülleri buraya gelir; satmak için bir şehrin silahçısına git"]
 	bilgi.add_theme_font_size_override("font_size", int(u * 0.22))
 	bilgi.add_theme_color_override("font_color", Tema.SOLUK)
+	bilgi.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sagv.add_child(bilgi)
 	var sc := ScrollContainer.new()
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -4020,7 +4025,7 @@ func _esya_satiri(ebeveyn: Control, id: String, adet: int, y: Dictionary, kaynak
 			if hata != "":
 				kisa_mesaj(hata)
 			envanter_penceresi(y, kaynak))
-		if not y.is_empty():
+		if not y.is_empty() and not Esyalar.yadigar_mi(id):
 			dugme.call("Sat %d" % K.esya_satis_fiyati(id), func():
 				K.esya_sat(y, id)
 				envanter_penceresi(y, kaynak))
