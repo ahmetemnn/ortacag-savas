@@ -1,5 +1,14 @@
 # Devam noktası
 
+**0.69.0 · claude/0.69-ic-savas → geliştirme dalı**
+
+- `kod/kampanya/icsavas.gd` (kayıt: `icsavas`): oyuncunun krallığında lord hizbi, istek, üye koparma, iç savaş, ayrılığı tanıma, sözle ya da kılıçla yeniden birleşme; yabancı krallıklarda ayaklanma, taht değişimi, kopuş, yardım ve saf değiştirme; sürgündeki iddiacılar.
+- Asi taraf 9 numaralı geçici krallıktır (`IcSavas.ASI`), aynı anda tek iç savaş olur. Ekranlarda `Kampanya.krallik_listesi()` gezilir; yapay zekâ savaş ilanı döngüleri eskisi gibi `krallik_sayisi()` kullanır. Hükümdar adı `IcSavas.hukumdar(k)` ile alınır.
+- `iliski` dizisi 10 elemandır, eski kayıtlar yüklenirken genişler (`IcSavas.onar`). Telefon yok.
+- Sıradaki: 0.70 (PLAN_1_0.md) ve web yayını.
+
+## Önceki devam noktası
+
 **0.68.0 · claude/0.68-casus → geliştirme dalı**
 
 - `kod/kampanya/casusluk.gd` (kayıt: `casusluk`): tavernada tutulan casuslar, beş görev (haber, kapı planı, ambar, lord nifakı, söylenti), yakalanma ve kurtarma, dört kademe karşı istihbarat, yabancı casus kararları, saray komplosu ve ipuçları.

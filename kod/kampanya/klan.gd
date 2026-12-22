@@ -159,6 +159,13 @@ static func _uyeler(a, sayfa: VBoxContainer) -> void:
 	else:
 		var gorevde: int = cd.get("casuslar", []).filter(func(c): return c["gorev"] != "").size()
 		_kucuk(a, cv, "%d casus görevde." % gorevde if gorevde > 0 else "Casus şehir tavernalarında bulunur.")
+	var ih: Dictionary = K.icsavas.get("hizip", {})
+	if not ih.is_empty() or K.IcSavas.var_mi() or not K.icsavas.get("surgun", []).is_empty():
+		var iv := _kart(a, _hucre(g), Ikon.kutu("kilic", u * 0.7), "İç savaş ve hizipler", "%d sürgün" % K.icsavas.get("surgun", []).size(), [["Aç", func(): a._icsavas_penceresi()]])
+		if not ih.is_empty():
+			_kucuk(a, iv, "Lordlar cevap bekliyor!" if int(ih["son"]) > 0 else "%d lord hizip kurdu." % ih["uyeler"].size(), Tema.KIRMIZI)
+		elif K.IcSavas.var_mi():
+			_kucuk(a, iv, K.kr(K.IcSavas.ASI)["ad"], Tema.KIRMIZI)
 	Ansiklopedi._bolum(a, sayfa, "Yoldaşlar (%d / %d)" % [K.yoldaslar.size(), K.Yoldas.azami()])
 	if K.yoldaslar.is_empty():
 		Ansiklopedi._metin(a, sayfa, "Henüz yoldaşın yok. Şehirlerdeki tavernalarda yoldaş bulabilirsin.")

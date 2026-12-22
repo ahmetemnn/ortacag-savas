@@ -435,6 +435,8 @@ static func _surgune(o: Dictionary, k: int) -> void:
 	if k == K.OYUNCU_K:
 		K.Soylular.durum()["lord"].erase(o["ad"])
 	K.ordular.erase(o)
+	if K.Yoldas.adlar().has(o["ad"]):
+		K.Yoldas._ayrilanlar()[o["ad"]] = [K.gun(), 0, 0.6]
 	d["surgun"].append({"ad": o["ad"], "k": k, "gun": K.gun(), "lord_no": int(o.get("lord_no", -1)), "sarayda": false})
 	while d["surgun"].size() > SURGUN_AZAMI:
 		d["surgun"].pop_front()

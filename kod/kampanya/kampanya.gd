@@ -1441,6 +1441,7 @@ func yukle(y := -1) -> bool:
 		bekleyen_savas = {"turnuva": true, "kurulum": turnuva_kurulumu()}
 	elif not bekleyen_savas.is_empty() and not bekleyen_savas.get("kurulum", {}).has("biyom"):
 		bekleyen_savas = {}
+	IcSavas.onar()
 	aktif = true
 	izgara_hazirla()
 	return true
