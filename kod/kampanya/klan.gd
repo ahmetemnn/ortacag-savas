@@ -150,6 +150,15 @@ static func _uyeler(a, sayfa: VBoxContainer) -> void:
 	var v := _kart(a, _hucre(g), Ikon.kutu("karakter", u * 0.8), "Sen", a._statu_metni(), [["Karakter", a.karakter_penceresi]])
 	_kucuk(a, v, "Seviye %d · Ün %d · Can %%%d" % [K.seviye, K.un, int(K.can_yuzde)])
 	_kucuk(a, v, "Ordu: %d asker · %d günlük yemek" % [Kampanya.toplam(K.oyuncu()["birlik"]), K.yiyecek_gunu()])
+	var cd: Dictionary = K.casusluk
+	var cv := _kart(a, _hucre(g), Ikon.kutu("ansiklopedi", u * 0.7), "Casusluk", "%d casus · haftada %d altın" % [cd.get("casuslar", []).size(), K.Casusluk.haftalik()], [["Casuslar", func(): a._casus_penceresi()]])
+	if not cd.get("komplo", {}).is_empty():
+		_kucuk(a, cv, "Sarayda komplo var!", Tema.KIRMIZI)
+	elif not cd.get("yabanci", {}).is_empty():
+		_kucuk(a, cv, "Zindanda yabancı bir casus bekliyor.", Tema.ALTIN_ACIK)
+	else:
+		var gorevde: int = cd.get("casuslar", []).filter(func(c): return c["gorev"] != "").size()
+		_kucuk(a, cv, "%d casus görevde." % gorevde if gorevde > 0 else "Casus şehir tavernalarında bulunur.")
 	Ansiklopedi._bolum(a, sayfa, "Yoldaşlar (%d / %d)" % [K.yoldaslar.size(), K.Yoldas.azami()])
 	if K.yoldaslar.is_empty():
 		Ansiklopedi._metin(a, sayfa, "Henüz yoldaşın yok. Şehirlerdeki tavernalarda yoldaş bulabilirsin.")
@@ -396,7 +405,7 @@ static func _defter(a, sayfa: VBoxContainer) -> void:
 	if bos:
 		Ansiklopedi._metin(a, sayfa, "Bu hafta kesene giren çıkan olmadı.")
 	var t: Dictionary = M.tahmin()
-	Ansiklopedi._satir(a, sayfa, "gun", "Önümüzdeki hafta (tahmin)", "%d gelir, %d maaş%s: net %+d altın" % [t["gelir"], t["maas"], ", %d taksit ve haraç" % t["taksit"] if t["taksit"] > 0 else "", t["net"]], Tema.YESIL if t["net"] >= 0 else Tema.KIRMIZI)
+	Ansiklopedi._satir(a, sayfa, "gun", "Önümüzdeki hafta (tahmin)", "%d gelir, %d maaş%s: net %+d altın" % [t["gelir"], t["maas"], ", %d taksit, haraç ve casus" % t["taksit"] if t["taksit"] > 0 else "", t["net"]], Tema.YESIL if t["net"] >= 0 else Tema.KIRMIZI)
 	if not d["gecmis"].is_empty():
 		Ansiklopedi._bolum(a, sayfa, "Geçen haftalar")
 		var g_en := 1

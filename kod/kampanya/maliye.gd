@@ -7,7 +7,7 @@ const KALEMLER := {
 	"vergi": "Vergi ve haraç", "sozlesme": "Paralı asker ücreti", "ticaret": "İmtiyaz ve ambargo", "isletme": "İşletmeler",
 	"kervan": "Kervanlar", "pazar": "Pazar alım satımı", "savas": "Ganimet ve fidye", "maas": "Maaşlar",
 	"asker": "Asker alma ve terfi", "ordu": "İkmal ve hekim", "sehir": "Şehir ve inşaat", "techizat": "Teçhizat",
-	"diplomasi": "Haraç ve anlaşmalar", "borc": "Borç ve faiz", "kasa": "Kasa ve hazine aktarımı", "diger": "Öteki",
+	"casus": "Casusluk", "diplomasi": "Haraç ve anlaşmalar", "borc": "Borç ve faiz", "kasa": "Kasa ve hazine aktarımı", "diger": "Öteki",
 }
 ## Ticaret zaferine sayılan kalemler
 const TICARI := ["ticaret", "isletme", "kervan", "pazar"]
@@ -124,7 +124,7 @@ static func tahmin() -> Dictionary:
 	var taksitler := 0
 	for b in durum()["borclar"]:
 		taksitler += taksit(b)
-	var harac: int = K.Diplomasi.haftalik_net()
+	var harac: int = K.Diplomasi.haftalik_net() - K.Casusluk.haftalik()
 	return {"gelir": g * HAFTA + maxi(0, harac), "maas": K.gunluk_maas() * HAFTA, "taksit": taksitler - mini(0, harac), "net": (g - K.gunluk_maas()) * HAFTA - taksitler + harac}
 
 static func gunluk() -> void:

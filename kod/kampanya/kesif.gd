@@ -160,6 +160,9 @@ static func gorunen_ordular() -> Dictionary:
 		if o["tur"] in ["oyuncu", "kervan"] or o.has("himaye_avi") or o.has("ayaklanma") or o.has("kamp_koyu") or o.get("taht", false):  # yeri sana bildirilenler
 			sonuc[o["id"]] = true
 			continue
+		if o["tur"] == "lord" and K.Casusluk.raporlu(o["krallik"]):  # casusun haberi
+			sonuc[o["id"]] = true
+			continue
 		for g in gozler:
 			if p.distance_squared_to(g[0]) < g[1] * g[1]:
 				sonuc[o["id"]] = true
