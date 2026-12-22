@@ -1400,7 +1400,9 @@ func _yz_kusatma(d: Dictionary, dt_h: float) -> void:
 		_yerlesim_yenile(y)
 		return
 	var g: Dictionary = K.garnizon_ordusu(y)
-	if K.otomatik_coz(d, g, K.Yapi.sur_carpani(y) * K.Kusatma.aclik_carpani(y)):
+	var sur: float = K.Yapi.sur_carpani(y) * K.Kusatma.aclik_carpani(y)
+	K.Kusatma.hasar_ver(y, 0.15)
+	if K.otomatik_coz(d, g, sur):
 		K.yz_ele_gecir(d, y)
 		_yerlesim_yenile(y)
 	else:
@@ -1603,6 +1605,7 @@ func kusatma_sec(y: Dictionary, nasil: String) -> void:
 			var g_k: int = K.yer_krallik(y)
 			K._savas_once = K.Sifa.cek(o)
 			var aldi: bool = K.otomatik_coz(o, g, K.sur_carpani(y))
+			K.Kusatma.hasar_ver(y, 0.1 + K.Kusatma.arac_payi())
 			K.Ikmal.savas_bitti(once_o, once_g_say, aldi)
 			if aldi:
 				var kayip: int = once - Kampanya.toplam(o["birlik"])

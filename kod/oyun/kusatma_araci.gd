@@ -279,13 +279,32 @@ func _kule_tik(delta: float) -> void:
 		Savas.ornek._duyur("Kuşatma kulesi sura yanaştı!", 2.5)
 
 func _agir_tik(delta: float) -> void:
-	if not is_instance_valid(Dunya.batarya) or Dunya.gedik:
+	var h := Dunya.agir_hedef()
+	if not is_instance_valid(Dunya.batarya) or h.is_empty():
 		bitti = true
 		return
-	if ekip > 0 and Dunya.batarya.ilerle(delta * oran()):
-		Dunya.gedik = true
+	if ekip == 0 or not Dunya.batarya.ilerle(delta * oran()):
+		return
+	var d := get_parent() as Dunya
+	if h[0] == "gedik":
+		d.sur_yik(h[1])
+		Savas.ornek._duyur("%s surda gedik açıldı! Avluya ilerle." % ("Sağ" if h[1] > 0.0 else "Sol"), 3.0)
+	else:
+		d.kule_yik(h[1])
+		Savas.ornek._duyur("Köşe kulesi çöktü!", 2.5)
+	h = Dunya.agir_hedef()
+	if h.is_empty():
 		bitti = true
-		Savas.ornek._duyur("Sağ surda gedik açıldı! Avluya ilerle.", 3.0)
+	elif h[0] == "gedik":
+		Dunya.batarya.yonel(Vector3(h[1], 3.0, Dunya.SUR_Z + 2.0), Dunya._parcalar[h[1]])
+	else:
+		Dunya.batarya.yonel(Vector3(h[1], 5.0, Dunya.SUR_Z + 3.0), null)
+
+## Üstünde durduğu kule çöktü: onarılmaz.
+func cok() -> void:
+	kirik = true
+	bitti = true
+	visible = false
 
 func _atis_tik(delta: float) -> void:
 	if sayac > 0.0:
@@ -603,7 +622,10 @@ func durum() -> String:
 	if tur == "kule":
 		return "yanaştı" if bitti else ("%d m" % ceili(position.z - Dunya.SUR_Z - 2.0) if ekip > 0 else "ekip bekliyor")
 	if tur == "agir":
-		return "gedik açık" if bitti else ("sur %d/3" % Dunya.batarya.kalan if is_instance_valid(Dunya.batarya) else "")
+		var h := Dunya.agir_hedef()
+		if h.is_empty() or not is_instance_valid(Dunya.batarya):
+			return "gedik açık"
+		return "%s %d/3" % ["kule" if h[0] == "kule" else ("sağ sur" if h[1] > 0.0 else "sol sur"), Dunya.batarya.kalan]
 	if kullanan != null:
 		return "hazır" if sayac <= 0.0 else "kuruluyor %%%d" % int(100.0 * (1.0 - sayac / float(TUR[tur][3])))
 	return "atıyor" if ekip > 0 else "ekip bekliyor"
@@ -621,7 +643,7 @@ static func ozet() -> String:
 		elif a.tur == "kule":
 			l.append("Kule " + (a.durum() if a.bitti or not a.kirik else "kırık"))
 		elif not a.bitti:
-			l.append("Gedik " + a.durum())
+			l.append("Ağır: " + a.durum())
 	for t in say:
 		l.append("%s %d/%d" % [TUR[t][0], say[t][0], say[t][1]])
 	return "  ·  ".join(l)

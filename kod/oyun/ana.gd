@@ -4,7 +4,7 @@ extends Node3D
 ## Otomatik test: `godot -- --otomatik=klasor` ile çalıştırılırsa oyuncu kendi kendine
 ## dövüşür ve belirli anlarda ekran görüntüsü kaydedilir.
 
-const SURUM := "0.76.0"
+const SURUM := "0.77.0"
 ## Ana menüden nasıl gelindi: "" (doğrudan), "hizli", "ozel"
 static var mod := ""
 static var ozel_kurulum := {}
@@ -224,7 +224,7 @@ func _process(delta: float) -> void:
 		if Dunya.kusatma != "":
 			var tr := [0, 0, 0]
 			for x in Savasci.hepsi:
-				if x.takim == 0 and x.canli(): tr[Dunya.taraf(x.govde.global_position)] += 1
+				if x.takim == 0 and x.canli(): tr[mini(2, Dunya.taraf(x.govde.global_position))] += 1
 			print("  kusatma: kapi=", Dunya.kapi_can, " koc_z=", Dunya.koc.position.z if Dunya.koc else 0.0, " muttefik taraf(on/sur/ic)=", tr)
 		print("oyuncu isabet=", Savas.ornek.oyuncu.isabet_sayisi, " ok=", Savas.ornek.oyuncu.ok_sayisi)
 		print("cekim ", _cekim, " t=", snappedf(_sure, 0.1), " muttefik=", Savas.ornek.muttefik_canli, " dusman=", Savas.ornek.dusman_canli, " kacan(m/d)=", Savas.ornek.muttefik_kacan, "/", Savas.ornek.dusman_kacan,

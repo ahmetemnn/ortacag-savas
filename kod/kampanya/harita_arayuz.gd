@@ -682,6 +682,13 @@ func yerlesim_ac(y: Dictionary) -> void:
 	else:
 		if y["tur"] != "koy":
 			metin += "\nGarnizon: %d asker" % Kampanya.toplam(K.garnizon(y))
+			if K.Kusatma.sur_hasar(y) > 0.0:
+				metin += "\nSurların sağlamlığı: %%%d%s" % [100 - ceili(K.Kusatma.sur_hasar(y) * 100.0), " (onarılıyor)" if y.get("sur_onarim", false) else ""]
+				if y["sahip"] == "Sen" and not y.get("sur_onarim", false):
+					dugmeler.append(["Surları onar (%d altın)" % K.Kusatma.onarim_bedeli(y), func():
+						var ho: String = K.Kusatma.onar(y)
+						yerlesim_ac(y)
+						kisa_mesaj(ho if ho != "" else "Ustalar işe koyuldu"), "kale"])
 		if y.has("atolye"):
 			metin += "\nİşletmen: %s%s" % [K.ATOLYELER[y["atolye"]][0], " (%s yüzünden kapalı)" % K.atolye_kapali_nedeni(y) if K.atolye_kapali(y) else ""]
 		metin += "\n\nGönüllüler: %s" % birlik_metni(y["gonullu"])
@@ -773,6 +780,11 @@ func _sehir_yonet(y: Dictionary, klandan := false, kaydirma := 0) -> void:
 	for ad in [["Sadakat", Y.sadakat_kalemleri(y)], ["Güvenlik", Y.guvenlik_kalemleri(y)]]:
 		_bos_satir(ic, "%s: %s" % [ad[0], ", ".join(ad[1].map(func(x): return "%s %+d" % [x[0].to_lower(), roundi(x[1])]))])
 	_bos_satir(ic, "Garnizon %d/%d. Hoşnut ve güvenli şehir daha çok vergi öder. İkisinden biri 40 puanın altına inerse vergi hızla azalır. Sadakat 75 puanı aşarsa halk da surları savunur." % [K.toplam(K.garnizon(y)), K.garnizon_siniri(y)])
+	if K.Kusatma.sur_hasar(y) > 0.0:
+		var ss := _kart_kutusu(ic)
+		var onariliyor: bool = y.get("sur_onarim", false)
+		_isletme_yazisi(ss, "Surların sağlamlığı: %%%d. %s" % [100 - ceili(K.Kusatma.sur_hasar(y) * 100.0), "Ustalar gedikleri örüyor." if onariliyor else "Yıkık sur düşmana açık kapıdır."])
+		_dugme(ss, "Onarılıyor" if onariliyor else "Surları onar · %d altın" % K.Kusatma.onarim_bedeli(y), func(): tazele.call(K.Kusatma.onar(y), "Ustalar işe koyuldu")).disabled = onariliyor
 	# Vergi ve buyruklar
 	var s := _kart_kutusu(ic)
 	var vergi_yeri: Control = s.get_parent()
@@ -1032,7 +1044,7 @@ func _kusatma_penceresi(y: Dictionary, kaydirma := 0) -> void:
 	var Ku := K.Kusatma
 	var o: Dictionary = K.oyuncu()
 	var g: Dictionary = K.garnizon_ordusu(y)
-	var ordular := "Garnizon: %d asker (%s)\nSenin ordun: %d asker. %s" % [K.toplam(g["birlik"]), birlik_metni(g["birlik"]), K.toplam(o["birlik"]),
+	var ordular := ("Surlarda yıkım: %%%d.\n" % ceili(K.Kusatma.sur_hasar(y) * 100.0) if K.Kusatma.sur_hasar(y) > 0.0 else "") + "Garnizon: %d asker (%s)\nSenin ordun: %d asker. %s" % [K.toplam(g["birlik"]), birlik_metni(g["birlik"]), K.toplam(o["birlik"]),
 		_guc_metni(o, g, K.sur_carpani(y))]
 	if not Ku.burada(y):
 		_pencere_ac("%s surları" % y["ad"], ordular + "\nİçeride %s.\n\nKamp kurarsan bir gün sonra hücum edebilirsin. Beklersen ambarları boşalır, garnizon zayıflar; ama yardıma bir ordu gelebilir. Kendi azığını da hesapla: %d günlük yemeğin var.%s" % [
@@ -1083,6 +1095,8 @@ func _kusatma_penceresi(y: Dictionary, kaydirma := 0) -> void:
 	var s := _kart_kutusu(ic)
 	var he: String = Ku.hucum_engeli(y)
 	_isletme_yazisi(s, "Hücum et" + ("\n" + he if he != "" else "\nSurlara merdiven dayanır, kapı koçbaşıyla dövülür." if Ku.koc_hazir() else "\nKoçbaşı hazır değil: kapı kırılamaz, yalnız merdivenle çıkılır."))
+	if K.Kusatma.sur_hasar(y) > 0.0:
+		_bos_satir(ic, "Surlarda yıkım: %%%d.%s" % [ceili(K.Kusatma.sur_hasar(y) * 100.0), " Hücum açık gedikle başlar." if K.Kusatma.sur_hasar(y) >= 0.15 else ""])
 	for x in [["Kendin savaş", "kendin"], ["Otomatik çöz", "otomatik"]]:
 		_dugme(s, x[0], func():
 			_pencere_kapat()

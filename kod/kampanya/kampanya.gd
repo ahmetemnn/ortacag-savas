@@ -1520,6 +1520,8 @@ func savas_sonucu(kazandi: bool, m_oran: float, d_oran: float) -> void:
 	Ikmal.savas_bitti(o, toplam((bekleyen_savas.get("kurulum", {}) as Dictionary).get("dusman", {})), kazandi)
 	if bekleyen_savas.has("yerlesim"):
 		var y := yerlesim_bul(bekleyen_savas["yerlesim"])
+		if (bekleyen_savas.get("kurulum", {}) as Dictionary).has("araclar"):
+			Kusatma.hasar_ver(y, Dunya.sur_hasari())
 		bekleyen_savas = {}
 		var once := toplam(o["birlik"])
 		oranla_kayip(o, m_oran * hekim_carpani())

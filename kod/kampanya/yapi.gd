@@ -200,6 +200,7 @@ static func vergi_carpani(y: Dictionary) -> float:
 ## Surun gücü: yapılar güçlendirir; seven halk savunur, küskün halk kapıyı aralar.
 static func sur_carpani(y: Dictionary) -> float:
 	var c: float = Kampanya.SUR_CARPANI * (1.0 + etki(y, "sur") / 100.0)
+	c = 1.0 + (c - 1.0) * (1.0 - Kampanya.Kusatma.sur_hasar(y) * 0.8)
 	if yonetilen(y):
 		var s := deger(y, "sadakat")
 		c += 0.15 if s > YUKSEK else (-0.2 if s < 25.0 else 0.0)

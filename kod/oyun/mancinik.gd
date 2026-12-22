@@ -39,6 +39,17 @@ func kur(parca: StaticBody3D, ahsap: Material) -> void:
 	cikis.y = 3.95
 	ilerle(0)
 
+## Yeni hedefe döner; hedef yerel eksende tutulur.
+func yonel(p: Vector3, parca: StaticBody3D) -> void:
+	duvar = parca
+	kalan = DARBE
+	zaman = 0.0
+	var f := p - position
+	rotation.y = atan2(-f.x, -f.z)
+	hedef = position + transform.basis.inverse() * f
+	tas.show()
+	ilerle(0)
+
 func _kiris(kok: Node3D, p: Vector3, boy: Vector3, m: Material) -> void:
 	var k := MeshInstance3D.new()
 	var b := BoxMesh.new()
@@ -57,7 +68,8 @@ func ilerle(delta: float) -> bool:
 		kalan -= 1
 		Ses.cal("temas_tas", hedef, 2.0, 0.6)
 		if kalan == 0:
-			duvar.queue_free()
+			if is_instance_valid(duvar):
+				duvar.queue_free()
 			tas.hide()
 			return true
 	var t := zaman - (SURE - UCUS)

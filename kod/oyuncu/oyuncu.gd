@@ -355,6 +355,12 @@ func _physics_process(delta: float) -> void:
 		var adim := uzak
 		while adim > 0.6 and Dunya.engelde(pivot.global_transform * Vector3(0, 0.15, adim)):
 			adim -= 0.3
+		# Şehirde duvarın ve evin içine girmesin
+		if Dunya.ic_duzen:
+			var kq := PhysicsRayQueryParameters3D.create(pivot.global_position, pivot.global_transform * Vector3(0, 0.15, adim), 1, [get_rid()])
+			var kz := get_world_3d().direct_space_state.intersect_ray(kq)
+			if not kz.is_empty() and kz.collider is StaticBody3D:
+				adim = clampf(pivot.global_position.distance_to(kz.position) - 0.3, 0.4, adim)
 		# Yamaçta geriye bakan kamera toprağa girmesin
 		if not Dunya.tepeler.is_empty():
 			while adim > 0.6:

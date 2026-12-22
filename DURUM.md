@@ -1,12 +1,18 @@
 # Devam noktası
 
+**0.77.0 · claude/0.77-surlar → geliştirme dalı**
+
+- Kampanya kuşatmasında (`Dunya.ic_duzen`) iki sur parçası ve iki köşe kulesi yıkılabilir, surun ardında evler ve ana sokak, sonunda iç sur ve iç kapı var. Garnizonun beşte biri iç avluda son savunmayı yapar.
+- Sur hasarı yerleşimde kalır (`sur_hasar`): sur payını düşürür, sonraki hücum açık gedikle başlar. Oyuncu kendi şehrinde ve kalesinde ustalara onartır.
+- Test: `sur_test` 34 denetim, 0 hata. Telefon yok. Sıradaki: 0.78 savunma mevzisi, sektör, yedek, yardım, tahliye ve geri alma.
+
+## Önceki devam noktası
+
 **0.76.0 · claude/0.76-araclar → geliştirme dalı**
 
 - `kod/oyun/kusatma_araci.gd`: mancınık, balista, ağır mancınık (gedik), yürüyen kule ve garnizonun sur balistası. Koçbaşı ve merdivenlerle altı araç. Mürettebat piyadeden gelir, kırılan aracı onarır; oyuncu mancınık ve balistanın başına geçip kendisi atar.
 - Araçlar kuşatma kampında altınla yaptırılır (`Kusatma.ARACLAR`, kayıt: `kusatma.arac`, `kusatma.yapim`). Otomatik çözümde sur payını düşürür, sahnede kendileri savaşır.
 - Test: `arac_test` 36 denetim, 0 hata. Telefon yok. Sıradaki: 0.77 yıkılan sur, kule, sokak, iç kapı ve onarım.
-
-## Önceki devam noktası
 
 **0.75.0 · claude/0.75-kusatma → geliştirme dalı**
 

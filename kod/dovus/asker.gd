@@ -146,7 +146,8 @@ func _physics_process(delta: float) -> void:
 		_yuz(Vector3(0, 0, -1), delta)
 	else:
 		# İç garnizon kapalı kapının önündeki düşmanın peşinden merdivene koşmaz.
-		if _ic_garnizon() and _hedef != null and _hedef.savasiyor() and Dunya.taraf(_hedef.govde.global_position) != 2:
+		var kisit := _bolge_kisiti()
+		if kisit >= 0 and _hedef != null and _hedef.savasiyor() and not _bolgede(_hedef, kisit):
 			_hedef = null
 		var serbest := birlik == null or birlik.emir == Birlik.Emir.SALDIR
 		if serbest:
@@ -281,9 +282,11 @@ func _sur_yolu(yuva_k: Vector3) -> Vector3:
 	var tp := Dunya.taraf(p)
 	if tp == 1 or Dunya.taraf(y) == tp:
 		return Vector3.ZERO
+	if tp == 3 or (tp == 2 and Dunya.taraf(y) == 3):
+		return Dunya.kusatma_yolu(p, y)
 	if tp == 2 and not Dunya.kapi_kirik:
 		return Vector3.ZERO
-	var gedikten := Dunya.gedik and p.x > 7.5 and p.x < 22.0
+	var gedikten := Dunya.gedik_seridi(p) < INF
 	if tp == 0 and not Dunya.kapi_kirik and not gedikten:
 		return Vector3.ZERO  # yalnız merdiven kalır: eski davranış
 	if tp == 2 or gedikten:
@@ -426,17 +429,28 @@ func _saldiri(delta: float, mesafe: float) -> void:
 func _ic_garnizon() -> bool:
 	return not Dunya.kapi_kirik and birlik != null and birlik.has_meta("garnizon")
 
+## Yalnız bu bölgedeki düşmanla ilgilenir: -1 serbest, 2 surun ardı, 3 iç avlu.
+func _bolge_kisiti() -> int:
+	if birlik != null and birlik.has_meta("ickale"):
+		return 3
+	return 2 if _ic_garnizon() else -1
+
+## İç kapı kırılınca şehirdeki garnizon avluya girenlerle de ilgilenir.
+func _bolgede(s: Savasci, kisit: int) -> bool:
+	var t := Dunya.taraf(s.govde.global_position)
+	return t == kisit or (kisit == 2 and t == 3 and Dunya.ic_kapi_kirik)
+
 func _hedef_sec(yaricap: float, merkez: Vector3) -> Savasci:
 	var en_iyi: Savasci = null
 	var en_iyi_puan := INF
-	var ic := _ic_garnizon()
+	var kisit := _bolge_kisiti()
 	# Yarıçaplı seçimde ızgara aynı sırayla üst küme verir (rastgele sayı yalnız
 	# yarıçap içindekiler için çekildiğinden sıra korunur).
 	var adaylar := savasci.rakipler() if yaricap == INF else Savasci.yakindakiler(merkez, yaricap)
 	for s in adaylar:
 		if s.takim == savasci.takim or not s.canli():
 			continue
-		if ic and (s.kaciyor or Dunya.taraf(s.govde.global_position) != 2):
+		if kisit >= 0 and (s.kaciyor or not _bolgede(s, kisit)):
 			continue
 		if yaricap < INF and s.govde.global_position.distance_to(merkez) > yaricap:
 			continue
@@ -449,7 +463,7 @@ func _hedef_sec(yaricap: float, merkez: Vector3) -> Savasci:
 			# Karşı kule çok yakın görünse de önce inip yeniden tırmanmak gerekir.
 			puan += 45.0
 		if s.kaciyor:
-			puan += 4.0
+			puan += 4.0 if not Dunya.ic_duzen else 60.0  # şehirde kaçanı kovalamak orduyu durdurmasın
 		if puan < en_iyi_puan:
 			en_iyi_puan = puan
 			en_iyi = s
