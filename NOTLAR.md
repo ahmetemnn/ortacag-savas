@@ -934,3 +934,8 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 - Bağlılık 50'de başlar, her gün hedefe 1 yaklaşır. Hedef: toprak, koltuk, krallık vergisi, meşruiyet, kanunlar, akraba, huy ve sönen hatır (armağan, istek, tımar).
 - Koltuk yeteneği kişinin adından gelir (1-3); işin ehli yoldaş hep 3'tür. Koltuk on günde bir değişir. Yalnız senin verdiğin tımar (`y["timar"]`) 20 gün sonra geri alınır, lordun getirdiği toprak onundur.
 - Veraset: en büyük kan bedelsiz, hükümdarın sözü 8 meşruiyet ve bağlılık götürür, meclis 10 destek kazandırır. Varisin huyu devir günü bir kez etki eder. Varis kendi taç törenini yapar.
+
+### 0.67.0 · Diplomasi, haraç ve pazarlık masası
+- Güven 50'de başlar ve günde 0,15 oraya döner. Bozulan söz o krallıkta 25, ötekilerde 8 götürür; süresi dolan pakt 10 getirir.
+- Masa: verilen değer x (0,8 + güven/300 + ilişki/500), istenen değeri geçerse kabul; peşin altın bu çarpanla azalmaz. Haraç sözü güven 30 altında geçmez, peşin altına çevrilmez. Her süren pakt yenisini yarı yarıya pahalandırır. Satılan toprağa 60 gün içinde savaş açmak söz bozmaktır. Toprak satışı köy ve kaleyle sınırlı, son dört yer satılmaz.
+- Nedensiz savaş 8 destek ve 8 meşruiyet götürür. Nedenler 60 gün geçerlidir: toprak, saldırı, söz, müttefik, haraç, uydurma.

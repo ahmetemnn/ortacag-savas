@@ -121,6 +121,7 @@ var altin := 0:
 		Maliye.yaz(fark)
 var taht := {}  # yönetim biçimi, başkent, meşruiyet, kanunlar: yonetim.gd
 var soylular := {}  # lordların bağlılığı, saray koltukları, istekler, veraset: soylular.gd
+var diplomasi := {}  # güven, saldırmazlık, haraç, savaş nedeni, teklifler: diplomasi.gd
 var maliye := {}  # defter, kasa, borç, hazine: maliye.gd
 var saat := 8.0  # toplam oyun saati
 var yerlesimler: Array = []  # {ad, tur: "sehir"/"kale"/"koy", krallik, konum, sahip}
@@ -626,6 +627,7 @@ func yeni_oyun(bas: String, krallik := -1, hemen_kaydet := true) -> void:
 	maliye = {}
 	taht = {}
 	soylular = {}
+	diplomasi = {}
 	saat = 8.0
 	_akis_yollari.clear()
 	yerlesimler.clear()
@@ -1158,7 +1160,7 @@ func yenildi(o: Dictionary) -> void:
 func _kayit_verisi() -> Dictionary:
 	return {"meslek": meslek, "mizac": mizac, "ustalik": ustalik,
 		"yasa": yasa, "destek": destek, "oylama_gunu": oylama_gunu, "soy": soy, "es": es, "oyuncu_adi": oyuncu_adi, "oyuncu_model": oyuncu_model, "oyuncu_renk": oyuncu_renk, "oyuncu_renk2": oyuncu_renk2, "oyuncu_simge": oyuncu_simge,
-		"oyuncu_gorunus": oyuncu_gorunus, "oyuncu_hikaye": oyuncu_hikaye, "oyuncu_koken": oyuncu_koken, "gorevler": gorevler, "kesif": kesif, "ikmal": ikmal, "sifa": sifa, "ticaret": ticaret, "maliye": maliye, "taht": taht, "soylular": soylular,
+		"oyuncu_gorunus": oyuncu_gorunus, "oyuncu_hikaye": oyuncu_hikaye, "oyuncu_koken": oyuncu_koken, "gorevler": gorevler, "kesif": kesif, "ikmal": ikmal, "sifa": sifa, "ticaret": ticaret, "maliye": maliye, "taht": taht, "soylular": soylular, "diplomasi": diplomasi,
 		"ozet": {"ad": oyuncu_adi, "gun": gun(), "altin": altin, "asker": toplam(oyuncu()["birlik"]) if not ordular.is_empty() else 0, "baslangic": baslangic, "seviye": seviye},
 		"elci_gunleri": elci_gunleri, "muttefik": muttefik, "ittifak_sonu": ittifak_sonu,
 		"savaslar": savaslar, "iliski": iliski, "statu": statu, "kisisel_dusman": kisisel_dusman, "yikik": yikik, "oyuncu_krallik_adi": oyuncu_krallik_adi, "yoldaslar": yoldaslar,
@@ -1316,6 +1318,10 @@ func yukle(y := -1) -> bool:
 	oyuncu_adi = d.get("oyuncu_adi", "Adsız")
 	soy = d.get("soy", [])
 	es = d.get("es", {})
+	if not es.is_empty() and not es.has("krallik"):  # 0.67 öncesi evlilik: saray, eşin adından bulunur
+		for k in KRALLIKLAR.size():
+			if Evlilik.teklif(k, soy.size() + 1, 0, 0).ad == es.get("ad", ""):
+				es["krallik"] = k
 	var kayit_model = d.get("oyuncu_model", "paladin")
 	oyuncu_model = String(kayit_model) if kayit_model is String and GorunumProfili.MODELLER.has(kayit_model) else "paladin"
 	oyuncu_renk = d.get("oyuncu_renk", Color("41587f"))
@@ -1351,6 +1357,7 @@ func yukle(y := -1) -> bool:
 	maliye = Maliye.dogrula(d.get("maliye", {}))  # saat yüklendikten sonra
 	taht = Yonetim.dogrula(d["taht"]) if d.get("taht") is Dictionary and not d["taht"].is_empty() else {}
 	soylular = Soylular.dogrula(d["soylular"]) if d.get("soylular") is Dictionary and not d["soylular"].is_empty() else {}
+	diplomasi = Diplomasi.dogrula(d["diplomasi"]) if d.get("diplomasi") is Dictionary and not d["diplomasi"].is_empty() else {}
 	yerlesimler = d["yerlesimler"]
 	_kultur_doygunluk = PackedFloat32Array()
 	ordular = d["ordular"]
@@ -1898,6 +1905,7 @@ func _gun_gecti() -> void:
 	Soylular.gunluk()
 	konsey_gunu()
 	_pazar_gunu()
+	Diplomasi.gunluk()
 	_diplomasi_gunu()
 	_lord_gunu()
 	_av_cetesi_gunu()
@@ -2111,6 +2119,7 @@ func yz_ele_gecir(lord: Dictionary, y: Dictionary) -> void:
 	y.erase("garnizon_kadro")
 	y["refah"] = refah(y) * 0.8
 	if eski_sahip == "Sen":
+		Diplomasi.neden_ekle(int(lord["krallik"]), "toprak")
 		haber("Gün %d: %s senin %s'ini ele geçirdi!" % [gun(), lord["ad"], y["ad"]])
 	else:
 		haber("Gün %d: %s, %s'i ele geçirdi." % [gun(), lord["ad"], y["ad"]])
@@ -2629,6 +2638,7 @@ func atolye_sayisi() -> int:
 
 const Uretim := preload("res://kod/kampanya/uretim.gd")
 
+const Diplomasi := preload("res://kod/kampanya/diplomasi.gd")
 const Soylular := preload("res://kod/kampanya/soylular.gd")
 const Yonetim := preload("res://kod/kampanya/yonetim.gd")
 const Maliye := preload("res://kod/kampanya/maliye.gd")
@@ -2885,6 +2895,7 @@ func elci_gonder(k: int) -> String:
 		return teklif.aciklama
 	if altin < teklif.altin:
 		return "Elçi için %d altın daha gerekiyor." % (teklif.altin - altin)
+	Maliye.kalem = "diplomasi"
 	altin -= int(teklif.altin)
 	iliski_degistir(k, teklif.kazanc)
 	elci_gunleri[k] = gun()
@@ -2919,6 +2930,8 @@ func ittifak_kur(k: int) -> String:
 		return "Önce barış yapmalısın."
 	if int(iliski[k]) < ITTIFAK_ILISKI:
 		return "İlişkiniz en az %d olmalı." % ITTIFAK_ILISKI
+	if Diplomasi.guven(k) < Diplomasi.GUVEN_AZ + 10.0:
+		return "Sözüne güvenmiyorlar."
 	muttefik = k
 	ittifak_sonu = gun() + ITTIFAK_GUN
 	haber("Gün %d: %s ile %d günlük savunma ittifakı kuruldu." % [gun(), kr(k).ad, ITTIFAK_GUN])
@@ -2928,21 +2941,28 @@ func ittifak_boz(k: int) -> String:
 	if k != muttefik or ittifak_kalan() == 0:
 		return "Etkin ittifak yok."
 	_ittifak_sil()
+	Diplomasi.soz_bozdu(k, 15.0)
 	iliski_degistir(k, -10)
 	haber("Gün %d: %s ile ittifakı erken bitirdin." % [gun(), kr(k).ad])
 	return ""
 
 func savas_ilan(a: int, b: int) -> void:
-	if a == b or savasta(a, b) or _ortak(a, b):
+	if a == b or savasta(a, b) or _ortak(a, b) or Diplomasi.saldirmaz(a, b):
 		return
 	savaslar.append([a, b, gun(), 0, 0])
 	haber("Gün %d: %s, %s'e savaş ilan etti!" % [gun(), kr(a)["ad"], kr(b)["ad"]])
+	if b == OYUNCU_K:
+		Diplomasi.saldiriya_ugradi(a)
+	elif b == muttefik and ittifak_kalan() > 0:
+		Diplomasi.neden_ekle(a, "muttefik")
 
 	# Yalnız yeni saldırılarda savunana destek verilir. İkinci bir çağrı zinciri başlatılmaz.
 	if ittifak_kalan() > 0 and (b == OYUNCU_K or b == muttefik):
 		var destek := muttefik if b == OYUNCU_K else OYUNCU_K
-		if not savasta(a, destek):
+		if not savasta(a, destek) and not Diplomasi.saldirmaz(a, destek):
 			savaslar.append([a, destek, gun(), 0, 0])
+			if destek == OYUNCU_K:
+				Diplomasi.savas_basladi(a)
 			haber("Gün %d: %s, %s savunmasına katıldı." % [gun(), kr(destek).ad, kr(b).ad])
 
 func baris_yap(a: int, b: int) -> void:
@@ -2966,6 +2986,7 @@ func _merkez_uzaklik(a: int, b: int) -> float:
 func _diplomasi_gunu() -> void:
 	if muttefik >= 0 and ittifak_kalan() == 0:
 		haber("Gün %d: Savunma ittifakının süresi doldu." % gun())
+		Diplomasi.guven_ekle(muttefik, 8.0)
 		_ittifak_sil()
 	# Yıkılış
 	for k in KRALLIKLAR.size():
@@ -3000,7 +3021,7 @@ func _diplomasi_gunu() -> void:
 		var hedef := -1
 		var en_d := INF
 		for h in krallik_sayisi():
-			if h == k or not yasiyor(h) or savasta(k, h) or _ortak(k, h):
+			if h == k or not yasiyor(h) or savasta(k, h) or _ortak(k, h) or Diplomasi.saldirmaz(k, h):
 				continue
 			# Oyuncunun krallığına aynı anda en fazla iki krallık saldırır
 			if (h == OYUNCU_K or _ortak(h, OYUNCU_K)) and not savasta(k, OYUNCU_K) and savas_sayisi(OYUNCU_K) >= 2:
@@ -3008,6 +3029,8 @@ func _diplomasi_gunu() -> void:
 			var d := _merkez_uzaklik(k, h) * randf_range(0.8, 1.3)
 			# Güçsüze saldırmak cazip
 			d *= clampf(krallik_gucu(h) / maxf(1.0, krallik_gucu(k)), 0.5, 2.0)
+			if h == OYUNCU_K and Diplomasi.hisim(k):
+				d *= 2.0  # hısımına kolay kılıç çekmez
 			if d < en_d:
 				en_d = d
 				hedef = h
@@ -3122,6 +3145,7 @@ func krallik_kur(ad: String) -> void:
 	oyuncu_krallik_adi = ad
 	taht = {}
 	soylular = {}
+	diplomasi = {}
 	# Eski krallıktan kalan iddiacı ve küskünlük yeni tahta taşınmaz
 	ordular = ordular.filter(func(o): return not o.get("taht", false))
 	destek = maxi(destek, 60)
@@ -3140,6 +3164,7 @@ func savas_ilan_et(k: int) -> String:
 	if _ortak(OYUNCU_K, k):
 		return "Önce savunma ittifakını bitirmelisin."
 	if statu == "kral":
+		Diplomasi.savas_aciliyor(k)
 		savas_ilan(OYUNCU_K, k)
 	elif statu == "bagimsiz":
 		if not kisisel_dusman.has(k):
@@ -3185,6 +3210,7 @@ func baris_teklif(k: int, harac_ode: bool) -> String:
 		return "harac:%d" % h
 	if altin < h:
 		return "Yeterli altının yok."
+	Maliye.kalem = "diplomasi"
 	altin -= h
 	baris_yap(OYUNCU_K, k)
 	return ""
@@ -4131,7 +4157,9 @@ func evlen(k: int) -> String:
 		return t.hata
 	var adlar := ["Ayla", "Bora", "Selin", "Alp", "Derya", "Yiğit", "Umay", "Eren"]
 	var varis := "%s %d" % [adlar[(k + soy.size()) % adlar.size()], soy.size() + 2]
-	es = {"ad": t.ad, "gun": gun(), "varis": varis}
+	es = {"ad": t.ad, "gun": gun(), "varis": varis, "krallik": k}
+	if Yonetim.kral():
+		Diplomasi.guven_ekle(k, 15.0)
 	altin -= t.altin
 	iliski_degistir(k, 10)
 	haber("%s ile %s evlendi. %s ile ilişkiler güçlendi." % [oyuncu_adi, t.ad, kr(k).ad])

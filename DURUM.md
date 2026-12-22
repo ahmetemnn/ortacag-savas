@@ -1,5 +1,13 @@
 # Devam noktası
 
+**0.67.0 · claude/0.67-diplomasi → geliştirme dalı**
+
+- `kod/kampanya/diplomasi.gd` (kayıt: `diplomasi`, yalnız oyuncu kralken): krallık başına güven, saldırmazlık anlaşması, haftalık haraç (alma ve ödeme), savaş nedeni ve senet uydurma, pazarlık masası (altın, haraç, esir, toprak, barış, saldırmazlık, ittifak, savaşa çağrı), krallıkların elçi teklifleri.
+- `savas_ilan` pakt sürerken hiçbir yoldan savaş başlatmaz; oyuncu `savas_ilan_et` ile sözünü bozabilir, bedelini öder. Evlilik (`es["krallik"]`) güven getirir, o krallık daha az saldırır.
+- Telefon yok. Sıradaki: 0.68 casus, haber, karşı istihbarat ve entrika (kurgu dünyasında).
+
+## Önceki devam noktası
+
 **0.66.0 · claude/0.66-soylular → geliştirme dalı**
 
 - `kod/kampanya/soylular.gd` (kayıt: `soylular`, yalnız oyuncu kralken): lord bağlılığı ve altı huy, beş saray koltuğu, istekler, tımar verme ve geri alma, krallık vergisi, üç veraset düzeni ve üç varis adayı.

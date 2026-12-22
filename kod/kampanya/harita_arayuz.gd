@@ -2364,6 +2364,12 @@ func _krallik_gorusme(k: int, lord: Dictionary) -> void:
 			else:
 				metin += "\n\nSen %s lordusun; diplomasiyi kralın yürütür." % K.kr(K.oyuncu_krallik)["ad"]
 		"kral":
+			var DP = K.Diplomasi
+			metin += "\nGüven %d/100, %s. Güçleri seninkine oranla %%%d." % [roundi(DP.guven(k)), DP.guven_adi(DP.guven(k)), int(DP.guc_orani(k) * 100)]
+			if DP.pakt_kalan(k) > 0:
+				metin += "\nSaldırmazlık anlaşması: %d gün kaldı." % DP.pakt_kalan(k)
+			dugmeler.append(["Pazarlık masası", func(): _masa_penceresi(k, DP.bos_masa(), lord)])
+			dugmeler.append(["Haraç ve savaş nedeni", func(): _diplomasi_penceresi(k, lord)])
 			if savasta:
 				var h: int = K.baris_harac(k)
 				metin += "\n\n" + ("Barışa hazırlar." if h == 0 else "Barış için %d altın haraç istiyorlar." % h)
@@ -2377,19 +2383,161 @@ func _krallik_gorusme(k: int, lord: Dictionary) -> void:
 					metin += "\n" + str(teklif.aciklama)
 				if K.ittifak_kalan() > 0 and k == K.muttefik:
 					metin += "\nKarşılıklı savunma ittifakı · %d gün kaldı. Mevcut savaşlar ayrı barış gerektirir." % K.ittifak_kalan()
-					dugmeler.append(["İttifakı bitir (−10 ilişki)", func(): islem.call(K.ittifak_boz(k), "İttifak sona erdi.")])
+					dugmeler.append(["İttifakı bitir (−10 ilişki)", func(): _pencere_ac("İttifakı bitir", "Sözünü bozarsın: ilişki 10, güven 15, öteki saraylarda güven 8 azalır.", [["Yine de bitir", func(): islem.call(K.ittifak_boz(k), "İttifak sona erdi.")], ["Vazgeç", geri]], 12.0)])
 				else:
 					if K.ittifak_kalan() == 0:
 						metin += "\nSavunma ittifakı için %d ilişki gerekir. %d gün boyunca birinize savaş açılırsa diğeriniz de savunmaya katılır." % [K.ITTIFAK_ILISKI, K.ITTIFAK_GUN]
 						dugmeler.append(["İttifak kur", func(): islem.call(K.ittifak_kur(k), "Savunma ittifakı kuruldu.")])
-					dugmeler.append(["Savaş ilan et", func(): islem.call(K.savas_ilan_et(k), "Savaş ilan ettin!")])
+					dugmeler.append(["Savaş ilan et", func():
+						var bedel: String = K.Diplomasi.savas_bedeli(k)
+						if bedel == "":
+							islem.call(K.savas_ilan_et(k), "Savaş ilan ettin!")
+							return
+						_pencere_ac("Savaş ilanı", bedel, [["Yine de savaş aç", func(): islem.call(K.savas_ilan_et(k), "Savaş ilan ettin!")], ["Vazgeç", geri]], 12.0)])
 				if not lord.is_empty() and lord.get("lord_no", -1) != 0:
 					metin += "\n%s sana katılmaya ikna edilebilir (şans ~%%%d, %d altın)." % [lord["ad"], int(K.ikna_sansi(lord) * 100), K.IKNA_FIYATI]
 					dugmeler.append(["Bize katılmaya ikna et", func(): islem.call(K.lord_ikna(lord), "%s artık senin lordun!" % lord["ad"])])
 				dugmeler.append(["Biat et (topraklarınla katıl)", func(): islem.call(K.vasal_ol(k), "Krallığın artık %s'in parçası." % kd["ad"])])
 				metin += "\nBiat: %s" % ("uygun" if b2 == "" else b2)
-	dugmeler.append(["Kapat", _pencere_kapat])
-	_pencere_ac(kd["ad"], metin, dugmeler, 14.0)
+	# Uzun durumda da sığsın: metin ve düğmeler kayar, Kapat hep altta
+	var p := _kayan_pencere(kd["ad"], 14.0, 0)
+	var yazi := Label.new()
+	yazi.text = metin
+	yazi.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	yazi.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	p[1].add_child(yazi)
+	var akis := HFlowContainer.new()
+	akis.alignment = FlowContainer.ALIGNMENT_CENTER
+	akis.add_theme_constant_override("h_separation", int(u * 0.25))
+	akis.add_theme_constant_override("v_separation", int(u * 0.2))
+	p[1].add_child(akis)
+	for x in dugmeler:
+		_dugme(akis, x[0], x[1])
+	_kaydirilir(p[1])
+	_dugme(p[3], "Kapat", _pencere_kapat)
+
+## 0.67: elçinin getirdiği teklif
+func _teklif_penceresi() -> void:
+	var K := Kampanya
+	var D := K.Diplomasi
+	var t: Dictionary = K.diplomasi.get("teklif", {})
+	if t.is_empty():
+		Klan.ac(self, "krallik")
+		return
+	var yanit := func(kabul: bool):
+		var savas_once: bool = K.savasta(K.OYUNCU_K, t["k"])
+		var h: String = D.teklif_yanitla(kabul)
+		Klan.ac(self, "krallik")
+		if h == "" and not kabul and not savas_once and K.savasta(K.OYUNCU_K, t["k"]):
+			h = "Elçi eldivenini yere attı. Artık savaştasınız!"
+		kisa_mesaj(h if h != "" else ("Mühür basıldı" if kabul else "Elçi eli boş döndü"), 3.0)
+	var ek := "\n\nReddedersen ya da %d gün içinde yanıtlamazsan savaş açabilirler." % maxi(0, D.TEKLIF_SURE - (K.gun() - int(t["gun"]))) if t["tur"] == "tehdit" else ""
+	_pencere_ac(K.kr(t["k"])["ad"], D.teklif_metni(t) + ek, [["Kabul et", yanit.bind(true)], ["Reddet", yanit.bind(false)], ["Sonra", func(): Klan.ac(self, "krallik")]], 13.0)
+
+## Haraç isteme ve savaş nedeni
+func _diplomasi_penceresi(k: int, lord := {}) -> void:
+	var K := Kampanya
+	var D := K.Diplomasi
+	var p := _kayan_pencere("Diplomasi · " + K.kr(k)["ad"], 15.0, 0)
+	var ic: VBoxContainer = p[1]
+	var tazele := func(h: String, basari: String):
+		_diplomasi_penceresi(k, lord)
+		kisa_mesaj(h if h != "" else basari, 3.0)
+	for h in K.diplomasi.get("harac", []):
+		if h["k"] == k:
+			_bos_satir(ic, ("Sana haftada %d altın haraç ödüyorlar, %d hafta kaldı." if h["tutar"] > 0 else "Onlara haftada %d altın ödüyorsun, %d hafta kaldı. Ödeyemezsen bütün anlaşmalar bozulur.") % [absi(h["tutar"]), h["hafta"]])
+	var s := _kart_kutusu(ic)
+	var he: String = D.harac_istenebilir(k)
+	_isletme_yazisi(s, "Haraç iste\n%s" % (he if he != "" else "Haftada %d altın, %d hafta. Kabul olasılığı %%%d. Her durumda ilişki 15, güven 5 azalır; ret savaşa dönebilir." % [D.harac_tutari(k), D.HARAC_HAFTA, int(D.harac_sansi(k) * 100)]))
+	_dugme(s, "Haraç iste", func(): tazele.call(D.harac_iste(k), "Haraç vermeyi kabul ettiler")).disabled = he != ""
+	s = _kart_kutusu(ic)
+	var n: Array = D.nedenler(k)
+	_isletme_yazisi(s, "Savaş nedeni\n%s" % ("; ".join(n.map(func(x): return D.NEDENLER[x])) + ". Halk bu savaşı haklı bulur." if not n.is_empty() else "Haklı bir nedenin yok. Nedensiz savaş 8 halk desteği ve 8 meşruiyet götürür.\nUydurma senet on gün sürer; yüzde otuz olasılıkla anlaşılır: güven 12, ilişki 10 azalır."))
+	if n.is_empty() and not K.oyuncuya_dusman(k):
+		var bekle: bool = K.diplomasi.get("uydurma", {}).has(k)
+		_dugme(s, "Kâtipler çalışıyor · %d gün" % maxi(1, int(K.diplomasi["uydurma"][k]) - K.gun()) if bekle else "Eski senet uydur · %d" % D.UYDURMA_BEDEL, func(): tazele.call(D.uydur(k), "Kâtipler mahzene indi, %d gün sonra hazır" % D.UYDURMA_GUN)).disabled = bekle or K.altin < D.UYDURMA_BEDEL
+	_bos_satir(ic, "Tutulan her söz güveni artırır. Bozulan söz bütün saraylarda duyulur. Nedenler altmış gün geçerlidir.")
+	_kaydirilir(ic)
+	_dugme(p[3], "Geri", func(): _krallik_gorusme(k, lord))
+
+const MASA_ALTIN := [0, 100, 250, 500, 1000, 2000, 4000, 6000]
+const MASA_HAFTA := [0, 30, 60, 100]
+
+## İki tarafın koyduklarını tartan pazarlık masası
+func _masa_penceresi(k: int, m: Dictionary, lord := {}, kaydirma := 0) -> void:
+	var K := Kampanya
+	var D := K.Diplomasi
+	var p := _kayan_pencere("Pazarlık · " + K.kr(k)["ad"], 16.0, kaydirma)
+	var ic: VBoxContainer = p[1]
+	var sc: ScrollContainer = p[2]
+	var yenile := func(): _masa_penceresi(k, m, lord, sc.scroll_vertical)
+	var ver: Dictionary = m["ver"]
+	var al: Dictionary = m["al"]
+	var adim := func(kutu: Dictionary, ad: String, liste: Array, yon: int):
+		kutu[ad] = liste[clampi(liste.find(kutu[ad]) + yon, 0, liste.size() - 1)]
+		yenile.call()
+	var satir := func(metin: String, kutu: Dictionary, ad: String, liste: Array):
+		var s := _kart_kutusu(ic)
+		_isletme_yazisi(s, metin)
+		_dugme(s, "Azalt", func(): adim.call(kutu, ad, liste, -1)).disabled = kutu[ad] == liste[0]
+		_dugme(s, "Artır", func(): adim.call(kutu, ad, liste, 1)).disabled = kutu[ad] == liste[-1]
+	var sec := func(metin: String, liste: Array, ad: String):
+		var s := _kart_kutusu(ic)
+		var koyulu: bool = liste.has(ad)
+		_isletme_yazisi(s, metin)
+		_dugme(s, "Masadan al" if koyulu else "Masaya koy", func():
+			if koyulu: liste.erase(ad)
+			else: liste.append(ad)
+			yenile.call())
+	ic.add_child(Tema.baslik("Senin verdiklerin", u, 0.36))
+	satir.call("Peşin altın: %d (kesende %d)" % [ver["altin"], K.altin], ver, "altin", MASA_ALTIN)
+	satir.call("Haftalık haraç: %d altın, %d hafta" % [ver["hafta"], D.HARAC_HAFTA], ver, "hafta", MASA_HAFTA)
+	for o in D.esirleri(k):
+		sec.call("Esir %s serbest" % o["ad"], ver["esir"], o["ad"])
+	for y in K.Soylular.verilebilir().slice(0, 6):
+		sec.call("%s (%s)" % [y["ad"], {"sehir": "şehir", "kale": "kale", "koy": "köy"}[y["tur"]]], ver["yer"], y["ad"])
+	ic.add_child(Tema.baslik("Onlardan istediklerin", u, 0.36))
+	for x in [["baris", "Barış"], ["pakt", "Saldırmazlık, %d gün" % D.PAKT_GUN], ["ittifak", "Savunma ittifakı, %d gün" % K.ITTIFAK_GUN]]:
+		var h: String = D.al_engeli(k, x[0])
+		if h == "Önce barış." and x[0] == "pakt" and al["baris"]:
+			h = ""
+		if x[0] == "baris" and h != "":
+			continue
+		var s := _kart_kutusu(ic)
+		_isletme_yazisi(s, x[1] + ("\n" + h if h != "" else ""))
+		_dugme(s, "Masadan al" if al[x[0]] else "Masaya koy", func():
+			al[x[0]] = not al[x[0]]
+			if x[0] == "baris" and not al["baris"]: al["pakt"] = false
+			yenile.call()).disabled = h != "" and not al[x[0]]
+	for h in K.KRALLIKLAR.size():
+		if D.al_engeli(k, "savas", h) == "":
+			var s := _kart_kutusu(ic)
+			_isletme_yazisi(s, "%s krallığına karşı savaşa girsinler" % K.kr(h)["ad"])
+			_dugme(s, "Masadan al" if al["savas"] == h else "Masaya koy", func():
+				al["savas"] = -1 if al["savas"] == h else h
+				yenile.call())
+	satir.call("Altın: %d" % al["altin"], al, "altin", MASA_ALTIN)
+	for y in D.satilik(k):
+		sec.call("%s (%s)" % [y["ad"], {"kale": "kale", "koy": "köy"}[y["tur"]]], al["yer"], y["ad"])
+	_kaydirilir(ic)
+	var e: String = D.masa_engeli(k, m)
+	var oran: float = D.masa_orani(k, m)
+	var l := Label.new()
+	l.text = e if e != "" else ("Kabul ederler" if oran >= 1.0 else "Teklifin yetersiz: istedikleri değerin yüzde %d kadarı" % clampi(int(oran * 100), 0, 99))
+	l.add_theme_font_size_override("font_size", int(u * 0.3))
+	l.add_theme_color_override("font_color", Tema.SOLUK if e != "" else (Tema.YESIL if oran >= 1.0 else Tema.KIRMIZI))
+	p[3].add_child(l)
+	_dugme(p[3], "Mühür bas", func():
+		var h: String = D.masa_kabul(k, m)
+		if h != "":
+			yenile.call()
+			kisa_mesaj(h, 3.0)
+			return
+		if is_instance_valid(HaritaSahne.ornek):
+			HaritaSahne.ornek._yerlesimleri_yenile()
+		_krallik_gorusme(k, lord)
+		kisa_mesaj("Anlaşma mühürlendi", 3.0)).disabled = e != "" or oran < 1.0
+	_dugme(p[3], "Geri", func(): _krallik_gorusme(k, lord))
 
 # ---------------------------------------------------------------- başlangıç
 

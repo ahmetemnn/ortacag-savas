@@ -396,7 +396,7 @@ static func _defter(a, sayfa: VBoxContainer) -> void:
 	if bos:
 		Ansiklopedi._metin(a, sayfa, "Bu hafta kesene giren çıkan olmadı.")
 	var t: Dictionary = M.tahmin()
-	Ansiklopedi._satir(a, sayfa, "gun", "Önümüzdeki hafta (tahmin)", "%d gelir, %d maaş%s: net %+d altın" % [t["gelir"], t["maas"], ", %d taksit" % t["taksit"] if t["taksit"] > 0 else "", t["net"]], Tema.YESIL if t["net"] >= 0 else Tema.KIRMIZI)
+	Ansiklopedi._satir(a, sayfa, "gun", "Önümüzdeki hafta (tahmin)", "%d gelir, %d maaş%s: net %+d altın" % [t["gelir"], t["maas"], ", %d taksit ve haraç" % t["taksit"] if t["taksit"] > 0 else "", t["net"]], Tema.YESIL if t["net"] >= 0 else Tema.KIRMIZI)
 	if not d["gecmis"].is_empty():
 		Ansiklopedi._bolum(a, sayfa, "Geçen haftalar")
 		var g_en := 1
@@ -475,6 +475,11 @@ static func _cubuk_satir(a, sayfa: VBoxContainer, ad: String, deger: int, en: in
 
 ## 0.65: tahtın özeti; ayrıntı ve kararlar a._taht_penceresi'nde
 static func _taht(a, sayfa: VBoxContainer) -> void:
+	var tk: Dictionary = Kampanya.diplomasi.get("teklif", {})
+	if not tk.is_empty():
+		var kz := _izgara(a, sayfa)
+		var kv := _kart(a, _hucre(kz), Arma.yeni(tk["k"], a.u * 0.6), "Kapıda elçi var", Kampanya.kr(tk["k"])["ad"], [["Dinle", func(): a._teklif_penceresi()]])
+		_kucuk(a, kv, "%d gün içinde yanıtla." % maxi(0, Kampanya.Diplomasi.TEKLIF_SURE - (Kampanya.gun() - int(tk["gun"]))))
 	var K = Kampanya
 	var T = K.Yonetim
 	var d: Dictionary = T.durum()
