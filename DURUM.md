@@ -2,7 +2,8 @@
 
 **Görsel yenileme · dal gorsel-yenileme (sürüm değil)**
 
-- Kullanıcı beş faz verdi; her faz sonunda durup onay beklenir. Faz 1 (tarama) ve Faz 2 (doku, model, malzeme) bitti. Sırada Faz 3: savaş, turnuva, şehir ve köy için ışık ve ortam; kullanıcı onayı bekleniyor.
+- Kullanıcı beş faz verdi; her faz sonunda durup onay beklenir. Faz 1 (tarama), Faz 2 (doku, model, malzeme) ve Faz 3 (ışık) bitti. Sırada Faz 4: sahneleri yenileme (şehir ve köy, turnuva, savaş ve harita); kullanıcı onayı bekleniyor.
+- Işık: `ortam/*.tres` ve `kod/oyun/atmosfer.gd`; saat ve hava `GunIsigi` ile üstüne biner. Turnuva hep gündüzdür. Gece pozlaması `gece_poz` (şehir 2,8, savaş 2,0, harita 1).
 - `materyaller/` 12 malzeme, `modeller/cevre/` varil, sandık, fener, kova (Poly Haven, CC0) ve kodla üretilen çit, bariyer. Oyun sahnelerinde henüz kullanılmıyor. Araçlar: `polyhaven_indir.py`, sonra `doku_kucult.py`, `cit_uret`; test: `materyal_test`.
 - Yeni dokular VRAM sıkıştırmalıdır (mode 2). Web paketi 35 MB'tan 47,6 MB'a çıktı; Faz 4'te kullanılmayan eski dokular çıkarılınca azalabilir.
 - Karakterlerde zırh, deri ve kumaş aynı yüzeydedir: tek malzeme atama, metal maskesi kullan. İskelet ve animasyonlara dokunma. Hedef iPhone web (Compatibility), paket 35 MB.

@@ -28,10 +28,43 @@ func _ready() -> void:
 	for ad in ["cit", "bariyer"]:
 		var m: Mesh = load("res://modeller/cevre/%s/%s.res" % [ad, ad])
 		denetle(m != null and m.get_surface_count() == 1 and m.surface_get_material(0) != null, ad)
+	_atmosfer()
 	for k in ["res://dokular", "res://modeller"]:
 		denetle(_exr(k) == 0, k + " içinde EXR/HDR yok")
 	print("MATERYAL · %d denetim · %d hata" % [sayi, hata])
 	get_tree().quit(1 if hata else 0)
+
+const Atmosfer := preload("res://kod/oyun/atmosfer.gd")
+const Isik := preload("res://kod/oyun/gun_isigi.gd")
+## Faz 3: her sahnenin ortamı ayrı kopyadır, güneşi vardır, gece siyaha gömülmez.
+func _atmosfer() -> void:
+	for ad in ["vitrin", "savas", "turnuva", "sehir", "koy"]:
+		var e := Atmosfer.ortam(ad)
+		denetle(e.sky != null and e.fog_enabled and e.tonemap_mode in [Environment.TONE_MAPPER_FILMIC, Environment.TONE_MAPPER_ACES], ad + " ortamı")
+		denetle(e != Atmosfer.ortam(ad), ad + " kopya verir")
+		if ad == "vitrin":
+			continue
+		var g := DirectionalLight3D.new()
+		add_child(g)
+		Atmosfer.gunes(ad, g, 0.0)
+		var i := Isik.new(e, g)
+		i.gece_poz = Atmosfer.GECE_POZ
+		var poz := e.tonemap_exposure
+		i.uygula(36.0, {"yogunluk": 0.0, "tur": "acik"}, true)
+		denetle(is_equal_approx(e.tonemap_exposure, poz) and g.shadow_enabled, ad + " öğle temel ayarda")
+		i.uygula(24.0, {"yogunluk": 0.0, "tur": "acik"}, true)
+		i.uygula(24.0, {"yogunluk": 0.0, "tur": "acik"}, true)
+		denetle(is_equal_approx(e.tonemap_exposure, poz * Atmosfer.GECE_POZ), ad + " gece pozlaması üst üste binmez")
+		g.queue_free()
+	Dunya.arena = true
+	Dunya.vitrin = false
+	var d := Dunya.new()
+	add_child(d)
+	d._ortam()
+	d.kampanya_isigi(24.0 * 40)
+	denetle(d.gunes.light_energy > 0.5, "turnuva gece başlasa da gündüzdür")
+	Dunya.arena = false
+	d.queue_free()
 
 func _exr(p: String) -> int:
 	var n := 0

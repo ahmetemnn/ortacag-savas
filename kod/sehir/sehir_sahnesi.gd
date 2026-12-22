@@ -11,6 +11,7 @@ const Gorsel := preload("res://kod/sehir/sehir_gorsel.gd")
 const Kisi := preload("res://kod/sehir/sehir_kisi.gd")
 const Sohbet := preload("res://kod/sehir/sohbet.gd")
 const Cubuk := preload("res://kod/oyuncu/joystick.gd")
+const Atmosfer := preload("res://kod/oyun/atmosfer.gd")
 const GunIsigi := preload("res://kod/oyun/gun_isigi.gd")
 const Hava := preload("res://kod/oyun/hava.gd")
 
@@ -144,30 +145,18 @@ static func kiyi_yonu(p: Vector2) -> int:
 
 func _ortam(p: Vector2, kd: Dictionary) -> void:
 	var we := WorldEnvironment.new()
-	var e := Environment.new()
-	var gok := Sky.new()
-	var gm := PanoramaSkyMaterial.new()
-	gm.panorama = load("res://assets/doga/gok/gok.png")
-	gok.sky_material = gm
-	e.background_mode = Environment.BG_SKY
-	e.sky = gok
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	e.ambient_light_energy = 1.25
-	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	e.fog_enabled = true
-	e.fog_light_color = Color("b9c7d1")
-	e.fog_density = 0.002
-	e.fog_sky_affect = 0.2
+	var tur: String = "koy" if plan["koy"] else "sehir"
+	var e := Atmosfer.ortam(tur)
+	e.glow_enabled = Ayarlar.kalite > 0 and not Ayarlar.telefon()  # tam ekran efekt: telefonda pahalı
 	we.environment = e
 	add_child(we)
 	var g := DirectionalLight3D.new()
-	g.rotation_degrees = Vector3(-48, -35, 0)
-	g.light_energy = 1.5
-	g.light_color = Color("fff0d8")
+	Atmosfer.gunes(tur, g, -35.0)
 	g.directional_shadow_max_distance = 36.0 if Ayarlar.kalite == 0 else 60.0
 	g.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if Ayarlar.kalite < 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	add_child(g)
 	_isik = GunIsigi.new(e, g)
+	_isik.gece_poz = Atmosfer.GECE_POZ
 	_saat_uygula()
 	var biyom: String = Kampanya.biyom(p.x, p.y)
 	var cim: Color = HaritaSahne.BIYOM_RENK.get(biyom, HaritaSahne.BIYOM_RENK["ova"])

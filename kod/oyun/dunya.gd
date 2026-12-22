@@ -271,6 +271,7 @@ func _coklu(mesh: Mesh, donusumler: Array[Transform3D], m: Material = null, golg
 	add_child(mmi)
 	return mmi
 
+const Atmosfer := preload("res://kod/oyun/atmosfer.gd")
 const GunIsigi := preload("res://kod/oyun/gun_isigi.gd")
 var _isik: GunIsigi
 const Yagis := preload("res://kod/oyun/yagis.gd")
@@ -365,9 +366,11 @@ func kampanya_isigi(saat: float) -> void:
 	_savas_saati = saat
 	if _isik == null:
 		_isik = GunIsigi.new(ortam, gunes)
+		_isik.gece_poz = 2.0
 		_yagis = Yagis.new()
 		add_child(_yagis)
-	_yagis.uygula(_isik, saat, biyom)
+	# Turnuva gündüz yapılır: hangi saatte girilirse girilsin arena öğle sonrası ışığındadır
+	_yagis.uygula(_isik, floorf(saat / 24.0) * 24.0 + 13.0 if arena and is_finite(saat) else saat, biyom)
 	_hava = Hava.durum(saat, biyom)
 	if _zemin_mat != null:
 		var h := _hava
@@ -408,41 +411,16 @@ func _ayarlar_uygula() -> void:
 
 func _ortam() -> void:
 	var we := WorldEnvironment.new()
-	ortam = Environment.new()
-	var gok := Sky.new()
-	var gm := PanoramaSkyMaterial.new()
-	gm.panorama = load(DOGA + "gok/gok.png")
-	gok.sky_material = gm
-	gok.radiance_size = Sky.RADIANCE_SIZE_64
-	ortam.background_mode = Environment.BG_SKY
-	ortam.sky = gok
+	var tur := "vitrin" if _vitrin else ("turnuva" if arena else "savas")
+	ortam = Atmosfer.ortam(tur)
 	ortam.sky_rotation = Vector3(0, GOK_DONUS, 0)
-	ortam.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	ortam.ambient_light_energy = 0.9
-	ortam.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	ortam.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	ortam.tonemap_exposure = 0.95
-	ortam.tonemap_white = 6.0
-	ortam.glow_enabled = true
-	ortam.glow_intensity = 0.35
-	ortam.glow_bloom = 0.05
-	ortam.glow_hdr_threshold = 1.2
-	ortam.fog_enabled = true
-	ortam.fog_light_color = BOLGE[biyom][5]
-	ortam.fog_sun_scatter = 0.25
-	ortam.fog_density = BOLGE[biyom][6]
-	ortam.fog_sky_affect = 0.0
-	ortam.fog_aerial_perspective = 0.15
-	ortam.adjustment_enabled = true
-	# Orta çağ tonu: doygunluk düşük, hafif sıcak (bkz. güneş rengi)
-	ortam.adjustment_saturation = 0.86
-	ortam.adjustment_contrast = 1.06
-	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
-		# Web'deki basit render (Compatibility) farklı ton eşler: dengele.
-		ortam.ambient_light_energy = 0.6
-		ortam.tonemap_exposure = 0.82
-		ortam.adjustment_saturation = 0.78
-		ortam.adjustment_contrast = 1.1
+	if tur == "vitrin":
+		ortam.fog_light_color = BOLGE[biyom][5]
+		ortam.fog_density = BOLGE[biyom][6]
+	elif tur == "savas":
+		# Bölgenin kendi sisi, öğleden sonra pusuyla karışır
+		ortam.fog_light_color = (BOLGE[biyom][5] as Color).lerp(ortam.fog_light_color, 0.5)
+		ortam.fog_density = minf(0.0075, ortam.fog_density * 0.6 + float(BOLGE[biyom][6]))
 	we.environment = ortam
 	add_child(we)
 
@@ -461,6 +439,8 @@ func _ortam() -> void:
 	gunes.shadow_enabled = true
 	gunes.shadow_blur = 1.2
 	gunes.directional_shadow_max_distance = 40
+	if tur != "vitrin":
+		Atmosfer.gunes(tur, gunes)
 
 # ---------------------------------------------------------------- zemin
 
