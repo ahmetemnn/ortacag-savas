@@ -77,7 +77,7 @@ static func kur(ad: String, kiyi := 0) -> Dictionary:
 		"mekanlar": MEKANLAR, "yari": YARI, "giris": GIRIS, "bakis": {"kapi": Vector2(0, -1), "pazar": Vector2(1, 0)}}
 
 ## 0.62: oyuncunun yapıları meydana en yakın evlerin arsasına kurulur. Her türün arsası sabittir;
-## ölçü, sokak ve kapılar değişmez. Pazar, kışla, kervansaray (han) ve liman zaten şehirde: yükselirler.
+## ölçü, sokak ve kapılar değişmez. Kışla, kervansaray (han) ve liman zaten şehirde: yükselir. Pazarın tezgâhları zenginleşir.
 const ARSALI := ["ibadethane", "meydan", "mahkeme", "hazine", "lonca", "hamam", "medrese", "sifahane", "karakol",
 	"firin", "kuyu", "ambar", "gozetleme", "hara", "degirmen"]
 const EV_YAPISI := ["kisla", "han", "liman"]
@@ -85,16 +85,39 @@ const EV_YAPISI := ["kisla", "han", "liman"]
 static func yapilari_isle(plan: Dictionary, seviyeler: Dictionary, insaat: Dictionary) -> void:
 	var evler: Array = plan["binalar"].filter(func(b): return b["tur"] == "ev")
 	evler.sort_custom(func(a, c): return (a["merkez"] as Vector2).length_squared() < (c["merkez"] as Vector2).length_squared())
+	# Önce cephesi açık arsalar: yapının kapısı komşu duvara bakmasın
+	var acik := evler.filter(func(b): return _acik_yon(plan, b) != Vector2.ZERO)
+	evler = acik + evler.filter(func(b): return not acik.has(b))
 	plan["sur_sv"] = int(seviyeler.get("sur", 0))
+	plan["insaat"] = insaat.get("tur", "")
+	plan["seviyeler"] = seviyeler
+	for t in plan["tezgahlar"]:
+		t["seviye"] = int(seviyeler.get("pazar", 0))
 	for i in mini(ARSALI.size(), evler.size()):
 		var tur: String = ARSALI[i]
 		var sv := int(seviyeler.get(tur, 0))
 		var suren: bool = insaat.get("tur", "") == tur
 		if sv > 0 or suren:
 			evler[i].merge({"tur": "yapi", "yapi": tur, "seviye": sv, "insaat": suren, "h": 2.4 + 0.9 * maxi(1, sv)}, true)
+			var yon := _acik_yon(plan, evler[i])
+			if yon != Vector2.ZERO:
+				evler[i]["yon"] = yon
 	for b in plan["binalar"]:
 		if b["tur"] in EV_YAPISI:
 			b["h"] += 0.7 * int(seviyeler.get(b["tur"], 0))
+
+## Binanın önü açık olan yönü; önce kendi cephesi. Hiçbiri açık değilse sıfır.
+static func _acik_yon(plan: Dictionary, b: Dictionary) -> Vector2:
+	var m: Vector2 = b["merkez"]
+	for yon: Vector2 in [b["yon"], Vector2(0, -signf(m.y)), Vector2(0, signf(m.y)), -b["yon"]]:
+		if yon == Vector2.ZERO:
+			continue
+		var on := Rect2(m - b["boyut"] * 0.4, b["boyut"] * 0.8)
+		on.position += yon * (absf((b["boyut"] as Vector2).dot(yon)) + 1.0)
+		if absf(m.y + yon.y * 9.0) < YARI - 2.0 and absf(m.x + yon.x * 9.0) < YARI - 2.0 \
+				and not (plan["binalar"] + plan["tezgahlar"]).any(func(x): return on.intersects(alan(x))):
+			return yon
+	return Vector2.ZERO
 
 static func _orta(satir: int) -> float:
 	return (HUCRE[satir].x + HUCRE[satir].y) * 0.5

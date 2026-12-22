@@ -4,7 +4,7 @@ extends RefCounted
 ##
 ## Durum y["kent"] sözlüğünde, yalnız oyuncunun şehirlerinde tutulur; yoksa olağan sayılır:
 ##  sadakat, guvenlik 0..100 · oran nüfusun olağana oranı · senlik, devriye bittikleri gün
-## Olağan aralıkta (40..75) gelir değişmez: eski kayıtların kazancı aynı kalır.
+## 55 sadakat ve 50 güvenlik gelirin değişmediği noktadır: eski kayıtların kazancı aynı kalır.
 
 const Insaat := preload("res://kod/kampanya/insaat.gd")
 ## Seviye başına etki. vergi/nufus/isletme/ogrenme/sur yüzde, refah günlük puan, gerisi doğrudan sayı.
@@ -14,7 +14,7 @@ const ETKI := {
 	"kuyu": {"nufus": 4, "refah": 0.03}, "hamam": {"sadakat": 4, "nufus": 2}, "ibadethane": {"sadakat": 6},
 	"medrese": {"ogrenme": 4}, "sifahane": {"sifa": 1}, "degirmen": {"refah": 0.06},
 	"firin": {"nufus": 4, "sadakat": 2}, "han": {"vergi": 4}, "hara": {"suvari": 1},
-	"lonca": {"isletme": 4}, "liman": {"vergi": 8, "isletme": 2}, "meydan": {"sadakat": 5},
+	"lonca": {"isletme": 10}, "liman": {"vergi": 8, "isletme": 2}, "meydan": {"sadakat": 5},
 	"mahkeme": {"guvenlik": 4, "sadakat": 2}, "hazine": {"vergi": 7},
 }
 const ETKI_METNI := {
@@ -24,8 +24,8 @@ const ETKI_METNI := {
 }
 const ACIKLAMA := {
 	"pazar": "Tezgâhlar çoğaldıkça bac parası artar.", "ambar": "Kıtlık günlerine tahıl saklar.",
-	"kisla": "Surlarda daha çok asker barınır.", "karakol": "Bekçiler sokakları gece gündüz dolaşır.",
-	"sur": "Taş üstüne taş: kuşatan daha çok kan döker.", "gozetleme": "Yaklaşanı uzaktan görür, çanı çalar.",
+	"kisla": "Surlarda daha çok asker barınır, garnizonun daha çabuk dolar.", "karakol": "Bekçiler sokakları gece gündüz dolaşır.",
+	"sur": "Taş üstüne taş: kuşatan daha çok kan döker.", "gozetleme": "Yaklaşan düşman lordunu ve asker sayısını haber verir. Her seviye daha uzağı görür.",
 	"kuyu": "Temiz su, kalabalık mahalle demektir.", "hamam": "Halk burada yıkanır, dertleşir, sevinir.",
 	"ibadethane": "Her inançtan insanın duası bu çatı altında.", "medrese": "Hocaları sana da öğretir. Yalnız en yüksek medresen sayılır.",
 	"sifahane": "Yatak, sargı ve bilgili eller.", "degirmen": "Unu bol şehir çabuk zenginleşir.",
@@ -41,6 +41,8 @@ const YUKSEK := 75.0
 const SENLIK_SURE := 8
 const SENLIK_ARA := 20
 const DEVRIYE_SURE := 10
+const KULE_MENZIL := 18.0  # gözetleme kulesinin seviye başına gördüğü uzaklık
+static var _uyari := {}     # düşman ordusu -> son haber günü (kayda yazılmaz)
 
 # ---------------------------------------------------------------- durum
 
@@ -142,7 +144,7 @@ static func sadakat_kalemleri(y: Dictionary) -> Array:
 	k.append(["Asayiş", clampf((deger(y, "guvenlik") - 50.0) * 0.2, -10.0, 8.0)])
 	if K.krallik_savasta(y["krallik"]):
 		k.append(["Savaş", -5.0])
-	if y.get("kamp_var", false):
+	if y.get("kamp_var", false) and deger(y, "devriye") <= K.gun():
 		k.append(["Yakında haydut kampı", -6.0])
 	if K.statu == "kral" and K.yasa in ["halk", "hazine"]:
 		k.append(["Yasan", 6.0 if K.yasa == "halk" else -6.0])
@@ -158,7 +160,7 @@ static func guvenlik_kalemleri(y: Dictionary) -> Array:
 		k.append(["Küskün halk", -8.0])
 	if K.krallik_savasta(y["krallik"]):
 		k.append(["Savaş", -4.0])
-	if y.get("kamp_var", false):
+	if y.get("kamp_var", false) and deger(y, "devriye") <= K.gun():
 		k.append(["Yakında haydut kampı", -14.0])
 	if deger(y, "devriye") > K.gun():
 		k.append(["Ek devriye", 18.0])
@@ -176,18 +178,20 @@ static func hedef(y: Dictionary, ad: String) -> float:
 		o -= maxf(0.0, DUSUK - deger(y, d)) * 0.005
 	return clampf(o + maxf(0.0, deger(y, "sadakat") - YUKSEK) * 0.004, 0.5, 2.0)
 
-## Vergiye çarpan: küskün halk ödemez, hırsız kasaya ortak olur, kalabalık şehir çok öder.
+## Vergiye çarpan: hoşnut ve güvenli şehir biraz fazla öder; küskün halk ödemez, hırsız kasaya
+## ortak olur; kalabalık şehir çok öder.
 static func vergi_carpani(y: Dictionary) -> float:
 	if not yonetilen(y) or not y.get("kent") is Dictionary:
 		return 1.0
 	var s := deger(y, "sadakat")
-	var c := 1.0 - maxf(0.0, DUSUK - s) * 0.01 + maxf(0.0, s - YUKSEK) * 0.004
-	c *= 1.0 - maxf(0.0, DUSUK - deger(y, "guvenlik")) * 0.005
+	var c := 1.0 - maxf(0.0, DUSUK - s) * 0.01 + maxf(0.0, s - OLAGAN["sadakat"]) * 0.003
+	var g := deger(y, "guvenlik")
+	c *= 1.0 - maxf(0.0, DUSUK - g) * 0.005 + maxf(0.0, g - OLAGAN["guvenlik"]) * 0.002
 	return c * clampf(deger(y, "oran"), 0.75, 1.4)
 
 ## Surun gücü: yapılar güçlendirir; seven halk savunur, küskün halk kapıyı aralar.
 static func sur_carpani(y: Dictionary) -> float:
-	var c: float = Kampanya.SUR_CARPANI + etki(y, "sur") / 100.0
+	var c: float = Kampanya.SUR_CARPANI * (1.0 + etki(y, "sur") / 100.0)
 	if yonetilen(y):
 		var s := deger(y, "sadakat")
 		c += 0.15 if s > YUKSEK else (-0.2 if s < 25.0 else 0.0)
@@ -219,15 +223,30 @@ static func gunluk() -> void:
 				K.haber("Gün %d: %s" % [K.gun(), ("%s halkı senden soğudu, vergiyi eksik ödüyor." if ad == "sadakat" else "%s sokaklarında hırsızlık arttı, kasaya giren azaldı.") % y["ad"]])
 			elif once <= YUKSEK and k[ad] > YUKSEK and ad == "sadakat":
 				K.haber("Gün %d: %s halkı seni bağrına bastı." % [K.gun(), y["ad"]])
+		_kule_uyarisi(y)
 		k["oran"] = move_toward(float(k["oran"]), hedef(y, "oran"), 0.01)
+
+## Gözetleme kulesi yaklaşan düşman lordunu haber verir; aynı ordu için dört günde bir.
+static func _kule_uyarisi(y: Dictionary) -> void:
+	var K := Kampanya
+	var menzil := KULE_MENZIL * K.bina_seviye(y, "gozetleme")
+	if menzil <= 0.0:
+		return
+	for o in K.ordular:
+		if o["tur"] != "lord" or not K.oyuncuya_dusman(o["krallik"]) or o.get("durum", "") == "yenik" or (o["konum"] as Vector2).distance_to(y["konum"]) > menzil:
+			continue
+		if K.gun() - int(_uyari.get(o["id"], -9)) in range(0, 4):
+			continue
+		_uyari[o["id"]] = K.gun()
+		K.haber("Gün %d: %s kulesi düşmanı gördü: %s, %d asker." % [K.gun(), y["ad"], o["ad"], K.toplam(o["birlik"])])
 
 # ---------------------------------------------------------------- buyruklar
 
 static func senlik_bedeli(y: Dictionary) -> int:
-	return 80 + nufus(y) / 60
+	return 40 + nufus(y) / 200
 
 static func devriye_bedeli(y: Dictionary) -> int:
-	return 60 + nufus(y) / 120
+	return 30 + nufus(y) / 300
 
 static func senlik(y: Dictionary) -> String:
 	var K := Kampanya
@@ -242,6 +261,9 @@ static func senlik(y: Dictionary) -> String:
 	var k := durum(y)
 	k["senlik"] = K.gun() + SENLIK_SURE
 	k["sadakat"] = minf(100.0, float(k["sadakat"]) + 8.0)
+	K.un += 1
+	if y.has("gonullu"):  # davulu duyan gençler yazılır
+		y["gonullu"]["piyade"] = int(y["gonullu"].get("piyade", 0)) + 3
 	return ""
 
 static func devriye(y: Dictionary) -> String:

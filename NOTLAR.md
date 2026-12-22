@@ -903,3 +903,10 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 ### 0.61.0 · İşletmeler
 
 `atolye_kar` ve `atolye_adet` `Isletme`'ye devreder. Kâr gerçek mal akışından değil soyut formülden çıkar; ürünü bedelsiz ambara vermek sömürü olur, bu yüzden mal payı kâr tutarına bölünerek hesaplanır. Ambar satışı birim birim fiyat düşürür ve mal stoğa döner. `atolye_son` gösterilen kâr, `atolye_giren` kasaya giren altındır.
+
+### 0.62.0 · Yirmi yapı, sadakat, güvenlik ve nüfus
+- Her yapı üç seviye; toplam seviye sınırı 8 + nüfus/800. Yapılar yıkılabilir, altın geri gelmez.
+- Vergi çarpanı: 55 üstü her sadakat puanı +%0,3, 50 üstü her güvenlik puanı +%0,2; 40 altı hızlı ceza. Şenlik (3 gönüllü, 1 ün) ve devriye (kamp zararını keser) buyrukları.
+- Fethedilen şehir 28 sadakatle başlar. Sur çarpanı 1,6 × (1 + yapı) ve halkın sadakati; sahnedeki kuşatmada savunanın becerisine de yansır.
+- Şehir içi arsalar türe göre sabittir ve cephesi açık evlerden seçilir.
+- `kaplama.gd` malzemeleri `kaplama` metası taşır; beden malzemesi bununla ayırt edilir (köşe rengi bayrağı içe aktarılan modelde de açıktır).

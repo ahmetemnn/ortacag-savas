@@ -1915,7 +1915,7 @@ func _gun_gecti() -> void:
 				Birlikler.garnizon_kadrosu(y)
 			var bos := garnizon_siniri(y) - toplam(gz)
 			if bos > 0 and randf() < 0.7:
-				var ek := krallik_birligi(y["krallik"], 3)
+				var ek := krallik_birligi(y["krallik"], 3 + (bina_seviye(y, "kisla") if y["sahip"] == "Sen" else 0))
 				for t in ek:
 					var al := mini(bos, int(ek[t]))
 					gz[t] = int(gz.get(t, 0)) + al
@@ -2009,7 +2009,7 @@ func kusatma_kurulumu(y: Dictionary) -> Dictionary:
 		kadro[cift[0]].shuffle()
 	return {"m_ok": Ikmal.ok_orani(o), "m_yorgun": Ikmal.yorgunluk_etkisi(), "muttefik": m, "dusman": g,
 		"m_renk": renk(o), "d_renk": kd["renk"], "m_model": model(o), "d_model": kd["model"],
-		"m_boluk": _boluk(o), "d_boluk": kd["piyade"], "d_beceri": maxf(0.1, float(kd["beceri"]) + 0.05 - Yoldas.etki("muhendis") * 0.004), "m_dal": Yoldas.savas_dallari(),
+		"m_boluk": _boluk(o), "d_boluk": kd["piyade"], "d_beceri": maxf(0.1, float(kd["beceri"]) + 0.05 + (Yapi.sur_carpani(y) - SUR_CARPANI) * 0.25 - Yoldas.etki("muhendis") * 0.004), "m_dal": Yoldas.savas_dallari(),
 		"m_kadro": kadro, "m_komutan": Birlikler.etkin_komutan(o),
 		"m_beceri": 0.36 + ortalama_kademe(o) * 0.17, "m_moral": moral, "m_can": can_yuzde,
 		"biyom": biyom(y["konum"].x, y["konum"].y), "dusman_adi": y["ad"] + " garnizonu", "kusatma": true,

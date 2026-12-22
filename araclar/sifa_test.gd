@@ -20,6 +20,7 @@ func _ready() -> void:
 	K.yuva = YUVA
 	K.yeni_oyun("tuccar", 0, false)
 	K.un = 300
+	seed(57)  # yaralı payı 1200 örnekle ölçülür: şansa kalmasın
 	_yarali()
 	_bakim()
 	_sifahane()

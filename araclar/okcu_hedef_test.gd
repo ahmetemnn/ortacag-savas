@@ -22,14 +22,17 @@ func _ready() -> void:
 	add_child(o)
 	o.set_physics_process(false)
 	var yakin := asker(1, Vector3(0, 0, -10))
-	var uzak := asker(1, Vector3(10, 0, -10))
-	uzak.tur_adi = "Okçu"
+	# Okçu adıyla değil gövdesiyle tanınır (0.55'te birlik adları çoğaldı)
+	var uo := Okcu.olustur(1, Color.RED, "Okçu", 0.8)
+	uo.position = Vector3(10, 0, -10)
+	add_child(uo)
+	uo.set_physics_process(false)
+	var uzak: Savasci = uo.savasci
 	await get_tree().physics_frame
 	denetle(o._hedef_sec() == uzak, "Tehlikeli okçu önceliği")
 	uzak.kaciyor = true
 	denetle(o._hedef_sec() == yakin, "Kaçan okçu önceliğini kaybeder")
 	uzak.kaciyor = false
-	uzak.tur_adi = "Piyade"
 	var dost := asker(0, Vector3(0, 0, -2))
 	await get_tree().physics_frame
 	denetle(o._hedef_sec() == uzak, "Dostun kapattığı hat yerine açık hedef")
@@ -58,6 +61,7 @@ func _ready() -> void:
 			atis += 1
 	denetle(atis == 0, "Duvara atma")
 	duvar.position.x = -20
+	uzak.kaciyor = true  # öncelik yeniden yakındakinde
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	denetle(o._hedef_sec() == yakin, "Hat tekrar açıldı")

@@ -63,6 +63,12 @@ func _plan(sehirler: Array) -> void:
 				var_[b.yapi] = b
 			denetle(b.merkez == once.binalar[i].merkez and b.boyut == once.binalar[i].boyut, "arsa değişmez")
 		denetle(var_.size() == Plan.ARSALI.size(), "%s: bütün yapılar yer buldu (%d)" % [y.ad, var_.size()])
+		var kapali := 0
+		for t in var_:
+			var on := Rect2(var_[t].merkez + var_[t].yon * (absf((var_[t].boyut as Vector2).dot(var_[t].yon)) * 0.5 + 1.5) - Vector2(0.4, 0.4), Vector2(0.8, 0.8))
+			if p.binalar.any(func(b): return on.intersects(Plan.alan(b))):
+				kapali += 1
+		denetle(kapali == 0, "%s: yapıların önü açık (%d kapalı)" % [y.ad, kapali])
 		denetle(var_.hamam.insaat and not var_.lonca.insaat, "iskele yalnız süren işte")
 		# Tek yapı kurulunca yeri, hepsi kuruluyken olduğu yerdir
 		var tek := Plan.kur(y.ad, kiyi)
@@ -77,12 +83,31 @@ func _etkiler(y: Dictionary) -> void:
 	denetle(K.Yapi.durum(y).sadakat == 55.0 and K.vergi_geliri(y) == taban, "olağan halde vergi değişmez")
 	y.binalar = {"pazar": 1, "han": 1, "hazine": 1, "sur": 2, "gozetleme": 1, "kisla": 1, "ambar": 1}
 	denetle(K.vergi_geliri(y) == roundi(80 * 1.21), "vergi yapıları toplanır")
-	denetle(is_equal_approx(K.Yapi.sur_carpani(y), 1.88), "sur ve kule")
+	denetle(is_equal_approx(K.Yapi.sur_carpani(y), 1.6 * 1.28), "sur ve kule")
 	denetle(K.garnizon_siniri(y) == 36, "kışla")
 	y.kent.sadakat = 20.0
-	denetle(K.vergi_geliri(y) < 97 * 0.85 and K.Yapi.sur_carpani(y) < 1.7, "küskün halk")
+	denetle(K.vergi_geliri(y) < 97 * 0.85 and K.Yapi.sur_carpani(y) < 1.9, "küskün halk")
 	y.kent.sadakat = 90.0
-	denetle(K.vergi_geliri(y) > 97 and K.Yapi.sur_carpani(y) > 2.0, "seven halk")
+	denetle(K.vergi_geliri(y) > 97 and K.Yapi.sur_carpani(y) > 2.1, "seven halk")
+	var kolay: float = K.kusatma_kurulumu(y).d_beceri
+	y.binalar.sur = 3
+	denetle(K.kusatma_kurulumu(y).d_beceri > kolay, "sur sahnedeki kuşatmayı da zorlaştırır")
+	y.kent.sadakat = 73.0
+	denetle(K.vergi_geliri(y) > 97, "tek ibadethane bile gelirde görünür")
+	y.binalar.gozetleme = 3
+	var d: Dictionary = K.ordular.filter(func(o): return o.tur == "lord" and o.krallik != y.krallik)[0]
+	var eski: Vector2 = d.konum
+	d.konum = y.konum + Vector2(20, 0)
+	K.savaslar.append([y.krallik, d.krallik])
+	K.oyuncu_krallik = y.krallik
+	K.statu = "vasal"
+	K.Yapi._uyari.clear()
+	K.Yapi._kule_uyarisi(y)
+	denetle(K.Yapi._uyari.has(d.id), "kule düşmanı haber verir")
+	d.konum = eski
+	K.savaslar.clear()
+	K.statu = "bagimsiz"
+	K.oyuncu_krallik = -1
 	y.kent.sadakat = 55.0
 	var h: float = K.ogrenme_hizi("ticaret")
 	y.binalar.medrese = 3
@@ -199,6 +224,11 @@ func _pencereler(y: Dictionary) -> void:
 	K.altin = 5000
 	y.erase("insaat")
 	ui._sehir_yonet(y)
+	var kapan := 0
+	for c in ui._pencere.find_children("*", "ScrollContainer", true, false)[0].get_child(0).find_children("*", "Control", true, false):
+		if c.mouse_filter == Control.MOUSE_FILTER_STOP:
+			kapan += 1
+	denetle(kapan == 0, "liste her yerden kayar (%d)" % kapan)
 	var kartlar := ui._pencere.find_children("Yapi_*", "Button", true, false)
 	denetle(kartlar.size() == (20 if K.Yapi.kiyi(y.konum) != 0 else 19), "yapı kartları (%d)" % kartlar.size())
 	for tur in K.Insaat.TURLER:

@@ -24,6 +24,7 @@ static func malzeme(ad: String, triplanar := true, olcek := 0.0) -> StandardMate
 	var k := "%s%s%.2f" % [ad, triplanar, olcek]
 	if not _onbellek.has(k):
 		var m: StandardMaterial3D = load("res://materyaller/%s.tres" % ad).duplicate()
+		m.set_meta(&"kaplama", ad)
 		m.vertex_color_use_as_albedo = true
 		m.vertex_color_is_srgb = true
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED

@@ -247,12 +247,12 @@ func _bina(p: Dictionary, r: RandomNumberGenerator) -> void:
 		HaritaSahne.silindir(st, _m + Vector3(0, 0.71, 0), 1.25, 0.02, Color(0.2, 0.36, 0.42), 10)
 		carpisma(_m + Vector3(0, 0.8, 0), Vector3(2.8, 1.6, 2.8))
 		return
+	if tur == "yapi":  # açık yapıların çarpışması kendi parçalarında
+		_yapi(p, en, der, h, duvar, cati)
+		return
 	carpisma(_m + Vector3(0, h * 0.5, 0), Vector3(p["boyut"].x, h, p["boyut"].y))
 	if p.get("harap", false):
 		_harabe(en, der, h, r)
-		return
-	if tur == "yapi":
-		_yapi(p, en, der, h, duvar, cati)
 		return
 	if tur == "degirmen":
 		_degirmen(h)
@@ -309,6 +309,9 @@ func _yapi(p: Dictionary, en: float, der: float, h: float, duvar: Color, cati: C
 	var s: int = p["seviye"]
 	var tas: Color = b["tas"].lightened(0.06 * maxi(0, s - 1))
 	var ahsap := Color(0.36, 0.26, 0.16)
+	var dolu: float = 1.5 if s == 0 else h
+	if s == 0 or tur not in ["meydan", "kuyu"]:
+		carpisma(_m + Vector3(0, dolu * 0.5, 0), Vector3(p["boyut"].x, dolu, p["boyut"].y))
 	if p["insaat"]:
 		# İskele: direkler, iki kat kalas
 		var ih := h + 0.8
@@ -334,11 +337,14 @@ func _yapi(p: Dictionary, en: float, der: float, h: float, duvar: Color, cati: C
 				for j in [-1.0, 1.0]:
 					_k(sa, yan + j * 0.75, 0, 0.6, Vector3(0.14, 2.2, 0.14), ahsap)
 				_besik(yan, 2.2, 0.6, 1.8, 0.6, 1.5, cati)
+				carpisma(_nokta(yan, 0.6, 0.6), Vector3(1.6, 1.2, 1.6))
 			_k(st, 0, 0, -f + 0.3, Vector3(en, 1.2 + s * 0.5, 0.5), tas)
+			carpisma(_nokta(0, 1.0, -f + 0.3), Vector3(en, 2.0, 0.5) if absf(_on.z) > 0.5 else Vector3(0.5, 2.0, en))
 			return
 		"meydan":
-			_k(st, 0, 0, 0, Vector3(en, 0.3, der), tas.lightened(0.08))
-			HaritaSahne.silindir(st, _m + Vector3(0, 0.3, 0), 1.3, 0.5, tas, 8)
+			_k(st, 0, 0, 0, Vector3(en, 0.06, der), tas.lightened(0.08))
+			carpisma(_m + Vector3(0, 1.2, 0), Vector3(2.2, 2.4, 2.2))
+			HaritaSahne.silindir(st, _m + Vector3(0, 0.06, 0), 1.3, 0.74, tas, 8)
 			HaritaSahne.silindir(st, _m + Vector3(0, 0.8, 0), 0.4, 1.2 + s * 0.8, tas.lightened(0.1), 8)
 			HaritaSahne.kure(st, _m + Vector3(0, 2.2 + s * 0.8, 0), 0.5, renk2)
 			for i in s + 1:
@@ -387,9 +393,9 @@ func _yapi(p: Dictionary, en: float, der: float, h: float, duvar: Color, cati: C
 				_k(st, (i - 1.5) * en / 3.6, 0, f + 0.55, Vector3(0.32, 2.7, 0.32), tas.lightened(0.15))
 			_k(st, 0, 2.7, f + 0.45, Vector3(en, 0.3, 0.8), tas.lightened(0.08))
 		"sifahane":
-			_k(sk, en * 0.32, 1.7, f + 0.08, Vector3(0.9, 1.3, 0.06), Color(0.88, 0.86, 0.8))
-			_k(sk, en * 0.32, 1.95, f + 0.12, Vector3(0.22, 0.8, 0.05), Color(0.3, 0.5, 0.3))
-			_k(sk, en * 0.32, 2.24, f + 0.12, Vector3(0.65, 0.22, 0.05), Color(0.3, 0.5, 0.3))
+			_k(sk, en * 0.32, 2.35, f + 0.08, Vector3(0.9, 1.0, 0.06), Color(0.88, 0.86, 0.8))
+			_k(sk, en * 0.32, 2.45, f + 0.12, Vector3(0.22, 0.8, 0.05), Color(0.3, 0.5, 0.3))
+			_k(sk, en * 0.32, 2.74, f + 0.12, Vector3(0.65, 0.22, 0.05), Color(0.3, 0.5, 0.3))
 		"firin":
 			HaritaSahne.kure(st, _nokta(en * 0.3, 0.2, f + 0.1), 0.85, Color(0.55, 0.35, 0.25))
 			_k(st, en * 0.3, h * 0.5, -f * 0.2, Vector3(0.8, h * 0.5 + 1.6 + s * 0.4, 0.8), tas.darkened(0.2))
@@ -705,6 +711,13 @@ func _tezgah(p: Dictionary, r: RandomNumberGenerator) -> void:
 	for i in 6:
 		var mal: Color = [Color(0.75, 0.25, 0.15), Color(0.8, 0.62, 0.2), Color(0.35, 0.5, 0.2), Color(0.55, 0.38, 0.24)][r.randi() % 4]
 		_k(sa, -1.3 + i * 0.52, 0.95, 0.35, Vector3(0.42, r.randf_range(0.12, 0.3), 0.55), mal)
+	# Pazar yükseldikçe: yan yük yığını, sancak
+	var s := int(p.get("seviye", 0))
+	for i in s:
+		_k(sa, 1.95, 0.42 * i, 0.5 - 0.1 * i, Vector3(0.55, 0.4, 0.6), Color(0.6, 0.46, 0.26).darkened(0.08 * i))
+	if s >= 2:
+		_k(sa, -1.55, 2.5, -1.0, Vector3(0.1, 1.5, 0.1), ahsap.darkened(0.2))
+		_k(sk, -1.1, 3.2, -1.0, Vector3(0.8, 0.7, 0.05), renk if s == 2 else renk2)
 	carpisma(_m + Vector3(0, 1.1, 0), Vector3(3.4, 2.2, 2.2))
 
 func _surlar(kiyi: int, sv_sur := 0) -> void:

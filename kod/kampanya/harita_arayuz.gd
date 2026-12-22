@@ -754,7 +754,7 @@ func _sehir_yonet(y: Dictionary, klandan := false, kaydirma := 0) -> void:
 	_kent_karti(hal, "Vergi geliri", "günde %d altın" % K.vergi_geliri(y), "hazinende %d" % K.altin, Tema.ALTIN_ACIK)
 	for ad in [["Sadakat", Y.sadakat_kalemleri(y)], ["Güvenlik", Y.guvenlik_kalemleri(y)]]:
 		_bos_satir(ic, "%s: %s" % [ad[0], ", ".join(ad[1].map(func(x): return "%s %+d" % [x[0].to_lower(), roundi(x[1])]))])
-	_bos_satir(ic, "Garnizon %d/%d. Sadakat ya da güvenlik 40'ın altına inerse vergi azalır, sadakat 75'i aşarsa artar ve halk surları savunur." % [K.toplam(K.garnizon(y)), K.garnizon_siniri(y)])
+	_bos_satir(ic, "Garnizon %d/%d. Hoşnut ve güvenli şehir daha çok vergi öder. İkisinden biri 40 puanın altına inerse vergi hızla azalır. Sadakat 75 puanı aşarsa halk da surları savunur." % [K.toplam(K.garnizon(y)), K.garnizon_siniri(y)])
 	# Vergi ve buyruklar
 	var s := _kart_kutusu(ic)
 	_isletme_yazisi(s, "Vergi: %s" % K.VERGI_AD[K.vergi_kademesi(y)].to_lower())
@@ -762,7 +762,7 @@ func _sehir_yonet(y: Dictionary, klandan := false, kaydirma := 0) -> void:
 		var kademe := i
 		_dugme(s, "%s · %d altın" % [K.VERGI_AD[i], K.vergi_geliri(y, i)], func(): tazele.call(K.vergi_sec(y, kademe))).disabled = i == K.vergi_kademesi(y)
 	s = _kart_kutusu(ic)
-	_isletme_yazisi(s, "Şenlik sadakati hemen 8 puan artırır, 8 gün hoşnut tutar. Ek devriye 10 gün güvenliği yükseltir.")
+	_isletme_yazisi(s, "Şenlik sadakati hemen 8 puan artırır, 8 gün hoşnut tutar, 3 gönüllü ve 1 ün getirir. Devriye 10 gün güvenliği yükseltir, haydut kampının zararını keser.")
 	_dugme(s, "Şenlik · %d altın" % Y.senlik_bedeli(y), func(): tazele.call(Y.senlik(y), "Meydanda davullar çalıyor"))
 	_dugme(s, "Devriye · %d altın" % Y.devriye_bedeli(y), func(): tazele.call(Y.devriye(y), "Devriyeler sokağa çıktı"))
 	# Yapılar
@@ -803,6 +803,7 @@ func _sehir_yonet(y: Dictionary, klandan := false, kaydirma := 0) -> void:
 		l.offset_top = u * 1.53
 		l.offset_bottom = -u * 0.06
 		b.add_child(l)
+	_kaydirilir(ic)
 	var alt := HBoxContainer.new()
 	alt.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(alt)
@@ -811,6 +812,12 @@ func _sehir_yonet(y: Dictionary, klandan := false, kaydirma := 0) -> void:
 	else:
 		_dugme(alt, "Geri", func(): yerlesim_ac(y))
 	Ses.ortam_muzik("sehir", "sakin")
+
+## Kaydırılan listede kartlar ve düğmeler sürüklemeyi listeye geçirsin: parmak nereden başlarsa başlasın kayar.
+func _kaydirilir(kok: Control) -> void:
+	for c in kok.find_children("*", "Control", true, false):
+		if c.mouse_filter == Control.MOUSE_FILTER_STOP:
+			c.mouse_filter = Control.MOUSE_FILTER_PASS
 
 func _yapi_resmi(y: Dictionary, tur: String, seviye: int, suren := false) -> YapiResmi:
 	var r := YapiResmi.new()
@@ -867,6 +874,8 @@ func _yapi_penceresi(y: Dictionary, tur: String, klandan := false, kaydirma := 0
 		l.add_theme_color_override("font_color", Tema.ALTIN_ACIK if i == sv else Tema.SOLUK)
 		k.add_child(l)
 	var neden: String = t.hata if t.hata != "" else Y.engel(y, tur)
+	if tur == "lonca" and not y.has("atolye"):
+		_bos_satir(v, "Bu şehirde işletmen yok, lonca şimdilik bir şey kazandırmaz.")
 	if neden != "":
 		_bos_satir(v, neden)
 	var alt := HBoxContainer.new()
@@ -1249,6 +1258,7 @@ func _isletme_penceresi(y: Dictionary, kaydirma := 0) -> void:
 		_dugme(s, "Yüke al", func():
 			var n: int = I.ambardan_al(y, mal)
 			tazele.call("%d %s yüklendi" % [n, K.MALLAR[mal][0].to_lower()] if n > 0 else "Yükünde yer yok")).disabled = var_ == 0
+	_kaydirilir(ic)
 	var alt := HBoxContainer.new()
 	alt.alignment = BoxContainer.ALIGNMENT_CENTER
 	alt.add_theme_constant_override("separation", int(u * 0.3))
