@@ -1,12 +1,18 @@
 # Devam noktası
 
+**0.80.0 · claude/0.80-hikaye → geliştirme dalı · web yayını**
+
+- İsteğe bağlı ana hikâye "Kırık Tahtın Varisleri": on bölüm, her bölümün sonunda üç yollu karar, altı son, ardından serbest oyun. Davet üçüncü günden sonra gelir, reddedilirse Günlük > Hikâye sayfasından başlatılır. Eski kayıtlarda da çalışır.
+- Kod: `hikaye.gd` (durum), `hikaye_bolumleri.gd` (metin ve kararlar), `hikaye_arayuz.gd` (pencereler).
+- Test: `hikaye_test` 792 denetim, 0 hata; altı sonu baştan sona oynar. Telefonda denenmedi. Sıradaki: `PLAN_1_0.md` içindeki 0.81.
+
+## Önceki devam noktası
+
 **0.79.0 · claude/0.79-buyuk-savas → geliştirme dalı**
 
 - Büyük savaşta sahaya sığmayan askerler kampta bekler (`Savas.havuz`), saf seyrelince dalga dalga gelir. Kayıp oranı bütün katılanlara göre hesaplanır. Bozgunda yedekler dağılır, eski cesetler kalkar.
 - Ayarlar: sahadaki asker 30, 45, 60, 100, 180 ve deneysel 250. Özel savaşta iki yan 500'e kadar.
 - Test: `takviye_test` 101 denetim, 0 hata. Telefonda kare hızı ölçülmedi. Sıradaki: 0.80 isteğe bağlı Kırık Tahtın Varisleri, sonra web yayını.
-
-## Önceki devam noktası
 
 **0.78.0 · claude/0.78-savunma → geliştirme dalı**
 

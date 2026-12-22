@@ -61,7 +61,7 @@ const BOLUMLER := [
 		"karar": "Uzun masada sekiz elçi, sekiz ayrı şarap. Herkes birbirinin kadehine bakıyor. Karvhal elçisi baltasını masaya koyuyor, Sereth elçisi gülümsüyor. Söz sana geliyor.",
 		"secenekler": [
 			{"metin": "\"Tacınızı istemiyorum. Yalnız bir daha yanmayacak bir masa istiyorum.\"", "etki": {"adalet": 1, "iliski": 6}, "sonuc": "Önce kimse kıpırdamadı. Sonra Halvenia elçisi tacındaki damlayı söküp masaya bıraktı. Ses, taşa düşen bir yüzük sesiydi."},
-			{"metin": "\"Damlaları vereceksiniz. Bugün isteyerek, yarın mecburen.\"", "etki": {"demir": 2, "iliski": -5, "un": 10}, "sonuc": "Üç elçi masadan kalktı. Beşi kaldı. Kalanların gözünde korku vardı, ama damlalar masadaydı."},
+			{"metin": "\"Damlaları vereceksiniz. Bugün isteyerek, yarın mecburen.\"", "etki": {"demir": 2, "iliski": -5, "un": 10}, "sonuc": "Üç elçi damlalarını masaya fırlatıp kalktı. Beşi kaldı. Kalanların gözünde korku vardı, ama sekiz damla da masadaydı."},
 			{"metin": "Her elçiyle gece ayrı ayrı konuş", "etki": {"golge": 2, "altin": -150}, "sonuc": "Sabaha karşı sekiz elçinin sekizi de yalnız kendisinin seninle anlaştığını sanıyordu. Damlalar sekiz ayrı kesede geldi."},
 		],
 	},
@@ -111,9 +111,9 @@ const BOLUMLER := [
 	},
 	{
 		"ad": "İmparatorun Mirası",
-		"giris": "Mühür tamamlandı. Üç parça ve sekiz damla, ustanın örsünde tek bir güneş oldu. Güneşin arkasında bir yazı çıktı: Solgun Saray'ın altındaki mahzenin yeri.\n\nAurel tahtı kime bıraktığını orada yazmış. Veyl de bunu biliyor.",
+		"giris": "Mühür tamamlandı. İki parça ve sekiz damla, ustanın örsünde tek bir güneş oldu. Güneşin arkasında bir yazı çıktı: Solgun Saray'ın altındaki mahzenin yeri.\n\nAurel tahtı kime bıraktığını orada yazmış. Veyl de bunu biliyor.",
 		"adimlar": [
-			{"tur": "git", "yer": "kale", "uzak": true, "metin": "%s yakınındaki yıkık Solgun Saray'a git"},
+			{"tur": "git", "yer": "kale", "uzak": true, "saray": true, "metin": "%s yakınındaki yıkık Solgun Saray'a git"},
 			{"tur": "asker", "n": 45, "metin": "Son yürüyüş için en az 45 asker topla"},
 		],
 		"karar": "Vasiyet tek satır: \"Tahtı, onu istemeyene bırakıyorum.\" Mahzende ayrıca Aurel'in hazinesi, sekiz krallığın gizli anlaşmaları ve tek bir sandalye var. Sıradan, tahta bir sandalye.",
@@ -128,7 +128,7 @@ const BOLUMLER := [
 		"giris": "Veyl son ordusunu topladı. Bayraklarında hiçbir arma yok, yalnız gri. \"Taht benim olmayacaksa kimsenin olmasın,\" diye haber salmış. Geçtiği yerde tarla bırakmıyor.\n\nYsolde haritaya bakıyor. \"Yalnız gidersek kazanabiliriz,\" diyor. \"Birlikte gidersek kazandığımız bir şeye benzer.\"",
 		"adimlar": [
 			{"tur": "dost", "n": 3, "esik": 10, "un": 150, "metin": "Üç krallıkla ilişkini 10'a çıkar (150 ün de yeter)"},
-			{"tur": "yen", "ad": "Orhan Veyl", "oran": 1.15, "metin": "Orhan Veyl'in son ordusunu yen"},
+			{"tur": "yen", "ad": "Orhan Veyl", "oran": 1.15, "en_az": 50, "metin": "Orhan Veyl'in son ordusunu yen"},
 		],
 		"karar": "Veyl devrilmiş bir arabanın yanında oturuyor. Yaşlı, yorgun, elinde bir avuç kül. \"Ben tahtı yakmadım,\" diyor. \"Taht beni yaktı. Şimdi sıra sende.\"",
 		"secenekler": [
@@ -142,7 +142,7 @@ const BOLUMLER := [
 		"giris": "Solgun Saray'ın avlusu temizlendi. Sekiz krallığın sancakları rüzgârda aynı yöne dalgalanıyor. Ortada o sıradan tahta sandalye duruyor. Herkes sana bakıyor.\n\nBundan sonrası senin sözün.",
 		"adimlar": [
 			{"tur": "bekle", "gun": 1, "metin": "Sancakların toplanmasını bekle"},
-			{"tur": "git", "yer": "sehir", "metin": "Son söz için %s şehrine git"},
+			{"tur": "git", "yer": "kale", "saray": true, "metin": "Son söz için %s yakınındaki Solgun Saray'a dön"},
 		],
 		"karar": "",
 		"secenekler": [],

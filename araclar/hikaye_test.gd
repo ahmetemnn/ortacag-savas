@@ -23,6 +23,7 @@ func _ready() -> void:
 	for c in [[0, "meclis"], [1, "tek_taht"], [2, "golge"], [0, "naip"], [2, "kirik_tac"], [-1, "kul"]]:
 		_oyna(c[0], c[1])
 	_ordu()
+	_inceleme()
 	_kayit()
 	await _pencere()
 	K.kayit_sil(YUVA)
@@ -58,6 +59,8 @@ func _davet() -> void:
 
 func _adimi_bitir() -> void:
 	var a := H.adim()
+	if a["tur"] == "git":
+		K.oyuncu()["konum"] = K.yerlesimler.filter(func(y): return y["ad"] != H.durum()["hedef"])[0]["konum"]
 	denetle(H.denetle() == "", "adım kendiliğinden bitmez: " + a["metin"])
 	match a["tur"]:
 		"git": K.oyuncu()["konum"] = K.yerlesim_bul(H.durum()["hedef"])["konum"]
@@ -132,6 +135,42 @@ func _ordu() -> void:
 	H.durum()["asama"] = "karar"
 	H.sahipsizleri_sil()
 	denetle(H.ordu().is_empty(), "sahipsiz ordu silinir")
+
+func _inceleme() -> void:
+	_yeni()
+	H.basla()
+	H.durum()["asama"] = "adim"
+	H.durum()["bolum"] = 5
+	H.durum()["adim"] = 1
+	var kale: Dictionary = K.yerlesimler.filter(func(y): return y["tur"] == "kale" and K.yer_krallik(y) == 0)[0]
+	var lord: Dictionary = K.ordular.filter(func(x): return x["tur"] == "lord" and x["krallik"] == 1)[0]
+	lord["konum"] = kale["konum"]
+	H.yendin(lord)
+	denetle(H.durum()["sayac"] == 0, "sıradan zafer savunma sayılmaz")
+	lord["durum"] = "kusat"
+	lord["hedef_yer"] = kale["ad"]
+	H.yendin(lord)
+	denetle(H.durum()["sayac"] == 1, "kuşatanı surların önünde yenmek savunmadır")
+	# Pusu, sığmayan asker, saray, ordu boyu
+	K.Kesif.durum()["hal"] = "pusu"
+	denetle(not K.Kesif.pusuya_dustu({"hikaye": 8, "tur": "haydut"}) and K.Kesif.pusuya_dustu({"tur": "haydut"}), "yerinden kıpırdamayan ordu pusuya düşmez")
+	K.Kesif.durum()["hal"] = ""
+	H.durum()["bolum"] = 1
+	H.durum()["asama"] = "karar"
+	K.oyuncu()["birlik"] = {"piyade": K.ordu_siniri(), "okcu": 0, "suvari": 0, "atli_okcu": 0}
+	var altin: int = K.altin
+	denetle(H.karar_ver(1).contains("sığmayan 12") and K.altin == altin + 360, "sığmayan asker altına döner")
+	H.durum()["bolum"] = 7
+	H.durum()["asama"] = "adim"
+	H._adim_kur(0)
+	var saray: String = H.durum()["hedef"]
+	H.durum()["bolum"] = 9
+	H._adim_kur(1)
+	denetle(H.durum()["hedef"] == saray and saray != "", "final aynı sarayda")
+	H.durum()["bolum"] = 8
+	K.oyuncu()["birlik"] = {"piyade": 10, "okcu": 0, "suvari": 0, "atli_okcu": 0}
+	H._adim_kur(1)
+	denetle(K.toplam(H.ordu()["birlik"]) >= 50, "son ordunun tabanı var (%d)" % K.toplam(H.ordu()["birlik"]))
 
 func _kayit() -> void:
 	_yeni()

@@ -1018,3 +1018,11 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 - Kuşatmada garnizonun yedeği yarıdır: takviyesi çarpışmanın dibinde doğduğu için eşit kuvvette savaş yaklaşık üç katına uzuyordu.
 - Takviye, kampın önü düşmanla doluysa kanattan girer. Son bir iki iç kale muhafızı dışarıda kimse kalmayınca silah bırakır.
 - Sunucu işlemcisinde (çizimsiz, başka testler koşarken) ortanca kare süresi 60 kişide 7 ms, 150 kişide 16 ms, 250 kişide 20 ms. Cihaz ölçümü değildir.
+
+### 0.80.0 · Kırık Tahtın Varisleri
+- Durum `Kampanya.hikaye`: aşamalar davet, giriş, adım, karar, bitti. Boş sözlük davetin henüz gelmediğini gösterir. Yüklemede `dogrula` sınırlar, adımı geçmiş hikâye ordusu silinir.
+- Adımlar dünyanın gerçek durumundan ölçülür (varış, asker, ün, dost krallık, zafer, sur, azık, gün). Zor adımların yanında ün seçeneği vardır, böylece hikâye kilitlenmez.
+- Hikâye ordusu (`hikaye` işareti) haydut türündedir, yerinden kıpırdamaz, lordlar karışmaz, pusuya düşmez. Kaybolursa yeniden kurulur. Haydut oyuncu da onunla dövüşebilir.
+- Üç eksen (adalet, demir, gölge) sonları açar: altı puan tek eksenli sonlar, Çocuğun Tahtı için Deva ve dört adalet, Külün Varisi için dört demir ve dört gölge. Kırık Taç her zaman açıktır.
+- Sekizinci bölümdeki kale `saray` olarak saklanır, final aynı yerde geçer. Orduya sığmayan asker ödülü altına döner.
+- İncelemede "son ordunun boyu küçülmüş orduya göre ufalıyor" bulgusu bilinçli ölçekleme sayıldı; yalnız 50 kişilik taban eklendi.
