@@ -82,7 +82,7 @@ static func dogrula(v) -> Dictionary:
 static func etki(ad: String) -> float:
 	if not kral():
 		return 0.0
-	var t: float = Kampanya.Soylular.etki(ad)
+	var t: float = Kampanya.Soylular.etki(ad) + Kampanya.Imparatorluk.etki(ad)
 	if Kampanya.taht.is_empty():
 		return t
 	var d := durum()
