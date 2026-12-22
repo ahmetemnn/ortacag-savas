@@ -113,7 +113,7 @@ static func ac(a) -> void:
 			for k in kl:
 				_oge(a, liste, Arma.yeni(k, u * 0.42), K.kr(k)["ad"], "Yıkıldı" if not K.yasiyor(k) else "%d toprak" % _topraklar(k).size(), k == secim, "krallik", k)
 			_krallik_sayfasi(a, sayfa, int(secim))
-			_gecmis_bolumu(a, sayfa, K.kr(int(secim))["ad"])
+			_gecmis_bolumu(a, sayfa, K.kr(int(secim))["ad"], "krallik")
 		"lord":
 			var lordlar: Array = K.ordular.filter(func(o): return o["tur"] == "lord")
 			lordlar.sort_custom(func(x, y): return x["krallik"] < y["krallik"] or (x["krallik"] == y["krallik"] and x["lord_no"] < y["lord_no"]))
@@ -128,7 +128,7 @@ static func ac(a) -> void:
 				_oge(a, liste, Arma.yeni(o["krallik"], u * 0.36), o["ad"], alt, o["ad"] == secim, "lord", o["ad"])
 			_lord_sayfasi(a, sayfa, String(secim) if secim != null else "")
 			if secim != null:
-				_gecmis_bolumu(a, sayfa, String(secim))
+				_gecmis_bolumu(a, sayfa, String(secim), "lord")
 		"yerlesim":
 			var yl: Array = K.yerlesimler.duplicate()
 			var sira := {"sehir": 0, "kale": 1, "koy": 2}
@@ -143,7 +143,7 @@ static func ac(a) -> void:
 				var simge: String = {"sehir": "sehir", "kale": "kale", "koy": "koy"}[y["tur"]]
 				_oge(a, liste, Ikon.kutu(simge, u * 0.36), y["ad"], YER_TUR[y["tur"]], y["ad"] == secim, "yerlesim", y["ad"])
 			_yerlesim_sayfasi(a, sayfa, String(secim))
-			_gecmis_bolumu(a, sayfa, String(secim))
+			_gecmis_bolumu(a, sayfa, String(secim), "yerlesim")
 		"asker":
 			if secim == null:
 				secim = "piyade"
@@ -168,6 +168,8 @@ static func ac(a) -> void:
 			for yl in yillar:
 				_oge(a, liste, Ikon.kutu("haber", u * 0.36), "%d. yıl" % (yl + 1), "%d olay" % K.tarih.filter(func(x): return maxi(0, int(x[0]) - 1) / 120 == yl).size(), yl == secim, "tarih", yl)
 			_tarih_sayfasi(a, sayfa, secim)
+	a._kaydirilir(liste)
+	a._kaydirilir(sayfa)
 
 const MEVSIM := ["İlkbahar", "Yaz", "Sonbahar", "Kış"]
 
@@ -181,15 +183,26 @@ static func _tarih_sayfasi(a, sayfa: VBoxContainer, yl) -> void:
 	_ust(a, sayfa, Ikon.kutu("haber", a.u * 1.1), "%d. yıl" % (int(yl) + 1), "Gün %d – %d · %d olay" % [int(yl) * 120 + 1, int(yl) * 120 + 120, olaylar.size()], Tema.YAZI)
 	var adlar: Array = K.Tarihce.adlar()
 	var son := -1
-	for x in olaylar.slice(0, 80):
+	if _tarih_yili != int(yl):
+		_tarih_yili = int(yl)
+		_tarih_siniri = 80
+	for x in olaylar.slice(0, _tarih_siniri):
 		var m := (maxi(0, int(x[0]) - 1) % 120) / 30
 		if m != son:
 			son = m
 			_bolum(a, sayfa, MEVSIM[m])
 		a._haber_satiri(sayfa, "%d. gün: %s" % [x[0], x[2]], K.Tarihce.SIMGE[x[1]], adlar)
+	if olaylar.size() > _tarih_siniri:
+		var b: Button = a._dugme(sayfa, "Daha eski olaylar (%d)" % (olaylar.size() - _tarih_siniri), func():
+			_tarih_siniri += 80
+			ac(a))
+		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 
-static func _gecmis_bolumu(a, sayfa: VBoxContainer, ad: String) -> void:
-	var l: Array = Kampanya.Tarihce.gecmis(ad)
+static var _tarih_yili := -1
+static var _tarih_siniri := 80
+
+static func _gecmis_bolumu(a, sayfa: VBoxContainer, ad: String, s: String) -> void:
+	var l: Array = Kampanya.Tarihce.gecmis(ad, s)
 	if l.is_empty():
 		return
 	_bolum(a, sayfa, "Tarihçesi")
