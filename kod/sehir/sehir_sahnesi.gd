@@ -274,6 +274,8 @@ func _saat_uygula() -> void:
 
 func _tabelalar() -> void:
 	for tur in plan["kapilar"]:
+		if tur == "ates":
+			continue  # ateş kendini belli eder, yazısı otağınkine biniyordu
 		var k: Vector2 = plan["kapilar"][tur]
 		# Kapı noktasından cepheye çekik ve alçak: önünde dururken de okunur
 		var h := 2.95

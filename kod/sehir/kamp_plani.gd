@@ -18,7 +18,7 @@ static func kur(asker: int) -> Dictionary:
 		_b("nobetkule", Vector2(15.5, 15.5), Vector2(2.6, 2.6), Vector2(-1, 0), 4.2),
 	]
 	# Asker çadırları: ordu büyüdükçe sıra uzar
-	var yerler := [Vector2(-7.5, 12), Vector2(7.5, 12), Vector2(-7.5, 17), Vector2(-9.5, -17.5), Vector2(9.5, -17.5), Vector2(-16, 0), Vector2(-12.5, 18.5), Vector2(15.5, -17.5), Vector2(-15.5, -17.5), Vector2(19.5, 8.5)]
+	var yerler := [Vector2(-7.5, 12), Vector2(7.5, 12), Vector2(-7.5, 17), Vector2(-9.5, -17.5), Vector2(9.5, -17.5), Vector2(-16, 0), Vector2(-12.5, 18.5), Vector2(15.5, -17.5), Vector2(-15.5, -17.5), Vector2(20.5, 11.4)]
 	for i in clampi(ceili(asker / 8.0), 2, yerler.size()):
 		var p: Vector2 = yerler[i]
 		binalar.append(_b("cadir", p, Vector2(3.4, 3.8), Vector2(0, -1) if p.y > 3.0 else Vector2(0, 1), 2.1))

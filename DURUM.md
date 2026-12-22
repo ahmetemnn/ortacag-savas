@@ -1,5 +1,12 @@
 # Devam noktası
 
+**0.84.0 · claude/0.84-kamp → geliştirme dalı**
+
+- Haritada kamp kurunca "Kampta dolaş": otağda konsey ve günün buyruğu, şifa çadırında yaralı ziyareti, talim alanı, ateş başı, ağırlıklar, nöbet yeri. Kurallar `kod/kampanya/kamp.gd`, sahne `kod/sehir/kamp_sahnesi.gd` (şehir gezisinin alt sınıfı).
+- Test: `kamp_test` 861 denetim, 0 hata. Kampta çizim çağrısı 90-125 (sunucu, yazılımsal çizim). Telefonda denenmedi. Sıradaki: 0.85 demircilik.
+
+## Önceki devam noktası
+
 **0.83.0 · claude/0.83-tarihce → geliştirme dalı**
 
 - Günlük'te haber süzgeci; haberde geçen yer, lord ve krallık adları ansiklopediyi, "Harita" düğmesi yeri açar. Yinelenen haberler tek satırda toplanır.

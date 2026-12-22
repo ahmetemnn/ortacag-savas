@@ -70,7 +70,6 @@ static func talim() -> String:
 		return h
 	var K := Kampanya
 	var o: Dictionary = K.oyuncu()
-	durum()["talim"] = K.gun()
 	var top := maxi(1, K.toplam(o["birlik"]))
 	var kazanc := (4.0 + 0.05 * top) * (1.0 + K.perk("tecrube") + K.ozellik_al("zeka") * 0.03) * (1.25 if not K.Yoldas.gorevde("kaptan").is_empty() else 1.0)
 	if o.has("tecrube"):
@@ -79,6 +78,7 @@ static func talim() -> String:
 				o["tecrube"][t] = float(o["tecrube"][t]) + kazanc * float(o["birlik"][t]) / top
 	K.yetenek_kazan("liderlik", 4.0)
 	_gecir(TALIM_SAAT)
+	durum()["talim"] = K.gun()  # gece yarısını aşan talim yeni günün hakkıdır
 	K.Ikmal.durum()["yorgun"] = minf(100.0, float(K.Ikmal.durum()["yorgun"]) + TALIM_YORGUN)
 	return ""
 
@@ -94,11 +94,11 @@ static func kendin(silah: String) -> String:
 	if h != "":
 		return h
 	var K := Kampanya
-	durum()["kendin"] = K.gun()
 	K.yetenek_kazan(K.SILAH_YETENEGI.get(silah, "tek_el"), 7.0)
 	K.yetenek_kazan("savunma", 3.0)
 	K.can_yuzde = maxf(5.0, K.can_yuzde - 4.0)
 	_gecir(KENDIN_SAAT)
+	durum()["kendin"] = K.gun()
 	return ""
 
 ## Saat ilerler ama uyunmuş sayılmaz: dinlenme payı yalnız kampın kendi payıdır.
@@ -224,7 +224,7 @@ static func konsey() -> Array:
 		l.append([kim.call("izci", "Nöbetçi"), "Görüş alanımızda düşman yok. Bu, orada olmadığı anlamına gelmez."])
 	else:
 		var oran: float = K.guc(o) / maxf(0.1, K.guc(en))
-		l.append([kim.call("izci", "Nöbetçi"), "%s yönünde %s, %d kişi. %s" % [K.Kesif.yon_adi(en["konum"] - o["konum"]), en["ad"], K.toplam(en["birlik"]), "Rahat yeneriz." if oran > 1.6 else ("Başa baş gideriz." if oran > 0.8 else "Bize ağır gelir, uzak duralım.")]])
+		l.append([kim.call("izci", "Nöbetçi"), "%s yönünde %s, %d kişi. %s" % [String(K.Kesif.yon_adi(en["konum"] - o["konum"])).capitalize(), en["ad"], K.toplam(en["birlik"]), "Rahat yeneriz." if oran > 1.6 else ("Başa baş gideriz." if oran > 0.8 else "Bize ağır gelir, uzak duralım.")]])
 	# Yorgunluk ve yaralı
 	var yat: int = K.Sifa.yatan()
 	l.append([kim.call("hekim", "Sargıcı"), ("%d yaralı yatıyor. %s" % [yat, "Bakımları iyi." if K.Sifa.bakim() > 0 else "Sargı yok, ölenler olacak."] if yat > 0 else "Çadırım boş, şükür.") + " Ordu %s." % String(K.Ikmal.yorgunluk_adi()).to_lower()])
