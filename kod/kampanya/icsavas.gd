@@ -7,6 +7,8 @@ const ASI := 9
 const HIZIP_BAG := 36.0      # bu bağlılığın altındaki lord hizbe girer
 const HIZIP_CIK := 52.0      # gönlü alınan lord hizipten ayrılır
 const HIZIP_SURE := 12
+const AF_BEKLEME := 25     # sürgün bu kadar gün dolmadan affedilmez
+const BEYLIK_SURE := 60    # tanınan beylik bundan sonra komşusuna bağlanabilir
 const CEVAP_SURE := 6
 const AYART_ARA := 4
 const YARDIM_BEDEL := 250
@@ -22,7 +24,7 @@ const ISTEKLER := {
 }
 
 static func varsayilan() -> Dictionary:
-	return {"hizip": {}, "taraf": {}, "surgun": [], "hukumdar": {}, "gun": 45, "ayart": 0}
+	return {"hizip": {}, "taraf": {}, "surgun": [], "hukumdar": {}, "gun": 45, "hizip_gun": 0, "ayart": 0}
 
 static func durum() -> Dictionary:
 	if Kampanya.icsavas.is_empty():
@@ -39,6 +41,7 @@ static func dogrula(v) -> Dictionary:
 	var d := varsayilan()
 	var g: int = Kampanya.gun()
 	d["gun"] = _i(v.get("gun"), 0, g + 200, g + 20)
+	d["hizip_gun"] = _i(v.get("hizip_gun"), 0, g + 200, 0)
 	d["ayart"] = _i(v.get("ayart"), 0, g, 0)
 	var h = v.get("hizip")
 	if h is Dictionary and h.get("uyeler") is Array and h.get("lider") is String and ISTEKLER.has(h.get("istek")):
@@ -48,7 +51,7 @@ static func dogrula(v) -> Dictionary:
 	var t = v.get("taraf")
 	if t is Dictionary and t.get("hal") in ["savas", "kopuk", "karar"] and t.get("lider") is String and _i(t.get("ana"), -1, 99, -1) in range(0, 9):
 		var y = t.get("yardim")
-		d["taraf"] = {"hal": t["hal"], "ana": int(t["ana"]), "lider": t["lider"], "gun": _i(t.get("gun"), 0, g, g), "teklif": _i(t.get("teklif"), 0, g + 200, 0), "yardim_gun": _i(t.get("yardim_gun"), 0, g, 0),
+		d["taraf"] = {"hal": t["hal"], "ana": int(t["ana"]), "lider": t["lider"], "gun": _i(t.get("gun"), 0, g, g), "teklif": _i(t.get("teklif"), 0, g + 200, 0), "yardim_gun": _i(t.get("yardim_gun"), 0, g, 0), "saf": t.get("saf") == true,
 			"yardim": {"asi": _i(y.get("asi"), 0, 3, 0), "tac": _i(y.get("tac"), 0, 3, 0)} if y is Dictionary else {"asi": 0, "tac": 0}}
 	if v.get("surgun") is Array:
 		for s in v["surgun"].slice(0, SURGUN_AZAMI):
@@ -65,6 +68,8 @@ static func onar() -> void:
 	var K := Kampanya
 	while K.iliski.size() < ASI + 1:
 		K.iliski.append(0)
+	if K.icsavas.has("surgun"):  # aynı kişi hem yoldaş hem sürgün olmasın
+		K.icsavas["surgun"] = K.icsavas["surgun"].filter(func(s): return K.Yoldas.bul(s["ad"]).is_empty() and _lord(s["ad"]).is_empty())
 	if not taraf().is_empty():
 		return
 	for y in K.yerlesimler:
@@ -89,6 +94,10 @@ static func var_mi() -> bool:
 
 static func ana() -> int:
 	return int(taraf().get("ana", -1))
+
+## Asi numarası yerine kök krallık (kültür ve kıyafet için)
+static func kok(k: int) -> int:
+	return ana() if k == ASI else k
 
 ## Bu savaş kaydı iç savaş mı (kendiliğinden barış olmaz)
 static func ic(s: Array) -> bool:
@@ -116,6 +125,10 @@ static func hukumdar(k: int) -> String:
 	if h != "":
 		return h
 	return Kampanya.LORDLAR[k][0] if k >= 0 and k < Kampanya.LORDLAR.size() else ""
+
+## Cümle içinde ülke adı: "Velmira krallığı", "Livia Beyliği"
+static func ulke(k: int) -> String:
+	return Kampanya.kr(k)["ad"] + ("" if k == ASI and taraf().get("hal", "") == "kopuk" else " krallığı")
 
 static func lordlar(k: int) -> Array:
 	return Kampanya.ordular.filter(func(o): return o["tur"] == "lord" and int(o["krallik"]) == k)
@@ -192,14 +205,14 @@ static func _lider_sec(uyeler: Array) -> String:
 static func _hizip_gunu() -> void:
 	var K := Kampanya
 	var d := durum()
-	if not K.Yonetim.kral() or not K.taht.get("kuruldu", false) or var_mi():
+	if not K.Yonetim.kral() or not K.taht.get("kuruldu", false) or (var_mi() and ana() == K.OYUNCU_K and taraf()["hal"] != "kopuk"):
 		d["hizip"] = {}
 		return
 	var h: Dictionary = d["hizip"]
 	var l: Array = K.Soylular.lordlar().filter(func(o): return not o.get("esir", false)).map(func(o): return o["ad"])
 	if h.is_empty():
 		var kus := l.filter(func(ad): return K.Soylular.bag(ad) < HIZIP_BAG)
-		if kus.size() >= 2 and K.gun() >= int(d["gun"]) and randf() < 0.08:
+		if kus.size() >= 2 and K.gun() >= int(d["hizip_gun"]) and randf() < 0.08:
 			var lider := _lider_sec(kus)
 			d["hizip"] = {"lider": lider, "uyeler": kus, "istek": _istek_sec(lider), "gun": K.gun(), "son": 0}
 			K.haber("Gün %d: %s ve %d lord geceleri aynı sofrada toplanıyor. Bir hizip kurdular. Krallık sayfasından izle." % [K.gun(), lider, kus.size() - 1])
@@ -210,7 +223,7 @@ static func _hizip_gunu() -> void:
 			h["uyeler"].append(ad)
 	if h["uyeler"].size() < 2:
 		d["hizip"] = {}
-		d["gun"] = K.gun() + 25
+		d["hizip_gun"] = K.gun() + 25
 		K.haber("Gün %d: Lordların hizbi dağıldı. Sofraya kimse gelmez oldu." % K.gun())
 		return
 	if not h["uyeler"].has(h["lider"]):
@@ -222,7 +235,15 @@ static func _hizip_gunu() -> void:
 			h["son"] = K.gun() + CEVAP_SURE
 			K.haber("Gün %d: Hizip isteğini yazdı: \"%s.\" %d gün içinde cevap bekliyorlar." % [K.gun(), ISTEKLER[h["istek"]][0], CEVAP_SURE])
 	elif K.gun() >= int(h["son"]):
-		cevapla(false)
+		if ret_engeli() != "":
+			h["son"] = K.gun() + 1  # öteki iç savaş bitene kadar beklerler
+		else:
+			cevapla(false)
+
+## Dünyada başka bir iç savaş sürerken kalesi olan hizip ayaklanmayı bekletir.
+static func ret_engeli() -> String:
+	var h: Dictionary = durum()["hizip"]
+	return "Hizip, öteki ayrılık sona erene dek bekliyor. Şimdi reddedemezsin." if var_mi() and not h.is_empty() and not _hizip_topragi(h).is_empty() else ""
 
 static func istek_bedeli() -> int:
 	return 120 * durum()["hizip"].get("uyeler", []).size()
@@ -258,11 +279,13 @@ static func cevapla(kabul: bool) -> String:
 			K.Soylular.hatir(ad, 30.0)
 		_mesruiyet(-6.0)
 		d["hizip"] = {}
-		d["gun"] = K.gun() + 40
+		d["hizip_gun"] = K.gun() + 40
 		K.haber("Gün %d: Hizbin isteğini kabul ettin. Lordlar dağıldı, ama nasıl kazandıklarını unutmazlar." % K.gun())
 		return ""
+	if ret_engeli() != "":
+		return ret_engeli()
 	d["hizip"] = {}
-	d["gun"] = K.gun() + 60
+	d["hizip_gun"] = K.gun() + 60
 	if _hizip_topragi(h).is_empty():
 		# Kalesi olmayan hizip kılıç çekemez: önderi sürgüne gider
 		var o := _lord(h["lider"])
@@ -271,6 +294,7 @@ static func cevapla(kabul: bool) -> String:
 		for ad in h["uyeler"]:
 			if ad != h["lider"] and not K.Soylular.lord(ad).is_empty():
 				K.Soylular.hatir(ad, -8.0)
+		_mesruiyet(-4.0)
 		K.haber("Gün %d: Hizbin arkasına çekileceği bir kalesi yoktu. %s gece yarısı sürgüne gitti." % [K.gun(), h["lider"]])
 		return ""
 	basla(K.OYUNCU_K, h["lider"], h["uyeler"])
@@ -299,7 +323,7 @@ static func ayart(ad: String) -> String:
 	K.haber("Gün %d: %s hizbin sofrasından kalktı, senin sofrana oturdu." % [K.gun(), ad])
 	if d["hizip"]["uyeler"].size() < 2:
 		d["hizip"] = {}
-		d["gun"] = K.gun() + 25
+		d["hizip_gun"] = K.gun() + 25
 		K.haber("Gün %d: Hizip dağıldı." % K.gun())
 	elif d["hizip"]["lider"] == ad:
 		d["hizip"]["lider"] = _lider_sec(d["hizip"]["uyeler"])
@@ -313,7 +337,7 @@ static func basla(k: int, lider: String, uyeler: Array) -> bool:
 	var d := durum()
 	if var_mi() or not K.yasiyor(k):
 		return false
-	d["taraf"] = {"hal": "savas", "ana": k, "lider": lider, "gun": K.gun(), "yardim": {"asi": 0, "tac": 0}, "teklif": K.gun() + TEKLIF_GUN, "yardim_gun": 0}
+	d["taraf"] = {"hal": "savas", "ana": k, "lider": lider, "gun": K.gun(), "yardim": {"asi": 0, "tac": 0}, "teklif": K.gun() + TEKLIF_GUN, "yardim_gun": 0, "saf": false}
 	var u: Array = uyeler.duplicate()
 	if not u.has(lider):
 		u.append(lider)
@@ -408,6 +432,8 @@ static func iddiaci_don(s: Dictionary) -> bool:
 	var y: Array = kaleler(k)
 	if var_mi() or y.is_empty():
 		return false
+	if not _lord(s["ad"]).is_empty() or not K.Yoldas.bul(s["ad"]).is_empty():
+		return false
 	var o := _lord_kur(s, k, y[0]["konum"])
 	if not yz_ayaklan(k, s["ad"]):
 		K.ordular.erase(o)
@@ -475,19 +501,21 @@ static func _taht_degisti() -> void:
 	var t := taraf()
 	var k: int = t["ana"]
 	var eski := _lord(hukumdar(k))
-	var yeni := _lord(t["lider"])
+	var yeni := _onder()
 	_yardim_karsiligi("asi")
 	var yanda: bool = K.oyuncu_krallik == ASI
 	if K.yikik.has(k):
 		K.yikik.erase(k)
 	_kapat(k)
 	if not yeni.is_empty():
-		if not eski.is_empty() and eski != yeni:
+		if not eski.is_empty() and not is_same(eski, yeni):
 			yeni["lord_no"] = 0
 			eski["lord_no"] = 3
 		durum()["hukumdar"][k] = yeni["ad"]
-	if not eski.is_empty() and eski != yeni and int(eski["krallik"]) == k and not eski.get("esir", false):
+	if not eski.is_empty() and not is_same(eski, yeni) and int(eski["krallik"]) == k and not eski.get("esir", false):
 		_surgune(eski, k)
+	if not yeni.is_empty() and yeni.get("esir", false):  # zindandaki önder tahta oturunca bırakılır
+		K._serbest(yeni, 24.0)
 	K.haber("Gün %d: %s tahtı aldı. %s krallığının yeni hükümdarı o." % [K.gun(), t["lider"], K.kr(k)["ad"]])
 	if yanda:
 		K.un += 20
@@ -500,11 +528,12 @@ static func _bastirildi() -> void:
 	var k: int = t["ana"]
 	_yardim_karsiligi("tac")
 	var yanda: bool = K.oyuncu_krallik == ASI
-	var o := _lord(t["lider"])
+	var o := _onder()
 	_kapat(k)
-	if not o.is_empty() and not o.get("esir", false):
+	var gitti: bool = not o.is_empty() and not o.get("esir", false)
+	if gitti:
 		_surgune(o, k)
-	K.haber("Gün %d: %s krallığındaki ayaklanma bastırıldı. %s sürgüne gitti, öteki lordlar yeniden yemin etti." % [K.gun(), K.kr(k)["ad"], t["lider"]])
+	K.haber("Gün %d: %s krallığındaki ayaklanma bastırıldı. %sÖteki lordlar yeniden yemin etti." % [K.gun(), K.kr(k)["ad"], "%s sürgüne gitti. " % t["lider"] if gitti else ""])
 	if yanda:
 		K.iliski_degistir(k, -30)
 
@@ -525,6 +554,33 @@ static func asi_orani() -> float:
 	var a := Kampanya.krallik_gucu(ASI)
 	return a / maxf(1.0, a + Kampanya.krallik_gucu(ana()))
 
+## Asilerin önderi; saf değiştirmişse boş
+static func _onder() -> Dictionary:
+	var o := _lord(taraf().get("lider", ""))
+	return o if not o.is_empty() and int(o["krallik"]) == ASI else {}
+
+static func _coktu() -> void:
+	taraf()["hal"] = "karar"
+	taraf()["gun"] = Kampanya.gun()
+	Kampanya.haber("Gün %d: Ayaklanma çöktü. Lordlar kaderini bekliyor. Krallık sayfasından kararını ver." % Kampanya.gun())
+
+## Kampanya.esir_al içinden: önder yakalandığı an ayaklanma çöker
+static func esir_dustu(d: Dictionary) -> void:
+	if taraf().get("hal", "") == "savas" and ana() == Kampanya.OYUNCU_K and is_same(d, _onder()):
+		_coktu()
+
+## Sahipsiz kalan beylik en yakın krallığa bağlanır.
+static func _komsuya_baglan() -> void:
+	var K := Kampanya
+	var ks: Array = range(8).filter(func(i): return K.yasiyor(i))
+	if ks.is_empty():
+		return
+	var l: Array = lordlar(ASI)
+	var p: Vector2 = l[0]["konum"] if not l.is_empty() else Vector2.ZERO
+	ks.sort_custom(func(a, b): return (K.kr(a)["merkez"] as Vector2).distance_to(p) < (K.kr(b)["merkez"] as Vector2).distance_to(p))
+	K.haber("Gün %d: %s, %s krallığına bağlandı." % [K.gun(), taraf()["lider"], K.kr(ks[0])["ad"]])
+	_kapat(ks[0])
+
 static func _taraf_gunu() -> void:
 	var K := Kampanya
 	var t := taraf()
@@ -532,34 +588,35 @@ static func _taraf_gunu() -> void:
 		return
 	var k: int = t["ana"]
 	var benim: bool = k == K.OYUNCU_K and K.Yonetim.kral()
-	# Oyuncunun krallığı dağıldıysa ayrılan beylik en yakın krallığa bağlanır
 	if k == K.OYUNCU_K and not benim:
-		var ks: Array = range(8).filter(func(i): return K.yasiyor(i))
-		if ks.is_empty():
-			return
-		var l: Array = lordlar(ASI)
-		var p: Vector2 = l[0]["konum"] if not l.is_empty() else Vector2.ZERO
-		ks.sort_custom(func(a, b): return (K.kr(a)["merkez"] as Vector2).distance_to(p) < (K.kr(b)["merkez"] as Vector2).distance_to(p))
-		K.haber("Gün %d: %s, %s krallığına bağlandı." % [K.gun(), t["lider"], K.kr(ks[0])["ad"]])
-		_kapat(ks[0])
+		_komsuya_baglan()
 		return
 	var asi := kaleler(ASI).size()
-	var lider := _lord(t["lider"])
+	var lider := _onder()
+	if lider.is_empty() and t["hal"] != "karar" and asi > 0:  # önder saf değiştirdi ya da öldü
+		var l: Array = lordlar(ASI).filter(func(o): return not o.get("esir", false))
+		if not l.is_empty():
+			l.sort_custom(func(a, b): return Kampanya.guc(a) > Kampanya.guc(b))
+			lider = l[0]
+			t["lider"] = lider["ad"]
+			K.haber("Gün %d: Asilerin başına %s geçti." % [K.gun(), t["lider"]])
 	var sure: int = K.gun() - int(t["gun"])
 	if t["hal"] == "karar":
 		if sure >= 10:
 			karar("affet")
 		return
-	if lider.is_empty() or asi == 0 or (benim and lider.get("esir", false)):
+	if lider.is_empty() or asi == 0 or (t["hal"] == "savas" and lider.get("esir", false)):
 		if benim:
-			t["hal"] = "karar"
-			t["gun"] = K.gun()
-			K.haber("Gün %d: Ayaklanma çöktü. Lordlar kaderini bekliyor. Krallık sayfasından kararını ver." % K.gun())
+			_coktu()
 		else:
 			_bastirildi()
 		return
 	if t["hal"] == "kopuk":
-		if benim or sure < 40:
+		if benim:
+			if sure >= BEYLIK_SURE and not K.savasta(k, ASI) and randf() < 0.02:
+				_komsuya_baglan()
+			return
+		if sure < 40:
 			return
 		if K.yikik.has(k) or kaleler(k).is_empty():
 			_taht_degisti()
@@ -595,8 +652,8 @@ static func karar(ne: String) -> String:
 	if t.get("hal", "") != "karar" or not ne in ["affet", "surgun", "musadere"]:
 		return "Karar bekleyen kimse yok."
 	var adlar: Array = lordlar(ASI).map(func(o): return o["ad"])
+	var lider := _onder()
 	_kapat(K.OYUNCU_K)
-	var lider := _lord(t["lider"])
 	if ne != "affet" and not lider.is_empty():
 		_surgune(lider, K.OYUNCU_K)
 		adlar.erase(t["lider"])
@@ -730,13 +787,20 @@ static func surgun_al(ad: String) -> String:
 		var y: Array = K.yerlesimler.filter(func(x): return int(x["krallik"]) == K.OYUNCU_K)
 		if y.is_empty():
 			return "Dönecek toprak yok."
+		if af_kalan(s) > 0:
+			return "%d gün sonra affedebilirsin." % af_kalan(s)
+		if not _lord(ad).is_empty() or not K.Yoldas.bul(ad).is_empty():
+			durum()["surgun"].erase(s)
+			return "%s zaten geri dönmüş." % ad
 		durum()["surgun"].erase(s)
 		_lord_kur(s, K.OYUNCU_K, y[0]["konum"])
-		K.Soylular.kayit(ad)["bag"] = 48.0
+		K.Soylular.kayit(ad)["bag"] = 42.0
 		K.haber("Gün %d: %s sürgünden döndü ve sana yeniden yemin etti." % [K.gun(), ad])
 		return ""
 	if s["sarayda"]:
 		return "Zaten sarayında."
+	if not K.yasiyor(int(s["k"])):
+		return "Geri isteyeceği bir taht kalmadı."
 	if durum()["surgun"].any(func(x): return x["sarayda"]):
 		return "Sarayında zaten bir iddiacı var."
 	if K.altin < SARAY_BEDEL:
@@ -748,11 +812,24 @@ static func surgun_al(ad: String) -> String:
 	K.haber("Gün %d: %s tahtını arayan %s sarayına yerleşti." % [K.gun(), K.kr(int(s["k"]))["ad"], ad])
 	return ""
 
+static func af_kalan(s: Dictionary) -> int:
+	return maxi(0, AF_BEKLEME - (Kampanya.gun() - int(s["gun"])))
+
+## Saraydaki iddiacıya yol vermek
+static func yolcu_et(ad: String) -> String:
+	var s := surgun_bul(ad)
+	if s.is_empty() or not s["sarayda"]:
+		return "Sarayında böyle biri yok."
+	s["sarayda"] = false
+	return ""
+
 static func kiskirt_engeli(s: Dictionary) -> String:
 	if s.is_empty() or not s["sarayda"]:
 		return "Önce iddiacıyı sarayına al."
 	if var_mi():
-		return "Dünyada zaten bir iç savaş sürüyor."
+		return "Dünyada zaten bir iç savaş ya da ayrılık sürüyor."
+	if Kampanya.gun() < int(durum()["gun"]):
+		return "Lordlar yeni bir ayaklanmaya hazır değil, %d gün bekle." % (int(durum()["gun"]) - Kampanya.gun())
 	if not _ayrilabilir(int(s["k"])):
 		return "Ona katılacak kadar lord ve kale yok."
 	if Kampanya.altin < KISKIRT_BEDEL:
@@ -780,6 +857,10 @@ static func gunluk() -> void:
 	_taraf_gunu()
 	_hizip_gunu()
 	_yz_gunu()
-	for s in Kampanya.icsavas.get("surgun", []):  # saraydaki iddiacı savaş nedenini diri tutar
+	var sg: Array = Kampanya.icsavas.get("surgun", [])
+	for s in sg.duplicate():
+		if int(s["k"]) < 8 and not Kampanya.yasiyor(int(s["k"])):
+			sg.erase(s)
+	for s in sg:  # saraydaki iddiacı savaş nedenini diri tutar
 		if s["sarayda"] and Kampanya.yasiyor(int(s["k"])):
 			Kampanya.Diplomasi.neden_ekle(int(s["k"]), "iddia")

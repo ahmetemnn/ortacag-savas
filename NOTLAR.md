@@ -950,3 +950,4 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 - Hizip: bağlılığı 36 altında iki lord varken günde %8 olasılıkla kurulur, 12 gün sonra ister, 6 gün bekler. 52 bağlılığa çıkan üye ayrılır. Kalesi olmayan hizip savaşamaz, önderi sürgüne gider.
 - Yabancı krallıklarda 45. günden sonra günde %1,5 olasılıkla ayaklanma; savaştan yorgun krallık öne çıkar. 25 günden sonra günde %6 olasılıkla sonuçlanır (güç payına göre taht değişimi, kopuş ya da bastırma).
 - Oyuncunun iç savaşı kendiliğinden bitmez: önder esir düşer ya da kaleler geri alınırsa karar verilir; 30 gün sonra ayrılık tanınabilir; başkent düşerse ayrılık kesinleşir.
+- Tanınan beylik 60 günden sonra günde %2 olasılıkla en yakın krallığa bağlanır. Yabancı ayrılık sürerken kalesi olan hizip bekler. Asi ordular kök krallığın kültürünü taşır. 1500 günlük deneme koşusunda 6 iç savaş çıktı.

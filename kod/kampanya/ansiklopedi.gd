@@ -83,8 +83,8 @@ static func ac(a) -> void:
 			var kl: Array = []
 			for k in K.krallik_listesi():
 				kl.append(k)
-			if secim == null:
-				secim = K.oyuncu_krallik if K.oyuncu_krallik >= 0 else 0
+			if not secim is int or not kl.has(secim):  # biten iç savaşın sayfası açık kalmasın
+				secim = K.oyuncu_krallik if kl.has(K.oyuncu_krallik) else 0
 			for k in kl:
 				_oge(a, liste, Arma.yeni(k, u * 0.42), K.kr(k)["ad"], "Yıkıldı" if not K.yasiyor(k) else "%d toprak" % _topraklar(k).size(), k == secim, "krallik", k)
 			_krallik_sayfasi(a, sayfa, int(secim))

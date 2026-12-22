@@ -3,6 +3,7 @@ extends Node3D
 ## Haritada gezen bir ordunun görünümü: yakından gerçek asker modeli (yürür/bekler),
 ## uzaktan sancaklı bir işaret; üstünde adı ve asker sayısı.
 
+var kurulu_renk := Color.BLACK
 var id := -1
 var model: Node3D
 var oynatici: AnimationPlayer

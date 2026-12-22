@@ -983,6 +983,7 @@ static func toplam(b: Dictionary) -> int:
 var _kultur_doygunluk := PackedFloat32Array()
 
 func kultur_doygunlugu(k: int) -> float:
+	k = IcSavas.kok(k)
 	if k < 0 or k >= KRALLIKLAR.size():
 		return 0.0
 	if _kultur_doygunluk.size() != KRALLIKLAR.size():
@@ -1010,6 +1011,7 @@ func kultur_doygunlugu_hesapla() -> void:
 
 ## Birlik türünün kültür çarpanı (1.0 = bonus yok).
 func kultur_carpani(k: int, tur: String) -> float:
+	k = IcSavas.kok(k)
 	if k < 0 or k >= KRALLIKLAR.size():
 		return 1.0
 	return 1.0 + Kultur.bonus(k, tur, kultur_doygunlugu(k))
@@ -1477,7 +1479,7 @@ func savas_kurulumu(d: Dictionary) -> Dictionary:
 
 ## Görünüş kültürü: krallık numarası; haydutlar -1; krallıksız oyuncu Aldrenor tarzı.
 func kultur(o: Dictionary) -> int:
-	var k: int = o.get("krallik", -1)
+	var k: int = IcSavas.kok(o.get("krallik", -1))
 	if k >= 0 and k < KRALLIKLAR.size():
 		return k
 	if o["tur"] == "haydut" or (o["tur"] == "oyuncu" and baslangic == "haydut"):
@@ -3188,7 +3190,7 @@ func savas_ilan_et(k: int) -> String:
 	elif statu == "bagimsiz":
 		if not kisisel_dusman.has(k):
 			kisisel_dusman.append(k)
-		haber("Gün %d: %s krallığına savaş açtın!" % [gun(), kr(k)["ad"]])
+		haber("Gün %d: Artık savaştasın: %s." % [gun(), IcSavas.ulke(k)])
 	else:
 		return "Savaş kararını bağlı olduğun krallık verir."
 	iliski_degistir(k, -20)
@@ -3325,6 +3327,7 @@ func esir_al(d: Dictionary) -> void:
 	d["esir"] = true
 	d["dirilis"] = saat + 1.0e6
 	haber("Gün %d: %s esir düştü." % [gun(), d["ad"]])
+	IcSavas.esir_dustu(d)
 
 func _serbest(d: Dictionary, gecikme: float) -> void:
 	d["esir"] = false

@@ -25,6 +25,7 @@ func _ready() -> void:
 	_kopus_birlesme()
 	_surgun()
 	_kayit()
+	_inceleme()
 	_uzun()
 	await _pencere()
 	K.kayit_sil(YUVA)
@@ -105,7 +106,7 @@ func _vasal() -> void:
 	denetle(I.yz_ayaklan(2) and y.krallik == 2, "vasalın toprağı elinden alınmaz")
 	denetle(K.oyuncuya_dusman(9) and I.saf_degistir() == "" and K.oyuncu_krallik == 9 and y.krallik == 9 and K.oyuncuya_dusman(2), "saf değiştirme")
 	denetle(I.saf_degistir() != "", "ikinci kez olmaz")
-	denetle(K.kaydet() and K.yukle() and K.oyuncu_krallik == 9 and I.var_mi(), "asi safta kayıt")
+	denetle(K.kaydet() and K.yukle() and K.oyuncu_krallik == 9 and I.var_mi() and I.saf_degistir() != "", "asi safta kayıt")
 	I._taht_degisti()
 	denetle(K.oyuncu_krallik == 2 and K.iliski[2] >= 25, "kazanan safın ödülü")
 	_asi_kalmadi("vasal")
@@ -136,14 +137,14 @@ func _saray(kale := true) -> Array:
 func _kustur(l: Array, n: int) -> void:
 	for i in n:
 		K.Soylular.kayit(l[i].ad).bag = 20.0
-	I.durum().gun = 0
+	I.durum().hizip_gun = 0
 	for i in 400:
 		if I.durum().hizip.is_empty():
 			I._hizip_gunu()
 
 func _hizip() -> void:
 	var l := _saray()
-	I.durum().gun = 0
+	I.durum().hizip_gun = 0
 	for i in 200:
 		I._hizip_gunu()
 	denetle(I.durum().hizip.is_empty(), "küskün yoksa hizip yok")
@@ -205,7 +206,6 @@ func _oyuncu_savasi() -> void:
 		K.esir_al(I._lord(lider))
 		denetle(I._lord(lider).get("esir", false), "asi önder esir alınabilir")
 		var m: float = K.taht.mesruiyet
-		I._taraf_gunu()
 		denetle(I.taraf().get("hal", "") == "karar", "ayaklanma çöktü")
 		denetle(I.karar("yok") != "" and I.karar(ne) == "" and K.taht.mesruiyet > m, "karar " + ne)
 		_asi_kalmadi(ne)
@@ -250,6 +250,7 @@ func _surgun() -> void:
 	var o: Dictionary = I.lordlar(3).filter(func(x): return x.lord_no > 2)[0]
 	I._surgune(o, 3)
 	K.altin = 5000
+	I.durum().gun = 0
 	denetle(I.kiskirt(o.ad) != "" and I.surgun_al(o.ad) == "" and I.surgun_bul(o.ad).sarayda and K.altin == 4900 and I.surgun_al(o.ad) != "", "iddiacı sarayda")
 	denetle(K.Diplomasi.nedenler(3).has("iddia"), "savaş nedeni")
 	denetle(I.kiskirt(o.ad) == "" and I.taraf().get("lider", "") == o.ad and I.taraf().get("ana", -1) == 3 and I.surgun_bul(o.ad).is_empty() and K.altin == 4500, "iddiacı ayaklandı")
@@ -259,6 +260,8 @@ func _surgun() -> void:
 	var l: Dictionary = K.lordlarim()[0]
 	I._surgune(l, 8)
 	var n: int = K.lordlarim().size()
+	denetle(I.surgun_al(l.ad) != "" and K.lordlarim().size() == n, "hemen affedilmez")
+	I.surgun_bul(l.ad).gun = K.gun() - I.AF_BEKLEME
 	denetle(I.surgun_al(l.ad) == "" and K.lordlarim().size() == n + 1 and I.surgun_bul(l.ad).is_empty(), "sürgün affı")
 	for i in 14:
 		I.durum().surgun.append({"ad": "X%d" % i, "k": 1, "gun": 1, "lord_no": 4, "sarayda": false})
@@ -282,13 +285,81 @@ func _kayit() -> void:
 		var t := I.dogrula(bozuk)
 		denetle(t.is_empty() or (t.taraf.is_empty() and t.hizip.is_empty() and t.surgun.is_empty() and t.hukumdar.is_empty()), "bozuk %s" % [bozuk])
 
+## İncelemede bulunan hatalar
+func _inceleme() -> void:
+	# Yabancı iç savaş hizbi silmez, ret bekler
+	var l := _saray()
+	_kustur(l, 3)
+	I.durum().hizip.son = K.gun()
+	denetle(I.yz_ayaklan(3), "yabancı ayaklanma")
+	denetle(K.kultur(I.lordlar(9)[0]) == 3 and K.kultur_carpani(9, "piyade") == K.kultur_carpani(3, "piyade"), "asi kültürü")
+	I._hizip_gunu()
+	denetle(I.durum().hizip.get("uyeler", []).size() == 3 and I.cevapla(false) != "" and I.durum().hizip.son == K.gun() + 1, "hizip korunur, ret ertelenir")
+	# Yabancı önder esir düşerse bastırılır; zindandaki kişi sürgün sayılmaz
+	var lider: String = I.taraf().lider
+	K.esir_al(I._lord(lider))
+	I._taraf_gunu()
+	denetle(not I.var_mi() and I.surgun_bul(lider).is_empty() and I._lord(lider).krallik == 3, "yabancı önder esir")
+	# Önder oyuncuya katılırsa yerine başkası geçer, sadık lord sürülmez
+	l = _ayaklandir()
+	lider = I.taraf().lider
+	var o: Dictionary = I._lord(lider)
+	I._lord_tasi(o, 8)
+	I._taraf_gunu()
+	denetle(I.taraf().lider != lider and I.taraf().hal == "savas", "yeni önder")
+	for y in I.kaleler(9):
+		y.krallik = 8
+	I._taraf_gunu()
+	denetle(I.karar("musadere") == "" and not I._lord(lider).is_empty(), "sadık lord kalır")
+	# Tanınan beylik sonsuza kadar kalmaz
+	_ayaklandir()
+	I.taraf().teklif = 0
+	I.tani()
+	I.taraf().gun = K.gun() - I.BEYLIK_SURE
+	for i in 900:
+		if I.var_mi():
+			I._taraf_gunu()
+	denetle(not I.var_mi(), "beylik komşuya bağlandı")
+	_asi_kalmadi("beylik")
+	# Kışkırtma arası, yolcu etme, yıkık krallık
+	_saray()
+	K.altin = 5000
+	for k in [3, 4]:
+		I._surgune(I.lordlar(k).filter(func(x): return x.lord_no > 2)[0], k)
+	var a: String = I.durum().surgun[0].ad
+	var b: String = I.durum().surgun[1].ad
+	I.surgun_al(a)
+	I.durum().gun = K.gun() + 10
+	denetle(I.kiskirt(a) != "" and K.altin == 4900, "kışkırtma arası")
+	denetle(I.surgun_al(b) != "" and I.yolcu_et(a) == "" and I.surgun_al(b) == "", "saray yeri boşalır")
+	K.yikik.append(3)
+	denetle(I.surgun_al(a) != "", "yıkık krallığın iddiacısı")
+	I.gunluk()
+	denetle(I.surgun_bul(a).is_empty(), "yıkık krallığın sürgünü silinir")
+	denetle(not K.Yoldas.bosta(b), "sürgün tavernada çıkmaz")
+	# Asi beyliğe bağlı oyuncu ayrılabilir
+	_yeni()
+	K.statu = "vasal"
+	K.oyuncu_krallik = 2
+	for y in K.yerlesimler:
+		if y.sahip == "Sen":
+			y.sahip = "Biri"
+	I.yz_ayaklan(2)
+	I.saf_degistir()
+	I._kopus()
+	denetle(I.ulke(9).ends_with("Beyliği") and I.ulke(2).ends_with("krallığı"), "ülke adı")
+	denetle(K.ayril() == "" and K.oyuncu_krallik == -1, "beylikten ayrılma")
+	K.savas_ilan_et(9)
+	denetle(K.oyuncuya_dusman(9) and K.baris_teklif(9, true) == "" and not K.oyuncuya_dusman(9), "beylikle barış")
+
 ## Uzun koşu: olaylar çökmeden ilerler, iz bırakmaz
 func _uzun() -> void:
 	_yeni()
+	seed(690)
 	K.saat += 24.0 * 50
 	var cikan := 0
 	var once := false
-	for g in 500:
+	for g in 1500:
 		K.saat += 24.0
 		I.gunluk()
 		K._diplomasi_gunu()
@@ -297,7 +368,8 @@ func _uzun() -> void:
 		if once and not v:
 			_asi_kalmadi("uzun koşu gün %d" % g)
 		once = v
-	denetle(cikan >= 2 and cikan <= 9, "beş yüz günde %d iç savaş" % cikan)
+	denetle(cikan >= 4 and cikan <= 24, "bin beş yüz günde %d iç savaş" % cikan)
+	print("bin beş yüz günde iç savaş: ", cikan, " · yıkık ", K.yikik.size())
 	var adlar := {}
 	for o in K.ordular:
 		if o.tur == "lord":
@@ -351,6 +423,8 @@ func _pencere() -> void:
 	await get_tree().process_frame
 	denetle(_bas(ui, "Saraya al"), "saray onayı")
 	await get_tree().process_frame
+	I.durum().gun = 0
+	ui._icsavas_penceresi()
 	denetle(_bas(ui, "Tahtına yolla"), "yolla")
 	await get_tree().process_frame
 	await get_tree().process_frame

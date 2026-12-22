@@ -61,7 +61,7 @@ static func fiyat(ad: String) -> int:
 
 ## Ordunda ya da lord değil: tavernada görülebilir.
 static func bosta(ad: String) -> bool:
-	return bul(ad).is_empty() and not Kampanya.ordular.any(func(o): return o["ad"] == ad)
+	return bul(ad).is_empty() and not Kampanya.icsavas.get("surgun", []).any(func(s): return s["ad"] == ad) and not Kampanya.ordular.any(func(o): return o["ad"] == ad)
 
 static func _ayrilanlar() -> Dictionary:
 	var d: Dictionary = Kampanya.Kesif.durum()

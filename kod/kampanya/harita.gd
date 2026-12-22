@@ -721,12 +721,16 @@ func _figurleri_esle() -> void:
 			if _figurler.has(o["id"]):
 				_figurler[o["id"]].visible = false
 			continue
+		if _figurler.has(o["id"]) and _figurler[o["id"]].kurulu_renk != K.renk(o):  # saf değiştiren ordunun sancağı da değişir
+			_figurler[o["id"]].queue_free()
+			_figurler.erase(o["id"])
 		if not _figurler.has(o["id"]):
 			var f := HaritaOrdu.new()
 			f.id = o["id"]
 			add_child(f)
 			f.global_position = _v3(o["konum"])
 			f.kur(K.model(o), K.renk(o), o["ad"])
+			f.kurulu_renk = K.renk(o)
 			_figurler[o["id"]] = f
 		_figurler[o["id"]].visible = true
 	for id in _figurler.keys():

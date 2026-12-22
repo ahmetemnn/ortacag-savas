@@ -4,6 +4,7 @@
 
 - `kod/kampanya/icsavas.gd` (kayıt: `icsavas`): oyuncunun krallığında lord hizbi, istek, üye koparma, iç savaş, ayrılığı tanıma, sözle ya da kılıçla yeniden birleşme; yabancı krallıklarda ayaklanma, taht değişimi, kopuş, yardım ve saf değiştirme; sürgündeki iddiacılar.
 - Asi taraf 9 numaralı geçici krallıktır (`IcSavas.ASI`), aynı anda tek iç savaş olur. Ekranlarda `Kampanya.krallik_listesi()` gezilir; yapay zekâ savaş ilanı döngüleri eskisi gibi `krallik_sayisi()` kullanır. Hükümdar adı `IcSavas.hukumdar(k)` ile alınır.
+- İnceleme bulguları düzeltildi: önder yakalanınca ayaklanma o an çöker, saf değiştiren önder sürülmez, yabancı iç savaş hizbi silmez, kendi sürgünün 25 gün sonra affedilir, kışkırtma arası 50 gün, beylikten ayrılma ve barış düğmeleri. `icsavas_test` 231 denetim, 0 hata; tam regresyonda gerçek hata yok.
 - `iliski` dizisi 10 elemandır, eski kayıtlar yüklenirken genişler (`IcSavas.onar`). Telefon yok.
 - Sıradaki: 0.70 (PLAN_1_0.md) ve web yayını.
 
