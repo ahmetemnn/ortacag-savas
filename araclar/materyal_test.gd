@@ -28,6 +28,7 @@ func _ready() -> void:
 	for ad in ["cit", "bariyer"]:
 		var m: Mesh = load("res://modeller/cevre/%s/%s.res" % [ad, ad])
 		denetle(m != null and m.get_surface_count() == 1 and m.surface_get_material(0) != null, ad)
+	_kaplama()
 	_atmosfer()
 	for k in ["res://dokular", "res://modeller"]:
 		denetle(_exr(k) == 0, k + " içinde EXR/HDR yok")
@@ -65,6 +66,35 @@ func _atmosfer() -> void:
 	denetle(d.gunes.light_energy > 0.5, "turnuva gece başlasa da gündüzdür")
 	Dunya.arena = false
 	d.queue_free()
+
+const Kaplama := preload("res://kod/oyun/kaplama.gd")
+## Faz 4: köşe renkli kaplamalar, UV'li çatılar, hafif eşyalar ve sahnelere bağlanış
+func _kaplama() -> void:
+	for ad in Kaplama.ORTALAMA:
+		var im: Image = load("res://materyaller/%s.tres" % ad).albedo_texture.get_image()
+		if im.is_compressed():
+			im.decompress()
+		im.resize(32, 32, Image.INTERPOLATE_BILINEAR)
+		var t := Vector3.ZERO
+		for y in 32:
+			for x in 32:
+				var c := im.get_pixel(x, y).srgb_to_linear()
+				t += Vector3(c.r, c.g, c.b) / 1024.0
+		denetle((t - Kaplama.ORTALAMA[ad]).length() < 0.05, "%s doku ortalaması %s" % [ad, t])
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	HaritaSahne.prizma(st, Vector3.ZERO, Vector3(4, 2, 6), Color.WHITE)
+	var a := Kaplama.uv_yaz(st).surface_get_arrays(0)
+	denetle(a[Mesh.ARRAY_TEX_UV].size() == a[Mesh.ARRAY_VERTEX].size() and Array(a[Mesh.ARRAY_TEX_UV]).all(func(u): return u.is_finite()), "çatı UV'si")
+	var bos := SurfaceTool.new()
+	bos.begin(Mesh.PRIMITIVE_TRIANGLES)
+	denetle(Kaplama.uv_yaz(bos) == null, "boş örgü")
+	for ad in ["varil", "sandik", "fener", "kova"]:
+		var m: Mesh = load("res://modeller/cevre/%s/%s_hafif.res" % [ad, ad])
+		var u := 0
+		for i in m.get_surface_count():
+			u += m.surface_get_arrays(i)[Mesh.ARRAY_INDEX].size() / 3
+		denetle(u > 100 and u <= 2000 and m.get_surface_count() <= 2, "%s hafif: %d üçgen" % [ad, u])
 
 func _exr(p: String) -> int:
 	var n := 0

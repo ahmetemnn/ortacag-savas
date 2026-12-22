@@ -2,10 +2,11 @@
 
 **Görsel yenileme · dal gorsel-yenileme (sürüm değil)**
 
-- Kullanıcı beş faz verdi; her faz sonunda durup onay beklenir. Faz 1 (tarama), Faz 2 (doku, model, malzeme) ve Faz 3 (ışık) bitti. Sırada Faz 4: sahneleri yenileme (şehir ve köy, turnuva, savaş ve harita); kullanıcı onayı bekleniyor.
+- Kullanıcı beş faz verdi; her faz sonunda durup onay beklenir. Faz 1–4 bitti. Sırada Faz 5: karakter malzemeleri (metal maskesi, gölgede fazla koyu zırh) ve `res://arayuz/ortacag_tema.tres`; kullanıcı onayı bekleniyor. Dal geliştirme dalına birleştirilmedi, web'de yayımlanmadı.
+- Faz 4: `kod/oyun/kaplama.gd` malzemeleri köşe rengine uyarlar (doku ortalaması bire çekilir, kültür rengi korunur); çatı ve bez UV'si `uv_yaz` ile. Şehir beş malzeme, 60 m parça; eşyalar MultiMesh ve `<ad>_hafif.res` (`esya_hafiflet`). Özgün gltf'ler pakete girmez.
+- Çizim çağrısı (uyumluluk çizicisi, aynı bakış): şehir 123→107, köy 96→103, turnuva 163→165, savaş 242→251, harita 880→881. Web paketi 37,0 MB (0.60 yayını 35,3). Üçgen şehirde yaklaşık iki katı. Telefon yok.
 - Işık: `ortam/*.tres` ve `kod/oyun/atmosfer.gd`; saat ve hava `GunIsigi` ile üstüne biner. Turnuva hep gündüzdür. Gece pozlaması `gece_poz` (şehir 2,8, savaş 2,0, harita 1).
-- `materyaller/` 12 malzeme, `modeller/cevre/` varil, sandık, fener, kova (Poly Haven, CC0) ve kodla üretilen çit, bariyer. Oyun sahnelerinde henüz kullanılmıyor. Araçlar: `polyhaven_indir.py`, sonra `doku_kucult.py`, `cit_uret`; test: `materyal_test`.
-- Yeni dokular VRAM sıkıştırmalıdır (mode 2). Web paketi 35 MB'tan 47,6 MB'a çıktı; Faz 4'te kullanılmayan eski dokular çıkarılınca azalabilir.
+- `materyaller/` 12 malzeme, `modeller/cevre/` eşyalar (Poly Haven, CC0; çit ve bariyer kodla). Araçlar: `polyhaven_indir.py`, `doku_kucult.py`, `cit_uret`, `esya_hafiflet`; test: `materyal_test`.
 - Karakterlerde zırh, deri ve kumaş aynı yüzeydedir: tek malzeme atama, metal maskesi kullan. İskelet ve animasyonlara dokunma. Hedef iPhone web (Compatibility), paket 35 MB.
 
 ## Önceki devam noktası

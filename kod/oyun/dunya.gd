@@ -271,6 +271,7 @@ func _coklu(mesh: Mesh, donusumler: Array[Transform3D], m: Material = null, golg
 	add_child(mmi)
 	return mmi
 
+const Kaplama := preload("res://kod/oyun/kaplama.gd")
 const Atmosfer := preload("res://kod/oyun/atmosfer.gd")
 const GunIsigi := preload("res://kod/oyun/gun_isigi.gd")
 var _isik: GunIsigi
@@ -473,8 +474,8 @@ func _zemin() -> void:
 	sm.set_shader_parameter("cimen_n", _doku("grass_ground_nor_gl.jpg"))
 	sm.set_shader_parameter("yaprak_a", _doku("leafy_grass_diff.jpg"))
 	sm.set_shader_parameter("yaprak_n", _doku("leafy_grass_nor_gl.jpg"))
-	sm.set_shader_parameter("toprak_a", _doku("forest_ground_04_diff.jpg"))
-	sm.set_shader_parameter("toprak_n", _doku("forest_ground_04_nor_gl.jpg"))
+	sm.set_shader_parameter("toprak_a", load("res://dokular/cevre/camur/camur_diff.jpg"))
+	sm.set_shader_parameter("toprak_n", load("res://dokular/cevre/camur/camur_nor_gl.jpg"))
 	sm.set_shader_parameter("patika_a", _doku("rocky_trail_diff.jpg"))
 	sm.set_shader_parameter("patika_n", _doku("rocky_trail_nor_gl.jpg"))
 	sm.set_shader_parameter("makro", _makro_doku)
@@ -915,6 +916,11 @@ func _kayalar() -> void:
 	_dagit(DOGA + "rock_moss_set_01/rock_moss_set_01.gltf", 22, 22, 120, Vector2(0.8, 1.6), 0.05)
 	_dagit(DOGA + "tree_stump_01/tree_stump_01.gltf", 26, 30, 110, Vector2(0.8, 1.2), 0.05)
 	_dagit(DOGA + "dead_tree_trunk/dead_tree_trunk.gltf", 12, 30, 110, Vector2(0.8, 1.1), 0.05)
+	if not arena and not _vitrin:
+		# Savaş alanının sınırını taş öbekleri çizer; rastgele akış değişmesin diye durum geri alınır
+		var akis := rng.state
+		_dagit(DOGA + "rock_moss_set_01/rock_moss_set_01.gltf", 26, 48, 66, Vector2(1.3, 2.6), 0.12)
+		rng.state = akis
 
 # ---------------------------------------------------------------- ordugâh
 
@@ -940,11 +946,11 @@ func _kanvas(renk: Color, seritli: bool) -> StandardMaterial3D:
 func _surlar() -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = 5
-	var tas := Color(0.78, 0.76, 0.72)
+	var tas := Color(0.72, 0.69, 0.62)
 	if biyom == "col":
-		tas = Color(0.95, 0.82, 0.62)
+		tas = Color(0.76, 0.65, 0.48)
 	elif biyom == "volkan":
-		tas = Color(0.42, 0.38, 0.36)
+		tas = Color(0.33, 0.3, 0.29)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var govde := StaticBody3D.new()
@@ -1144,16 +1150,7 @@ func _surlar() -> void:
 		HaritaSahne.kutu(st, ic + Vector3(cos(a) * 9.5, 10, sin(a) * 9.5), Vector3(4.5, 20, 4.5), tas * 0.9)
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.vertex_color_is_srgb = true
-	m.albedo_texture = _doku("rocky_trail_diff.jpg")
-	m.uv1_triplanar = true
-	m.uv1_scale = Vector3(0.35, 0.35, 0.35)
-	m.albedo_color = Color(1.25, 1.25, 1.25)
-	m.roughness = 0.95
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mi.material_override = m
+	mi.material_override = Kaplama.malzeme("tas_duvar", true, 0.3)
 	add_child(mi)
 	# Sancaklar
 	var renk: Color = Kampanya.bekleyen_savas.get("kurulum", {}).get("d_renk", Savas.KIRMIZI)
@@ -1164,9 +1161,9 @@ var _ahsap: StandardMaterial3D
 
 func _ahsap_malzeme() -> StandardMaterial3D:
 	if _ahsap == null:
-		_ahsap = StandardMaterial3D.new()
-		_ahsap.albedo_color = Color(0.42, 0.3, 0.19)
-		_ahsap.roughness = 0.9
+		_ahsap = Kaplama.malzeme("ahsap_kalas").duplicate()
+		_ahsap.vertex_color_use_as_albedo = false
+		_ahsap.albedo_color = (Color(0.42, 0.3, 0.19).srgb_to_linear() * Kaplama.carpan("ahsap_kalas").srgb_to_linear()).linear_to_srgb()
 	return _ahsap
 
 ## Koçbaşının ön ucu kapıya ne kadar uzak?
@@ -1385,12 +1382,22 @@ func _kamp(merkez: Vector3, renk: Color) -> void:
 		tas.rotation.y = a
 	Efekt.ates(self, ates + Vector3(0, 0.2, 0))
 	# Fıçılar ve sandıklar
+	var fici: Array[Transform3D] = []
+	var sandik: Array[Transform3D] = []
 	for k in 6:
 		var p := merkez + Vector3(rng.randf_range(-20, 20), 0, rng.randf_range(-3, 5) * yon)
 		if k % 2 == 0:
-			_silindir(0.32, 0.28, 0.85, p + Vector3(0, 0.43, 0), _m(Color("5b4129")), 10)
+			for j in 3:  # üçlü öbek: ikisi ayakta, biri devrik
+				var dn := Basis(Vector3.UP, k * 1.3 + j * 2.0)
+				var yer := p + Vector3(cos(j * 2.1 + k), 0, sin(j * 2.1 + k)) * 0.55
+				fici.append(Transform3D(dn if j < 2 else dn * Basis(Vector3.RIGHT, PI * 0.5), yer + (Vector3.ZERO if j < 2 else Vector3(0, 0.37, 0.4))))
 		else:
-			_kutu(Vector3(0.9, 0.6, 0.6), p + Vector3(0, 0.3, 0), _m(Color("6b4e30")), Vector3(0, rng.randf_range(0, 90), 0))
+			var d := Basis(Vector3.UP, deg_to_rad(rng.randf_range(0, 90)))
+			sandik.append(Transform3D(d, p))
+			sandik.append(Transform3D(d * Basis(Vector3.UP, 0.25), p + Vector3(0, 0.455, 0)))
+			sandik.append(Transform3D(d * Basis(Vector3.UP, -0.1), p + d * Vector3(0.75, 0, 0)))
+	_coklu(load("res://modeller/cevre/varil/varil_hafif.res"), fici, null, Ayarlar.kalite > 0)
+	_coklu(load("res://modeller/cevre/sandik/sandik_hafif.res"), sandik, null, Ayarlar.kalite > 0)
 	# Çit (ortada geçit)
 	for i in range(-9, 10):
 		if absi(i) <= 1:
@@ -1416,8 +1423,8 @@ func _arena() -> void:
 	kum.mesh = pm
 	var km := ShaderMaterial.new()
 	km.shader = load("res://assets/shader/arena_kum.gdshader")
-	km.set_shader_parameter("toprak", load("res://assets/doga/dokular/forest_ground_04_diff.jpg"))
-	km.set_shader_parameter("toprak_n", load("res://assets/doga/dokular/forest_ground_04_nor_gl.jpg"))
+	km.set_shader_parameter("toprak", load("res://dokular/cevre/arena_kumu/arena_kumu_diff.jpg"))
+	km.set_shader_parameter("toprak_n", load("res://dokular/cevre/arena_kumu/arena_kumu_nor_gl.jpg"))
 	km.set_shader_parameter("kaya", load("res://assets/doga/dokular/rocky_trail_diff.jpg"))
 	km.set_shader_parameter("yaricap", R)
 	km.set_shader_parameter("kenar", 1.0)
@@ -1428,7 +1435,7 @@ func _arena() -> void:
 
 	var r := RandomNumberGenerator.new()
 	r.seed = 11
-	var tas := Color(0.7, 0.72, 0.78)  # doku kahverengi; mavimsi ton griye çeker
+	var tas := Color(0.62, 0.58, 0.51)
 	var st := SurfaceTool.new()  # bütün taş yapı tek örgüde
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var govde := StaticBody3D.new()
@@ -1514,18 +1521,11 @@ func _arena() -> void:
 		_sancak(orta + Vector3(0, boy + 1.0, 0), Savas.MAVI if ka < PI else Savas.KIRMIZI, 5.0)
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	var tm := StandardMaterial3D.new()
-	tm.vertex_color_use_as_albedo = true
-	tm.vertex_color_is_srgb = true
-	tm.albedo_texture = _doku("rocky_trail_diff.jpg")
-	tm.normal_enabled = true
-	tm.normal_texture = _doku("rocky_trail_nor_gl.jpg")
-	tm.uv1_triplanar = true
-	tm.uv1_scale = Vector3(0.45, 0.45, 0.45)
-	tm.albedo_color = Color(1.15, 1.15, 1.18)
-	tm.roughness = 0.95
+	var tm := Kaplama.malzeme("tas_duvar", true, 0.4)
 	mi.material_override = tm
 	add_child(mi)
+
+	_arena_susleri(C, R, t0, kapida)
 
 	# 5) Onur locası: kırmızı örtülü, gölgelikli, en üst kademenin önünde
 	var la := 0.0
@@ -1557,6 +1557,46 @@ func _arena() -> void:
 
 	# 8) Arenanın ardında şehir: sıvalı evler ve kırmızı çatılar, uzakta bir kule
 	_arena_sehri(C, dis_r)
+
+## Taş halkanın içini kaplayan ahşap bariyer ve üstünden sarkan sancaklar: iki çizim çağrısı.
+func _arena_susleri(C: Vector3, R: float, t0: float, kapida: Callable) -> void:
+	var yerler: Array[Transform3D] = []
+	var n := int(TAU * R / 2.4)
+	var gen := TAU * R / n / 2.4
+	for i in n:
+		var a := TAU * (i + 0.5) / n
+		if kapida.call(a, 0.17):
+			continue
+		var y := Vector3(cos(a), 0, sin(a))
+		yerler.append(Transform3D(Basis(Vector3.UP, -a - PI * 0.5).scaled_local(Vector3(gen, 1.15, 1)), C + y * (R - 0.06)))
+	var mmi := _coklu(load("res://modeller/cevre/bariyer/bariyer.res"), yerler, null, false)
+	mmi.name = "AhsapBariyer"
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var renkler := [Color("8e3a2c"), Color("d8c9a0"), Color("39507a"), Color("b08a35"), Color("4c6238")]
+	var k := 28
+	for i in k:
+		var a := TAU * (i + 0.5) / k
+		if kapida.call(a, 0.26):
+			continue
+		var y := Vector3(cos(a), 0, sin(a))
+		var d := Vector3(-y.z, 0, y.x)
+		var o := C + y * (t0 - 0.02 - 1.34) + Vector3(0, 2.02, 0)
+		var renk: Color = renkler[i % renkler.size()]
+		# Kırlangıç kuyruğu flama ve ortasında açık şerit
+		for f in [[0.42, 0.0, renk], [0.12, 0.012, renkler[(i + 1) % renkler.size()]]]:
+			var g: float = f[0]
+			var p: Vector3 = o - y * float(f[1])
+			HaritaSahne._yuz(st, [p - d * g, p + d * g, p + d * g + Vector3(0, -0.8, 0), p - d * g + Vector3(0, -0.8, 0)], f[2], p + y)
+			if g > 0.3:
+				HaritaSahne._yuz(st, [p - d * g + Vector3(0, -0.8, 0), p + Vector3(0, -0.8, 0), p - d * g * 0.7 + Vector3(0, -1.12, 0)], f[2], p + y)
+				HaritaSahne._yuz(st, [p + d * g + Vector3(0, -0.8, 0), p + Vector3(0, -0.8, 0), p + d * g * 0.7 + Vector3(0, -1.12, 0)], f[2], p + y)
+	var mi := MeshInstance3D.new()
+	mi.name = "Flamalar"
+	mi.mesh = Kaplama.uv_yaz(st)
+	mi.material_override = Kaplama.malzeme("keten", false)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
 
 func _seyirciler(C: Vector3, t0: float, derin: float, yuk: float, kapida: Callable, loca: Vector3) -> void:
 	# Bütün seyirciler tek örgüde: köşe rengi kişinin rengi, UV.x kişinin salınım evresi,
@@ -1666,10 +1706,5 @@ func _arena_sehri(C: Vector3, dis_r: float) -> void:
 		HaritaSahne.prizma(st, p + Vector3(0, 18, 0), Vector3(6, 5, 6), Color("5e3a2e"))
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.vertex_color_is_srgb = true
-	m.roughness = 0.95
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mi.material_override = m
+	mi.material_override = Kaplama.malzeme("siva_duvar", true, 0.3)
 	add_child(mi)

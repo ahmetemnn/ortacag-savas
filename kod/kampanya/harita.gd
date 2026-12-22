@@ -210,6 +210,16 @@ func _harita_grafik(e: Environment) -> void:
 	_gunes.directional_shadow_blend_splits = k == 2
 	_gunes.shadow_blur = 1.3 if k == 2 else 1.0
 
+const Kaplama := preload("res://kod/oyun/kaplama.gd")
+static var _yapi_mlz: StandardMaterial3D
+## Haritadaki yerleşimler: taş dokulu, ışıkta patlamayan ton
+static func yapi_malzemesi() -> StandardMaterial3D:
+	if _yapi_mlz == null:
+		_yapi_mlz = Kaplama.malzeme("tas_duvar", true, 0.55).duplicate()
+		var c := Kaplama.carpan("tas_duvar", 0.6).srgb_to_linear() * (0.62 if RenderingServer.get_current_rendering_method() == "gl_compatibility" else 0.8)
+		_yapi_mlz.albedo_color = c.linear_to_srgb()
+	return _yapi_mlz
+
 static func renkli_malzeme() -> StandardMaterial3D:
 	if _renkli == null:
 		_renkli = StandardMaterial3D.new()
@@ -228,9 +238,10 @@ func _arazi() -> void:
 	mi.mesh = K.arazi_mesh
 	var m := ShaderMaterial.new()
 	m.shader = load("res://assets/shader/harita_arazi.gdshader")
-	m.set_shader_parameter("cimen", load("res://assets/doga/dokular/grass_ground_diff.jpg"))
+	m.set_shader_parameter("cimen", load("res://assets/doga/dokular/leafy_grass_diff.jpg"))
+	m.set_shader_parameter("camur", load("res://dokular/cevre/camur/camur_diff.jpg"))
 	m.set_shader_parameter("kaya", load("res://assets/doga/dokular/rocky_trail_diff.jpg"))
-	m.set_shader_parameter("cimen_n", load("res://assets/doga/dokular/grass_ground_nor_gl.jpg"))
+	m.set_shader_parameter("cimen_n", load("res://assets/doga/dokular/leafy_grass_nor_gl.jpg"))
 	m.set_shader_parameter("kaya_n", load("res://assets/doga/dokular/rocky_trail_nor_gl.jpg"))
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -580,7 +591,7 @@ func _yerlesim_kur(y: Dictionary) -> void:
 	kutu(st, Vector3(1.3, bh - 1.0 - (2.0 if y["tur"] == "koy" else 0.0), 0), Vector3(2.4, 1.5, 0.08), renk)
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	mi.material_override = renkli_malzeme()
+	mi.material_override = yapi_malzemesi()
 	var p3 := yer_v3(y)
 	mi.position = p3 - Vector3(0, 0.3, 0)
 	mi.scale = Vector3.ONE * olcek
