@@ -371,7 +371,7 @@ func _ozel_sayfa() -> void:
 	for i in Ayarlar.SILAHLAR.size():
 		_ozel_secenek(g4, Ayarlar.SILAHLAR[i], _ozel["silah"] == i, func(): _ozel["silah"] = i)
 	var not_ := Label.new()
-	not_.text = "Aynı anda en çok %d asker savaşır (Ayarlar, sahadaki asker). Büyük ordularda kalanlar kamptan takviye gelir." % roundi(45.0 * Ayarlar.asker_sayisi)
+	not_.text = "Aynı anda en çok %d asker savaşır (Ayarlar, sahadaki asker). Büyük ordular oranla küçülür. Kamptan gelen takviyelerle savaşa toplam en çok %d asker katılır." % [roundi(45.0 * Ayarlar.asker_sayisi), roundi(135.0 * Ayarlar.asker_sayisi)]
 	not_.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	not_.custom_minimum_size = Vector2(_u * 6, 0)
 	not_.add_theme_font_size_override("font_size", int(_u * 0.2))

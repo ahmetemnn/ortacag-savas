@@ -635,6 +635,7 @@ func _grup_sayisi(s: Savas, gi: int) -> Array:
 	for bl in s.muttefik_birlikleri:
 		if gi != 0 and bl.tur != Savas.GRUPLAR[gi]:
 			continue
+		t += bl.giden_olu + bl.giden_kacan
 		for m in bl.uyeler:
 			t += 1
 			if is_instance_valid(m) and m.savasci.canli() and not m.savasci.kaciyor:
@@ -646,6 +647,9 @@ func _tablo(liste: Array) -> Array:
 	var turler := {"piyade": ["Piyade", 0, 0, 0, 0], "okcu": ["Okçu", 0, 0, 0, 0], "suvari": ["Atlı", 0, 0, 0, 0]}
 	for bl in liste:
 		var sat: Array = turler.get(bl.tur, turler["piyade"])
+		sat[1] += bl.giden_olu + bl.giden_kacan
+		sat[3] += bl.giden_olu
+		sat[4] += bl.giden_kacan
 		for m in bl.uyeler:
 			sat[1] += 1
 			if not is_instance_valid(m) or not m.savasci.canli():
