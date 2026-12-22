@@ -3021,7 +3021,7 @@ func _model_kutusu(ebeveyn: Control, boyut: Vector2) -> void:
 const YETENEK_SIMGE := {"tek_el": "kilic", "iki_el": "ikiel", "mizrak": "mizrak", "okculuk": "yay", "binicilik": "atli",
 	"liderlik": "moral", "ticaret": "altin", "taktik": "taktik", "hekimlik": "hekim",
 	"savunma": "kalkan", "atletizm": "e_cizme", "levazim": "yiyecek", "gizlilik": "e_pelerin", "izcilik": "harita",
-	"kusatma": "kale", "soz": "el", "idare": "sehir", "zanaat": "demirci"}
+	"kusatma": "kale", "soz": "el", "idare": "krallik", "zanaat": "demirci"}
 
 func _yetenek_penceresi() -> void:
 	Gelisim.ac(self)
@@ -3189,9 +3189,11 @@ func ipucu_goster(ad: String, kutu: Control) -> void:
 			if harac > 0: satirlar.append(["Himaye haracı", "+%d" % harac, Tema.YESIL])
 			if K.statu == "parali": satirlar.append(["Paralı asker ücreti", "+%d" % K.parali_ucret(), Tema.YESIL])
 			if K.Ticaret.gunluk_gelir() > 0: satirlar.append(["Ticaret imtiyazları", "+%d" % K.Ticaret.gunluk_gelir(), Tema.YESIL])
+			var idare: int = K.idare_payi(toprak + harac + K.Soylular.krallik_vergisi())
+			if idare > 0: satirlar.append(["İdare becerin", "+%d" % idare, Tema.YESIL])
 			var hz: float = K.Yoldas.etki("hazinedar")
 			if hz > 0.0: satirlar.append(["Hazinedar", "+%d" % roundi(K.gunluk_gelir() * hz / (100.0 + hz)), Tema.YESIL])
-			var fark: int = K.gunluk_gelir() - toprak - harac - (K.parali_ucret() if K.statu == "parali" else 0) - K.Ticaret.gunluk_gelir() - (roundi(K.gunluk_gelir() * hz / (100.0 + hz)) if hz > 0.0 else 0)
+			var fark: int = K.gunluk_gelir() - toprak - harac - idare - (K.parali_ucret() if K.statu == "parali" else 0) - K.Ticaret.gunluk_gelir() - (roundi(K.gunluk_gelir() * hz / (100.0 + hz)) if hz > 0.0 else 0)
 			if absi(fark) > 1: satirlar.append(["Yönetim, yasa ve isyan", "%+d" % fark, Tema.YESIL if fark > 0 else Tema.KIRMIZI])
 			satirlar.append(["Asker maaşları", "-%d" % K.gunluk_maas(), Tema.KIRMIZI])
 			if K.atolye_sayisi() > 0: satirlar.append(["İşletmeler (%d)" % K.atolye_sayisi(), "günlük değişir", Tema.SOLUK])

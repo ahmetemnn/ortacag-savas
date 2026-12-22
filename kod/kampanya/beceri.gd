@@ -10,7 +10,7 @@ const YENI := {
 	"izcilik": ["İzcilik", "Haritada görüş menzili"],
 	"kusatma": ["Kuşatma", "Düşman surlarının üstünlüğünü azaltma"],
 	"soz": ["Söz ustalığı", "Lordları ikna etme şansı"],
-	"idare": ["İdare", "Topraklarından gelen gelir"],
+	"idare": ["İdare", "Toprak ve haraç geliri"],
 	"zanaat": ["Zanaat", "Teçhizat fiyatı ve işletme kârı"],
 }
 const PERKLER := {
@@ -42,8 +42,8 @@ const PERKLER := {
 		[["Güler yüz", "Lordları ikna şansı +3 puan", "ikna", 3.0], ["Çağrıcı", "Asker toplama ücreti -%6", "asker_fiyat", 0.06]],
 		[["Sözü senet", "Lordları ikna şansı +5 puan", "ikna", 5.0], ["Meydan konuşması", "Ordu morali +5", "moral", 5.0]]],
 	"idare": [
-		[["Doğru defter", "Toprak geliri +%3", "vergi", 0.03], ["Yetkin kâhya", "Atölye kârı +%10", "atolye_kar", 0.1]],
-		[["Usta yönetici", "Toprak geliri +%5", "vergi", 0.05], ["Dolu kışla", "Ordu sınırı +6", "ordu_siniri", 6.0]]],
+		[["Doğru defter", "Toprak ve haraç geliri +%3", "vergi", 0.03], ["Yetkin kâhya", "Atölye kârı +%10", "atolye_kar", 0.1]],
+		[["Usta yönetici", "Toprak ve haraç geliri +%5", "vergi", 0.05], ["Dolu kışla", "Ordu sınırı +6", "ordu_siniri", 6.0]]],
 	"zanaat": [
 		[["Demirci dostu", "Teçhizat alış fiyatı -%4", "esya", 0.04], ["Usta eli", "Atölye kârı +%10", "atolye_kar", 0.1]],
 		[["Ocak sırrı", "Teçhizat alış fiyatı -%6", "esya", 0.06], ["Bilenmiş çelik", "Kademe yükseltme bedeli -%12", "yukseltme", 0.12]]],
@@ -98,11 +98,11 @@ static func yazi(y: String) -> String:
 		"savunma": return "savaşta +%s can" % _s(l * 0.2)
 		"atletizm": return "yolda yorulma -%%%s" % _s(l * 0.3)
 		"levazim": return "yiyecek tüketimi -%%%s" % _s(l * 0.12)
-		"gizlilik": return "casus başarısı +%s puan" % _s(l * 0.1)
+		"gizlilik": return "casus başarısı +%s puan, pusuya düşen düşmanın gücü -%%%s" % [_s(l * 0.1), _s(l * 0.06)]
 		"izcilik": return "görüş menzili +%%%s" % _s(l * 0.16)
 		"kusatma": return "düşman sur üstünlüğü -%%%s" % _s(l * 0.12)
 		"soz": return "lordları ikna şansı +%s puan" % _s(l * 0.1)
-		"idare": return "toprak geliri +%%%s" % _s(l * 0.08)
+		"idare": return "toprak ve haraç geliri +%%%s" % _s(l * 0.08)
 		"zanaat": return "teçhizat %%%s ucuz, işletme kârı +%%%s" % [_s(l * 0.06), _s(l * 0.06)]
 	return ""
 
@@ -114,7 +114,7 @@ const NASIL := {
 	"binicilik": "At üstünde dövüştükçe", "liderlik": "Asker topladıkça ve ordunla kazandıkça", "ticaret": "Pazarda alıp sattıkça",
 	"taktik": "Otomatik savaşlarda", "hekimlik": "Yaraların iyileştikçe", "savunma": "Meydan savaşlarında dövüştükçe",
 	"atletizm": "Uzun yol yürüdükçe", "levazim": "Orduyu doyurdukça, büyük orduda daha hızlı", "gizlilik": "Casusların başardıkça ve pusu kurdukça",
-	"izcilik": "Yeni yerler ve kalıntılar buldukça", "kusatma": "Kale ve şehir kuşattıkça", "soz": "Elçi yolladıkça, ikna ettikçe, anlaşma yaptıkça",
+	"izcilik": "Yol yürüdükçe, yeni yerler ve kalıntılar buldukça", "kusatma": "Kale ve şehir kuşattıkça, kazanınca daha çok", "soz": "Elçi yolladıkça, ikna ettikçe, anlaşma yaptıkça",
 	"idare": "Toprağın oldukça ve yapı yaptırdıkça", "zanaat": "İşletmelerin çalıştıkça ve teçhizat aldıkça",
 }
 

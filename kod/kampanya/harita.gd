@@ -1534,6 +1534,7 @@ func kusatma_sec(y: Dictionary, nasil: String) -> void:
 				_yerlesimleri_yenile()
 			else:
 				y["garnizon"] = g["birlik"]
+				K.yetenek_kazan("kusatma", 20.0)
 				metin = K.yenilgi_uygula(g)
 			o["kacis"] = K.saat + 2.0
 			K.Kesif.hal_sec("")
@@ -1557,7 +1558,7 @@ func savas_sec(d: Dictionary, nasil: String) -> void:
 			var d_once: Dictionary = d["birlik"].duplicate()
 			K._savas_once = K.Sifa.cek(o)
 			var pusu: bool = K.Kesif.pusuya_dustu(d)
-			var kazandi: bool = K.otomatik_coz(o, d, 0.72 if pusu else 1.0)
+			var kazandi: bool = K.otomatik_coz(o, d, 0.72 - K.Beceri.deger("gizlilik") * 0.6 if pusu else 1.0)
 			if pusu and kazandi:
 				K.yetenek_kazan("gizlilik", 12.0)
 			K.Ikmal.savas_bitti(once_o, once_d, kazandi)
@@ -1611,7 +1612,7 @@ func ordu_kovala(d: Dictionary) -> void:
 	takip_et = true
 
 func _ganimet(d: Dictionary) -> int:
-	return 20 + Kampanya.toplam(d["birlik"]) * 6 + (150 if d["tur"] == "lord" else 0)
+	return int((20 + Kampanya.toplam(d["birlik"]) * 6 + (150 if d["tur"] == "lord" else 0)) * K.ganimet_carpani())
 
 # ---------------------------------------------------------------- kamera ve girdi
 

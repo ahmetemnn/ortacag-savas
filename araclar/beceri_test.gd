@@ -132,6 +132,30 @@ func _kazanim() -> void:
 	xp.call("soz", func(): K._lord_katil(K.ordular.filter(func(o): return o.tur == "lord" and o.krallik == 3 and o.lord_no > 2)[0]))
 	xp.call("izcilik", func(): K.yetenek_kazan("izcilik", 4.0))
 	xp.call("kusatma", func(): K.kusatma_kazanildi(K.yerlesimler.filter(func(y): return y.tur == "kale" and y.krallik == 4)[0]))
+	# İncelemede bulunan hatalar: yazılan her yol gerçekten geliştirir
+	xp.call("zanaat", func(): K.ekipman = {"silah": 0, "zirh": 0, "migfer": 0, "at": 0}; K.altin = 9000; K.ekipman_al("zirh", 2))
+	var ay: Dictionary = K.yerlesimler.filter(func(y): return y.tur == "sehir" and y.sahip == "Sen")[0]
+	ay.atolye = "dokuma"
+	K.pazar_hazirla(ay)
+	K.Isletme.durum(ay).mal_al = true
+	if int(K.Isletme.hesap(ay, "dokuma").kar) > 0:
+		xp.call("zanaat", func(): K.Isletme.gunluk())
+	ay.erase("atolye")
+	var dl: Dictionary = K.ordular.filter(func(o): return o.tur == "haydut")[0]
+	K.bekleyen_savas = {"dusman_id": dl.id, "kurulum": {"pusu": true, "dusman": {}}}
+	xp.call("gizlilik", func(): K.savas_sonucu(true, 0.0, 1.0))
+	K.gecmis = "haydut"
+	denetle(is_equal_approx(K.ganimet_carpani(), 1.15), "ganimet çarpanı ortak")
+	K.gecmis = ""
+	# İdare paralı ücretini artırmaz
+	var st: String = K.statu
+	K.statu = "parali"
+	for y in K.yerlesimler:
+		if y.sahip == "Sen":
+			y.sahip = "Biri"
+	var ic := _fark("idare", func(): return K.gunluk_gelir())
+	denetle(ic[0] == ic[1], "idare yalnız toprağa %s" % [ic])
+	K.statu = st
 	# İki basamaklı becerinin üçüncü basamağı yok
 	K.yetenek.soz = 120
 	K.perk_sec("soz", 0, 1)

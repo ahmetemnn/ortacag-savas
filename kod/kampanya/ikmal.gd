@@ -242,6 +242,8 @@ static func yorgunluk_adi() -> String:
 	var y := float(durum()["yorgun"])
 	return "Dinç" if y < 25.0 else ("Yürüyüşte" if y < YORGUN_ESIK else ("Yorgun" if y < 75.0 else "Bitkin"))
 
+static var _yol := 0.0
+
 static func yuru(dt: float, yuruyor: bool, b: String, konakta: bool, kampta: bool) -> void:
 	var d := durum()
 	var y := float(d["yorgun"])
@@ -250,7 +252,11 @@ static func yuru(dt: float, yuruyor: bool, b: String, konakta: bool, kampta: boo
 		var c := 1.5 if s < 5.0 or s > 21.0 else 1.0
 		if b in ["orman", "dag", "kar", "col", "volkan"]:
 			c *= 1.2
-		Kampanya.yetenek_kazan("atletizm", dt * 0.12)
+		_yol += dt
+		if _yol >= 1.0:  # her karede değil, oyun saatinde bir
+			Kampanya.yetenek_kazan("atletizm", _yol * 0.12)
+			Kampanya.yetenek_kazan("izcilik", _yol * 0.06)
+			_yol = 0.0
 		y += YORGUN_YURU * Kampanya.Beceri.yorgunluk() * c * dt * (1.0 - 0.4 * float(binekli(Kampanya.oyuncu())) / maxf(1.0, Kampanya.toplam(Kampanya.oyuncu()["birlik"])))
 	else:
 		y -= dt * (8.0 if konakta else (6.0 if kampta else 3.0))
