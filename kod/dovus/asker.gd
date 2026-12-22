@@ -147,7 +147,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		# İç garnizon kapalı kapının önündeki düşmanın peşinden merdivene koşmaz.
 		var kisit := _bolge_kisiti()
-		if kisit >= 0 and _hedef != null and _hedef.savasiyor() and Dunya.taraf(_hedef.govde.global_position) != kisit:
+		if kisit >= 0 and _hedef != null and _hedef.savasiyor() and not _bolgede(_hedef, kisit):
 			_hedef = null
 		var serbest := birlik == null or birlik.emir == Birlik.Emir.SALDIR
 		if serbest:
@@ -435,6 +435,11 @@ func _bolge_kisiti() -> int:
 		return 3
 	return 2 if _ic_garnizon() else -1
 
+## İç kapı kırılınca şehirdeki garnizon avluya girenlerle de ilgilenir.
+func _bolgede(s: Savasci, kisit: int) -> bool:
+	var t := Dunya.taraf(s.govde.global_position)
+	return t == kisit or (kisit == 2 and t == 3 and Dunya.ic_kapi_kirik)
+
 func _hedef_sec(yaricap: float, merkez: Vector3) -> Savasci:
 	var en_iyi: Savasci = null
 	var en_iyi_puan := INF
@@ -445,7 +450,7 @@ func _hedef_sec(yaricap: float, merkez: Vector3) -> Savasci:
 	for s in adaylar:
 		if s.takim == savasci.takim or not s.canli():
 			continue
-		if kisit >= 0 and (s.kaciyor or Dunya.taraf(s.govde.global_position) != kisit):
+		if kisit >= 0 and (s.kaciyor or not _bolgede(s, kisit)):
 			continue
 		if yaricap < INF and s.govde.global_position.distance_to(merkez) > yaricap:
 			continue
@@ -458,7 +463,7 @@ func _hedef_sec(yaricap: float, merkez: Vector3) -> Savasci:
 			# Karşı kule çok yakın görünse de önce inip yeniden tırmanmak gerekir.
 			puan += 45.0
 		if s.kaciyor:
-			puan += 4.0
+			puan += 4.0 if not Dunya.ic_duzen else 60.0  # şehirde kaçanı kovalamak orduyu durdurmasın
 		if puan < en_iyi_puan:
 			en_iyi_puan = puan
 			en_iyi = s

@@ -269,14 +269,14 @@ func _draw() -> void:
 		draw_rect(Rect2(si.position, Vector2(si.size.x * s.seyirci / 100.0, si.size.y)), Color(Tema.ALTIN, 0.75))
 		_yazi("Seyirci %%%d" % int(s.seyirci), si.position + Vector2(0, si.size.y * 0.76), int(u * 0.17), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, si.size.x)
 	if not s.bitti() and not KusatmaAraci.hepsi.is_empty():
-		_yazi(KusatmaAraci.ozet(), Vector2(0, cr.end.y + u * (0.68 if is_instance_valid(Dunya.koc) else 0.5)), int(u * 0.15), Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_CENTER, b.x)
+		_yazi(KusatmaAraci.ozet(), Vector2(0, cr.end.y + u * (0.68 if is_instance_valid(Dunya.koc) or (Dunya.ic_duzen and s.sur_gecildi_onbellek()) else 0.5)), int(u * 0.15), Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_CENTER, b.x)
 		var ar: KusatmaAraci = s.oyuncu.arac
 		if ar != null:
 			var gr := Rect2(b.x * 0.5 - u * 1.3, b.y * 0.62, u * 2.6, u * 0.2)
 			draw_rect(gr, Color(0.04, 0.03, 0.02, 0.8))
 			draw_rect(Rect2(gr.position, Vector2(gr.size.x * ar.guc, gr.size.y)), Color(Tema.ALTIN, 0.85))
 			_yazi("%s · %s" % [ar.ad(), "Saldırıyı basılı tut, bırakınca atar" if ar.sayac <= 0.0 else ar.durum()], Vector2(0, gr.end.y + u * 0.26), int(u * 0.17), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, b.x)
-	if not s.bitti() and Dunya.ic_duzen and s.sur_gecildi_onbellek() and (Dunya.kapi_kirik or Dunya.koc == null):
+	if not s.bitti() and Dunya.ic_duzen and s.sur_gecildi_onbellek():
 		var ia := Rect2(cr.position.x, cr.end.y + u * 0.1, cw, u * 0.32)
 		draw_rect(ia, Color(0.04, 0.03, 0.02, 0.86))
 		draw_rect(Rect2(ia.position, Vector2(cw * Dunya.ic_kapi_can / Dunya.IC_KAPI_AZAMI, ia.size.y)), Color(0.56, 0.29, 0.09, 0.75))

@@ -4,7 +4,7 @@
 
 - Kampanya kuşatmasında (`Dunya.ic_duzen`) iki sur parçası ve iki köşe kulesi yıkılabilir, surun ardında evler ve ana sokak, sonunda iç sur ve iç kapı var. Garnizonun beşte biri iç avluda son savunmayı yapar.
 - Sur hasarı yerleşimde kalır (`sur_hasar`): sur payını düşürür, sonraki hücum açık gedikle başlar. Oyuncu kendi şehrinde ve kalesinde ustalara onartır.
-- Test: `sur_test`. Telefon yok. Sıradaki: 0.78 savunma mevzisi, sektör, yedek, yardım, tahliye ve geri alma.
+- Test: `sur_test` 34 denetim, 0 hata. Telefon yok. Sıradaki: 0.78 savunma mevzisi, sektör, yedek, yardım, tahliye ve geri alma.
 
 ## Önceki devam noktası
 

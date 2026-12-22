@@ -1002,7 +1002,9 @@ func kusatma_tehdidi() -> Array:
 		var t := Dunya.taraf(p)
 		if t == 1:
 			continue
-		if t == 2 and (not Dunya.kapi_kirik or p.z < GECIT_Z - SIZMA_PAYI or absf(p.x) > gecit_disi):
+		if t == 3:
+			sizan += 1
+		elif t == 2 and (not Dunya.kapi_kirik or p.z < GECIT_Z - SIZMA_PAYI or absf(p.x) > gecit_disi):
 			sizan += 1
 		elif Dunya.kapi_kirik and Vector2(p.x - agiz.x, p.z - agiz.z).length() < KAPI_BASKISI:
 			kapida += 1
@@ -1260,7 +1262,7 @@ func ek_emir_ver(e: int) -> void:
 	_duyur(EMIR_ADLARI[e], 1.6)
 
 func _emir_konumu(p: Vector3) -> Vector3:
-	return Vector3(clampf(p.x, -42.0, 42.0), 0.0, clampf(p.z, -39.0, 39.0))
+	return Vector3(clampf(p.x, -42.0, 42.0), 0.0, clampf(p.z, -39.0 if not Dunya.ic_duzen else -56.0, 39.0))
 
 ## Seçili grubun saf düzenini sırayla değiştir (süvaride düzen yok).
 func duzen_degistir() -> void:
@@ -1376,7 +1378,7 @@ func _moral_tik() -> void:
 					s.moral_degis(degisim)
 	for s in Savasci.hepsi.duplicate():
 		# Şehirde kaçan garnizon evlere dağılır
-		var evlere: bool = Dunya.ic_duzen and s.takim == 1 and s.govde.global_position.y < 3.0 and s.govde.global_position.z < -36.0
+		var evlere: bool = Dunya.ic_duzen and s.takim == 1 and s.govde.global_position.y < 3.0 and (s.govde.global_position.z < -36.0 or (Dunya.taraf(s.govde.global_position) == 2 and s.govde.global_position.z > Dunya.SUR_Z - 2.5))
 		if s.kaciyor and s.canli() and (evlere or s.govde.global_position.length() > KACIS_SINIRI):
 			if s.takim == 0: muttefik_kacan += 1
 			else: dusman_kacan += 1

@@ -49,6 +49,10 @@ func _kampanya() -> Dictionary:
 	var p: int = K.altin
 	var bedel := Ku.onarim_bedeli(y)
 	denetle(Ku.onar(y) == "" and K.altin == p - bedel and Ku.onar(y) != "", "onarım parayla başlar")
+	Ku.hasar_ver(y, 0.0001)
+	denetle(not y.has("sur_onarim"), "yeni hasar yeni onarım ister")
+	Ku.onar(y)
+	h = Ku.sur_hasar(y)
 	denetle(K.kaydet() and K.yukle() and is_equal_approx(Ku.sur_hasar(K.yerlesim_bul(y["ad"])), h), "kayıt")
 	y = K.yerlesim_bul(y["ad"])
 	for i in 9:
@@ -66,6 +70,47 @@ func _kampanya() -> Dictionary:
 	K.kusatma["isler"]["merdiven"] = 100.0
 	K.kusatma["arac"] = {"agir": 1}
 	return y
+
+## Yalnız iç avludakiler kalmışken merdivenle şehre giriş ve savaşın bitmesi
+func _merdiven_kosusu(y: Dictionary) -> void:
+	y.erase("sur_hasar")
+	var k: Dictionary = K.kusatma_kurulumu(y)
+	k["araclar"] = {"koc": 0, "sur": 0, "hasar": 0.0}
+	K.bekleyen_savas = {"yerlesim": y["ad"], "kurulum": k}
+	var sahne := preload("res://sahneler/ana.tscn").instantiate()
+	add_child(sahne)
+	await _bekle(3)
+	var s := Savas.ornek
+	s.evre = Savas.Evre.SAVAS
+	for b in s.muttefik_birlikleri:
+		b.emir = Birlik.Emir.SALDIR
+	var kacak: Savasci = null
+	for x in Savasci.hepsi.duplicate():
+		if x.takim == 0:
+			x.azami_can = 1e5
+			x.can = 1e5
+			x.moral = 1e5
+		elif Dunya.taraf(x.govde.global_position) != 3:
+			if kacak == null and x.govde is Asker:
+				kacak = x
+				x.govde.global_position = Vector3(-0.4, 0.1, -26.2)
+				x.moral = 0.0
+				x.kaciyor = true
+			else:
+				x.darbe_al(null, 9999.0)
+	Engine.time_scale = 5.0
+	Engine.physics_ticks_per_second = 300
+	Engine.max_physics_steps_per_frame = 30
+	for i in 60 * 110:
+		await get_tree().physics_frame
+		if s.bitti():
+			break
+	Engine.time_scale = 1.0
+	Engine.physics_ticks_per_second = 60
+	Engine.max_physics_steps_per_frame = 8
+	var ic := Savasci.hepsi.filter(func(x): return x.takim == 0 and x.savasiyor() and Dunya.taraf(x.govde.global_position) >= 2).size()
+	denetle(s.bitti() and s.kazandi, "yalnız merdivenle savaş biter (içeride %d, iç kapı %.0f)" % [ic, Dunya.ic_kapi_can])
+	sahne.free()
 
 func _bekle(n: int) -> void:
 	for i in n:
@@ -109,6 +154,20 @@ func _sahne(y: Dictionary) -> void:
 	denetle(not _isin(Vector3(18, 1, -20), Vector3(18, 1, -34)) and not _isin(Vector3(-18, 1, -20), Vector3(-18, 1, -34)), "gediklerden geçilir")
 	denetle(_isin(Vector3(24, 3, -20), Vector3(24, 3, -34)), "yıkıntı geçit vermez")
 	denetle(Dunya.gedik_seridi(Vector3(-15, 0, -20)) == -18.0 and Dunya.gedik_seridi(Vector3(12, 0, -20)) == 18.0 and Dunya.gedik_seridi(Vector3(0, 0, -20)) == INF, "gedik şeritleri")
+	denetle(Dunya.taraf(Vector3(0.4, 0, -26.2)) == 2, "kapalı kapının kemeri içeriden sayılır")
+	# Merdiven: rampadaki düz çıkar, altına düşen dışarı çıkar
+	var gd: Array = Dunya.gedikler.duplicate()
+	Dunya.gedikler.clear()
+	Dunya.gedik = false
+	denetle(Dunya.kusatma_yolu(Vector3(33.3, 3.4, -22.8), Vector3(0, 0, -52)).z < -0.9, "rampada düz çıkılır")
+	var alt := Vector3(33.2, 0, -23.5)
+	for i in 120:
+		alt += Dunya.kusatma_yolu(alt, Vector3(0, 0, -52)) * 0.1
+		if alt.z > -18.6 and absf(alt.x - 33.0) < 1.0:
+			break
+	denetle(alt.z > -18.6, "rampa altından çıkılır %s" % alt)
+	Dunya.gedikler = gd
+	Dunya.gedik = true
 	# Dışarıdan iç avluya yol: dış nokta → gedik → sokak → iç kapı
 	for bas in [Vector3(18, 0, -15), Vector3(-19, 0, -14), Vector3(30, 0, -33), Vector3(-12, 0, -31)]:
 		var p: Vector3 = bas
@@ -155,8 +214,9 @@ func _sahne(y: Dictionary) -> void:
 	sahne = preload("res://sahneler/ana.tscn").instantiate()
 	add_child(sahne)
 	await _bekle(3)
-	denetle(Dunya.gedikler == [18.0] and not _isin(Vector3(18, 1, -20), Vector3(18, 1, -34)), "onarılmamış gedik açık başlar")
+	denetle(Dunya.gedikler == [18.0, -18.0] and is_equal_approx(Dunya.sur_hasari(), 0.0) and not _isin(Vector3(18, 1, -20), Vector3(18, 1, -34)), "onarılmamış gedik açık başlar")
 	sahne.free()
+	await _merdiven_kosusu(y)
 	Dunya.araclar = {}
 	Dunya.ic_duzen = false
 	Dunya.kusatma = ""

@@ -79,6 +79,7 @@ static func sur_hasar(y: Dictionary) -> float:
 
 static func hasar_ver(y: Dictionary, n: float) -> void:
 	if n > 0.0:
+		y.erase("sur_onarim")  # yeni yıkım yeni pazarlık ister
 		y["sur_hasar"] = clampf(maxf(sur_hasar(y), n) + minf(sur_hasar(y), n) * 0.5, 0.0, 0.9)
 
 static func onarim_bedeli(y: Dictionary) -> int:
@@ -159,6 +160,7 @@ static func kaldir(neden := "") -> void:
 ## Yer düştü ya da el değiştirdi.
 static func bitti(y: Dictionary) -> void:
 	y.erase("abluka")
+	y.erase("sur_onarim")
 	if burada(y):
 		kaldir()
 

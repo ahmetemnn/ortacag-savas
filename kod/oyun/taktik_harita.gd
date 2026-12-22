@@ -3,6 +3,8 @@ extends RefCounted
 ## Canlı savaşın kuzey-yukarı taktik haritası. Bırakılan hedef bir emir,
 ## hiçbir askerin konumu veya fizik durumu doğrudan değiştirilmez.
 const ALAN := Rect2(-42, -39, 84, 78)
+## Kampanya kuşatmasında harita iç avluyu da gösterir.
+var alan := ALAN if not Dunya.ic_duzen else Rect2(-42, -60, 84, 99)
 const MAVI := Color("74c4ff")
 const KIZIL := Color("fa8374")
 const ALTIN := Color("ffcf76")
@@ -15,16 +17,16 @@ var hedef := Vector2.ZERO
 var uyari := ""
 
 func boyut(ekran: Vector2) -> void:
-	u = maxf(0.01, minf(ekran.x / 130.0, ekran.y / 96.0))
-	var sol := ekran * 0.5 - Vector2(61, 39) * u
-	harita = Rect2(sol, ALAN.size * u)
+	u = maxf(0.01, minf(ekran.x / 130.0, ekran.y / (alan.size.y + 18.0)))
+	var sol := ekran * 0.5 - Vector2(61, alan.size.y * 0.5) * u
+	harita = Rect2(sol, alan.size * u)
 	panel = Rect2(sol + Vector2(87, 0) * u, Vector2(35, 78) * u)
 
 func nokta(p: Vector2) -> Vector2:
-	return harita.position + (p - ALAN.position) * u
+	return harita.position + (p - alan.position) * u
 
 func dunya(p: Vector2) -> Vector2:
-	return (p - harita.position) / u + ALAN.position
+	return (p - harita.position) / u + alan.position
 
 func dugme(i: int) -> Rect2:
 	return Rect2(panel.position + Vector2(0, 7 + i * 10) * u, Vector2(35, 8.8) * u)
@@ -89,14 +91,24 @@ func bitir(s: Savas, i: int, p: Vector2, iptal: bool) -> bool:
 	return true
 
 func hedef_gecerli(b: Birlik, p: Vector2) -> bool:
-	if not p.is_finite() or not ALAN.has_point(p):
+	if not p.is_finite() or not alan.has_point(p):
 		return false
 	var yer := Vector3(p.x, 0, p.y)
 	if not Dunya.engelden_cik(yer, 1.2 if b.tur == "suvari" else 0.6).is_equal_approx(yer):
 		return false
 	if Dunya.kusatma != "" and absf(p.y - Dunya.SUR_Z) < 2.5:
 		return false
+	if Dunya.ic_duzen and (absf(p.y - Dunya.IC_Z) < 1.6 or (absf(p.x) > 5.5 and p.y < -38.5 and p.y > Dunya.IC_Z)):
+		return false  # iç sur ve evler
 	return true
+
+func _duvar(h: Hud, z: float, bosluk: Array) -> void:
+	bosluk.sort_custom(func(a, b): return a[0] < b[0])
+	var x := -42.0
+	for b in bosluk + [[42.0, 0.0]]:
+		if b[0] - b[1] > x:
+			h.draw_line(nokta(Vector2(x, z)), nokta(Vector2(b[0] - b[1], z)), Color("b5a898"), u * 2)
+		x = b[0] + b[1]
 
 func yaz(h: Hud, metin: String, r: Rect2, renk: Color, olcu := 3.2) -> void:
 	h._yazi(metin, Vector2(r.position.x, r.get_center().y + u * olcu * 0.33), maxi(12, roundi(u * olcu)), renk, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
@@ -108,8 +120,8 @@ func ciz(h: Hud, s: Savas) -> void:
 	yaz(h, "TAKTİK HARİTASI", Rect2(harita.position - Vector2(0, 8) * u, Vector2(84, 7) * u), ALTIN, 4.3)
 	h.draw_rect(harita, Color("292f2a"))
 	for x in range(-40, 41, 10):
-		h.draw_line(nokta(Vector2(x, -39)), nokta(Vector2(x, 39)), Color("ffffff16"))
-	for z in range(-30, 31, 10):
+		h.draw_line(nokta(Vector2(x, alan.position.y)), nokta(Vector2(x, 39)), Color("ffffff16"))
+	for z in range(-30 if not Dunya.ic_duzen else -50, 31, 10):
 		h.draw_line(nokta(Vector2(-42, z)), nokta(Vector2(42, z)), Color("ffffff16"))
 	if Dunya.patika_aktif:
 		for x in range(-40, 40, 2):
@@ -128,10 +140,23 @@ func ciz(h: Hud, s: Savas) -> void:
 		for i in 3:
 			h.draw_circle(nokta(Vector2(t.x, t.y)), t.z * (1.0 - i * 0.28) * u, Color(0.62, 0.56, 0.38, 0.28))
 	for e in Dunya.engeller:
-		if ALAN.has_point(e[0]):
+		if alan.has_point(e[0]):
 			h.draw_circle(nokta(e[0]), e[1] * u, Color("967451"))
 	if Dunya.kusatma != "":
-		h.draw_line(nokta(Vector2(-42, Dunya.SUR_Z)), nokta(Vector2(42, Dunya.SUR_Z)), Color("b5a898"), u * 2)
+		# Açık kapı ve gediklerde çizgi kesilir
+		var bosluk: Array = []
+		for x in Dunya.gedikler:
+			bosluk.append([x, 2.0])
+		if Dunya.kapi_kirik:
+			bosluk.append([0.0, Dunya.KAPI])
+		_duvar(h, Dunya.SUR_Z, bosluk)
+		if Dunya.ic_duzen:
+			_duvar(h, Dunya.IC_Z, [[0.0, Dunya.KAPI]] if Dunya.ic_kapi_kirik else [])
+			for yan in [-1.0, 1.0]:
+				for i in 7 if Dunya.kusatma == "sehir" else 4:
+					var ex: float = yan * (8.6 + i * 6.6)
+					if absf(ex) < 40.0:
+						h.draw_rect(Rect2(nokta(Vector2(ex - 2.5, -43.9)), Vector2(5.0, 4.6) * u), Color("6e5b48"))
 	h.draw_rect(harita, ALTIN.darkened(0.45), false, 1.5)
 	for b in s.muttefik_birlikleri + s.gorunen_dusman():
 		var dost := s.muttefik_birlikleri.has(b)
@@ -140,7 +165,7 @@ func ciz(h: Hud, s: Savas) -> void:
 			if not is_instance_valid(a) or not a.savasci.savasiyor():
 				continue
 			var p: Vector3 = a.global_position
-			if ALAN.has_point(Vector2(p.x, p.z)):
+			if alan.has_point(Vector2(p.x, p.z)):
 				h.draw_circle(nokta(Vector2(p.x, p.z)), u * 0.7, renk)
 		if dost and tasinabilir(s, b):
 			var k := isaret(b)
@@ -151,9 +176,9 @@ func ciz(h: Hud, s: Savas) -> void:
 					h.draw_dashed_line(k, merkez, renk, 1.5, u * 1.8)
 	if is_instance_valid(s.oyuncu):
 		var p := s.oyuncu.global_position
-		if ALAN.has_point(Vector2(p.x, p.z)):
+		if alan.has_point(Vector2(p.x, p.z)):
 			h.draw_circle(nokta(Vector2(p.x, p.z)), u * 1.2, Color.WHITE)
-	if parmak != -1 and tasinabilir(s, secim) and ALAN.has_point(hedef):
+	if parmak != -1 and tasinabilir(s, secim) and alan.has_point(hedef):
 		var renk := ALTIN if hedef_gecerli(secim, hedef) else KIZIL
 		h.draw_line(isaret(secim), nokta(hedef), renk, 2.0)
 		h.draw_arc(nokta(hedef), u * 3.0, 0, TAU, 28, renk, 2.0, true)
@@ -167,4 +192,4 @@ func ciz(h: Hud, s: Savas) -> void:
 	yaz(h, "Hız: %s (Y)" % ("Yavaş" if Ayarlar.taktik_yavas else "Normal"), yavas_alani(), Color.WHITE)
 	h._kutu(kapat_alani(), "normal", u * 10)
 	yaz(h, "Kapat (M)", kapat_alani(), Color.WHITE)
-	yaz(h, uyari if uyari else "Mavi birliği tut ve sürükle. Beyaz: oyuncu. Kırmızı: düşman.", Rect2(harita.position + Vector2(0, 78) * u, Vector2(122, 7) * u), KIZIL if uyari else Color("e0d6bc"), 2.8)
+	yaz(h, uyari if uyari else "Mavi birliği tut ve sürükle. Beyaz: oyuncu. Kırmızı: düşman.", Rect2(harita.position + Vector2(0, alan.size.y) * u, Vector2(122, 7) * u), KIZIL if uyari else Color("e0d6bc"), 2.8)

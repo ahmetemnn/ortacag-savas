@@ -997,4 +997,6 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 - `Dunya.taraf()` kampanya kuşatmasında 3 (iç avlu) de döndürür. `kusatma_yolu` önce şehre, sonra ana sokaktan (|x| < 6) iç kapıya götürür. Araçsız eski düzende hiçbiri kurulmaz.
 - Ağır mancınık sırası: sağ sur, sol sur, iki köşe kulesi (`Dunya.agir_hedef`). Çöken kulenin yıkıntısı geçit vermez.
 - İç kapıyı yanındaki askerler kırar. Kapı dururken iç avludaki muhafızların morali düşmez.
+- Önceki hücumun gedikleri açık başlar (hasar 0,15 sağ, 0,35 sol) ve yeniden hasar sayılmaz (`eski_gedik`). Yeni hasar ya da el değiştirme onarımı iptal eder.
+- Kapalı kapının kemeri şehrin içinden sayılır; rampadaki asker mazgalı geçene kadar düz çıkar.
 - Hasar: gedik 0,2, kule 0,15, kapı 0,1, iç kapı 0,05. Yapay zekâ kendi yerini günde 0,03 onarır, kuşatma altında onarım durur.

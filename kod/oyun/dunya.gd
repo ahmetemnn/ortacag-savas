@@ -71,6 +71,7 @@ const IC_KAPI_AZAMI := 260.0
 static var ic_duzen := false
 static var gedikler: Array = []   # açılan gediklerin x'leri
 static var yikilan_kule := 0
+static var eski_gedik := 0        # önceki hücumdan açık başlayanlar
 static var ic_kapi_can := 0.0
 static var ic_kapi_kirik := true
 static var _parcalar := {}        # x -> sur parçası
@@ -154,6 +155,7 @@ func kur(tohum: int) -> void:
 	ic_duzen = kusatma != "" and not araclar.is_empty() and not arena and not vitrin
 	gedikler.clear()
 	yikilan_kule = 0
+	eski_gedik = 0
 	ic_kapi_can = 0.0
 	ic_kapi_kirik = true
 	_parcalar.clear()
@@ -1251,10 +1253,22 @@ func _surlar() -> void:
 		_sancak(Vector3(sx, SUR_H + 4.0, SUR_Z), renk, 4.0)
 	if ic_duzen:
 		_sancak(Vector3(0, 16.0, -67), renk, 5.0)
-		if float(araclar.get("hasar", 0.0)) >= 0.25:
-			sur_yik(GEDIK)  # önceki hücumun onarılmamış gediği
-			if is_instance_valid(batarya):
-				batarya.yonel(_parcalar[-GEDIK].position + Vector3(0, 0.5, 2), _parcalar[-GEDIK])
+		for sx: float in [-24.0, 24.0]:  # sancak kuleyle birlikte iner
+			for c in get_children().filter(func(n): return n is MeshInstance3D and absf(n.position.x - sx) < 1.0 and n.position.y > SUR_H + 4.5 and absf(n.position.z - SUR_Z) < 0.5):
+				c.reparent(_kuleler_d[sx])
+		# Önceki hücumun onarılmamış gedikleri açık başlar
+		var h := float(araclar.get("hasar", 0.0))
+		if h >= 0.15:
+			sur_yik(GEDIK)
+		if h >= 0.35:
+			sur_yik(-GEDIK)
+		eski_gedik = gedikler.size()
+		var ah := agir_hedef()
+		if eski_gedik > 0 and is_instance_valid(batarya) and not ah.is_empty():
+			if ah[0] == "gedik":
+				batarya.yonel(Vector3(ah[1], 3.0, SUR_Z + 2.0), _parcalar[ah[1]])
+			else:
+				batarya.yonel(Vector3(ah[1], 5.0, SUR_Z + 3.0), null)
 
 func _yikilir_kule(kx: float, b: Vector3, tas: Color) -> void:
 	var g := StaticBody3D.new()
@@ -1297,6 +1311,9 @@ func _ic_sehir(st: SurfaceTool, r: RandomNumberGenerator, tas: Color, catilar: A
 		var w := r.randf_range(4, 7)
 		HaritaSahne.kutu(st, p + Vector3(0, h * 0.5, 0), Vector3(w, h, 6.0), tas * r.randf_range(0.85, 1.05), r.randf_range(-0.2, 0.2))
 		HaritaSahne.prizma(st, p + Vector3(0, h, 0), Vector3(w * 1.1, h * 0.55, 6.5), catilar[r.randi() % catilar.size()])
+		carp.call(p + Vector3(0, h * 0.5, 0), Vector3(w, h, 6.0))
+	# İç kale
+	carp.call(Vector3(0, 8, -67), Vector3(20, 16, 20))
 	var ih := 4.4
 	for yan: float in [-1.0, 1.0]:
 		var m := Vector3(yan * (KAPI + 64.0) * 0.5, ih * 0.5, IC_Z)
@@ -1403,7 +1420,7 @@ static func ic_kapi_vur(kisi: int, delta: float) -> bool:
 static func sur_hasari() -> float:
 	if not ic_duzen:
 		return 0.0
-	return 0.2 * gedikler.size() + 0.15 * yikilan_kule + (0.1 if kapi_kirik else 0.0) + (0.05 if ic_kapi_kirik else 0.0)
+	return 0.2 * maxi(0, gedikler.size() - eski_gedik) + 0.15 * yikilan_kule + (0.1 if kapi_kirik else 0.0) + (0.05 if ic_kapi_kirik else 0.0)
 
 ## p noktasından geçilecek açık gedik; yoksa INF.
 static func gedik_seridi(p: Vector3) -> float:
@@ -1500,7 +1517,8 @@ static func koc_guncelle(delta: float, itici: int) -> bool:
 static func taraf(p: Vector3) -> int:
 	if p.y > 3.0:
 		return 1
-	if p.z > SUR_Z:
+	# Kapalı dış kapının kemeri şehrin içinden sayılır: orada sıkışana içeriden ulaşılır
+	if p.z > (SUR_Z if not ic_duzen or kapi_kirik or absf(p.x) > KAPI else SUR_Z + 1.4):
 		return 0
 	return 3 if ic_duzen and p.z < IC_Z else 2
 
@@ -1526,6 +1544,16 @@ static func kusatma_yolu(p: Vector3, hedef: Vector3) -> Vector3:
 	if th == 3:  # önce şehre gir
 		hedef = Vector3(0, 0, SUR_Z - 8.0)
 		th = 2
+	if ic_duzen and th == 2 and p.z > SUR_Z + 0.6 and p.z < on_yuz + 5.6:
+		for lx: float in MERDIVENLER:
+			if absf(p.x - lx) > 3.0 or not cikis_acik(lx):
+				continue
+			if p.y > 0.4:
+				if absf(p.x - lx) < 1.7:  # rampada: mazgalı geçene kadar düz çık
+					return Vector3(clampf((lx - p.x) * 2.0, -0.4, 0.4), 0, -1).normalized()
+			elif gedik_seridi(p) == INF and not kapi_kirik:
+				# Rampanın altına düşen önce yana, sonra ayağın önüne çıkar
+				return Vector3(1.0 if p.x >= lx else -1.0, 0, 0.3).normalized() if absf(p.x - lx) < 1.7 else Vector3(0, 0, 1)
 	if sur_gecisi(p, hedef):
 		# Üst yarıda taraf() zaten 1. Mazgaldan geçmeden yana kırma.
 		var lx := sur_merdiveni(p.x)
