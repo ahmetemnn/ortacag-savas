@@ -1,5 +1,13 @@
 # Devam noktası
 
+**Görsel yenileme · dal gorsel-yenileme (sürüm değil)**
+
+- Kullanıcı beş faz verdi; her faz sonunda durup onay beklenir. Faz 1 (tarama) bitti, Faz 2 onaylandı.
+- Faz 2 bekliyor: ortamın ağ ayarı Poly Haven'ı engelliyor. `api.polyhaven.com` ve `dl.polyhaven.org` açılınca `python3 araclar/polyhaven_indir.py --liste`, sonra `--liste` olmadan çalıştır, seçilen doku ve modelleri gözle denetle. Araç yalnız sahte sunucuyla denendi.
+- Karakterlerde zırh, deri ve kumaş aynı yüzeydedir: tek malzeme atama, metal maskesi kullan. İskelet ve animasyonlara dokunma. Hedef iPhone web (Compatibility), paket 35 MB.
+
+## Önceki devam noktası
+
 **0.60.0 · claude/0.60-ticaret → geliştirme dalı, web yayını**
 
 - `kod/kampanya/ticaret.gd` (durum `Kampanya.ticaret`): 30 mal, üç günde bir fiyat defteri, talep dalgaları, rota önerileri, kervana iki uçlu hat, ambargo ve kefaret, imtiyaz ve üç şehirde tekel. Eski pazarlar yüklenince 30 mala genişler.
