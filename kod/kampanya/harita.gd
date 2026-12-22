@@ -1115,6 +1115,7 @@ const KesifArayuz := preload("res://kod/kampanya/kesif_arayuz.gd")
 const IslerArayuz := preload("res://kod/kampanya/isler_arayuz.gd")
 const HikayeArayuz := preload("res://kod/kampanya/hikaye_arayuz.gd")
 const ZaferArayuz := preload("res://kod/kampanya/zafer_arayuz.gd")
+const ImparatorlukArayuz := preload("res://kod/kampanya/imparatorluk_arayuz.gd")
 const KanunArayuz := preload("res://kod/kampanya/kanun_arayuz.gd")
 
 ## Keşif: yürüdükçe sis açılır, saat başı iz ve olay denetlenir, kampta dinlenilir.
@@ -1152,11 +1153,15 @@ func _kesif_adimi(o: Dictionary, dt_h: float) -> void:
 		if not _arayuz.pencere_acik():
 			var hikaye: String = K.Hikaye.denetle()
 			var is_karari: Dictionary = K.Isler.karar_bekleyen()
-			var e: Dictionary = Kesif.olay_denetle(not o["yol"].is_empty()) if hikaye == "" and is_karari.is_empty() else {}
-			var tuccar: Dictionary = K.Kanun.kervan_gecti() if e.is_empty() and hikaye == "" and is_karari.is_empty() else {}
+			var duyuru: bool = K.Zafer.bekleyen() != "" or K.Imparatorluk.sorulacak() >= 0  # olay ve kervan zarı boşa atılmasın
+			var e: Dictionary = Kesif.olay_denetle(not o["yol"].is_empty()) if hikaye == "" and is_karari.is_empty() and not duyuru else {}
+			var tuccar: Dictionary = K.Kanun.kervan_gecti() if e.is_empty() and hikaye == "" and is_karari.is_empty() and not duyuru else {}
 			if K.Zafer.bekleyen() != "":
 				zaman_hizi = 0
 				ZaferArayuz.kutla(_arayuz)
+			elif K.Imparatorluk.sorulacak() >= 0:
+				zaman_hizi = 0
+				ImparatorlukArayuz.talep_ac(_arayuz, K.Imparatorluk.sorulacak())
 			elif not is_karari.is_empty() and hikaye in ["", "adim"]:
 				zaman_hizi = 0
 				IslerArayuz.karar(_arayuz, is_karari)
@@ -1524,7 +1529,22 @@ func _yeni_gezinti(d: Dictionary) -> void:
 		hedef = av["konum"] + Vector2(randf_range(-5, 5), randf_range(-5, 5)) if not av.is_empty() else K._bos_kara(d["konum"], 40.0)
 	d["yol"] = K.yol_bul(d["konum"], hedef)
 
+## Ödül avcısı güç tartmaz: izini gördüğü sürece oyuncunun peşinden gider. Pusu ve sığınak izi kaybettirir.
+func _avci_karar(d: Dictionary) -> void:
+	var o: Dictionary = K.oyuncu()
+	var dist: float = (d["konum"] as Vector2).distance_to(o["konum"])
+	if (K.Kesif.pusuda() and dist > 4.0) or K.Kanun.siginakta() or o["kacis"] > K.saat or not K.dusman_mi(d, o):
+		if d["durum"] == "kovala":
+			d["durum"] = "bekle"
+			d["yol"] = PackedVector2Array()
+		return
+	d["durum"] = "kovala"
+	d["takip"] = o["id"]
+
 func _yz_karar(d: Dictionary) -> void:
+	if d.has("avci"):
+		_avci_karar(d)
+		return
 	var g: float = K.guc(d)
 	var en_iyi := {}
 	var en_d := 30.0

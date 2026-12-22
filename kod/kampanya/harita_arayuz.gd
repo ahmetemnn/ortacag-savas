@@ -713,6 +713,14 @@ func yerlesim_ac(y: Dictionary) -> void:
 	var koyde_haydut: bool = K.statu == "haydut" and y["tur"] == "koy"
 	if dusman and not koyde_haydut:
 		metin += "\n\nBurası düşman toprağı. Burada asker ya da yiyecek bulamazsın."
+		var yk: int = K.yer_krallik(y)
+		if K.Kanun.azili(yk):
+			metin += "\nBu ülkede azılı sayılıyorsun."
+			dugmeler.append(["Cezanı öde · %d altın" % K.Kanun.ceza(yk), func():
+				var hc: String = K.Kanun.ceza_ode(yk)
+				K.kaydet()
+				yerlesim_ac(y)
+				kisa_mesaj(hc if hc != "" else "Adın listeden silindi"), "altin"])
 		if K.kusatilabilir(y):
 			metin += "\nGarnizon: %d asker (%s)" % [Kampanya.toplam(K.garnizon(y)), birlik_metni(K.garnizon(y))]
 			dugmeler.append(["Kuşatma kampı" if K.Kusatma.burada(y) else "Kuşat", func(): _kusatma_penceresi(y), "kale"])
@@ -2602,7 +2610,7 @@ func _krallik_gorusme(k: int, lord: Dictionary) -> void:
 	var kim: String = ("%s, %s adına konuşuyor." % [lord["ad"], kd["ad"]]) if not lord.is_empty() else "%s sarayı" % kd["ad"]
 	var metin := "%s\n%s\nİlişkiniz: %d  ·  Ün: %d" % [kim, kd["tarif"], int(K.iliski[k]), K.un]
 	var savasta: bool = K.oyuncuya_dusman(k)
-	if savasta:
+	if savasta and (K.statu != "bagimsiz" or K.kisisel_dusman.has(k)):
 		metin += "\nŞu an onlarla SAVAŞTASIN."
 	var dugmeler := []
 	var geri := func(): _krallik_gorusme(k, lord)
@@ -2632,7 +2640,12 @@ func _krallik_gorusme(k: int, lord: Dictionary) -> void:
 			metin += "\n\n\"Haydutlarla konuşacak sözümüz yok.\" Bir yer ele geçirip kendi krallığını kur ya da kan parasını ödeyip genel af al."
 			dugmeler.append(["Genel af · %d altın" % K.Kanun.af_bedeli(), func(): islem.call(K.Kanun.genel_af(k), "Affedildin. Artık bağımsızsın.")])
 		"bagimsiz":
-			if savasta:
+			if K.Kanun.azili(k):
+				metin += "\nBu ülkede azılı sayılıyorsun (%d/100). Ordular bu yüzden de peşinde." % int(K.Kanun.aranma(k))
+				dugmeler.append(["Cezanı öde · %d altın" % K.Kanun.ceza(k), func(): islem.call(K.Kanun.ceza_ode(k), "Adın listeden silindi.")])
+			if savasta and not K.kisisel_dusman.has(k):
+				metin += "\nSavaş ilan edilmedi; cezanı ödersen düşmanlık biter."
+			elif savasta:
 				var h: int = K.baris_harac(k)
 				dugmeler.append(["Barış iste" + (" (%d altın)" % h if h > 0 else ""), func(): islem.call(K.baris_teklif(k, true), "Barış sağlandı.")])
 			else:
@@ -2647,7 +2660,7 @@ func _krallik_gorusme(k: int, lord: Dictionary) -> void:
 			if k == K.oyuncu_krallik:
 				metin += "\n\nOnlar için paralı asker olarak savaşıyorsun (%d altın/gün)." % K.parali_ucret()
 				var sz: Dictionary = K.Kanun.sozlesme()
-				metin += "\nSözleşmenin bitmesine %d gün var. Erken bozarsan peşinatı (%d altın) geri verirsin, ilişkin 12 düşer ve 15 gün iş bulamazsın." % [maxi(0, int(sz["bitis"]) - K.gun()), int(sz["pesin"])]
+				metin += "\nSözleşmenin bitmesine %d gün var. " % maxi(0, int(sz["bitis"]) - K.gun()) + ("İlk süreni doldurdun, istediğin gün cezasız ayrılabilirsin." if sz.get("serbest", false) else "Erken bozarsan peşinatı (%d altın) geri verirsin, ilişkin 12 düşer ve 15 gün iş bulamazsın." % int(sz["pesin"]))
 				var b2: String = K.vasal_olabilir(k)
 				metin += "\nBiat: %s" % ("uygun" if b2 == "" else b2)
 				dugmeler.append(["Biat et (vasal ol)", func(): islem.call(K.vasal_ol(k), "Artık %s lordusun!" % kd["ad"])])

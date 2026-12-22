@@ -2205,6 +2205,7 @@ func kusatma_kazanildi(y: Dictionary, teslim := false) -> String:
 	Hikaye.oldu("fetih")
 	Hikaye.oldu("zafer")
 	Isler.yendin({"tur": "sur"})
+	Kanun.fethetti()
 	Demirci.yendin({"tur": "sur"})
 	var eski_k: int = y["krallik"]
 	iliski_degistir(eski_k, -25)
@@ -2679,7 +2680,7 @@ func _himaye_gunu() -> void:
 			y.erase("himaye_tehdit")
 			haber("Gün %d: %s meclisi bir haydudun himayesini reddetti." % [gun(), y["ad"]])
 			continue
-		var tehdit := ordular.any(func(o): return o["tur"] == "haydut" and not o.has("sabit") and (o["konum"] as Vector2).distance_to(y["konum"]) <= HIMAYE_TEHDIT_MESAFE)
+		var tehdit := ordular.any(func(o): return o["tur"] == "haydut" and not o.has("sabit") and not o.has("avci") and (o["konum"] as Vector2).distance_to(y["konum"]) <= HIMAYE_TEHDIT_MESAFE)
 		y["himaye_tehdit"] = int(y.get("himaye_tehdit", 0)) + 1 if tehdit else 0
 		if int(y["himaye_tehdit"]) >= HIMAYE_SABIR:
 			y.erase("hami")
@@ -3317,7 +3318,7 @@ func krallik_kur(ad: String) -> void:
 	soylular = {}
 	diplomasi = {}
 	# Eski krallıktan kalan iddiacı ve küskünlük yeni tahta taşınmaz
-	ordular = ordular.filter(func(o): return not o.get("taht", false))
+	ordular = ordular.filter(func(o): return not o.get("taht", false) and not o.has("eyalet_isyani"))
 	destek = maxi(destek, 60)
 	yasa = ""
 	kisisel_dusman.clear()
@@ -3361,7 +3362,7 @@ func baris_harac(k: int) -> int:
 func baris_teklif(k: int, harac_ode: bool) -> String:
 	if statu == "bagimsiz":
 		if not kisisel_dusman.has(k):
-			return "Onlarla savaşta değilsin."
+			return "Onlarla savaşta değilsin. Suçundan ötürü aranıyorsun, cezanı öde." if Kanun.azili(k) else "Onlarla savaşta değilsin."
 		var h := baris_harac(k)
 		if h > 0 and not harac_ode:
 			return "harac:%d" % h

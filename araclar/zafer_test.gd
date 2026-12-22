@@ -77,7 +77,7 @@ func _yollar() -> void:
 	Z.durum()["baris"] = K.gun() - 40
 	_kazandi("diplomasi")
 	# Hanedan
-	K.soy = [{"ad": "A"}, {"ad": "B"}]
+	K.soy = ["A · 1. gün", "B · 2. gün"]
 	K.Aile.durum()["dugun"] = {1: 5, 2: 9, 3: 11}
 	for ad in ["X", "Y", "Z"]:
 		K.Aile.durum()["cocuklar"].append(K.Aile.uye(ad, 5.0))
@@ -99,7 +99,8 @@ func _yollar() -> void:
 	K.hikaye["asama"] = "bitti"
 	K.hikaye["son"] = K.Hikaye.B.SONLAR.keys()[0]
 	_kazandi("hikaye")
-	denetle(Z.puan() > 6000 and K.gunluk.any(func(m): return "ZAFERİ" in m), "puan ve haber")
+	denetle(Z.puan() > 6000, "puan %d" % Z.puan())
+	denetle(K.gunluk.any(func(m): return "ZAFER" in String(m)), "haber %s" % [K.gunluk.slice(0, 3)])
 
 func _cag() -> void:
 	K.muttefik = -1

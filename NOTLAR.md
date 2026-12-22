@@ -1074,3 +1074,16 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 - Haydut yasakları artık kökene (`baslangic`) değil duruma (`statu`) bakar: affedilen ya da tahta çıkan haydut ticaret yapabilir. Görünüş (`kultur`, `_boluk`) kökene bağlı kaldı.
 - Soygunda savunan ordu "soygun" anahtarı taşır; kaçınca, yenilince ya da gün dönünce haritadan silinir. "avci", "kelle" ve "siginak_baskini" ordularına lordlar karışmaz.
 - `Kanun.azili(k)` yalnız bağımsız oyuncuda geçerlidir ve `oyuncuya_dusman` içinden okunur.
+- Ödül avcısı güç tartmaz, oyuncuyu kovalar (`_avci_karar`); pusu ve sığınak izi kaybettirir. Genel haydut yapay zekâsıyla avcılar hiç saldırmıyordu.
+- Sözleşmenin ilk 30 günü dolunca kayıt "serbest" olur, ayrılmak cezasızdır; eski kayıttaki paralı askerler de serbest başlar.
+- Kefaret yalnız alındığı andaki suçu siler. Azılılıktan doğan düşmanlıkta kuşatma kurmak savaş ilanı sayılır.
+
+### 0.88.0 · İmparatorluk
+- Eyalet, yerin bugünkü sahibine değil haritadaki eski ülkesine göre belirlenir (`Imparatorluk.ulke`, konuma göre saklanır). Eyalet kurulmadıkça vergi değişmez.
+- Yerleşik istikrarda demir el ile yumuşak elin vergi farkı %10'un altında tutulur (test denetler). İhsan her seferinde %50 pahalanır, istikrar 60'ı geçince sıfırlanır.
+- Özerk ya da istikrarı 45'in altındaki eyalet kaldırılamaz; kaldırılan 30 gün kurulamaz. "Eyalet_isyani" orduları taç düşünce ve krallık yeniden kurulunca silinir.
+
+### 0.89.0 · Zaferler
+- Ticaret zaferine `Maliye`, hikâye zaferine `Hikaye` karar verir; `Zafer` yalnız kaydeder ve kutlar. Eski kayıtta kazanılmış olanlar kutlama açmadan işlenir.
+- Kalıcı ödüller `Kampanya.perk()` toplamına girer. Destan puanı yalnız gösterilir.
+- Haritadaki kutlama ve eyalet elçisi pencereleri olay, kervan ve görev kararlarından önce gelir; o saat olay zarı atılmaz.
