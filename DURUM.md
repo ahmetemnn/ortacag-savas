@@ -4,7 +4,7 @@
 
 - `kod/kampanya/kusatma.gd` (kayıt: `kusatma`, yerleşimde `abluka`): kuşatma kampı, ambar ve açlık, üç kamp işi (merdiven, siper, çember), huruç, hastalık, azık toplama, üç koşullu teslim çağrısı, yardım ordusu.
 - Yapay zekâ lordları da artık günlerce kuşatır: gücü yetince hücum eder, yetmezse aç bırakır ya da çekilir. Kuşatılan yere takviye girmez. Kuşatılan dost yeri kurtarırken garnizon da savaşa katılır.
-- Test: `kusatma_test`. Telefon yok. Sıradaki: 0.76 altı kuşatma aracı, mürettebat, onarım ve oyuncu kontrolü.
+- Test: `kusatma_test` 73 denetim, 0 hata. Telefon yok. Sıradaki: 0.76 altı kuşatma aracı, mürettebat, onarım ve oyuncu kontrolü.
 
 ## Önceki devam noktası
 

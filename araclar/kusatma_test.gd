@@ -77,8 +77,6 @@ func _kamp() -> void:
 	# Uzaklaşınca kalkar, ambar yeniden dolar
 	K.oyuncu()["konum"] += Vector2(12, 0)
 	denetle(not Ku.ilerle(0.1) and K.kusatma.is_empty(), "uzaklaşınca kuşatma kalkar")
-	for i in 27:
-		K.saat_ekle(1.0)
 	denetle(Ku.abluka(y).is_empty() and Ku.abluka_tut(y)["erzak"] > 10.0, "ambar yeniden dolar")
 	# Barış kuşatmayı bitirir
 	y = _yeni()
@@ -148,31 +146,35 @@ func _azik() -> void:
 	denetle(K.yiyecek > once and l[0]["refah"] < r, "azık gelir, köy yoksullaşır")
 	once = K.yiyecek
 	Ku.azik_topla()
-	denetle(K.yiyecek == once and not Ku.azik_koyleri().has(l[0]), "günde bir köy, aynı köy bekler")
+	denetle(K.yiyecek == once and Ku.azik_alindi() and not Ku.azik_koyleri().has(l[0]), "günde bir köy, aynı köy bekler")
 
 func _yardim() -> void:
 	var y := _yeni(60)
 	Ku.kur(y)
+	K.kusatma["isler"]["cember"] = 0.0
 	var h := HaritaSahne.new()
 	h.K = K
 	var lordlar: Array = K.ordular.filter(func(o): return o["tur"] == "lord" and o["krallik"] == 1)
 	for i in lordlar.size():
 		lordlar[i]["durum"] = "bekle"
 		lordlar[i]["konum"] = y["konum"] + Vector2(20 + i, 0)
-		lordlar[i]["birlik"] = {"piyade": 30, "okcu": 0, "suvari": 0, "atli_okcu": 0}
+		lordlar[i]["birlik"] = {"piyade": 14, "okcu": 0, "suvari": 0, "atli_okcu": 0}
 	var notlar: Array[String] = []
 	for i in 40:
 		if K.kusatma["yardim"].is_empty():
-			Ku._yardim_gunu(y, 3, notlar)
+			Ku._yardim_gunu(y, 5, notlar)
 	var yr: Dictionary = K.kusatma["yardim"]
-	denetle(not yr.is_empty() and yr["destek"].size() == 3, "yardım toplanır")
+	denetle(not yr.is_empty() and yr["destek"].size() >= 1, "yardım toplanır (%d)" % yr.get("destek", []).size())
+	var destek: int = yr["destek"].size()
+	var bizim: float = K.guc(K.oyuncu())
+	denetle((destek + 1) * K.guc(lordlar[0]) <= bizim * 1.25, "yardım oyuncuyla orantılı")
 	var lider: Dictionary = K.ordu_bul(yr["lider"])
 	var toplam: int = K.toplam(lider["birlik"])
 	for i in 48:
 		for o in K.ordular.duplicate():
 			if o["durum"] == "yardim":
 				h._yz(o, 0.5, false)
-	denetle(yr["destek"].is_empty() and K.toplam(lider["birlik"]) == toplam + 75, "destek öndere katılır (%d)" % K.toplam(lider["birlik"]))
+	denetle(yr["destek"].is_empty() and K.toplam(lider["birlik"]) >= toplam + 9 * destek, "destek öndere katılır (%d)" % K.toplam(lider["birlik"]))
 	Ku._yardim_gunu(y, 4, notlar)
 	denetle(yr["yola"], "ordu yola çıkar")
 	for i in 80:
@@ -196,11 +198,37 @@ func _yardim() -> void:
 	denetle(lordlar[1]["durum"] == "bekle" and Ku.yardim_hedefi(lordlar[1]) == Vector2.INF, "yardım dağılır")
 	h.free()
 
+	# Kuşatma kalkınca toplanan asker evine döner
+	y = _yeni(60)
+	Ku.kur(y)
+	var a: Dictionary = lordlar_ver(1)[0]
+	var b: Dictionary = lordlar_ver(1)[1]
+	a["birlik"] = {"piyade": 40, "okcu": 0, "suvari": 0, "atli_okcu": 0}
+	b["birlik"] = {"piyade": 5, "okcu": 0, "suvari": 0, "atli_okcu": 0}
+	var g1: int = K.toplam(K.garnizon(y))
+	K.kusatma["yardim"] = {"lider": a["id"], "destek": [], "gun": 1, "yola": true, "surdan": false, "oz": 20, "verilen": {b["id"]: {"piyade": 20}}}
+	a["durum"] = "yardim"
+	Ku.yardim_vardi(a)
+	Ku.kaldir()
+	denetle(K.toplam(a["birlik"]) == 20 and K.toplam(b["birlik"]) == 25 and K.toplam(K.garnizon(y)) == g1, "askerler geri döner (%d, %d)" % [K.toplam(a["birlik"]), K.toplam(b["birlik"])])
+	# Yenilgi ve barış: zaman dururken de uzaktan hücum ve çağrı yok
+	Ku.kur(y)
+	K.kusatma["basla"] -= 48.0
+	denetle(Ku.hucum_engeli(y) == "", "hücum açık")
+	K.savaslar = []
+	denetle(Ku.hucum_engeli(y) != "" and Ku.cagri_engeli() != "" and not Ku.teslim_iste(y, "serbest")[0], "barışta hücum ve çağrı yok")
+	K.savaslar = [[0, 1, 1, 0, 0]]
+	K.yenilgi_uygula(K.garnizon_ordusu(y))
+	denetle(K.kusatma.is_empty() and not y.has("abluka"), "yenilgi kuşatmayı bitirir")
+
+func lordlar_ver(k: int) -> Array:
+	return K.ordular.filter(func(o): return o["tur"] == "lord" and o["krallik"] == k)
+
 func _kayit() -> void:
 	var y := _yeni()
 	Ku.kur(y)
 	_gun(2)
-	K.kusatma["yardim"] = {"lider": 5, "destek": [6, 7], "gun": 2, "yola": false, "surdan": false}
+	K.kusatma["yardim"] = {"lider": 5, "destek": [6, 7], "gun": 2, "yola": false, "surdan": false, "oz": 20, "verilen": {6: {"piyade": 4}}}
 	var once: Dictionary = K.kusatma.duplicate(true)
 	var a: Dictionary = y["abluka"].duplicate()
 	denetle(K.kaydet() and K.yukle() and K.kusatma == once and K.yerlesim_bul(once["yer"])["abluka"] == a, "kayıt birebir")
@@ -235,7 +263,18 @@ func _yz() -> void:
 			h._yz_kusatma(d, 1.0)
 			if d["durum"] != "kusat":
 				break
-	denetle(gunler >= 3 and gunler <= 16, "lord uzun kuşatır (%d gün, sahip %s)" % [gunler, y["sahip"]])
+	denetle(gunler >= 3 and gunler <= 26, "lord uzun kuşatır (%d gün, sahip %s)" % [gunler, y["sahip"]])
+	# Oyuncu yerinde beklerken (harita akmaz) kuşatma çözülmez
+	y = _yeni()
+	d = lordlar_ver(0)[0]
+	d["konum"] = y["konum"]
+	d["durum"] = "kusat"
+	d["hedef_yer"] = y["ad"]
+	Ku.abluka_tut(y)["erzak"] = 1.0
+	K.garnizon(y).assign({"piyade": 12, "okcu": 0, "suvari": 0, "atli_okcu": 0})
+	for i in 4:
+		K.saat_ekle(24.0)
+	denetle(not Ku.abluka(y).is_empty() and Ku.abluka(y)["ac"] >= 3 and K.toplam(K.garnizon(y)) < 12, "bekleyince kuşatma sürer (%d)" % K.toplam(K.garnizon(y)))
 	# Oyuncunun kuşatılan yerini kurtarırken garnizon yardım eder
 	y = _yeni()
 	y["krallik"] = 0

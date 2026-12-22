@@ -286,7 +286,7 @@ func _harita() -> void:
 	var gizli := K.ordular.filter(func(o): return not h._gorunen.has(o["id"]) and h._figurler.has(o["id"]))
 	denetle(gizli.size() > 50 and gizli.all(func(o): return not h._figurler[o["id"]].visible), "gizli orduların figürü görünmez: %d" % gizli.size())
 	var ui := h._arayuz
-	denetle(ui._kesif_dugme.size() == 3, "keşif düğmeleri")
+	denetle(ui._kesif_dugme.size() == 4 and not ui._kesif_dugme["kusatma"].visible, "keşif düğmeleri")
 	ui._hal("kamp")
 	denetle(Kesif.hal() == "kamp" and h.zaman_hizi == 3, "kamp düğmesi")
 	K.oyuncu()["yol"] = PackedVector2Array([K.oyuncu()["konum"] + Vector2(5, 0)])

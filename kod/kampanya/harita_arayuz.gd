@@ -362,7 +362,7 @@ func _process(delta: float) -> void:
 	_harita_kontrol.visible = K.aktif and not pencere_acik()
 	_kesif_kontrol.visible = _harita_kontrol.visible and not K.ordular.is_empty()
 	if _kesif_kontrol.visible:
-		_kesif_dugme["kusatma"].visible = K.Kusatma.etkin()
+		_kesif_dugme["kusatma"].visible = K.Kusatma.etkin() and K.Kusatma.gecerli(K.Kusatma.yeri())
 		_kesif_dugme["kusatma"].set_pressed_no_signal(false)
 		_kesif_dugme["gozcu"].set_pressed_no_signal(K.Kesif.gozcu_kalan() > 0.0)
 		_kesif_dugme["kamp"].set_pressed_no_signal(K.Kesif.hal() == "kamp")
@@ -585,7 +585,7 @@ func karsilasma_ac(d: Dictionary) -> void:
 	_pencere_ac("Pusuya düştüler!" if pusu else "Karşılaşma!", metin, [
 		["Savaş (kendin)", func(): _pencere_kapat(); h.savas_sec(d, "kendin")],
 		["Otomatik çöz", func(): _pencere_kapat(); h.savas_sec(d, "otomatik")],
-		["Kaç", func(): _pencere_kapat(); h.savas_sec(d, "kac")],
+		["Kaç (kuşatma kalkar)" if K.Kusatma.etkin() else "Kaç", func(): _pencere_kapat(); h.savas_sec(d, "kac")],
 	] + ([["Lordla konuş", func(): _lord_konusma(d["ad"], func(): karsilasma_ac(d), "", false)]] if d["tur"] == "lord" else [])
 		+ ([["Krallığı adına görüş", func(): _krallik_gorusme(d["krallik"], d)]] if d["tur"] == "lord" and (K.statu == "kral" or K.statu == "bagimsiz") else []), 12.0)
 	Ses.ortam_muzik("", "gerilim")
@@ -1097,7 +1097,7 @@ func _kusatma_penceresi(y: Dictionary, kaydirma := 0) -> void:
 	_dugme(s, "Azıkçı yolla", func():
 		var m: String = Ku.azik_topla()
 		_kusatma_penceresi(y, _kayma())
-		kisa_mesaj(m, 3.5)).disabled = koyler.is_empty() or int(K.kusatma["azik"]) == K.gun()
+		kisa_mesaj(m, 3.5)).disabled = koyler.is_empty() or Ku.azik_alindi()
 	_dugme(p[3], "Bekle", func():
 		_pencere_kapat()
 		HaritaSahne.ornek.zaman_hizi = 3)
