@@ -1414,6 +1414,7 @@ func yukle(y := -1) -> bool:
 			x["sabit"] = true  # 0.80 kayıtları
 	Hikaye.sahipsizleri_sil()
 	Isler.onar()
+	DunyaDengesi.sinira_al()
 	kusatma = Kusatma.dogrula(d.get("kusatma"))
 	savunma = Kusatma.savunma_dogrula(d.get("savunma"))
 	sonraki_id = d["sonraki_id"]
@@ -1436,6 +1437,9 @@ func yukle(y := -1) -> bool:
 	if ittifak_kalan() == 0:
 		_ittifak_sil()
 	oyuncu_krallik_adi = d.get("oyuncu_krallik_adi", "")
+	for k in yikik:  # 0.81 ve öncesinde yıkılış günü tutulmuyordu; prensin devraldığı krallık doğmaz
+		if not denge["yikildi"].has(k) and kr(k)["ad"] != oyuncu_krallik_adi and oyuncu_krallik_adi != "Yeni " + kr(k)["ad"]:
+			denge["yikildi"][k] = gun()
 	yoldaslar = Yoldas.dogrula(d.get("yoldaslar", []))
 	can_yuzde = d.get("can_yuzde", 100.0)
 	yetenek = d.get("yetenek", {})
@@ -3166,6 +3170,8 @@ func _krallik_yikildi(k: int) -> void:
 	if k == muttefik:
 		_ittifak_sil()
 	yikik.append(k)
+	kisisel_dusman.erase(k)
+	DunyaDengesi.durum()["yikildi"][k] = gun()
 	for s in savaslar.filter(func(x): return x[0] == k or x[1] == k):
 		savaslar.erase(s)
 	var yasayan: Array = range(KRALLIKLAR.size()).filter(func(i): return not yikik.has(i))

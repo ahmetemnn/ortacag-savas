@@ -51,9 +51,34 @@ static func _kalesizler() -> void:
 			K.haber("Gün %d: %s son kalesini de yitirdi. %d gün içinde bir sur alamazsa krallık dağılacak." % [K.gun(), K.kr(k)["ad"], KALESIZ_SURE])
 		elif K.gun() - int(d[k]) >= KALESIZ_SURE:
 			d.erase(k)
+			_vasalin_topragi(k)
 			_koyleri_dagit(k)
 			K._krallik_yikildi(k)
-			durum()["yikildi"][k] = K.gun()
+
+## Dağılan krallığın vasalı olan oyuncu toprağını yitirmez: kendi sancağını kaldırır.
+static func _vasalin_topragi(k: int) -> void:
+	var K := Kampanya
+	if K.oyuncu_krallik != k or K.statu != "vasal":
+		return
+	var toprak: Array = K.yerlesimler.filter(func(y): return y["sahip"] == "Sen" and K.yer_krallik(y) == k)
+	if toprak.is_empty():
+		return
+	var ad: String = toprak[0]["ad"]
+	K.krallik_kur("Özgür " + ad)
+	for y in toprak:
+		K.IcSavas._yer(y, K.OYUNCU_K)
+	K.haber("Gün %d: %s dağıldı. %s halkı artık yalnız senin sancağını tanıyor." % [K.gun(), K.kr(k)["ad"], ad])
+
+## Eski kayıtlarda harita sınırının dışında kalmış yer ve ordular yürünebilir en yakın noktaya alınır.
+static func sinira_al() -> void:
+	var K := Kampanya
+	for x in K.yerlesimler + K.ordular:
+		var p: Vector2 = x["konum"]
+		if absf(p.x) > K.YARI.x - 1.0 or absf(p.y) > K.YARI.y - 1.0:
+			K.izgara_hazirla()
+			x["konum"] = K.izgara.get_point_position(K._acik_hucre(K.hucre(p)))
+			if x.has("yol"):
+				x["yol"] = PackedVector2Array()
 
 ## Sahipsiz kalan köyler en yakın kalenin krallığına bağlanır.
 static func _koyleri_dagit(k: int) -> void:
@@ -90,6 +115,10 @@ static func yeniden_dog(k: int) -> bool:
 	var K := Kampanya
 	if K.IcSavas.var_mi():
 		return false
+	if K.Kusatma.etkin():  # oyuncunun kuşattığı yer elinden kayıp gitmesin; doğuş sonraya kalır
+		var ky: Vector2 = K.yerlesim_bul(K.kusatma["yer"])["konum"]
+		if K.bolge(ky.x, ky.y) == k:
+			return false
 	var uygun := func(y) -> bool: return y["sahip"] != "Sen" and int(y["krallik"]) != K.OYUNCU_K and not y.get("bagimsiz", false) \
 		and K.Kusatma.kusatan(y).is_empty() and not K.Kusatma.savunmada(y) and K.bolge(y["konum"].x, y["konum"].y) == k
 	var yurt: Array = K.yerlesimler.filter(uygun)
@@ -104,6 +133,10 @@ static func yeniden_dog(k: int) -> bool:
 	K.yikik.erase(k)
 	durum()["yikildi"].erase(k)
 	K.icsavas.get("hukumdar", {}).erase(k)
+	# Önce eski adlarıyla lordlar döner; başkasına hizmet edenler yurda gelir
+	for l in KRALLIK_LORDU:
+		_lord_getir(k, l, merkez, true)
+	_hukumdar_sec(k, "")
 	for y in surlar.slice(0, 5) + yurt.filter(func(z): return z["tur"] == "koy").slice(0, 8):
 		K.Kusatma.bitti(y)
 		y["sahip"] = K.IcSavas.hukumdar(k)
@@ -113,14 +146,33 @@ static func yeniden_dog(k: int) -> bool:
 			y["garnizon"] = K.krallik_birligi(k, K.GARNIZON[y["tur"]])
 			y.erase("garnizon_kadro")
 		K.IcSavas._yer(y, k)
-	# Eski adlarıyla dönen lordlar; başkasına hizmet edenler yurda döner
-	for l in KRALLIK_LORDU:
-		_lord_getir(k, l, merkez, true)
 	K.iliski[k] = 0
+	K.kisisel_dusman.erase(k)
 	K.haber("Gün %d: %s yabancı sancağı indirdi! %s krallığı yeniden doğdu." % [K.gun(), merkez["ad"], K.kr(k)["ad"]])
 	if eski >= 0 and eski != k and K.yasiyor(eski):
 		K.savas_ilan(k, eski)
 	return true
+
+## Hükümdar krallığında değilse (esir, sürgün, başka safta) yerine yaşayan bir lord geçer. Döner: hükümdarı olan krallık mı.
+static func _hukumdar_sec(k: int, giden: String) -> bool:
+	var K := Kampanya
+	var l: Array = K.ordular.filter(func(o): return o["tur"] == "lord" and o["krallik"] == k and not o.get("esir", false) and o["ad"] != giden)
+	var simdiki: String = K.IcSavas.hukumdar(k)
+	if l.any(func(o): return o["ad"] == simdiki):
+		return true
+	if l.is_empty():
+		return false
+	l.sort_custom(func(a, b): return int(a["lord_no"]) < int(b["lord_no"]))
+	K.IcSavas.durum()["hukumdar"][k] = l[0]["ad"]
+	l[0]["lord_no"] = 0
+	for y in K.yerlesimler:
+		if K.yer_krallik(y) == k and y["sahip"] == simdiki:
+			y["sahip"] = l[0]["ad"]
+	return true
+
+## Hükümdar numarası (0) yalnız gerçekten tahtta oturanındır.
+static func _numara(ad: String, k: int, l: int) -> int:
+	return 0 if Kampanya.IcSavas.hukumdar(k) == ad else (l if l > 0 else 3)
 
 static func _lord_getir(k: int, l: int, y: Dictionary, donus: bool) -> bool:
 	var K := Kampanya
@@ -131,11 +183,14 @@ static func _lord_getir(k: int, l: int, y: Dictionary, donus: bool) -> bool:
 		if o["tur"] == "lord" and o["ad"] == ad:
 			if not donus or o.get("esir", false) or o["krallik"] == K.OYUNCU_K or o["krallik"] == k:
 				return false
+			var e := int(o["krallik"])
+			if K.yasiyor(e) and K.IcSavas.hukumdar(e) == ad and not _hukumdar_sec(e, ad):
+				return false
 			for z in K.yerlesimler:
 				if z["sahip"] == ad and int(z["krallik"]) != k:
 					z["sahip"] = K.IcSavas.hukumdar(int(z["krallik"]))
 			K.IcSavas._lord_tasi(o, k)
-			o["lord_no"] = l
+			o["lord_no"] = _numara(ad, k, l)
 			o["konum"] = y["konum"] + Vector2(3, 2)
 			o["durum"] = "bekle"
 			o["yol"] = PackedVector2Array()
@@ -149,7 +204,7 @@ static func _lord_getir(k: int, l: int, y: Dictionary, donus: bool) -> bool:
 				K.icsavas["surgun"].erase(s)
 				break
 	var o: Dictionary = K._ordu("lord", ad, k, y["konum"] + Vector2(3, 2), K.krallik_birligi(k, 12))
-	o["lord_no"] = l
+	o["lord_no"] = _numara(ad, k, l)
 	K.ordular.append(o)
 	return true
 

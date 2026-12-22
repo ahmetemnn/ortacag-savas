@@ -1035,3 +1035,10 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 - Yer kendi ürettiği malı istemez; ilanla aradığı mal da kendi pazarından alınamaz (`Isler.aranan`). Haydut başlangıcı pazara giremediği için getirme işi görmez.
 - Garnizona bırakılan askerler acemi yayadan başlar ve garnizona eklenir.
 - `kapi_onu`: beş ada yerleşiminde kapının önü suya düşüyor, ordu 30-80 birim uzakta duruyordu. Artık yerin kendisine yürünür.
+
+### 0.82.0 · Uzun dünya
+- `dunya_sim` gün başına yaklaşık 0,4 saniye sürer (sunucu, üçü bir arada). Eski kodla üç dünya 3650 gün: krallık payları 80 surlu yerin en çok 20'si, fiyat düzeyi 1,31'de sabit, kayıt 306-309 KB, günlük 150 satırla sınırlı.
+- O koşularda kalesiz krallık köyleri yüzünden hiç yıkılmıyor, sürgünler yüzünden 104 lorddan 7'ye kadarı eksiliyordu.
+- Kalesiz krallık 20 gün sonra dağılır (`KALESIZ_SURE`). Vasal oyuncunun toprağı varsa kendi krallığı olur. Yıkılan krallık en az 240 gün sonra, günde %0,6 olasılıkla doğar; oyuncunun toprağına ve süren kuşatmasına dokunmaz.
+- Hükümdarı esir ya da başka safta olan krallıkta yerine yaşayan bir lord geçer (`_hukumdar_sec`).
+- Arazi harita sınırının dışında da sürdüğü için ordular dışarı yürüyordu; `gecilir_mi` sınırı denetler. Eski kayıtta dışarıda kalan yer ve ordular yüklemede içeri alınır (`sinira_al`).

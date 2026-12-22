@@ -38,6 +38,53 @@ func _denge() -> void:
 	denetle(K.ordular.filter(func(o): return o["tur"] == "lord").size() == 104, "boşalan lord yeri dolar")
 	denetle(D.dogrula({"kalesiz": {99: 1, 2: "x"}, "yikildi": 4}) == {"kalesiz": {}, "yikildi": {}}, "bozuk denge kaydı")
 
+func _inceleme() -> void:
+	var D := K.DunyaDengesi
+	# Vasal oyuncunun köyü kendi sancağında kalır
+	K.yeni_oyun("lord", 3, false)
+	seed(3)
+	var koy: Dictionary = K.yerlesimler.filter(func(y): return y["sahip"] == "Sen")[0]
+	for y in D.kaleler(3):
+		y["krallik"] = 0
+		y["sahip"] = K.IcSavas.hukumdar(0)
+	K.kisisel_dusman = [3]
+	K.denge = {"kalesiz": {3: K.gun() - D.KALESIZ_SURE}, "yikildi": {}}
+	D._kalesizler()
+	denetle(K.statu == "kral" and koy["krallik"] == K.OYUNCU_K, "vasalın köyü kendisinde kalır")
+	denetle(K.denge["yikildi"].has(3) and not K.kisisel_dusman.has(3), "yıkılış günü yazılır, eski husumet biter")
+	# Esir hükümdar ve başka yerde taht alan lord
+	var kral: Dictionary = K.ordular.filter(func(o): return o["tur"] == "lord" and o["ad"] == K.LORDLAR[3][0])[0]
+	kral["esir"] = true
+	var tolun: Dictionary = K.ordular.filter(func(o): return o["tur"] == "lord" and o["ad"] == K.lord_adi(3, 4))[0]
+	tolun["krallik"] = 4
+	K.IcSavas.durum()["hukumdar"][4] = tolun["ad"]
+	denetle(D.yeniden_dog(3), "doğuş")
+	for k in [3, 4]:
+		var h: String = K.IcSavas.hukumdar(k)
+		denetle(K.ordular.any(func(o): return o["tur"] == "lord" and o["ad"] == h and o["krallik"] == k and not o.get("esir", false)), "hükümdar kendi krallığında (%d)" % k)
+		denetle(K.yerlesimler.all(func(y): return K.yer_krallik(y) != k or y["sahip"] == "Sen" or K.ordular.any(func(o): return o["ad"] == y["sahip"] and o["krallik"] == k)), "toprak sahibi aynı safta (%d)" % k)
+	denetle(K.ordular.filter(func(o): return o["tur"] == "lord" and o["krallik"] == 3 and o["lord_no"] == 0).size() == 1, "tek hükümdar numarası")
+	# Süren kuşatma silinmez
+	for y in D.kaleler(3):
+		y["krallik"] = 0
+	K._krallik_yikildi(3)
+	var sehir: Dictionary = K.yerlesimler.filter(func(y): return y["tur"] == "sehir" and K.bolge(y["konum"].x, y["konum"].y) == 3)[0]
+	K.kusatma = {"yer": sehir["ad"]}
+	denetle(not D.yeniden_dog(3) and K.kusatma["yer"] == sehir["ad"], "kuşatılan yurtta doğuş bekler")
+	K.kusatma = {}
+	# Eski kayıt: yıkılış günü yok, köy ve ordu sınırın dışında
+	K.denge = {}
+	var kiyi: Dictionary = K.yerlesim_bul("Fiskeby")
+	kiyi["konum"] = Vector2(-223.2, -118.2)
+	var o: Dictionary = K.ordular.filter(func(x): return x["tur"] == "lord")[0]
+	o["konum"] = Vector2(-224, -117)
+	var id: int = o["id"]
+	K.kaydet()
+	denetle(K.yukle(YUVA) and K.denge["yikildi"].has(3), "eski kayıtta yıkılış günü tamamlanır")
+	var p: Vector2 = K.yerlesim_bul("Fiskeby")["konum"]
+	var yol: PackedVector2Array = K.yol_bul(K.oyuncu()["konum"], p)
+	denetle(K.gecilir_mi(p) and K.gecilir_mi(K.ordu_bul(id)["konum"]) and yol[-1].distance_to(p) < 1.0, "sınır dışındakiler içeri alınır, köye varılır")
+
 func _ready() -> void:
 	if K.kayit_var(YUVA):
 		get_tree().quit(2)
@@ -58,6 +105,7 @@ func _ready() -> void:
 	K.kaydet()
 	var once: int = K.ordular.size()
 	denetle(K.yukle(YUVA) and K.ordular.size() == once, "uzun oyun kaydı açılır")
+	_inceleme()
 	K.kayit_sil(YUVA)
 	print("DÜNYA SİMÜLASYONU · %d denetim · %d hata" % [sayac, hata])
 	get_tree().quit(1 if hata else 0)
