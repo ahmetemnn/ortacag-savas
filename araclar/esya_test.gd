@@ -147,14 +147,23 @@ func _pencere() -> void:
 	ui.envanter_penceresi(y)
 	await get_tree().process_frame
 	denetle(ui.find_children("*", "Button", true, false).any(func(b): return b.text.begins_with("Al ")), "alış düğmesi")
-	for g in [Vector2i(1280, 720), Vector2i(1560, 720)]:
-		get_window().content_scale_size = g
-		get_window().size = g
-		await get_tree().process_frame
-		ui.envanter_penceresi(y)
-		for i in 3: await get_tree().process_frame
-		var en: float = ui.get_viewport().get_visible_rect().size.x
-		for b in ui.find_children("*", "Button", true, false):
-			if b.text.begins_with("Al ") and not b.is_queued_for_deletion():
-				denetle(b.get_global_rect().end.x <= en, "Al düğmesi ekranda (%d / %d)" % [b.get_global_rect().end.x, en])
 	ui.queue_free()
+	# Alım düğmeleri dar ve geniş ekranda görünür kalır
+	for g in [Vector2i(1280, 720), Vector2i(1560, 720)]:
+		var sv := SubViewport.new()
+		sv.size = g
+		add_child(sv)
+		var dar = load("res://kod/kampanya/harita_arayuz.gd").new()
+		sv.add_child(dar)
+		dar.set_process(false)
+		await get_tree().process_frame
+		for kaynak in ["dukkan", "envanter"]:
+			dar.envanter_penceresi(y, kaynak)
+			for i in 4: await get_tree().process_frame
+			var n := 0
+			for b in dar.find_children("*", "Button", true, false):
+				if (b.text.begins_with("Al ") or b.text.begins_with("Sat ")) and not b.is_queued_for_deletion():
+					n += 1
+					denetle(b.get_global_rect().end.x <= g.x, "düğme ekranda %s (%d / %d)" % [b.text, b.get_global_rect().end.x, g.x])
+			denetle(n > 0, "düğme var")
+		sv.queue_free()
