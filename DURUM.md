@@ -1,5 +1,13 @@
 # Devam noktası
 
+**0.68.0 · claude/0.68-casus → geliştirme dalı**
+
+- `kod/kampanya/casusluk.gd` (kayıt: `casusluk`): tavernada tutulan casuslar, beş görev (haber, kapı planı, ambar, lord nifakı, söylenti), yakalanma ve kurtarma, dört kademe karşı istihbarat, yabancı casus kararları, saray komplosu ve ipuçları.
+- Casus tutulmadıkça ve oyuncunun toprağı olmadıkça hiçbir etkisi yoktur. Telefon yok.
+- Sıradaki: 0.69 iç savaş, kopuş, lord hizipleri, taht iddiası, sürgün ve yeniden birleşme; sonra 0.70 ve web yayını.
+
+## Önceki devam noktası
+
 **0.67.0 · claude/0.67-diplomasi → geliştirme dalı**
 
 - `kod/kampanya/diplomasi.gd` (kayıt: `diplomasi`, yalnız oyuncu kralken): krallık başına güven, saldırmazlık anlaşması, haftalık haraç (alma ve ödeme), savaş nedeni ve senet uydurma, pazarlık masası (altın, haraç, esir, toprak, barış, saldırmazlık, ittifak, savaşa çağrı), krallıkların elçi teklifleri.

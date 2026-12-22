@@ -939,3 +939,8 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 - Güven 50'de başlar ve günde 0,15 oraya döner. Bozulan söz o krallıkta 25, ötekilerde 8 götürür; süresi dolan pakt 10 getirir.
 - Masa: verilen değer x (0,8 + güven/300 + ilişki/500), istenen değeri geçerse kabul; peşin altın bu çarpanla azalmaz. Haraç sözü güven 30 altında geçmez, peşin altına çevrilmez. Her süren pakt yenisini yarı yarıya pahalandırır. Satılan toprağa 60 gün içinde savaş açmak söz bozmaktır. Toprak satışı köy ve kaleyle sınırlı, son dört yer satılmaz.
 - Nedensiz savaş 8 destek ve 8 meşruiyet götürür. Nedenler 60 gün geçerlidir: toprak, saldırı, söz, müttefik, haraç, uydurma.
+
+### 0.68.0 · Casusluk ve saray komploları
+- Casus başına haftada beceri x 12 altın; en çok üç casus, kurnazlık 6'da dört. Başarı 0,46 + beceri x 0,09 - görev zorluğu. Başarısızlığın yarısında yakalanır.
+- Karşı istihbarat haftada 0/25/60/110 altın, yabancı casusu %10/35/60/82 yakalar.
+- Komplo: bağlılığı 38 altındaki bir lorddan, üç lorddan fazlası varken çıkar; 16 gün sürer. İpucu şüphelileri yarıya indirir, haini hiç elemez. Yanlış suçlama 6 meşruiyet ve ağır küskünlük getirir.

@@ -122,6 +122,7 @@ var altin := 0:
 var taht := {}  # yönetim biçimi, başkent, meşruiyet, kanunlar: yonetim.gd
 var soylular := {}  # lordların bağlılığı, saray koltukları, istekler, veraset: soylular.gd
 var diplomasi := {}  # güven, saldırmazlık, haraç, savaş nedeni, teklifler: diplomasi.gd
+var casusluk := {}  # casuslar, karşı istihbarat, komplo: casusluk.gd
 var maliye := {}  # defter, kasa, borç, hazine: maliye.gd
 var saat := 8.0  # toplam oyun saati
 var yerlesimler: Array = []  # {ad, tur: "sehir"/"kale"/"koy", krallik, konum, sahip}
@@ -625,6 +626,7 @@ func yeni_oyun(bas: String, krallik := -1, hemen_kaydet := true) -> void:
 	ticaret = {}
 	altin = BASLANGICLAR[bas]["altin"]
 	maliye = {}
+	casusluk = {}
 	taht = {}
 	soylular = {}
 	diplomasi = {}
@@ -1160,7 +1162,7 @@ func yenildi(o: Dictionary) -> void:
 func _kayit_verisi() -> Dictionary:
 	return {"meslek": meslek, "mizac": mizac, "ustalik": ustalik,
 		"yasa": yasa, "destek": destek, "oylama_gunu": oylama_gunu, "soy": soy, "es": es, "oyuncu_adi": oyuncu_adi, "oyuncu_model": oyuncu_model, "oyuncu_renk": oyuncu_renk, "oyuncu_renk2": oyuncu_renk2, "oyuncu_simge": oyuncu_simge,
-		"oyuncu_gorunus": oyuncu_gorunus, "oyuncu_hikaye": oyuncu_hikaye, "oyuncu_koken": oyuncu_koken, "gorevler": gorevler, "kesif": kesif, "ikmal": ikmal, "sifa": sifa, "ticaret": ticaret, "maliye": maliye, "taht": taht, "soylular": soylular, "diplomasi": diplomasi,
+		"oyuncu_gorunus": oyuncu_gorunus, "oyuncu_hikaye": oyuncu_hikaye, "oyuncu_koken": oyuncu_koken, "gorevler": gorevler, "kesif": kesif, "ikmal": ikmal, "sifa": sifa, "ticaret": ticaret, "maliye": maliye, "taht": taht, "soylular": soylular, "diplomasi": diplomasi, "casusluk": casusluk,
 		"ozet": {"ad": oyuncu_adi, "gun": gun(), "altin": altin, "asker": toplam(oyuncu()["birlik"]) if not ordular.is_empty() else 0, "baslangic": baslangic, "seviye": seviye},
 		"elci_gunleri": elci_gunleri, "muttefik": muttefik, "ittifak_sonu": ittifak_sonu,
 		"savaslar": savaslar, "iliski": iliski, "statu": statu, "kisisel_dusman": kisisel_dusman, "yikik": yikik, "oyuncu_krallik_adi": oyuncu_krallik_adi, "yoldaslar": yoldaslar,
@@ -1358,6 +1360,7 @@ func yukle(y := -1) -> bool:
 	taht = Yonetim.dogrula(d["taht"]) if d.get("taht") is Dictionary and not d["taht"].is_empty() else {}
 	soylular = Soylular.dogrula(d["soylular"]) if d.get("soylular") is Dictionary and not d["soylular"].is_empty() else {}
 	diplomasi = Diplomasi.dogrula(d["diplomasi"]) if d.get("diplomasi") is Dictionary and not d["diplomasi"].is_empty() else {}
+	casusluk = Casusluk.dogrula(d["casusluk"]) if d.get("casusluk") is Dictionary and not d["casusluk"].is_empty() else {}
 	yerlesimler = d["yerlesimler"]
 	_kultur_doygunluk = PackedFloat32Array()
 	ordular = d["ordular"]
@@ -1906,6 +1909,7 @@ func _gun_gecti() -> void:
 	konsey_gunu()
 	_pazar_gunu()
 	Diplomasi.gunluk()
+	Casusluk.gunluk()
 	_diplomasi_gunu()
 	_lord_gunu()
 	_av_cetesi_gunu()
@@ -1988,7 +1992,7 @@ const SUR_CARPANI := 1.6
 
 ## Oyuncunun kuşatmasında surların payı: mühendis yoldaş azaltır.
 func sur_carpani(y := {}) -> float:
-	return 1.0 + (Yapi.sur_carpani(y) - 1.0) * (1.0 - Yoldas.etki("muhendis") / 100.0)
+	return 1.0 + (Yapi.sur_carpani(y) * Casusluk.plan_carpani(y) - 1.0) * (1.0 - Yoldas.etki("muhendis") / 100.0)
 
 func yerlesim_bul(ad: String) -> Dictionary:
 	for y in yerlesimler:
@@ -2067,7 +2071,7 @@ func kusatma_kurulumu(y: Dictionary) -> Dictionary:
 		kadro[cift[0]].shuffle()
 	return {"m_ok": Ikmal.ok_orani(o), "m_yorgun": Ikmal.yorgunluk_etkisi(), "muttefik": m, "dusman": g,
 		"m_renk": renk(o), "d_renk": kd["renk"], "m_model": model(o), "d_model": kd["model"],
-		"m_boluk": _boluk(o), "d_boluk": kd["piyade"], "d_beceri": maxf(0.1, float(kd["beceri"]) + 0.05 + (Yapi.sur_carpani(y) - SUR_CARPANI) * 0.25 - Yoldas.etki("muhendis") * 0.004), "m_dal": Yoldas.savas_dallari(),
+		"m_boluk": _boluk(o), "d_boluk": kd["piyade"], "d_beceri": maxf(0.1, float(kd["beceri"]) + 0.05 + (Yapi.sur_carpani(y) * Casusluk.plan_carpani(y) - SUR_CARPANI) * 0.25 - Yoldas.etki("muhendis") * 0.004), "m_dal": Yoldas.savas_dallari(),
 		"m_kadro": kadro, "m_komutan": Birlikler.etkin_komutan(o),
 		"m_beceri": 0.36 + ortalama_kademe(o) * 0.17, "m_moral": moral, "m_can": can_yuzde,
 		"biyom": biyom(y["konum"].x, y["konum"].y), "dusman_adi": y["ad"] + " garnizonu", "kusatma": true,
@@ -2638,6 +2642,7 @@ func atolye_sayisi() -> int:
 
 const Uretim := preload("res://kod/kampanya/uretim.gd")
 
+const Casusluk := preload("res://kod/kampanya/casusluk.gd")
 const Diplomasi := preload("res://kod/kampanya/diplomasi.gd")
 const Soylular := preload("res://kod/kampanya/soylular.gd")
 const Yonetim := preload("res://kod/kampanya/yonetim.gd")
@@ -3379,7 +3384,7 @@ func ikna_sansi(d: Dictionary) -> float:
 	for s in savaslar:
 		if s[0] == d["krallik"]: yorg += s[3]
 		elif s[1] == d["krallik"]: yorg += s[4]
-	return clampf(0.55 - fief + 0.04 * yorg + 0.004 * float(iliski[d["krallik"]]) + Aileler.ikna_etkisi(d["ad"]) + (Yoldas.etki("elci") + Yonetim.etki("ikna")) / 100.0, 0.05, 0.85)
+	return clampf(0.55 - fief + 0.04 * yorg + 0.004 * float(iliski[d["krallik"]]) + Aileler.ikna_etkisi(d["ad"]) + Casusluk.nifak_payi(d["ad"]) + (Yoldas.etki("elci") + Yonetim.etki("ikna")) / 100.0, 0.05, 0.85)
 
 func lord_ikna(d: Dictionary) -> String:
 	if statu != "kral":
