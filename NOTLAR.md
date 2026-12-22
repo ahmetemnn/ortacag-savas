@@ -929,3 +929,8 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 - Seçim 60 günde bir: güç = meşruiyet x 0,35 + destek x 0,45 + vaat x 6; rakip her üst üste zaferde 6 güçlenir. Kaybeden tacını yitirmez, başvekil yüzünden vergi %15 azalır.
 - Kanun beş günde bir ve üç oydan ikisiyle çıkar; üyelerin sabit çekinceleri destek ve meşruiyetle aşılır. Orta kademeye dönüş oy istemez. Mutlak kral konseye rağmen çıkarırsa 5 destek öder.
 - Ad kutuları `AdGiris` olmalı: düz LineEdit telefonda dokunuşla odak almaz, web'de tarayıcının sorusu açılır.
+
+### 0.66.0 · Soylular, saray koltukları ve veraset
+- Bağlılık 50'de başlar, her gün hedefe 1 yaklaşır. Hedef: toprak, koltuk, krallık vergisi, meşruiyet, kanunlar, akraba, huy ve sönen hatır (armağan, istek, tımar).
+- Koltuk yeteneği kişinin adından gelir (1-3); işin ehli yoldaş hep 3'tür. Koltuk on günde bir değişir.
+- Veraset: en büyük kan bedelsiz, hükümdarın sözü 8 meşruiyet ve bağlılık götürür, meclis 10 destek kazandırır. Varisin huyu devir günü bir kez etki eder. Varis kendi taç törenini yapar.

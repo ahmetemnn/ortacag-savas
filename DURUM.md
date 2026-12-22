@@ -1,5 +1,14 @@
 # Devam noktası
 
+**0.66.0 · claude/0.66-soylular → geliştirme dalı**
+
+- `kod/kampanya/soylular.gd` (kayıt: `soylular`, yalnız oyuncu kralken): lord bağlılığı ve altı huy, beş saray koltuğu, istekler, tımar verme ve geri alma, krallık vergisi, üç veraset düzeni ve üç varis adayı.
+- Kanunlarda en az üç lord varsa lordlar da oy verir (`Yonetim.meclis`), 60 altına kulis yapılır. Bağlılığı 25 altındaki lord emir dinlemez, 12 altındaki toprağıyla ayrılabilir.
+- Boş saray ve sıfır krallık vergisi eski krallığın sayılarını değiştirmez. Telefon yok.
+- Sıradaki: 0.67 savunma ve saldırmazlık anlaşmaları, haraç, takas, evlilik, savaş nedeni ve güven. 0.69 hizipler `soylular.gd` bağlılığı üstüne kurulacak.
+
+## Önceki devam noktası
+
 **0.65.0 · claude/0.65-taht → geliştirme dalı**
 
 - `kod/kampanya/yonetim.gd` (kayıt: `taht`): oyuncu kralken ad, başkent, beş yönetim biçimi (mutlak, feodal, seçimli, kabile, tüccar cumhuriyeti), taç giyme, meşruiyet, altı kanun, seçim ve başvekil. Etkiler `Yonetim.etki(ad)` ile tek yerden okunur.

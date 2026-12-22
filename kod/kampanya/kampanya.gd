@@ -120,6 +120,7 @@ var altin := 0:
 		altin = v
 		Maliye.yaz(fark)
 var taht := {}  # yönetim biçimi, başkent, meşruiyet, kanunlar: yonetim.gd
+var soylular := {}  # lordların bağlılığı, saray koltukları, istekler, veraset: soylular.gd
 var maliye := {}  # defter, kasa, borç, hazine: maliye.gd
 var saat := 8.0  # toplam oyun saati
 var yerlesimler: Array = []  # {ad, tur: "sehir"/"kale"/"koy", krallik, konum, sahip}
@@ -624,6 +625,7 @@ func yeni_oyun(bas: String, krallik := -1, hemen_kaydet := true) -> void:
 	altin = BASLANGICLAR[bas]["altin"]
 	maliye = {}
 	taht = {}
+	soylular = {}
 	saat = 8.0
 	_akis_yollari.clear()
 	yerlesimler.clear()
@@ -888,7 +890,7 @@ func ek_lord(d: Dictionary) -> bool:
 
 func lord_asker_siniri(d: Dictionary) -> int:
 	var n: int = EK_LORD_ASKER if ek_lord(d) else LORD_ASKER
-	return maxi(10, n + int(Yonetim.etki("lord_asker"))) if d["krallik"] == OYUNCU_K else n
+	return maxi(10, n + int(Yonetim.etki("lord_asker")) + (5 if Soylular.bag(d["ad"]) >= 75.0 else 0)) if d["krallik"] == OYUNCU_K else n
 
 func lord_donus_askeri(d: Dictionary) -> int:
 	return 12 if ek_lord(d) else 20
@@ -1156,7 +1158,7 @@ func yenildi(o: Dictionary) -> void:
 func _kayit_verisi() -> Dictionary:
 	return {"meslek": meslek, "mizac": mizac, "ustalik": ustalik,
 		"yasa": yasa, "destek": destek, "oylama_gunu": oylama_gunu, "soy": soy, "es": es, "oyuncu_adi": oyuncu_adi, "oyuncu_model": oyuncu_model, "oyuncu_renk": oyuncu_renk, "oyuncu_renk2": oyuncu_renk2, "oyuncu_simge": oyuncu_simge,
-		"oyuncu_gorunus": oyuncu_gorunus, "oyuncu_hikaye": oyuncu_hikaye, "oyuncu_koken": oyuncu_koken, "gorevler": gorevler, "kesif": kesif, "ikmal": ikmal, "sifa": sifa, "ticaret": ticaret, "maliye": maliye, "taht": taht,
+		"oyuncu_gorunus": oyuncu_gorunus, "oyuncu_hikaye": oyuncu_hikaye, "oyuncu_koken": oyuncu_koken, "gorevler": gorevler, "kesif": kesif, "ikmal": ikmal, "sifa": sifa, "ticaret": ticaret, "maliye": maliye, "taht": taht, "soylular": soylular,
 		"ozet": {"ad": oyuncu_adi, "gun": gun(), "altin": altin, "asker": toplam(oyuncu()["birlik"]) if not ordular.is_empty() else 0, "baslangic": baslangic, "seviye": seviye},
 		"elci_gunleri": elci_gunleri, "muttefik": muttefik, "ittifak_sonu": ittifak_sonu,
 		"savaslar": savaslar, "iliski": iliski, "statu": statu, "kisisel_dusman": kisisel_dusman, "yikik": yikik, "oyuncu_krallik_adi": oyuncu_krallik_adi, "yoldaslar": yoldaslar,
@@ -1348,6 +1350,7 @@ func yukle(y := -1) -> bool:
 	oylama_gunu = clampi(d.oylama_gunu, -10, gun()) if d.get("oylama_gunu") is int else -10
 	maliye = Maliye.dogrula(d.get("maliye", {}))  # saat yüklendikten sonra
 	taht = Yonetim.dogrula(d["taht"]) if d.get("taht") is Dictionary and not d["taht"].is_empty() else {}
+	soylular = Soylular.dogrula(d["soylular"]) if d.get("soylular") is Dictionary and not d["soylular"].is_empty() else {}
 	yerlesimler = d["yerlesimler"]
 	_kultur_doygunluk = PackedFloat32Array()
 	ordular = d["ordular"]
@@ -1738,6 +1741,7 @@ func gunluk_gelir() -> int:
 			g += vergi_geliri(y)
 		elif himayede(y):
 			g += himaye_geliri(y)
+	g += Soylular.krallik_vergisi()
 	if statu == "kral":
 		g = roundi(g * float({"halk": 0.85, "hazine": 1.2}.get(yasa, 1.0)) * Yonetim.carpan("vergi"))
 		if not isyanci().is_empty():
@@ -1891,6 +1895,7 @@ func _gun_gecti() -> void:
 	Yapi.gunluk()
 	KoyYasami.gunluk()
 	Yonetim.gunluk()
+	Soylular.gunluk()
 	konsey_gunu()
 	_pazar_gunu()
 	_diplomasi_gunu()
@@ -2624,6 +2629,7 @@ func atolye_sayisi() -> int:
 
 const Uretim := preload("res://kod/kampanya/uretim.gd")
 
+const Soylular := preload("res://kod/kampanya/soylular.gd")
 const Yonetim := preload("res://kod/kampanya/yonetim.gd")
 const Maliye := preload("res://kod/kampanya/maliye.gd")
 const Halk := preload("res://kod/kampanya/halk.gd")
@@ -3115,6 +3121,7 @@ func krallik_kur(ad: String) -> void:
 	oyuncu_krallik = OYUNCU_K
 	oyuncu_krallik_adi = ad
 	taht = {}
+	soylular = {}
 	# Eski krallıktan kalan iddiacı ve küskünlük yeni tahta taşınmaz
 	ordular = ordular.filter(func(o): return not o.get("taht", false))
 	destek = maxi(destek, 60)
@@ -3256,6 +3263,7 @@ func lord_yap(i: int, y: Dictionary) -> String:
 	o["oyuncu_lordu"] = true
 	o["emir"] = "serbest"
 	ordular.append(o)
+	Soylular.kayit(yd["ad"])["bag"] = 72.0  # yol arkadaşı vefalıdır
 	haber("Gün %d: %s, %s lordu oldu." % [gun(), yd["ad"], y["ad"]])
 	return ""
 
@@ -4145,6 +4153,7 @@ func miras_devret() -> String:
 		return engel
 	soy.append("%s ve %s · %d. gün" % [oyuncu_adi, es.ad, gun()])
 	_kimlik_yukle({})
+	var ek := Soylular.devral()
 	oyuncu_adi = es.varis
 	if statu == "kral":
 		destek = maxi(0, destek - 15)
@@ -4153,7 +4162,7 @@ func miras_devret() -> String:
 		_taht_kontrol()
 	un -= ceili(un * 0.2)
 	es = {}
-	haber("%s klan reisliğini ve tüm mülkleri devraldı." % oyuncu_adi)
+	haber("%s klan reisliğini ve tüm mülkleri devraldı.%s" % [oyuncu_adi, ek])
 	return ""
 
 # Konsey ve taht
