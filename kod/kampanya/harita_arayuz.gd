@@ -3,6 +3,7 @@ extends Control
 ## Kampanya haritasının ekran arayüzü: üst bilgi çubuğu, düğmeler, haber akışı
 ## ve pencereler (başlangıç seçimi, karşılaşma, yerleşim, sonuç).
 
+const ZaferArayuz := preload("res://kod/kampanya/zafer_arayuz.gd")
 const ImparatorlukArayuz := preload("res://kod/kampanya/imparatorluk_arayuz.gd")
 const KanunArayuz := preload("res://kod/kampanya/kanun_arayuz.gd")
 var u := 72.0

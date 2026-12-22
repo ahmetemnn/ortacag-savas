@@ -162,6 +162,9 @@ static func _uyeler(a, sayfa: VBoxContainer) -> void:
 	var od: int = K.Kanun.odul()
 	var nv := _kart(a, _hucre(g), Ikon.kutu("haber", u * 0.7), "Kanun ve namın", "Başındaki ödül: %d altın" % od if od > 0 else "Aranmıyorsun", [["Aç", func(): a.KanunArayuz.ac(a)]])
 	_kucuk(a, nv, "Sığınak, af, kefaret ve sözleşme")
+	var zn: int = K.zafer.get("kazanildi", {}).size()
+	var zv := _kart(a, _hucre(g), Ikon.kutu("kupa", u * 0.7), "Zafer yolları", "%d / %d zafer" % [zn, K.Zafer.YOLLAR.size()], [["Aç", func(): a.ZaferArayuz.ac(a)]])
+	_kucuk(a, zv, "Fırtına Çağı sürüyor" if K.zafer.get("cag", "") != "" else "Destan puanın %d" % K.Zafer.puan())
 	var ih: Dictionary = K.icsavas.get("hizip", {})
 	if not ih.is_empty() or K.IcSavas.var_mi() or not K.icsavas.get("surgun", []).is_empty():
 		var iv := _kart(a, _hucre(g), Ikon.kutu("kilic", u * 0.7), "İç savaş ve hizipler", "%d sürgün" % K.icsavas.get("surgun", []).size(), [["Aç", func(): a._icsavas_penceresi()]])
