@@ -3756,7 +3756,7 @@ func gunluk_penceresi(sekme := "olay") -> void:
 			gunluk_penceresi())
 		sz.add_child(tb)
 	var secilen: Array = K.gunluk.filter(func(m): return _haber_turu == "" or T.sinif(m)[0] == _haber_turu)
-	if secilen.is_empty():
+	if secilen.is_empty() and not K.gunluk.is_empty():
 		_bos_satir(liste, "Bu türden haber yok.")
 	var adlar: Array = T.adlar()
 	for metin: String in T.topla(secilen).slice(0, 60):
