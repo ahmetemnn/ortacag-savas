@@ -1,12 +1,18 @@
 # Devam noktası
 
+**0.75.0 · claude/0.75-kusatma → geliştirme dalı**
+
+- `kod/kampanya/kusatma.gd` (kayıt: `kusatma`, yerleşimde `abluka`): kuşatma kampı, ambar ve açlık, üç kamp işi (merdiven, siper, çember), huruç, hastalık, azık toplama, üç koşullu teslim çağrısı, yardım ordusu.
+- Yapay zekâ lordları da artık günlerce kuşatır: gücü yetince hücum eder, yetmezse aç bırakır ya da çekilir. Kuşatılan yere takviye girmez. Kuşatılan dost yeri kurtarırken garnizon da savaşa katılır.
+- Test: `kusatma_test`. Telefon yok. Sıradaki: 0.76 altı kuşatma aracı, mürettebat, onarım ve oyuncu kontrolü.
+
+## Önceki devam noktası
+
 **0.74.0 · claude/0.74-turnuvalar → geliştirme dalı**
 
 - `kod/kampanya/turnuva.gd` (kayıt: `sampiyona`): meydan, düello, atlı dövüş ve okçuluk; arena müdavimlerinin sıralaması, altmış günlük sezon, ilk sekize büyük şampiyona daveti.
 - Sahne: atlı dövüş ve okçuluk geniş arenada (`Dunya.arena_r`), okçulukta üç hedef tahtası (`Savas.hedef_vuruldu`), seyirci ilgisi çubuğu ödülü büyütür. Süren eski turnuva kayıtları (çeşit alanı yok) meydan sayılır.
 - Test: `turnuva_test` 99 denetim, 0 hata (PT=115 ile). Telefon yok. Sıradaki: 0.75 kuşatma süresi, kamp, kaynak, ikmal, teslim ve yardım ordusu.
-
-## Önceki devam noktası
 
 **0.73.0 · claude/0.73-hafiza → geliştirme dalı**
 
