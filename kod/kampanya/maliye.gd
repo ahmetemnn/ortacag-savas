@@ -136,7 +136,7 @@ static func gunluk() -> void:
 		d["hazine"] = 0
 	if K.statu == "kral" and d["odenek"].get("sur", false):
 		for y in K.yerlesimler:
-			if y["sahip"] == "Sen" and y["tur"] != "koy" and K.toplam(K.garnizon(y)) < K.garnizon_siniri(y):
+			if y["sahip"] == "Sen" and y["tur"] != "koy" and K.toplam(K.garnizon(y)) < K.garnizon_siniri(y) and K.Kusatma.abluka(y).is_empty():
 				y["garnizon"]["piyade"] = int(y["garnizon"].get("piyade", 0)) + mini(3, K.garnizon_siniri(y) - K.toplam(y["garnizon"]))
 	if K.gun() % HAFTA == 0:
 		_hafta_sonu()

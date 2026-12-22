@@ -123,6 +123,7 @@ var taht := {}  # yönetim biçimi, başkent, meşruiyet, kanunlar: yonetim.gd
 var soylular := {}  # lordların bağlılığı, saray koltukları, istekler, veraset: soylular.gd
 var diplomasi := {}  # güven, saldırmazlık, haraç, savaş nedeni, teklifler: diplomasi.gd
 var sampiyona := {}  # arena sıralaması, sezon ve davet: turnuva.gd
+var kusatma := {}  # oyuncunun süren kuşatması: kusatma.gd
 var hafiza := {}  # lordların oyuncu hakkındaki anıları ve sözler: hafiza.gd
 var aile := {}  # yaş, çocuklar, soy ağacı: aile.gd
 var gecmis := ""  # 0.70 başlangıç geçmişi (gecmis.gd); eski kayıtta boş
@@ -635,6 +636,7 @@ func yeni_oyun(bas: String, krallik := -1, hemen_kaydet := true, gecmis_ := "") 
 	casusluk = {}
 	icsavas = {}
 	hafiza = {}
+	kusatma = {}
 	sampiyona = {}
 	Aile.baslat()
 	taht = {}
@@ -1173,7 +1175,7 @@ func yenildi(o: Dictionary) -> void:
 # ---------------------------------------------------------------- kayıt
 
 func _kayit_verisi() -> Dictionary:
-	return {"gecmis": gecmis, "aile": aile, "hafiza": hafiza, "sampiyona": sampiyona, "meslek": meslek, "mizac": mizac, "ustalik": ustalik,
+	return {"gecmis": gecmis, "aile": aile, "hafiza": hafiza, "kusatma": kusatma, "sampiyona": sampiyona, "meslek": meslek, "mizac": mizac, "ustalik": ustalik,
 		"yasa": yasa, "destek": destek, "oylama_gunu": oylama_gunu, "soy": soy, "es": es, "oyuncu_adi": oyuncu_adi, "oyuncu_model": oyuncu_model, "oyuncu_renk": oyuncu_renk, "oyuncu_renk2": oyuncu_renk2, "oyuncu_simge": oyuncu_simge,
 		"oyuncu_gorunus": oyuncu_gorunus, "oyuncu_hikaye": oyuncu_hikaye, "oyuncu_koken": oyuncu_koken, "gorevler": gorevler, "kesif": kesif, "ikmal": ikmal, "sifa": sifa, "ticaret": ticaret, "maliye": maliye, "taht": taht, "soylular": soylular, "diplomasi": diplomasi, "casusluk": casusluk, "icsavas": icsavas,
 		"ozet": {"ad": oyuncu_adi, "gun": gun(), "altin": altin, "asker": toplam(oyuncu()["birlik"]) if not ordular.is_empty() else 0, "baslangic": baslangic, "gecmis": gecmis, "seviye": seviye},
@@ -1390,9 +1392,11 @@ func yukle(y := -1) -> bool:
 		Isletme.dogrula(yer)
 		Yapi.dogrula(yer)
 		Halk.dogrula(yer)
+		Kusatma.abluka_dogrula(yer)
 		if yer.has("garnizon_kadro"):
 			yer["garnizon_kadro"] = Birlikler.dogrula(yer["garnizon_kadro"])
 	Halk.sahipsizleri_sil()
+	kusatma = Kusatma.dogrula(d.get("kusatma"))
 	sonraki_id = d["sonraki_id"]
 	olaylar = d["olaylar"]
 	gunluk = d.get("gunluk", olaylar.duplicate())
@@ -1482,6 +1486,7 @@ func savas_kurulumu(d: Dictionary) -> Dictionary:
 	var pusu := Kesif.pusuya_dustu(d)
 	if pusu:
 		db = maxf(0.2, db - 0.12 - Beceri.deger("gizlilik") * 0.5)
+	db = maxf(0.2, db - (1.0 - Kusatma.savas_carpani(d)) * 0.5)
 	return {"d_komutan": Komutan.kisilik(d), "m_dal": Yoldas.savas_dallari(), "m_ok": Ikmal.ok_orani(o), "m_yorgun": Ikmal.yorgunluk_etkisi(), "pusu": pusu, "muttefik": o["birlik"].duplicate(), "dusman": d["birlik"].duplicate(),
 		"uzman": {"suvari": Birlikler.karma(o, "suvari", 2), "atli_okcu": Birlikler.karma(o, "atli_okcu", 2)},
 		"m_kadro": Birlikler.savas_sirasi(o), "m_komutan": Birlikler.etkin_komutan(o),
@@ -1573,6 +1578,7 @@ func savas_sonucu(kazandi: bool, m_oran: float, d_oran: float) -> void:
 
 ## Oyuncu yenildi: ordusunun çoğu dağılır, en yakın dost yerleşime çekilir, zaman geçer.
 func yenilgi_uygula(d: Dictionary) -> String:
+	Kusatma.kaldir("Yenilgiden sonra kuşatma kampı dağıldı.")
 	var o := oyuncu()
 	var once := toplam(o["birlik"])
 	if _savas_once.is_empty():
@@ -1945,6 +1951,7 @@ func _gun_gecti() -> void:
 	Diplomasi.gunluk()
 	Casusluk.gunluk()
 	IcSavas.gunluk()
+	Kusatma.gunluk()
 	_diplomasi_gunu()
 	_lord_gunu()
 	_av_cetesi_gunu()
@@ -2014,6 +2021,8 @@ func _gun_gecti() -> void:
 			var gz: Dictionary = garnizon(y)
 			if y.has("garnizon_kadro"):
 				Birlikler.garnizon_kadrosu(y)
+			if not Kusatma.abluka(y).is_empty():
+				continue  # kuşatılan yere takviye giremez
 			var bos := garnizon_siniri(y) - toplam(gz)
 			if bos > 0 and randf() < (0.2 if Halk.kuskun(y, "soylu") else (1.0 if Halk.hosnut(y, "soylu") else 0.7)):
 				var ek := krallik_birligi(y["krallik"], 3 + (bina_seviye(y, "kisla") if y["sahip"] == "Sen" else 0))
@@ -2031,7 +2040,7 @@ const SUR_CARPANI := 1.6
 
 ## Oyuncunun kuşatmasında surların payı: mühendis yoldaş azaltır.
 func sur_carpani(y := {}) -> float:
-	return 1.0 + (Yapi.sur_carpani(y) * Casusluk.plan_carpani(y) - 1.0) * (1.0 - Yoldas.etki("muhendis") / 100.0) * Beceri.sur()
+	return (1.0 + (Yapi.sur_carpani(y) * Casusluk.plan_carpani(y) - 1.0) * (1.0 - Yoldas.etki("muhendis") / 100.0) * Beceri.sur()) * Kusatma.hucum_carpani(y)
 
 func yerlesim_bul(ad: String) -> Dictionary:
 	for y in yerlesimler:
@@ -2110,14 +2119,15 @@ func kusatma_kurulumu(y: Dictionary) -> Dictionary:
 		kadro[cift[0]].shuffle()
 	return {"m_ok": Ikmal.ok_orani(o), "m_yorgun": Ikmal.yorgunluk_etkisi(), "muttefik": m, "dusman": g,
 		"m_renk": renk(o), "d_renk": kd["renk"], "m_model": model(o), "d_model": kd["model"],
-		"m_boluk": _boluk(o), "d_boluk": kd["piyade"], "d_beceri": maxf(0.1, float(kd["beceri"]) + 0.05 + (Yapi.sur_carpani(y) * Casusluk.plan_carpani(y) - SUR_CARPANI) * 0.25 - Yoldas.etki("muhendis") * 0.004 - (1.0 - Beceri.sur()) * 0.4), "m_dal": Yoldas.savas_dallari(),
+		"m_boluk": _boluk(o), "d_boluk": kd["piyade"], "d_beceri": maxf(0.1, float(kd["beceri"]) + 0.05 + (Yapi.sur_carpani(y) * Casusluk.plan_carpani(y) - SUR_CARPANI) * 0.25 - Yoldas.etki("muhendis") * 0.004 - (1.0 - Beceri.sur()) * 0.4 - (1.0 - Kusatma.hucum_carpani(y)) * 0.45), "m_dal": Yoldas.savas_dallari(),
 		"m_kadro": kadro, "m_komutan": Birlikler.etkin_komutan(o),
 		"m_beceri": 0.36 + ortalama_kademe(o) * 0.17, "m_moral": moral, "m_can": can_yuzde,
 		"biyom": biyom(y["konum"].x, y["konum"].y), "dusman_adi": y["ad"] + " garnizonu", "kusatma": true,
 		"sur_turu": y["tur"]}
 
 ## Oyuncu kuşatmayı kazandı: krallığa bağlıysa yerleşim onun olur, değilse yağmalar.
-func kusatma_kazanildi(y: Dictionary) -> String:
+func kusatma_kazanildi(y: Dictionary, teslim := false) -> String:
+	Kusatma.bitti(y)
 	yetenek_kazan("kusatma", 80.0 + minf(60.0, toplam(garnizon(y)) * 1.0))
 	var eski: String = kr(y["krallik"])["ad"]
 	var ganimet := Sifa.paylas(int((250 if y["tur"] == "kale" else 500) * ganimet_carpani()))
@@ -2142,18 +2152,19 @@ func kusatma_kazanildi(y: Dictionary) -> String:
 		y["refah"] = refah(y) * 0.8
 		Yapi.fethedildi(y)
 		haber("Gün %d: %s'i ele geçirdin! Artık %s krallığının." % [gun(), y["ad"], kr(oyuncu_krallik)["ad"]])
-		return "ZAFER! %s artık senin (%s → %s).\nGanimet: %d altın. Her gün gelir getirecek." % [y["ad"], eski, kr(oyuncu_krallik)["ad"], ganimet]
+		return ("TESLİM!" if teslim else "ZAFER!") + " %s artık senin (%s → %s).\nGanimet: %d altın. Her gün gelir getirecek." % [y["ad"], eski, kr(oyuncu_krallik)["ad"], ganimet]
 	y["garnizon"] = krallik_birligi(y["krallik"], 4)
 	y.erase("garnizon_kadro")
-	haber("Gün %d: %s'i yağmaladın." % [gun(), y["ad"]])
-	Hafiza.toprak_dustu(y["sahip"], "yagma")
+	haber(("Gün %d: %s kapılarını sana açtı, haraç verdi." if teslim else "Gün %d: %s'i yağmaladın.") % [gun(), y["ad"]])
+	Hafiza.toprak_dustu(y["sahip"], "toprak" if teslim else "yagma")
 	y["refah"] = refah(y) * 0.6
 	var neden := "Paralı asker olduğun için burayı elinde tutamazsın." if statu == "parali" else "Önce babanın tahtı: %d ün ve %d altınla Krallıklar sayfasındaki Hizip ve sürgün penceresinden sancağını kaldır." % [Gecmis.TAHT_UN, Gecmis.TAHT_BEDEL] if IcSavas.taht_umudu() else "Kendi krallığını kurmak için en az %d ün gerekir (şu an %d)." % [KRALLIK_UN, un]
-	return "ZAFER! %s düştü ve yağmalandı: %d altın.\n%s" % [y["ad"], ganimet, neden]
+	return ("TESLİM! %s kapılarını açtı ve haraç verdi: %d altın.\n%s" if teslim else "ZAFER! %s düştü ve yağmalandı: %d altın.\n%s") % [y["ad"], ganimet, neden]
 
 ## Yapay zekâ lordu bir yerleşimi ele geçirdi
 func yz_ele_gecir(lord: Dictionary, y: Dictionary) -> void:
 	var eski_sahip: String = y["sahip"]
+	Kusatma.bitti(y)
 	yorgunluk_ekle(y["krallik"], 4)
 	y["krallik"] = lord["krallik"]
 	y["sahip"] = lord["ad"]
@@ -2686,6 +2697,7 @@ func atolye_sayisi() -> int:
 const Uretim := preload("res://kod/kampanya/uretim.gd")
 
 const Turnuva := preload("res://kod/kampanya/turnuva.gd")
+const Kusatma := preload("res://kod/kampanya/kusatma.gd")
 const Hafiza := preload("res://kod/kampanya/hafiza.gd")
 const Aile := preload("res://kod/kampanya/aile.gd")
 const Beceri := preload("res://kod/kampanya/beceri.gd")

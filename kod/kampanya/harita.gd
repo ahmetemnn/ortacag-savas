@@ -1027,6 +1027,8 @@ func _process(delta: float) -> void:
 		var dt_h: float = delta * K.SAAT_HIZI * zaman_hizi
 		K.saat_ekle(dt_h)
 		_oyuncu_yuru(o, dt_h)
+		if K.Kusatma.etkin():
+			_kusatma_adimi(dt_h)
 		_kesif_adimi(o, dt_h)
 		_karar_sayac += dt_h
 		var karar := _karar_sayac >= 1.0
@@ -1197,7 +1199,11 @@ func _sis_isigi() -> void:
 func _noktalari_ciz() -> void:
 	var nl: Array = K.Kesif.bilinen_noktalar()
 	var kl: Array = K.Kesif.bilinen_kamplar()
-	var imza := hash([nl.map(func(n): return [n["no"], K.Kesif.nokta_secildi(n)]), kl.map(func(k): return k["no"])])
+	var ku := []
+	for y in K.yerlesimler:
+		if y.has("abluka") and not K.Kusatma.abluka(y).is_empty() and K.Kesif.biliniyor(y["konum"]):
+			ku.append(y)
+	var imza := hash([ku.map(func(y): return y["ad"]), nl.map(func(n): return [n["no"], K.Kesif.nokta_secildi(n)]), kl.map(func(k): return k["no"])])
 	if imza == _nokta_imza:
 		return
 	_nokta_imza = imza
@@ -1205,7 +1211,7 @@ func _noktalari_ciz() -> void:
 		_nokta_mi = MeshInstance3D.new()
 		_nokta_mi.material_override = renkli_malzeme()
 		add_child(_nokta_mi)
-	if nl.is_empty() and kl.is_empty():
+	if nl.is_empty() and kl.is_empty() and ku.is_empty():
 		_nokta_mi.mesh = null
 		return
 	var st := SurfaceTool.new()
@@ -1243,7 +1249,27 @@ func _noktalari_ciz() -> void:
 			var a := i * TAU / 3.0
 			koni(st, m + Vector3(cos(a), 0, sin(a)) * 2.0, 1.2, 1.8, Color(0.3, 0.24, 0.2), 6)
 		koni(st, m, 0.4, 0.8, Color(1.0, 0.5, 0.15), 5)
+	for y in ku:  # kuşatma kampı: surların çevresinde çadırlar ve ateş
+		for i in 9:
+			var a := i * TAU / 9.0 + 0.2
+			var yer := (y["konum"] as Vector2) + Vector2(cos(a), sin(a)) * 7.5
+			koni(st, _v3(yer), 0.9, 1.5, Color(0.72, 0.64, 0.48) if i % 3 else Color(0.55, 0.2, 0.16), 6)
+			if i % 3 == 0:
+				koni(st, _v3(yer + Vector2(cos(a), sin(a)) * 1.6), 0.3, 0.7, Color(1.0, 0.5, 0.15), 5)
 	_nokta_mi.mesh = st.commit()
+
+var _kamptan_ayril := false
+
+## Kuşatma ilerler; o gün bir şey olduysa pencere açılır.
+func _kusatma_adimi(dt_h: float) -> void:
+	if not K.Kusatma.ilerle(dt_h):
+		_arayuz.kisa_mesaj("Kuşatma kalktı")
+		return
+	if K.oyuncu()["yol"].is_empty() and K.Kesif.hal() == "":
+		K.Kesif.hal_sec("kamp")  # savaştan sonra kampa dönülür
+	if K.kusatma["haber"] != "" and not _arayuz.pencere_acik():
+		zaman_hizi = 0
+		_arayuz._kusatma_penceresi(K.Kusatma.yeri())
 
 func _oyuncu_yuru(o: Dictionary, dt_h: float) -> void:
 	if _hedef_ordu >= 0:
@@ -1252,6 +1278,22 @@ func _oyuncu_yuru(o: Dictionary, dt_h: float) -> void:
 			_hedef_ordu = -1
 		elif o["yol"].is_empty() or (o["yol"][o["yol"].size() - 1] as Vector2).distance_to(h["konum"]) > 3.0:
 			o["yol"] = K.yol_bul(o["konum"], h["konum"])
+	if o["yol"].is_empty():
+		_kamptan_ayril = false
+	elif K.Kusatma.etkin() and not _kamptan_ayril:
+		# Yanlış dokunuş günlerin emeğini silmesin: kampı bırakacak yürüyüş önce sorulur
+		var ky: Dictionary = K.Kusatma.yeri()
+		if not ky.is_empty() and (o["yol"][o["yol"].size() - 1] as Vector2).distance_to(ky["konum"]) > K.Kusatma.MESAFE:
+			zaman_hizi = 0
+			_arayuz._pencere_ac("Kuşatmayı bırak", "Yola çıkarsan %s kuşatması kalkar, hazırlıkların boşa gider." % ky["ad"], [
+				["Yola çık", func():
+					_kamptan_ayril = true
+					zaman_hizi = 1
+					_arayuz._pencere_kapat()],
+				["Kampta kal", func():
+					emri_iptal()
+					_arayuz._pencere_kapat()]], 10.0)
+			return
 	if not o["yol"].is_empty() and K.Kesif.hal() != "":
 		K.Kesif.hal_sec("")  # yol bu karede bitecek kadar kısa olsa da yürüyüş kampı ve pusuyu bozar
 	_yuru(o, K.hiz(o) * dt_h)
@@ -1288,6 +1330,17 @@ func _yz(d: Dictionary, dt_h: float, karar: bool) -> void:
 		var ek: Dictionary = K.krallik_birligi(d["krallik"], 4)
 		for k in ek:
 			d["birlik"][k] += ek[k]
+	if d["durum"] == "yardim":
+		var hedef: Vector2 = K.Kusatma.yardim_hedefi(d)
+		if not hedef.is_finite():
+			d["durum"] = "bekle"
+			d["yol"] = PackedVector2Array()
+			return
+		var yl: PackedVector2Array = d["yol"]
+		if (d["konum"] as Vector2).distance_to(hedef) > 2.0 and (yl.is_empty() or yl[yl.size() - 1].distance_to(hedef) > 4.0):
+			d["yol"] = K.yol_bul(d["konum"], hedef)
+		_yuru(d, K.hiz(d) * dt_h)
+		return
 	if karar:
 		_yz_karar(d)
 		if d.get("emir", "") == "takip" and d["durum"] == "gez":
@@ -1326,13 +1379,28 @@ func _yz_kusatma(d: Dictionary, dt_h: float) -> void:
 			d["yol"] = K.yol_bul(d["konum"], y["konum"] + Vector2(0, 5))
 		_yuru(d, K.hiz(d) * dt_h)
 		return
+	if K.Kusatma.abluka(y).is_empty() and y["sahip"] == "Sen":
+		K.haber("Gün %d: %s, %s surlarını kuşattı! Ambarda %d günlük erzak var." % [K.gun(), d["ad"], y["ad"], int(K.Kusatma.ambar_azami(y) / K.Kusatma.TUKETIM_YZ)])
+	K.Kusatma.abluka_tut(y)
+	var gunler := int(float(d.get("kusat_sure", 0.0)) / 24.0)
 	d["kusat_sure"] = d.get("kusat_sure", 0.0) + dt_h
-	if d["kusat_sure"] < 24.0:
+	if int(d["kusat_sure"] / 24.0) == gunler:
+		return
+	var karar: String = K.Kusatma.yz_gunu(d, y)
+	if karar == "bekle":
 		return
 	d["kusat_sure"] = 0.0
 	d["durum"] = "bekle"
+	if karar == "kalk":
+		K.haber("Gün %d: %s, %s kuşatmasını kaldırdı." % [K.gun(), d["ad"], y["ad"]])
+		return
+	if karar == "teslim":
+		K.haber("Gün %d: Aç kalan %s kapılarını %s için açtı." % [K.gun(), y["ad"], d["ad"]])
+		K.yz_ele_gecir(d, y)
+		_yerlesim_yenile(y)
+		return
 	var g: Dictionary = K.garnizon_ordusu(y)
-	if K.otomatik_coz(d, g, K.Yapi.sur_carpani(y)):
+	if K.otomatik_coz(d, g, K.Yapi.sur_carpani(y) * K.Kusatma.aclik_carpani(y)):
 		K.yz_ele_gecir(d, y)
 		_yerlesim_yenile(y)
 	else:
@@ -1373,6 +1441,8 @@ func _yeni_gezinti(d: Dictionary) -> void:
 			return
 	if randf() < 0.35:
 		var y := _kusatma_hedefi(d)
+		if y.is_empty() and randf() < 0.3:
+			y = K.Kusatma.abluka_hedefi(d)
 		if not y.is_empty():
 			d["durum"] = "kusat"
 			d["kusat_sure"] = 0.0
@@ -1512,6 +1582,8 @@ func _karsilasma(d: Dictionary) -> void:
 
 ## Arayüzden: kuşatma saldırısı
 func kusatma_sec(y: Dictionary, nasil: String) -> void:
+	if K.Kusatma.hucum_engeli(y) != "":
+		return
 	var o: Dictionary = K.oyuncu()
 	if nasil in ["kendin", "otomatik"]:
 		K.Hafiza.saldirdin(y["sahip"])
@@ -1550,6 +1622,8 @@ func kusatma_sec(y: Dictionary, nasil: String) -> void:
 ## Arayüzden: savaş seçimi
 func savas_sec(d: Dictionary, nasil: String) -> void:
 	var o: Dictionary = K.oyuncu()
+	if nasil != "kac":
+		K.Kusatma.yardim_vardi(d)
 	if d["tur"] == "lord" and nasil != "kac":
 		if _saldiran_biz: K.Hafiza.saldirdin(d["ad"])
 		else: K.Hafiza.saldirdi(d["ad"])
@@ -1567,7 +1641,7 @@ func savas_sec(d: Dictionary, nasil: String) -> void:
 			var d_once: Dictionary = d["birlik"].duplicate()
 			K._savas_once = K.Sifa.cek(o)
 			var pusu: bool = K.Kesif.pusuya_dustu(d)
-			var kazandi: bool = K.otomatik_coz(o, d, 0.72 - K.Beceri.deger("gizlilik") * 0.6 if pusu else 1.0)
+			var kazandi: bool = K.otomatik_coz(o, d, (0.72 - K.Beceri.deger("gizlilik") * 0.6 if pusu else 1.0) * K.Kusatma.savas_carpani(d))
 			if pusu and kazandi:
 				K.yetenek_kazan("gizlilik", 12.0)
 			K.Ikmal.savas_bitti(once_o, once_d, kazandi)
@@ -1599,10 +1673,13 @@ func savas_sec(d: Dictionary, nasil: String) -> void:
 		"kac":
 			var yakalandi: bool = K.hiz(d) > K.hiz(o) and randf() < 0.6
 			var metin := "Düşmandan kaçtın."
+			if K.Kusatma.etkin():
+				metin += " %s kuşatması kalktı." % K.kusatma["yer"]
+			K.Kusatma.kaldir("Düşmandan kaçarken kuşatma kampını bıraktın.")
 			if yakalandi:
 				var n := maxi(1, int(Kampanya.toplam(o["birlik"]) * 0.12))
 				K._kayip(o, n)
-				metin = "Kaçarken artçıların yakalandı: %d asker kaybettin." % n
+				metin += "\nKaçarken artçıların yakalandı: %d asker kaybettin." % n
 			o["kacis"] = K.saat + 2.5
 			d["kacis"] = K.saat + 1.0
 			d["durum"] = "bekle"

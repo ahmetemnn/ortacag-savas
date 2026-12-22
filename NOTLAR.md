@@ -976,3 +976,11 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 - Okçuluk: on ok, seksen saniye; halkalar 10/7/4, uzaklığa göre 1, 1,5 ve 2 kat. Atış çizgisi geçilmez, yere düşen ok geri alınmaz.
 - Tur sonucu düğmeye basılmadan, savaş biter bitmez işlenir ve kaydedilir (`Savas._turnuva_isle`). İlk turlarda elenen puan almaz (`[9, 2, 1]`, meydanda `[9, 9, 2, 1]`).
 - Davet edilen şehirde olağan turnuva olmayabilir: son gün her yerde `Turnuva.bitis(y)` ile okunur.
+
+### 0.75.0 · Uzun kuşatma
+- `y["abluka"]` = basla, son, erzak, ac, gun. Kuşatan her adımda `son` alanını tazeler; 25 saat tazelenmezse kuşatma bitmiş sayılır. Oyuncu beklerken harita akmadığı için lordların kuşatmasını `gunluk()` tazeler.
+- Oyuncu 7 birimden uzağa giderse kuşatma kalkar. Hücum en erken 24 saat sonra; bir günlük hazırlık eski "bir gün hazırlan ve saldır" ile aynı güçtedir, tam hazırlık ve açlık surları zayıflatır (`hucum_carpani`).
+- Teslim iradesi güç oranı, açlık, yardım umudu ve sahibin oyuncuya saygı ve korkusundan hesaplanır.
+- Yardım ordusu 4. günden önce toplanmaz (çember bitince 6), gücü oyuncunun en çok 1,2 katıdır. Toplanan askerler `yardim.verilen` alanında tutulur ve kuşatma bitince evlerine döner.
+- Kampı kaldırmak ambarı doldurur; köylerin azık beklemesi köyün kendisinde (`azik_gun`) durur. Hücum, çağrı ve azık `gecerli(y)` ile denetlenir, zaman dururken de.
+- 60 günlük benzetimde (üç tohum) toplam fetih 26–34, 0.74'te 22–42.

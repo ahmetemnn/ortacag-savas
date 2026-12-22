@@ -109,13 +109,13 @@ func _harita_kontrolu() -> void:
 	_kesif_kontrol = HBoxContainer.new()
 	_kesif_kontrol.anchor_left = 1.0
 	_kesif_kontrol.anchor_right = 1.0
-	_kesif_kontrol.offset_left = -u * 6.2
+	_kesif_kontrol.offset_left = -u * 8.6  # kuşatmada dördüncü düğme de sığar
 	_kesif_kontrol.offset_right = -u * 0.2
 	_kesif_kontrol.offset_top = u * 1.45
 	_kesif_kontrol.alignment = BoxContainer.ALIGNMENT_END
 	_kesif_kontrol.add_theme_constant_override("separation", int(u * 0.08))
 	add_child(_kesif_kontrol)
-	for t in [["gozcu", "Gözcü", _gozcu], ["kamp", "Kamp", func(): _hal("kamp")], ["pusu", "Pusu", func(): _hal("pusu")]]:
+	for t in [["kusatma", "Kuşatma", func(): _kusatma_penceresi(Kampanya.Kusatma.yeri())], ["gozcu", "Gözcü", _gozcu], ["kamp", "Kamp", func(): _hal("kamp")], ["pusu", "Pusu", func(): _hal("pusu")]]:
 		var kb := _dugme(_kesif_kontrol, t[1], t[2])
 		kb.custom_minimum_size = Vector2(u * 1.7, u * 0.7)
 		kb.toggle_mode = true
@@ -362,6 +362,8 @@ func _process(delta: float) -> void:
 	_harita_kontrol.visible = K.aktif and not pencere_acik()
 	_kesif_kontrol.visible = _harita_kontrol.visible and not K.ordular.is_empty()
 	if _kesif_kontrol.visible:
+		_kesif_dugme["kusatma"].visible = K.Kusatma.etkin() and K.Kusatma.gecerli(K.Kusatma.yeri())
+		_kesif_dugme["kusatma"].set_pressed_no_signal(false)
 		_kesif_dugme["gozcu"].set_pressed_no_signal(K.Kesif.gozcu_kalan() > 0.0)
 		_kesif_dugme["kamp"].set_pressed_no_signal(K.Kesif.hal() == "kamp")
 		_kesif_dugme["pusu"].set_pressed_no_signal(K.Kesif.hal() == "pusu")
@@ -575,7 +577,7 @@ func karsilasma_ac(d: Dictionary) -> void:
 	var metin := "%s\n%d asker: %s\n\nSenin ordun: %d asker\n%s\n\nSavaş alanı: %s" % [
 		kim, Kampanya.toplam(d["birlik"]), birlik_metni(d["birlik"]), Kampanya.toplam(o["birlik"]),
 		_guc_metni(o, d), _biyom_adi(K.biyom(o["konum"].x, o["konum"].y))]
-	metin += K.Kesif.komutan_bilgisi(d) + K.Ikmal.uyari(o)
+	metin += K.Kesif.komutan_bilgisi(d) + K.Ikmal.uyari(o) + K.Kusatma.savas_notu(d)
 	var h := HaritaSahne.ornek
 	var pusu: bool = K.Kesif.pusuya_dustu(d)
 	if pusu:
@@ -583,7 +585,7 @@ func karsilasma_ac(d: Dictionary) -> void:
 	_pencere_ac("Pusuya düştüler!" if pusu else "Karşılaşma!", metin, [
 		["Savaş (kendin)", func(): _pencere_kapat(); h.savas_sec(d, "kendin")],
 		["Otomatik çöz", func(): _pencere_kapat(); h.savas_sec(d, "otomatik")],
-		["Kaç", func(): _pencere_kapat(); h.savas_sec(d, "kac")],
+		["Kaç (kuşatma kalkar)" if K.Kusatma.etkin() else "Kaç", func(): _pencere_kapat(); h.savas_sec(d, "kac")],
 	] + ([["Lordla konuş", func(): _lord_konusma(d["ad"], func(): karsilasma_ac(d), "", false)]] if d["tur"] == "lord" else [])
 		+ ([["Krallığı adına görüş", func(): _krallik_gorusme(d["krallik"], d)]] if d["tur"] == "lord" and (K.statu == "kral" or K.statu == "bagimsiz") else []), 12.0)
 	Ses.ortam_muzik("", "gerilim")
@@ -676,7 +678,7 @@ func yerlesim_ac(y: Dictionary) -> void:
 		metin += "\n\nBurası düşman toprağı. Burada asker ya da yiyecek bulamazsın."
 		if K.kusatilabilir(y):
 			metin += "\nGarnizon: %d asker (%s)" % [Kampanya.toplam(K.garnizon(y)), birlik_metni(K.garnizon(y))]
-			dugmeler.append(["Kuşat", func(): _kusatma_penceresi(y), "kale"])
+			dugmeler.append(["Kuşatma kampı" if K.Kusatma.burada(y) else "Kuşat", func(): _kusatma_penceresi(y), "kale"])
 	else:
 		if y["tur"] != "koy":
 			metin += "\nGarnizon: %d asker" % Kampanya.toplam(K.garnizon(y))
@@ -1025,26 +1027,98 @@ func _yapi_penceresi(y: Dictionary, tur: String, klandan := false, kaydirma := 0
 				["Vazgeç", func(): _yapi_penceresi(y, tur, klandan, kaydirma)]], 10.0))
 	_dugme(alt, "Geri", don)
 
-func _kusatma_penceresi(y: Dictionary) -> void:
-	var K = Kampanya
+func _kusatma_penceresi(y: Dictionary, kaydirma := 0) -> void:
+	var K := Kampanya
+	var Ku := K.Kusatma
 	var o: Dictionary = K.oyuncu()
 	var g: Dictionary = K.garnizon_ordusu(y)
-	var metin := "Ordun surların önünde kamp kurdu. Merdivenler ve koçbaşı bir günde hazır olur.\n\nGarnizon: %d asker: %s\nSenin ordun: %d asker\n%s\n(Surlar savunmaya büyük üstünlük sağlar.)" % [
-		Kampanya.toplam(g["birlik"]), birlik_metni(g["birlik"]), Kampanya.toplam(o["birlik"]), _guc_metni(o, {"birlik": g["birlik"], "tur": "garnizon", "krallik": g["krallik"]}, K.sur_carpani(y))]
-	metin += K.Ikmal.uyari(o)
-	var h := HaritaSahne.ornek
-	_pencere_ac("%s kuşatması" % y["ad"], metin, [
-		["Bir gün hazırlan ve saldır (kendin)", func():
+	var ordular := "Garnizon: %d asker (%s)\nSenin ordun: %d asker. %s" % [K.toplam(g["birlik"]), birlik_metni(g["birlik"]), K.toplam(o["birlik"]),
+		_guc_metni(o, g, K.sur_carpani(y))]
+	if not Ku.burada(y):
+		_pencere_ac("%s surları" % y["ad"], ordular + "\nİçeride %s.\n\nKamp kurarsan bir gün sonra hücum edebilirsin. Beklersen ambarları boşalır, garnizon zayıflar; ama yardıma bir ordu gelebilir. Kendi azığını da hesapla: %d günlük yemeğin var.%s" % [
+			Ku.erzak_metni(y), K.yiyecek_gunu(), K.Ikmal.uyari(o)], [
+			["Kuşatma kampı kur", func():
+				var hata: String = Ku.kur(y)
+				_kusatma_penceresi(y) if hata == "" else kisa_mesaj(hata)],
+			["Vazgeç", _pencere_kapat]], 13.0)
+		Ses.ortam_muzik("kamp", "gerilim")
+		return
+	var haber: String = K.kusatma["haber"]
+	K.kusatma["haber"] = ""
+	var p := _kayan_pencere("%s kuşatması · %d. gün" % [y["ad"], int(Ku.gecen_saat() / 24.0) + 1], 15.0, kaydirma)
+	var ic: VBoxContainer = p[1]
+	if haber != "":
+		var hs := _kart_kutusu(ic)
+		_isletme_yazisi(hs, haber)
+	var hal := GridContainer.new()
+	hal.columns = 4
+	hal.add_theme_constant_override("h_separation", int(u * 0.12))
+	ic.add_child(hal)
+	_kent_karti(hal, "Garnizon", "%d asker" % K.toplam(g["birlik"]), Ku.irade_metni(y), Tema.YAZI)
+	_kent_karti(hal, "Ambar", "Boş" if float(Ku.abluka(y).get("erzak", 1.0)) <= 0.0 else "Azalıyor" if float(Ku.abluka(y).get("erzak", 1.0)) < 5.0 else "Yeterli", Ku.erzak_metni(y), Tema.YAZI)
+	_kent_karti(hal, "Ordun", "%d asker" % K.toplam(o["birlik"]), "%d gün yemek" % K.yiyecek_gunu(), Tema.KIRMIZI if K.yiyecek_gunu() < 3 else Tema.YAZI)
+	var yr: Dictionary = K.kusatma["yardim"]
+	_kent_karti(hal, "Yardım ordusu", "Yok" if yr.is_empty() else ("Yolda" if yr["yola"] else "Toplanıyor"), "" if yr.is_empty() else str(K.ordu_bul(int(yr["lider"])).get("ad", "")), Tema.YAZI if yr.is_empty() else Tema.KIRMIZI)
+	_bos_satir(ic, _guc_metni(o, g, K.sur_carpani(y)) + K.Ikmal.uyari(o).replace("\n", " "))
+	for ne: String in Ku.ISLER:
+		var s := _kart_kutusu(ic)
+		var oran: float = Ku.ilerleme(ne)
+		_isletme_yazisi(s, "%s · %s\n%s" % [Ku.ISLER[ne][0], "hazır" if oran >= 100.0 else "%%%d" % int(oran), Ku.ISLER[ne][1]])
+		var b := _dugme(s, "Bitti" if oran >= 100.0 else ("Sürüyor" if K.kusatma["is"] == ne else "Buna geç"), func():
+			K.kusatma["is"] = ne
+			_kusatma_penceresi(y, _kayma()))
+		b.disabled = oran >= 100.0 or K.kusatma["is"] == ne
+	var s := _kart_kutusu(ic)
+	var he: String = Ku.hucum_engeli(y)
+	_isletme_yazisi(s, "Hücum et" + ("\n" + he if he != "" else "\nSurlara merdiven dayanır, kapı koçbaşıyla dövülür."))
+	for x in [["Kendin savaş", "kendin"], ["Otomatik çöz", "otomatik"]]:
+		_dugme(s, x[0], func():
 			_pencere_kapat()
-			K.saat_ekle(24.0, 2.0)
-			h.kusatma_sec(y, "kendin")],
-		["Bir gün hazırlan, otomatik çöz", func():
-			_pencere_kapat()
-			K.saat_ekle(24.0, 2.0)
-			h.kusatma_sec(y, "otomatik")],
-		["Vazgeç", _pencere_kapat],
-	], 13.0)
+			HaritaSahne.ornek.kusatma_sec(y, x[1])).disabled = he != ""
+	s = _kart_kutusu(ic)
+	var ce: String = Ku.cagri_engeli()
+	_isletme_yazisi(s, "Teslim çağrısı\n" + (ce if ce != "" else "Elçin kapıya gider, koşullarını söyler."))
+	_dugme(s, "Koşul öner", func(): _teslim_penceresi(y)).disabled = ce != ""
+	s = _kart_kutusu(ic)
+	var koyler: Array = Ku.azik_koyleri()
+	_isletme_yazisi(s, "Çevreden azık topla\n" + ("Yakında azık alınacak köy kalmadı." if koyler.is_empty() else "En yakın köy: %s. Köylüler sana küser." % koyler[0]["ad"]))
+	_dugme(s, "Azıkçı yolla", func():
+		var m: String = Ku.azik_topla()
+		_kusatma_penceresi(y, _kayma())
+		kisa_mesaj(m, 3.5)).disabled = koyler.is_empty() or Ku.azik_alindi()
+	_dugme(p[3], "Bekle", func():
+		_pencere_kapat()
+		HaritaSahne.ornek.zaman_hizi = 3)
+	_dugme(p[3], "Kuşatmayı kaldır", func():
+		_pencere_ac("Kuşatmayı kaldır", "Kamp sökülür. Yaptığın hazırlıklar boşa gider, kentin ambarı yeniden dolar.", [
+			["Kaldır", func():
+				Ku.kaldir("%s kuşatmasını kaldırdın." % y["ad"])
+				K.Kesif.hal_sec("")
+				_pencere_kapat()],
+			["Vazgeç", func(): _kusatma_penceresi(y)]], 10.0))
+	_dugme(p[3], "Kapat", _pencere_kapat)
+	_kaydirilir(ic)
 	Ses.ortam_muzik("kamp", "gerilim")
+
+func _teslim_penceresi(y: Dictionary) -> void:
+	var Ku := Kampanya.Kusatma
+	var p := _kayan_pencere("%s · Teslim koşulları" % y["ad"], 14.0, 0)
+	_bos_satir(p[1], "%s. Red yanıtından sonra elçin iki gün bekler." % Ku.irade_metni(y))
+	for ks: String in Ku.KOSULLAR:
+		var s := _kart_kutusu(p[1])
+		_isletme_yazisi(s, "%s\n%s" % [Ku.KOSULLAR[ks][0], Ku.KOSULLAR[ks][1]])
+		_dugme(s, "Öner", func():
+			var r: Array = Ku.teslim_iste(y, ks)
+			if r[0]:
+				if is_instance_valid(HaritaSahne.ornek):
+					HaritaSahne.ornek._yerlesimleri_yenile()
+				bilgi_goster(r[1])
+				Kampanya.kaydet()
+			else:
+				_kusatma_penceresi(y)
+				kisa_mesaj(r[1], 4.0))
+	_dugme(p[3], "Geri", func(): _kusatma_penceresi(y))
+	_kaydirilir(p[1])
 
 func _pazar_penceresi(y: Dictionary, kaydirma := 0) -> void:
 	var K = Kampanya
@@ -2061,6 +2135,7 @@ func _emir_adi(d: Dictionary) -> String:
 	var e: String = d.get("emir", "serbest")
 	if e == "takip": return "seni takip ediyor"
 	if e.begins_with("koru:"): return "%s'i koruyor" % e.substr(5)
+	if d.get("durum", "") == "yardim": return "%s yardımına gidiyor" % Kampanya.kusatma.get("yer", "")
 	if d.get("durum", "") == "kusat": return "%s'i kuşatıyor" % d.get("hedef_yer", "")
 	return "kendi kararıyla"
 
@@ -3455,7 +3530,7 @@ func bilgi_karti(nesne: Dictionary, yerlesim: bool, ekran: Vector2) -> void:
 		if not oy:
 			var gm := _guc_metni(K.oyuncu(), d)
 			satir.call("taktik", "Güç", gm.trim_prefix("Onlar ").trim_suffix("."), Tema.KIRMIZI if "güçlü" in gm else Tema.YESIL)
-			var ne: String = {"gez": "Dolaşıyor", "bekle": "Bekliyor", "kovala": "Birini kovalıyor", "kac": "Kaçıyor", "kusat": "Kuşatıyor"}.get(d.get("durum", ""), "—")
+			var ne: String = {"gez": "Dolaşıyor", "bekle": "Bekliyor", "kovala": "Birini kovalıyor", "kac": "Kaçıyor", "kusat": "Kuşatıyor", "yardim": "Yardıma gidiyor"}.get(d.get("durum", ""), "—")
 			satir.call("hedef", "Ne yapıyor", ne)
 			if d["tur"] == "lord" and d["krallik"] < K.iliski.size():
 				var il: int = int(K.iliski[d["krallik"]])
