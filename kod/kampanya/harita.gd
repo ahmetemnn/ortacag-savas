@@ -1114,6 +1114,7 @@ var _nokta_imza := -1
 const KesifArayuz := preload("res://kod/kampanya/kesif_arayuz.gd")
 const IslerArayuz := preload("res://kod/kampanya/isler_arayuz.gd")
 const HikayeArayuz := preload("res://kod/kampanya/hikaye_arayuz.gd")
+const ImparatorlukArayuz := preload("res://kod/kampanya/imparatorluk_arayuz.gd")
 const KanunArayuz := preload("res://kod/kampanya/kanun_arayuz.gd")
 
 ## Keşif: yürüdükçe sis açılır, saat başı iz ve olay denetlenir, kampta dinlenilir.
@@ -1153,7 +1154,10 @@ func _kesif_adimi(o: Dictionary, dt_h: float) -> void:
 			var is_karari: Dictionary = K.Isler.karar_bekleyen()
 			var e: Dictionary = Kesif.olay_denetle(not o["yol"].is_empty()) if hikaye == "" and is_karari.is_empty() else {}
 			var tuccar: Dictionary = K.Kanun.kervan_gecti() if e.is_empty() and hikaye == "" and is_karari.is_empty() else {}
-			if not is_karari.is_empty() and hikaye in ["", "adim"]:
+			if K.Imparatorluk.sorulacak() >= 0:
+				zaman_hizi = 0
+				ImparatorlukArayuz.talep_ac(_arayuz, K.Imparatorluk.sorulacak())
+			elif not is_karari.is_empty() and hikaye in ["", "adim"]:
 				zaman_hizi = 0
 				IslerArayuz.karar(_arayuz, is_karari)
 			elif hikaye != "":

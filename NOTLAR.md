@@ -1077,3 +1077,8 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 - Ödül avcısı güç tartmaz, oyuncuyu kovalar (`_avci_karar`); pusu ve sığınak izi kaybettirir. Genel haydut yapay zekâsıyla avcılar hiç saldırmıyordu.
 - Sözleşmenin ilk 30 günü dolunca kayıt "serbest" olur, ayrılmak cezasızdır; eski kayıttaki paralı askerler de serbest başlar.
 - Kefaret yalnız alındığı andaki suçu siler. Azılılıktan doğan düşmanlıkta kuşatma kurmak savaş ilanı sayılır.
+
+### 0.88.0 · İmparatorluk
+- Eyalet, yerin bugünkü sahibine değil haritadaki eski ülkesine göre belirlenir (`Imparatorluk.ulke`, konuma göre saklanır). Eyalet kurulmadıkça vergi değişmez.
+- Yerleşik istikrarda demir el ile yumuşak elin vergi farkı %10'un altında tutulur (test denetler). İhsan her seferinde %50 pahalanır, istikrar 60'ı geçince sıfırlanır.
+- Özerk ya da istikrarı 45'in altındaki eyalet kaldırılamaz; kaldırılan 30 gün kurulamaz. "Eyalet_isyani" orduları taç düşünce ve krallık yeniden kurulunca silinir.

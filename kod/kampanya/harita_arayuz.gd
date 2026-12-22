@@ -3,6 +3,7 @@ extends Control
 ## Kampanya haritasının ekran arayüzü: üst bilgi çubuğu, düğmeler, haber akışı
 ## ve pencereler (başlangıç seçimi, karşılaşma, yerleşim, sonuç).
 
+const ImparatorlukArayuz := preload("res://kod/kampanya/imparatorluk_arayuz.gd")
 const KanunArayuz := preload("res://kod/kampanya/kanun_arayuz.gd")
 var u := 72.0
 var _ust: Label
@@ -2119,7 +2120,7 @@ func _statu_metni() -> String:
 	match K.statu:
 		"parali": return "%s paralı askeri" % K.kr(K.oyuncu_krallik)["ad"]
 		"vasal": return "%s lordu" % K.kr(K.oyuncu_krallik)["ad"]
-		"kral": return "%s hükümdarı" % K.kr(K.oyuncu_krallik)["ad"]
+		"kral": return ("%s imparatoru" if K.Imparatorluk.imparator() else "%s hükümdarı") % K.kr(K.oyuncu_krallik)["ad"]
 		"haydut": return "Haydut reisi"
 	return "Kervan tüccarı" if K.baslangic == "tuccar" else "Bağımsız"
 

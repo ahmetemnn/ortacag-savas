@@ -1,5 +1,13 @@
 # Devam noktası
 
+**0.88.0 · claude/0.88-imparatorluk → geliştirme dalı**
+
+- Kral, bir ülkede üç yer tutunca eyalet kurar (`imparatorluk.gd`, `Kampanya.imparator`): vali, siyaset, istikrar. İstikrar 8 gün 25'in altında kalırsa eyalet talep açar: özerklik, ihsan ya da bastırma; yanıtsız kalırsa surlu bir yer kopar.
+- Üç eyalet, 14 yer, 60 meşruiyet ve 4000 altınla imparatorluk ilanı; 45 günde bir ferman. Pencere `imparatorluk_arayuz.gd`, Klan > Krallık.
+- Test: `imparatorluk_test`. Telefonda denenmedi. Sıradaki: 0.89 zafer yolları.
+
+## Önceki devam noktası
+
 **0.87.0 · claude/0.87-kanun → geliştirme dalı**
 
 - Suç ve aranma (`kanun.gd`, `Kampanya.kanun`): köyden haraç, yağma, pusuda kervan baskını. Aranana şehir kapısı kapanır (ceza ya da rüşvet), azılıya ülkenin orduları düşman olur, ödül avcıları çıkar.

@@ -524,6 +524,10 @@ static func _taht(a, sayfa: VBoxContainer) -> void:
 		_kucuk(a, v0, "Kurana kadar krallığın yönetim etkisi olmadan sürer.")
 		return
 	var v := _kart(a, _hucre(g), Ikon.kutu("krallik", a.u * 0.7), T.BICIMLER[d["bicim"]]["ad"], "Başkent %s · meşruiyet %d/100" % [d["baskent"] if d["baskent"] != "" else "yok", roundi(d["mesruiyet"])], [["Taht ve kanunlar", func(): a._taht_penceresi()]])
+	var I = K.Imparatorluk
+	var ve := _kart(a, _hucre(g), Ikon.kutu("harita", a.u * 0.7), "İmparatorluk" if I.imparator() else "Eyaletler", "%d eyalet kurulu" % I.eyaletler().size(), [["Aç", func(): a.ImparatorlukArayuz.ac(a)]])
+	if I.eyaletler().any(func(e): return int(I.eyalet(e)["talep"]) > 0):
+		_kucuk(a, ve, "Bir eyalet yanıt bekliyor!", Tema.KIRMIZI)
 	if T.secim_kalan() >= 0:
 		_kucuk(a, v, "Seçime %d gün · gücün %d, rakibin %d" % [T.secim_kalan(), roundi(T.secim_gucu()), roundi(T.rakip_gucu())])
 	elif int(d["tac"]) == 0:
