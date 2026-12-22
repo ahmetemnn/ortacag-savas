@@ -719,7 +719,10 @@ func _sehir_secenekleri(tur: String, metin: String, d: Array, ticaret: bool) -> 
 			d.append(["Alışveriş yap", func(): arayuz._pazar_penceresi(y)])
 		"silahci", "zirhci":
 			d.append(["Mallara bak", func(): arayuz.envanter_penceresi(y, "dukkan")])
+		"demirci" when not ticaret:
+			d.append(["Ocağa geç (silah döv)", _ocak])
 		"demirci" when ticaret:
+			d.append(["Ocağa geç (silah döv)", _ocak])
 			d.append(["İşletme", func(): arayuz._atolye_penceresi(y)])
 			metin += "\n\nŞehirde bir atölye kurup her gün üretim yaptırabilirsin."
 		"han":
@@ -755,6 +758,9 @@ func _sehir_secenekleri(tur: String, metin: String, d: Array, ticaret: bool) -> 
 			if n > 0:
 				d.append(["Esirler", func(): arayuz._esir_ac(func(): arayuz.yerlesim_ac(y))])
 	return metin
+
+func _ocak() -> void:
+	load("res://kod/kampanya/demirci_arayuz.gd").ac(arayuz, y, func(): mekan_ac("demirci"))
 
 func _sonuc(tur: String, f: Callable, basari: String) -> void:
 	var hata: String = f.call()

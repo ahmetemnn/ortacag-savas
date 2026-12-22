@@ -1055,3 +1055,9 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 - Buyruklar 24 saat sürer: çift nöbet görüş +%15, zorlu yürüyüş hız +%8 ve yorgunluk x1,4, silah başı güç +%4 ve savaş morali +8.
 - Danışmanlar yalnız görülen orduları bildirir; sis bilgisi sızmaz.
 - Kampta ordular yürümediği için görülen bir düşman 14 birimden yakınken girilmez. Geçen saat kuşatma hazırlığına da işlenir (`Kamp.gecir`). Ateş hakkı takvim gününe değil geceye bağlıdır (`gece_no`).
+
+### 0.85.0 · Demircilik
+- Özel eşya kimliği "ozel:N". Hiçbir envanterde, yuvada ya da dükkânda bulunmayan kayıt yüklemede silinir.
+- Satış fiyatı malzeme ve işçilikten türer (`_masraf`): dövüp satmak para basmaz, ustaya küçük kâr bırakır.
+- Nadir malzeme lord yenince %12, gizli kamp yakınca %30, kalıntıda iyi seçimle %22 olasılıkla bulunur.
+- Kuşanırken dolu silah yuvalarında aynı türün yerine geçilir; eskiden yeni yay ilk yuvadaki kılıcı indiriyordu.
