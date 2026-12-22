@@ -57,8 +57,9 @@ func _ready() -> void:
 	kontrol(K.insaat_baslat(y, "pazar") != "" and K.altin == 100, "Yetersiz altın")
 	K.altin = 2000
 	ui._sehir_yonet(y)
+	ui._pencere.find_child("Yapi_ambar", true, false).pressed.emit()
 	for b in ui._pencere.find_children("*", "Button", true, false):
-		if b.text.begins_with("Ambar 2"):
+		if b.text.begins_with("Yükselt"):
 			b.pressed.emit()
 			break
 	kontrol(K.altin == 1400 and y.get("insaat", {}).get("kalan") == 5, "Panelden ambar")

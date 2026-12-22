@@ -154,9 +154,10 @@ static func gunluk(o: Dictionary, dinleniyor: bool) -> Array[String]:
 		haber.append("%d yaralı öldü.%s" % [olen, " Sargı ya da hekim gerek." if b == 0 else ""])
 	for y in d["sifahane"].keys():
 		var yatak: Array = []
+		var hiz2: float = 2.0 + K.Yapi.etki(K.yerlesim_bul(y), "sifa")
 		for a in d["sifahane"][y]:
 			if float(a[5]) > 0.0:
-				a[5] = maxf(0.0, float(a[5]) - 2.0)
+				a[5] = maxf(0.0, float(a[5]) - hiz2)
 				yatak.append(a)
 			elif _bekle(a):
 				yatak.append(a)

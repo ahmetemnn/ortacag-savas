@@ -80,7 +80,7 @@ func _ready() -> void:
 	Ayarlar.vitrin(false)
 	var p: Vector2 = y["konum"]
 	var kultur := K.bolge(p.x, p.y)
-	plan = _koy_plani() if y["tur"] == "koy" else Plan.kur(y["ad"], kiyi_yonu(p))
+	plan = _koy_plani() if y["tur"] == "koy" else _sehir_plani()
 	var kd: Dictionary = K.kr(y["krallik"])
 	_ortam(p, kd)
 	_gorsel_kur()
@@ -107,15 +107,43 @@ func _gorsel_kur() -> void:
 		_yapi.queue_free()
 	_yapi = g.kok
 	_yapi_imza = _koy_imzasi()
+	for b in plan["binalar"]:
+		if b["tur"] == "yapi":
+			var on: Vector2 = b["merkez"] + b["yon"] * (absf((b["boyut"] as Vector2).dot(b["yon"])) * 0.5 + 1.3)
+			_yapi_etiketi(Kampanya.Insaat.BINALAR[b["yapi"]][0] + (" (yapılıyor)" if b["insaat"] else ""), Vector3(on.x, 2.9, on.y))
+	# Zaten şehirde olan yerlerde iş sürüyorsa kapısında yazar
+	var suren: String = {"pazar": "pazar", "kisla": "kisla", "han": "han", "liman": "liman", "sur": "kapi"}.get(plan.get("insaat", ""), "")
+	if plan["kapilar"].has(suren):
+		var k: Vector2 = plan["kapilar"][suren]
+		_yapi_etiketi("%s yapılıyor" % Kampanya.Insaat.BINALAR[plan["insaat"]][0], Vector3(k.x, 2.3, k.y))
+
+func _yapi_etiketi(metin: String, yer: Vector3) -> void:
+	var l := Label3D.new()
+	l.name = "YapiEtiketi"
+	l.text = metin
+	l.font = Tema.baslik_fontu()
+	l.font_size = 48
+	l.outline_size = 14
+	l.pixel_size = 0.0068
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.modulate = Tema.ALTIN_ACIK
+	l.position = yer
+	l.visibility_range_end = 26.0
+	_yapi.add_child(l)
+
+## Şehir planına oyuncunun yapıları eklenir.
+func _sehir_plani() -> Dictionary:
+	var pl := Plan.kur(y["ad"], kiyi_yonu(y["konum"]))
+	var b := Kampanya.Insaat._binalar(y)
+	Plan.yapilari_isle(pl, b, Kampanya.Insaat._proje(y, b))
+	return pl
 
 func _koy_imzasi() -> int:
-	return hash([roundi(float(plan.get("ekin", 0.0)) * 20.0), plan.get("suru", 0), plan["binalar"].filter(func(b): return b.get("harap", false)).size()])
+	return hash([plan.get("seviyeler", {}), plan.get("insaat", ""), roundi(float(plan.get("ekin", 0.0)) * 20.0), plan.get("suru", 0), plan["binalar"].filter(func(b): return b.get("harap", false)).size()])
 
-## Hasat, onarım ya da koyun alımından sonra köy yeni haliyle çizilir.
+## Hasat, onarım, koyun alımı ya da inşaattan sonra yerleşim yeni haliyle çizilir.
 func _koy_yenile() -> void:
-	if not plan["koy"]:
-		return
-	plan = _koy_plani()
+	plan = _koy_plani() if plan["koy"] else _sehir_plani()
 	if _koy_imzasi() != _yapi_imza:
 		_gorsel_kur()
 
@@ -134,14 +162,7 @@ func _koy_plani() -> Dictionary:
 
 ## Haritada şehrin doğusunda ya da batısında yakın deniz varsa liman o yana kurulur.
 static func kiyi_yonu(p: Vector2) -> int:
-	var K := Kampanya
-	for d in [6.0, 9.0, 12.0, 15.0]:
-		for s in [1, -1]:
-			for z in [-3.0, 0.0, 3.0]:
-				var q := p + Vector2(s * d, z)
-				if K.yukseklik(q.x, q.y) < 0.0 and not K.nehirde(q):
-					return s
-	return 0
+	return Kampanya.Yapi.kiyi(p)
 
 func _ortam(p: Vector2, kd: Dictionary) -> void:
 	var we := WorldEnvironment.new()
@@ -389,6 +410,7 @@ func _pencere_izle() -> void:
 	var acik := arayuz.pencere_acik()
 	if _pencere_vardi and not acik:
 		Kampanya.kaydet()
+		_koy_yenile()
 		_gorunum_yenile()
 	_pencere_vardi = acik
 
@@ -761,6 +783,7 @@ func _gecele() -> void:
 	K.moral = minf(100.0, K.moral + 5.0)
 	K.kaydet()
 	_saat_uygula()
+	_koy_yenile()
 	var metin := _gun_ozeti(once)
 	if engel(y) != "":
 		cik()

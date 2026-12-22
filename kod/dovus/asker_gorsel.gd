@@ -845,8 +845,9 @@ func beden_uygula(g: Dictionary) -> void:
 			var mat = mi.get_active_material(i)
 			if mat is ShaderMaterial and mat.shader == _ten_shader:
 				mat = mat.get_meta("asil")
-			# Köşe renkli parçalar (miğfer, tabard, silah) bedene ait değildir
-			if not mat is StandardMaterial3D or (mat as StandardMaterial3D).albedo_texture == null or (mat as StandardMaterial3D).vertex_color_use_as_albedo:
+			# Kaplama malzemeli ekler (miğfer, tabard, silah) bedene ait değildir. Köşe rengi ayırt etmez:
+			# içe aktarılan beden malzemesinde de açıktır.
+			if not mat is StandardMaterial3D or (mat as StandardMaterial3D).albedo_texture == null or mat.has_meta(&"kaplama"):
 				continue
 			var sm := ShaderMaterial.new()
 			sm.shader = _ten_shader

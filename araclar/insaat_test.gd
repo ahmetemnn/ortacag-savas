@@ -59,7 +59,7 @@ func _teklif() -> void:
 			denetle(t.hata == "" and t.altin > 0 and t.gun > 0 and t.ad != "", "Geçerli teklif %s/%d" % [tur, sv])
 			denetle(t.altin > onceki, "Seviye arttıkça bedel artar %s" % tur)
 			onceki = t.altin
-		var b3 := {"pazar": 3, "ambar": 3, "kisla": 3}
+		var b3 := {"pazar": 3, "ambar": 3, "kisla": 3, tur: 3}
 		var t3: Dictionary = Insaat.teklif(_sehir(b3), tur)
 		denetle(_alanlar_tamam(t3) and t3.hata != "" and t3.altin == 0 and t3.gun == 0, "3. seviyeden sonra teklif yok " + tur)
 	var bilinmeyen: Dictionary = Insaat.teklif(_sehir(), "kule")
@@ -207,14 +207,14 @@ func _performans() -> void:
 			y.binalar = r.binalar
 			y.insaat = r.insaat
 			if r.insaat.is_empty():
-				var t: Dictionary = Insaat.teklif(y, Insaat.TURLER[g % 3])
+				var t: Dictionary = Insaat.teklif(y, Insaat.TEMEL[g % 3])
 				if t.hata == "":
-					y.insaat = {"tur": Insaat.TURLER[g % 3], "kalan": t.gun}
+					y.insaat = {"tur": Insaat.TEMEL[g % 3], "kalan": t.gun}
 	var ms := float(Time.get_ticks_usec() - t0) / 1000.0 / 365.0
 	print("İnşaat günü (300 şehir) ortalama %.3f ms" % ms)
 	denetle(ms < 5.0, "İnşaat günü hızlı (%.3f ms)" % ms)
 	var hepsi_uc := true
 	for y in sehirler:
-		for t in Insaat.TURLER:
+		for t in Insaat.TEMEL:
 			hepsi_uc = hepsi_uc and y.binalar[t] == 3
 	denetle(hepsi_uc, "Bir yılda tüm binalar 3. seviyeye ulaşır ve durur")

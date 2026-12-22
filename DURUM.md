@@ -1,5 +1,16 @@
 # Devam noktası
 
+**0.62.0 · claude/0.62-yapilar → geliştirme dalı**
+
+- 20 şehir yapısı, üçer seviye: `kod/kampanya/insaat.gd` (bedel, süre), `yapi.gd` (etki, sadakat, güvenlik, nüfus; durum `y["kent"]`, yalnız oyuncunun şehirlerinde). 55 sadakat ve 50 güvenlik nötr noktadır, eski kayıtların geliri değişmez. Nüfus toplam yapı seviyesini sınırlar.
+- Görsel: `kod/arayuz/yapi_resmi.gd` üç aşamalı çizim, `sehir_plani.gd` `yapilari_isle` ile yapılar şehir içinde sabit arsalarda; inşaatta iskele. Kampanya haritasındaki şehir modeli değişmez.
+- Görsel yenilemeden kalan hata giderildi: karakterin ten, saç, sakal ve ifade ayarları modele uygulanmıyordu (`asker_gorsel.gd`, `kaplama` işareti).
+- İncelemede doğrulanan bulgular giderildi. Bilinen: lordlar garnizonu dolu şehre neredeyse hiç saldırmıyor, bu yüzden sur yapısı en çok fetihten sonraki haftalarda işe yarar (0.66'da bakılmalı). Telefon yok.
+- `at`, `poz`, `manzara` testleri ekran ister; `dayaniklilik` ve `ok_havuzu` uzun ölçümdür. Toplu koşuya katma.
+- Sıradaki: 0.63 halk, soylu, işçi, vergi, hoşnutsuzluk, suç, göç ve ayaklanma (`yapi.gd` sadakat/güvenlik üstüne).
+
+## Önceki devam noktası
+
 **0.61.0 · claude/0.61-isletme → geliştirme dalı**
 
 - `kod/kampanya/isletme.gd` (ayrıntı `y["isletme"]`, tür `y["atolye"]`): 15 işletme; işçi, ustalık, kömürlü ocak, yöreye bağlı madenler, derin kazı ve göçük, kârı mal olarak alma, ambar, zincir primi (+%10, kervan hattıyla +%20). Eski kayıttaki işletmenin kârı aynıdır.
