@@ -1,5 +1,13 @@
 # Devam noktası
 
+**0.91.0 · claude/0.91-hatalar → geliştirme dalı**
+
+- Oyunun tamamında dört açıdan hata avı: 24 hata doğrulandı ve düzeltildi ([HATALAR.md](HATALAR.md)). En önemlisi: eşya ve yetenekler artık kampanya savaşlarında da işler.
+- Ortak yazım yardımcısı `kod/turkce.gd`: büyük harf ve özel ad ekleri.
+- Test: `hata91_test` 47 denetim, 0 hata. Telefonda denenmedi. Sıradaki: 0.92 ekonomi, savaş ve kampanya dengesi (oyuncunun savaştaki gücü 0.91 ile arttı).
+
+## Önceki devam noktası
+
 **0.90.0 · claude/0.90-alfa → geliştirme dalı → web**
 
 - Alfa: `alfa_test` dört başlangıçta yeni oyundan krallığa, eyaletlere, imparatorluğa, fetih zaferine ve sonrasına kadar gerçek işlevlerle ilerler; altı durakta kayıt/yükleme ve ana pencereler denenir. 300 denetim, 0 hata. Asker ve altın testte hızlandırılır.

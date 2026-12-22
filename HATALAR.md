@@ -6,6 +6,14 @@ Fiziksel cihazda kanat ve koruma emirleri henüz doğrulanmadı. [Kontrol adıml
 
 ## Düzeltilenler
 
+**0.91.0 · Hata avı (24 hata).** Testler: [hata91_test](araclar/hata91_test.gd).
+- P1: Kuşanılan eşya, yetenek ve özellikler kampanya savaşlarında, kuşatmada ve savunmada uygulanmıyordu, yalnız turnuvada işliyordu.
+- P1: Savunmaya katılan oyuncu bekleyemiyor, kuşatanla karşılaşma penceresi sürekli açılıyordu. 16:9 ekranda haritanın Menü düğmesi ekran dışında kalıyordu.
+- P2 harita: pencere açılınca takılı kalan parmak, şehrin içindeki görünmez lorda dokunma, yenilince düşman kapısına çekilme, kaçınca başkasının kuşatmasının kalkması.
+- P2 savaş: atlı ölünce at değerlerinin yaya oyuncuda birikmesi, yalnız atı ölen binicinin öldürme sayılması, yerine geçilen askerin kayba yazılmaması.
+- P2 kampanya: krallık kurunca süren savaşın silinmesi, krallık gücüne kendi ordunun girmemesi, taç düşünce lordların sahipsiz kalması, ambargonun betik hatasıyla işlememesi, 48 saatlik atlamada haftalık işlerin atlanması ya da yinelenmesi.
+- P3-P4: kampta engel nedenleri, kuşatma kıyafetleri, klan adı önizlemesi, büyük İ, özel ad ekleri, köy pazarı taşması, yinelenen kervan adı, haydutta dost çetenin düşman görünmesi.
+
 **0.22.0 · Atlı oyuncu yaya sayılıyordu.** Düşman okçularına 15 m mesafedeki oyuncu ata bindiğinde komutan artık canlı bineği dikkate alıyor. Oyuncu inince boş at hesaba katılmıyor. [Komutan testi](araclar/komutan_test.gd) içindeki `_binici` senaryosu bu geçişi denetliyor.
 
 **0.22.1 · Hızlı emir yanlış gruba gidiyordu.** Grup ve emir aynı karede seçildiğinde önceki gruba emir veriliyordu. Grup seçimi artık önce işleniyor. [Meydan testi](araclar/meydan_test.gd) içindeki `_panel` senaryosu hem süvariye takip hem piyadeye ilerleme emrini denetliyor. Panel etkin manevra sırasında yanıltıcı “Tut” etiketini göstermiyor.

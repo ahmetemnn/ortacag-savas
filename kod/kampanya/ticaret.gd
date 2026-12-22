@@ -210,7 +210,7 @@ static func _ambargo_gunu() -> void:
 	if not d["ambargo"].is_empty():
 		for y in K.yerlesimler:
 			if y["tur"] == "sehir" and y.has("stok") and d["ambargo"].has(K.yer_krallik(y)):
-				var m: String = K.Kultur.uzmanlik(K.yer_krallik(y)).get("mal", "")
+				var m: String = Kultur.uzmanlik(K.yer_krallik(y)).get("mal", "")
 				if m != "":
 					y["stok"][m] = K._stok(y, m) * 0.96
 

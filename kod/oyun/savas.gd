@@ -179,7 +179,7 @@ func baslat() -> void:
 		oyuncu.rotation.y = 0.0
 	else:
 		oyuncu.yedek_at_koy(Vector3(1.8, 0.0, 12.2), 0.0, m_renk)
-	oyuncu.savasci.isabet_etti.connect(func(h: Savasci, _m): if not h.canli(): oldurulen += 1)
+	oyuncu.savasci.isabet_etti.connect(func(h: Savasci, _m): if h.oldu_mu(): oldurulen += 1)
 
 	var say := _sayilar()
 	var m: Dictionary = say[0]
@@ -379,7 +379,7 @@ var _ok_bekleme := 0.0
 
 func _seyirci_bagla() -> void:
 	var s := oyuncu.savasci
-	s.isabet_etti.connect(func(h: Savasci, _m): seyirci = minf(100.0, seyirci + (22.0 if not h.canli() else 7.0)))
+	s.isabet_etti.connect(func(h: Savasci, _m): seyirci = minf(100.0, seyirci + (22.0 if h.oldu_mu() else 7.0)))
 	s.blokladi.connect(func(_a): seyirci = minf(100.0, seyirci + 3.0))
 	s.saldirisi_bloklandi.connect(func(_a): seyirci = minf(100.0, seyirci + 1.0))
 
@@ -2012,6 +2012,7 @@ func _process(delta: float) -> void:
 					g.devral_istendi = false
 					if devir_adayi != null:
 						oyuncu.devral(devir_adayi)
+						_olu[0] += 1  # yerine geçilen asker orduya dönmez
 						devir_adayi = null
 						_oyuncu_olum = -1.0
 				if _oyuncu_olum > 3.0 and yedekte(0, "piyade") == 0 and oyuncu.devralinacak() == null:

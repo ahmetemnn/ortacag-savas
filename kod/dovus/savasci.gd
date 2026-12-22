@@ -300,7 +300,14 @@ func binek_canli() -> bool:
 	return binek != null and is_instance_valid(binek) and not binek.olu
 
 ## Savaştan ölmeden çıkar (atı ölen atlı yaya askere dönüşürken eski bileşen).
+## Atı ölen binicinin eski bileşeni de OLU olur ama kendisi yaya sürer; öldürme sayılmaz.
+var attan_dustu := false
+
+func oldu_mu() -> bool:
+	return not canli() and not attan_dustu
+
 func sessiz_cik() -> void:
+	attan_dustu = true
 	durum = Durum.OLU
 	hepsi.erase(self)
 	_surum += 1

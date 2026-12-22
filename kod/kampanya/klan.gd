@@ -302,7 +302,7 @@ static func _topraklar(a, sayfa: VBoxContainer) -> void:
 			var e: Dictionary = K.Isletme.durum(y)
 			_kucuk(a, vv, "%d işçi · ustalık %d%s" % [int(e["isci"]), int(e["ustalik"]), " · göçük, %d gün" % int(e["duruk"]) if int(e["duruk"]) > 0 else ""])
 			for h in K.Isletme.zincir(y, y["atolye"]):
-				_kucuk(a, vv, "Zincir: %s %s'den, kâr +%%%d" % [K.MALLAR[h["mal"]][0].to_lower(), h["yer"], roundi(h["pay"] * 100)], Tema.ALTIN_ACIK)
+				_kucuk(a, vv, "Zincir: %s %s, kâr +%%%d" % [K.MALLAR[h["mal"]][0].to_lower(), Turkce.ek(h["yer"], "den"), roundi(h["pay"] * 100)], Tema.ALTIN_ACIK)
 			if kapali:
 				_kucuk(a, vv, "Kapalı: bu krallık sana %s" % ("düşman" if K.atolye_kapali_nedeni(y) == "savaş" else "ambargo koydu"), Tema.KIRMIZI)
 			else:

@@ -66,7 +66,11 @@ func _ready() -> void:
 	_mesaj.add_theme_color_override("font_outline_color", Color.BLACK)
 	_mesaj.add_theme_constant_override("outline_size", int(u * 0.09))
 	add_child(_mesaj)
+	# Çubuk en az 20 birim ister; 16:9 ve daha kare ekranda küçülür ki Menü dışarıda kalmasın
+	var tam := u
+	u = minf(u, get_viewport().get_visible_rect().size.x / 21.0)
 	_alt_cubuk()
+	u = tam
 	_harita_kontrolu()
 
 ## Üst sağda dokunmatik harita kontrolü. Filtre sadece etiket/bağ görünümünü
@@ -595,13 +599,20 @@ func karsilasma_ac(d: Dictionary) -> void:
 	metin += K.Kesif.komutan_bilgisi(d) + K.Ikmal.uyari(o) + K.Kusatma.savas_notu(d)
 	var h := HaritaSahne.ornek
 	var pusu: bool = K.Kesif.pusuya_dustu(d)
+	var kusatilan: Dictionary = K.yerlesim_bul(d.get("hedef_yer", ""))
 	if pusu:
 		metin += "\n\nPusudasın. Düşman dağınık yakalandı, gücü ve morali düşük."
 	_pencere_ac("Pusuya düştüler!" if pusu else "Karşılaşma!", metin, [
 		["Savaş (kendin)", func(): _pencere_kapat(); h.savas_sec(d, "kendin")],
 		["Otomatik çöz", func(): _pencere_kapat(); h.savas_sec(d, "otomatik")],
 		["Surlara dön", func(): _savunma_penceresi(K.yerlesim_bul(K.savunma["yer"]))] if K.savunma.get("yer", "") == d.get("hedef_yer", "?") and d.get("durum", "") == "kusat" else ["Kaç (kuşatma kalkar)" if K.Kusatma.etkin() else "Kaç", func(): _pencere_kapat(); h.savas_sec(d, "kac")],
-	] + ([["Lordla konuş", func(): _lord_konusma(d["ad"], func(): karsilasma_ac(d), "", false)]] if d["tur"] == "lord" else [])
+	] + ([["Surlara gir", func():
+		var hs: String = K.Kusatma.savunmaya_katil(kusatilan)
+		if hs == "":
+			_savunma_penceresi(kusatilan)
+		else:
+			kisa_mesaj(hs)]] if d.get("durum", "") == "kusat" and K.savunma.is_empty() and not kusatilan.is_empty() and K.Kusatma.savunulabilir(kusatilan) else [])
+		+ ([["Lordla konuş", func(): _lord_konusma(d["ad"], func(): karsilasma_ac(d), "", false)]] if d["tur"] == "lord" else [])
 		+ ([["Krallığı adına görüş", func(): _krallik_gorusme(d["krallik"], d)]] if d["tur"] == "lord" and (K.statu == "kral" or K.statu == "bagimsiz") else []), 12.0)
 	Ses.ortam_muzik("", "gerilim")
 
@@ -1280,7 +1291,8 @@ func _pazar_penceresi(y: Dictionary, kaydirma := 0) -> void:
 	var v := _pencere_ac("%s — Pazar" % y["ad"], bilgi, [], 15.5, true)
 	Ses.ortam_muzik("pazar", "sakin")
 	var sc := ScrollContainer.new()
-	sc.custom_minimum_size = Vector2(u * 15.0, u * 5.8)
+	sc.custom_minimum_size = Vector2(u * 15.0, u * 3.0)
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(sc)
 	var g := GridContainer.new()
 	g.columns = 7
@@ -2245,7 +2257,7 @@ func _lordlar_penceresi() -> void:
 		var yol: Dictionary = K.yoldaslar[i]
 		_dugme(h, "Görev ve sadakat", _yoldas_sayfasi.bind(yol, _lordlar_penceresi))
 		var idx: int = i
-		var b := _dugme(h, ("Lord yap: %s'i ver" % bos[0]["ad"]) if not bos.is_empty() else "Lord yap (verecek toprak yok)", func():
+		var b := _dugme(h, ("Lord yap: %s ver" % Turkce.ek(bos[0]["ad"], "i")) if not bos.is_empty() else "Lord yap (verecek toprak yok)", func():
 			var hata: String = K.lord_yap(idx, bos[0])
 			kisa_mesaj(hata if hata != "" else "Yeni lordun yemin etti!")
 			if is_instance_valid(HaritaSahne.ornek):
@@ -2280,10 +2292,10 @@ func _emir_adi(d: Dictionary) -> String:
 		return "yaralı, toparlanıyor"
 	var e: String = d.get("emir", "serbest")
 	if e == "takip": return "seni takip ediyor"
-	if e.begins_with("koru:"): return "%s'i koruyor" % e.substr(5)
+	if e.begins_with("koru:"): return "%s koruyor" % Turkce.ek(e.substr(5), "i")
 	if d.get("durum", "") == "kurtar": return "%s kuşatmasını kırmaya gidiyor" % d.get("hedef_yer", "")
 	if d.get("durum", "") == "yardim": return "%s yardımına gidiyor" % Kampanya.kusatma.get("yer", "")
-	if d.get("durum", "") == "kusat": return "%s'i kuşatıyor" % d.get("hedef_yer", "")
+	if d.get("durum", "") == "kusat": return "%s kuşatıyor" % Turkce.ek(d.get("hedef_yer", ""), "i")
 	return "kendi kararıyla"
 
 ## 0.73: lordla yüz yüze konuşma ve verilen söz
@@ -2364,10 +2376,10 @@ func _lord_emir_penceresi(d: Dictionary) -> void:
 		if y["krallik"] == K.OYUNCU_K and (en.is_empty() or (y["konum"] as Vector2).distance_to(o["konum"]) < (en["konum"] as Vector2).distance_to(o["konum"])):
 			en = y
 	if not en.is_empty():
-		dugmeler.append(["%s'i koru" % en["ad"], func():
+		dugmeler.append(["%s koru" % Turkce.ek(en["ad"], "i"), func():
 			d["emir"] = "koru:" + en["ad"]
 			d["durum"] = "gez"
-			tamam.call("%s, %s'i koruyacak" % [d["ad"], en["ad"]])])
+			tamam.call("%s, %s koruyacak" % [d["ad"], Turkce.ek(en["ad"], "i")])])
 	# Sana en yakın düşman kalesi/şehri
 	var hedef := {}
 	for y in K.yerlesimler:
@@ -2376,11 +2388,11 @@ func _lord_emir_penceresi(d: Dictionary) -> void:
 		if hedef.is_empty() or (y["konum"] as Vector2).distance_to(o["konum"]) < (hedef["konum"] as Vector2).distance_to(o["konum"]):
 			hedef = y
 	if not hedef.is_empty():
-		dugmeler.append(["%s'i kuşat" % hedef["ad"], func():
+		dugmeler.append(["%s kuşat" % Turkce.ek(hedef["ad"], "i"), func():
 			d["emir"] = "kusat:" + hedef["ad"]
 			K.Hafiza.saldirdin(hedef["sahip"])
 			d["durum"] = "gez"
-			tamam.call("%s, %s'e yürüyor" % [d["ad"], hedef["ad"]])])
+			tamam.call("%s, %s yürüyor" % [d["ad"], Turkce.ek(hedef["ad"], "e")])])
 	dugmeler.append(["Kendi kararına bırak", func():
 		d["emir"] = "serbest"
 		d["durum"] = "bekle"
@@ -2710,7 +2722,7 @@ func _krallik_gorusme(k: int, lord: Dictionary) -> void:
 				if not lord.is_empty() and lord.get("lord_no", -1) != 0:
 					metin += "\n%s sana katılmaya ikna edilebilir (şans ~%%%d, %d altın)." % [lord["ad"], int(K.ikna_sansi(lord) * 100), K.IKNA_FIYATI]
 					dugmeler.append(["Bize katılmaya ikna et", func(): islem.call(K.lord_ikna(lord), "%s artık senin lordun!" % lord["ad"])])
-				dugmeler.append(["Biat et (topraklarınla katıl)", func(): islem.call(K.vasal_ol(k), "Krallığın artık %s'in parçası." % kd["ad"])])
+				dugmeler.append(["Biat et (topraklarınla katıl)", func(): islem.call(K.vasal_ol(k), "Krallığın artık %s parçası." % Turkce.ek(kd["ad"], "in"))])
 				metin += "\nBiat: %s" % ("uygun" if b2 == "" else b2)
 	# Uzun durumda da sığsın: metin ve düğmeler kayar, Kapat hep altta
 	var p := _kayan_pencere(kd["ad"], 14.0, 0)
@@ -3690,7 +3702,7 @@ func bilgi_karti(nesne: Dictionary, yerlesim: bool, ekran: Vector2) -> void:
 			if d["tur"] == "lord" and d["krallik"] < K.iliski.size():
 				var il: int = int(K.iliski[d["krallik"]])
 				satir.call("el", "Krallıkla ilişkin", "%+d" % il, Tema.YESIL if il >= 0 else Tema.KIRMIZI)
-			var dus: bool = d["tur"] == "haydut" or K.oyuncuya_dusman(d["krallik"])
+			var dus: bool = K.dusman_mi(K.oyuncu(), d)
 			satir.call("", "Sana karşı", "Düşman" if dus else "Dost", Tema.KIRMIZI if dus else Tema.YESIL)
 		else:
 			satir.call("moral", "Moral", str(int(K.moral)))

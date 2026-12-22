@@ -958,6 +958,7 @@ func _ad_adimi() -> void:
 	var satir := HBoxContainer.new()
 	satir.add_theme_constant_override("separation", int(_u * 0.12))
 	_icerik.add_child(satir)
+	var kg := AdGiris.new()
 	var giris := AdGiris.new()
 	giris.soru = "Karakterinin adı"
 	giris.text = _ad
@@ -967,7 +968,8 @@ func _ad_adimi() -> void:
 	giris.add_theme_font_size_override("font_size", int(_u * 0.32))
 	giris.text_changed.connect(func(t: String):
 		_ad = t.strip_edges()
-		_ad_etiket.text = _ad)
+		kg.text = _klan()  # elle yazılmadıysa klan soyadından gelir
+		_ad_etiket.text = _ad_metni())
 	satir.add_child(giris)
 	var r := _dugme("Rastgele", func():
 		_ad = _rastgele_ad()
@@ -978,7 +980,6 @@ func _ad_adimi() -> void:
 	var ks := HBoxContainer.new()
 	ks.add_theme_constant_override("separation", int(_u * 0.12))
 	_icerik.add_child(ks)
-	var kg := AdGiris.new()
 	kg.soru = "Klanının adı"
 	kg.text = _klan()
 	kg.max_length = 20

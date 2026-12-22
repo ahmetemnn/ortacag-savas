@@ -101,7 +101,7 @@ static func _kazan(yol: String, gun: int, sessiz := false) -> void:
 	durum()["bekleyen"].append(yol)
 	if yol != "ekonomi":  # ticaret zaferinin haberini ve ününü Maliye verir
 		K.un += 60
-		K.haber("Gün %d: %s! Sana artık %s diyorlar." % [gun, String(y["ad"]).to_upper(), y["unvan"]])
+		K.haber("Gün %d: %s! Sana artık %s diyorlar." % [gun, Turkce.buyuk(y["ad"]), y["unvan"]])
 
 static func gunluk() -> void:
 	var K := Kampanya
