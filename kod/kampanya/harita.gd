@@ -1424,6 +1424,8 @@ func _yz_karar(d: Dictionary) -> void:
 		if e["tur"] == "oyuncu" and dist > 4.0 and pusuda:
 			continue
 		var ge: float = K.guc(e)
+		if e["tur"] == "oyuncu" and d["tur"] == "lord":
+			ge *= K.Hafiza.gozunde(d["ad"])
 		if e["tur"] == "oyuncu" and e["kacis"] > K.saat:
 			continue
 		# Haydutlar yüklü tüccarlara daha cesur saldırır

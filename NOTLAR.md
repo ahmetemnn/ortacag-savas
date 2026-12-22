@@ -964,3 +964,7 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 - Çocuk evlilikten 12 gün sonra günde %5 olasılıkla, en çok dört; 15 yaşında yetişkin. Hoca 5-15 yaş arasında 80 altına tutulur, tam bilgi üç beceriye 12'şer puan verir.
 - Elli yaşından sonra yaş başına 1,5 can eksilir (en çok 25), lord ikna şansı 0,4 puan artar (en çok 6). Kalıcı ölümde yenilgi %5, 60 yaşından sonra günlük küçük olasılık.
 - Devirde eski reisin çocukları yeni reisin kardeşi olur: çocuk sınırına girmez, varis sırasında öz çocuklardan sonra gelir, eğitimleri yarı yansır. Devirler arasında 14 gün, aynı sarayla düğünler arasında 30 gün; çeyiz 150 altın.
+
+### 0.73.0 · Lord hafızası ve sözler
+- Aynı olay otuz gün içinde yinelenirse etkisi yarıya, üçte bire iner. Korku günde 0,25, saygı 0,08, güven 0,06 söner.
+- Aynı anda en çok üç söz. Tutulan söz lordun krallığıyla ilişkiyi 3 artırır, bozulan 6 azaltır; kendi lordunda bağlılığa yansır.

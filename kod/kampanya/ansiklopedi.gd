@@ -396,6 +396,11 @@ static func _lord_sayfasi(a, sayfa: VBoxContainer, ad: String) -> void:
 	if k != K.OYUNCU_K:
 		var bilgi: String = K.Kesif.komutan_bilgisi(o).strip_edges()
 		_satir(a, sayfa, "taktik", "Savaşta", K.Komutan.KISILIK[K.Komutan.kisilik(o)][0] if bilgi.begins_with("Komutanı ") else "Bilinmiyor")
+	if K.Hafiza.tanir(ad):
+		var hx: Dictionary = K.Hafiza.bak(ad)
+		_satir(a, sayfa, "el", "Gözünde", "%s · saygı %+d, korku %d, güven %+d" % [K.Hafiza.RUHLAR[K.Hafiza.ruh(ad)], int(hx["saygi"]), int(hx["korku"]), int(hx["guven"])])
+		if not hx["ani"].is_empty():
+			_metin(a, sayfa, K.Hafiza.ani_sozu(ad))
 	var esir: bool = o.get("esir", false)
 	var durum: String = "Senin esirin" if esir else DURUM.get(o.get("durum", ""), "—")
 	_satir(a, sayfa, "hedef", "Ne yapıyor", durum, Tema.KIRMIZI if esir else Tema.YAZI)
