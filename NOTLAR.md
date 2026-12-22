@@ -932,5 +932,5 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 
 ### 0.66.0 · Soylular, saray koltukları ve veraset
 - Bağlılık 50'de başlar, her gün hedefe 1 yaklaşır. Hedef: toprak, koltuk, krallık vergisi, meşruiyet, kanunlar, akraba, huy ve sönen hatır (armağan, istek, tımar).
-- Koltuk yeteneği kişinin adından gelir (1-3); işin ehli yoldaş hep 3'tür. Koltuk on günde bir değişir.
+- Koltuk yeteneği kişinin adından gelir (1-3); işin ehli yoldaş hep 3'tür. Koltuk on günde bir değişir. Yalnız senin verdiğin tımar (`y["timar"]`) 20 gün sonra geri alınır, lordun getirdiği toprak onundur.
 - Veraset: en büyük kan bedelsiz, hükümdarın sözü 8 meşruiyet ve bağlılık götürür, meclis 10 destek kazandırır. Varisin huyu devir günü bir kez etki eder. Varis kendi taç törenini yapar.

@@ -17,7 +17,7 @@ const VERGI := [["Yok", 0.0, 0.0], ["Onda bir", 0.1, -6.0], ["Beşte bir", 0.2, 
 const VERASET := {
 	"buyuk": ["En büyük kan", "Taht sıradaki varise geçer. Tartışma çıkmaz, seçim hakkın da yoktur."],
 	"secilen": ["Hükümdarın sözü", "Varisi sen seçersin. Seçilmeyenler küser: devirde meşruiyet 8, lordların bağlılığı 5 azalır."],
-	"meclis": ["Meclisin sözü", "Varisi lordların seçer. Devirde halk desteği 10 az kaybedilir, lordlar yeni hükümdarı benimser."],
+	"meclis": ["Meclisin sözü", "Varisi lordların seçer. En az üç lordun varsa devirde halk desteği 10 az kaybedilir, lordlar yeni hükümdarı benimser."],
 }
 ## Varis huyu: ad, devir günü etkisi
 const VARIS_HUYU := {
@@ -28,12 +28,14 @@ const VARIS_HUYU := {
 const ISTEK_SURE := 10
 const ISTEK_ARA := 14
 const KOLTUK_ARA := 10
+const TIMAR_ARA := 20       # verilen tımar bu kadar gün geri alınmaz
+const VERGI_ARA := 15       # vergi bu kadar gün yeniden artmaz
 const HEDIYE := 100
 const KUSKUN := 25.0
 const KOPUS := 12.0
 
 static func varsayilan() -> Dictionary:
-	return {"lord": {}, "koltuk": {}, "koltuk_gun": {}, "vergi": 0, "veraset": "buyuk", "istek": {}, "istek_gun": 0}
+	return {"lord": {}, "koltuk": {}, "koltuk_gun": {}, "vergi": 0, "veraset": "buyuk", "istek": {}, "istek_gun": 0, "vergi_gun": -999}
 
 static func durum() -> Dictionary:
 	if Kampanya.soylular.is_empty():
@@ -59,11 +61,12 @@ static func dogrula(v) -> Dictionary:
 		if v.get("koltuk_gun") is Dictionary:
 			d["koltuk_gun"][k] = int(_s(v["koltuk_gun"].get(k), -999, Kampanya.gun(), -999))
 	d["vergi"] = int(_s(v.get("vergi"), 0, 2, 0))
+	d["vergi_gun"] = int(_s(v.get("vergi_gun"), -999, Kampanya.gun(), -999))
 	if VERASET.has(v.get("veraset")):
 		d["veraset"] = v["veraset"]
 	d["istek_gun"] = int(_s(v.get("istek_gun"), 0, Kampanya.gun() + 60, 0))
 	var i = v.get("istek")
-	if i is Dictionary and i.get("lord") is String and ISTEKLER.has(i.get("tur")) and i.get("yer", "") is String:
+	if i is Dictionary and i.get("lord") is String and ISTEKLER.has(i.get("tur")) and i.get("yer", "") is String and (i["tur"] != "koltuk" or KOLTUKLAR.has(i.get("yer", ""))):
 		d["istek"] = {"lord": i["lord"], "tur": i["tur"], "yer": i.get("yer", ""), "gun": int(_s(i.get("gun"), 0, Kampanya.gun(), 0))}
 	return d
 
@@ -153,18 +156,28 @@ static func toprak_ver(ad: String, y: Dictionary) -> String:
 	y["sahip"] = ad
 	y.erase("vergi")
 	y.erase("insaat")
-	y.erase("kent")
-	K.Halk.temizle(y)
+	y["timar"] = {"lord": ad, "gun": K.gun()}  # kentin hali silinmez: ver-al ile sorun çözülmez
 	hatir(ad, {"koy": 10.0, "kale": 18.0, "sehir": 26.0}[y["tur"]])
 	K.haber("Gün %d: %s, %s tımarını aldı." % [K.gun(), ad, y["ad"]])
 	return ""
+
+## Yalnız senin verdiğin tımar geri alınır; lordun getirdiği toprak onundur.
+static func geri_engeli(y: Dictionary) -> String:
+	var t = y.get("timar")
+	if not t is Dictionary or t.get("lord", "") != y.get("sahip", "?"):
+		return "Bu toprak lordun kendi mülkü, geri alınamaz."
+	var kalan := int(_s(t.get("gun"), -999, Kampanya.gun(), 0)) + TIMAR_ARA - Kampanya.gun()
+	return "Tımar %d gün sonra geri alınabilir." % kalan if kalan > 0 else ""
 
 static func toprak_al(y: Dictionary) -> String:
 	var K := Kampanya
 	var ad: String = y.get("sahip", "")
 	if not K.Yonetim.kral() or y.get("krallik", -1) != K.OYUNCU_K or lord(ad).is_empty():
 		return "Bu toprak geri alınamaz."
+	if geri_engeli(y) != "":
+		return geri_engeli(y)
 	y["sahip"] = "Sen"
+	y.erase("timar")
 	hatir(ad, -40.0)
 	for o in lordlar():
 		if o["ad"] != ad:
@@ -249,7 +262,13 @@ static func krallik_vergisi() -> int:
 static func vergi_sec(i: int) -> String:
 	if not Kampanya.Yonetim.kral() or i < 0 or i > 2:
 		return "Krallık vergisini yalnız hükümdar koyar."
-	durum()["vergi"] = i
+	var d := durum()
+	var kalan := int(d["vergi_gun"]) + VERGI_ARA - Kampanya.gun()
+	if i > int(d["vergi"]) and kalan > 0:
+		return "Vergiyi %d gün sonra artırabilirsin." % kalan
+	if i != int(d["vergi"]):
+		d["vergi_gun"] = Kampanya.gun()
+	d["vergi"] = i
 	return ""
 
 # ---------------------------------------------------------------- istekler
@@ -282,14 +301,43 @@ static func _istek_uygun(ad: String) -> Array:
 			l.append(["esir", e["ad"]])
 	return l
 
+## "acik", "tamam" (başka yoldan karşılandı) ya da "gecersiz"
+static func istek_durumu(i: Dictionary) -> String:
+	var K := Kampanya
+	var ad: String = i["lord"]
+	if lord(ad).is_empty():
+		return "gecersiz"
+	match i["tur"]:
+		"koltuk":
+			if koltugu(ad) == i["yer"]: return "tamam"
+			return "gecersiz" if koltugu(ad) != "" or durum()["koltuk"].has(i["yer"]) else "acik"
+		"toprak":
+			if K.yerlesim_bul(i["yer"]).get("sahip", "") == ad: return "tamam"
+			return "acik" if verilebilir().any(func(y): return y["ad"] == i["yer"]) else "gecersiz"
+		"vergi": return "acik" if int(durum()["vergi"]) > 0 else "tamam"
+		"esir": return "acik" if K.esirler().any(func(o): return o["ad"] == i["yer"]) else "gecersiz"
+	return "acik"
+
+## Başka yoldan karşılanan ya da artık konusu kalmayan istek cezasız kapanır.
+static func istek_tazele() -> void:
+	var d := durum()
+	if d["istek"].is_empty():
+		return
+	var h := istek_durumu(d["istek"])
+	if h == "acik":
+		return
+	if h == "tamam":
+		hatir(d["istek"]["lord"], 6.0)
+	d["istek"] = {}
+	d["istek_gun"] = Kampanya.gun() + ISTEK_ARA
+
 static func _istek_gunu() -> void:
 	var K := Kampanya
 	var d := durum()
+	istek_tazele()
 	var i: Dictionary = d["istek"]
 	if not i.is_empty():
-		if lord(i["lord"]).is_empty():
-			d["istek"] = {}
-		elif K.gun() - int(i["gun"]) >= ISTEK_SURE:
+		if K.gun() - int(i["gun"]) >= ISTEK_SURE:
 			hatir(i["lord"], -12.0)
 			K.haber("Gün %d: %s isteğine yanıt alamadı, gönlü kırıldı." % [K.gun(), i["lord"]])
 			d["istek"] = {}
@@ -311,6 +359,7 @@ static func istek_metni(i: Dictionary) -> String:
 static func istek_yanitla(kabul: bool) -> String:
 	var K := Kampanya
 	var d := durum()
+	istek_tazele()
 	var i: Dictionary = d["istek"]
 	if i.is_empty() or lord(i["lord"]).is_empty():
 		d["istek"] = {}
@@ -403,12 +452,14 @@ static func gunluk() -> void:
 		k["bag"] = move_toward(once, bag_hedefi(ad), 1.0)
 		if once >= KUSKUN and k["bag"] < KUSKUN:
 			K.haber("Gün %d: %s sana küstü. Gönlünü almazsan yeminini bozabilir." % [K.gun(), ad])
-		if k["bag"] < KOPUS and K.lordlarim().size() > 0 and randf() < 0.04:
+		if k["bag"] < KOPUS and K.taht.get("kuruldu", false) and randf() < 0.04:
 			_kop(o)
 	for ad in d["lord"].keys():  # ölen, ayrılan
 		if not adlar.has(ad) and lord(ad).is_empty():
 			d["lord"].erase(ad)
-	_istek_gunu()
+	varis_tazele()
+	if K.taht.get("kuruldu", false):  # sayfası taht kurulunca açılır
+		_istek_gunu()
 
 ## Bağı kopan lord toprağıyla eski krallığına, o yıkıldıysa en yakın yaşayan krallığa geçer.
 static func _kop(o: Dictionary) -> void:
@@ -428,10 +479,14 @@ static func _kop(o: Dictionary) -> void:
 	for y in toprak(o["ad"]):
 		y["krallik"] = hedef
 		n += 1
+		if is_instance_valid(HaritaSahne.ornek):
+			HaritaSahne.ornek._yerlesim_yenile(y)
 	o["krallik"] = hedef
 	o.erase("oyuncu_lordu")
 	o["emir"] = "serbest"
-	o["durum"] = "bekle"
+	if o.get("durum", "") != "yenik":  # yenik lord toparlanmasını yeni krallığında bitirir
+		o["durum"] = "bekle"
+	o["yol"] = PackedVector2Array()
 	durum()["lord"].erase(o["ad"])
 	if K.taht.get("kuruldu", false):
 		K.taht["mesruiyet"] = maxf(0.0, float(K.taht["mesruiyet"]) - 8.0)
@@ -488,6 +543,11 @@ static func varis_sec(i: int) -> String:
 	K.es["varis"] = l[i][0]
 	return ""
 
+## Meclis düzeninde gösterilen varis, bugün seçilecek kişi olsun.
+static func varis_tazele() -> void:
+	if Kampanya.Yonetim.kral() and durum()["veraset"] == "meclis" and not Kampanya.es.is_empty():
+		_meclis_secimi()
+
 ## Lordların huyuna göre oyu; lord yoksa en büyük kan.
 static func _meclis_secimi() -> void:
 	var K := Kampanya
@@ -516,7 +576,8 @@ static func devral() -> String:
 			for o in lordlar():
 				hatir(o["ad"], -5.0)
 		"meclis":
-			K.destek = mini(100, K.destek + 10)
+			if lordlar().size() >= 3:  # üç lorddan azı meclis sayılmaz
+				K.destek = mini(100, K.destek + 10)
 			for o in lordlar():
 				hatir(o["ad"], 6.0)
 	var e: Dictionary = VARIS_HUYU[kisi[1]][2]

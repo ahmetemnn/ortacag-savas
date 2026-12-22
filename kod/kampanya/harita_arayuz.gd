@@ -3394,13 +3394,14 @@ func _taht_onay(baslik: String, metin: String, is_: Callable, basari: String, ka
 			kisa_mesaj(h if h != "" else basari, 3.0)],
 		["Vazgeç", func(): _taht_penceresi(kaydirma)]], 12.0)
 
-func _kanun_onay(ad: String, i: int, kaydirma: int) -> void:
+func _kanun_onay(ad: String, i: int, kaydirma: int, ic_kaydirma := 0) -> void:
 	var K := Kampanya
 	var T := K.Yonetim
 	var k: Array = T.KANUNLAR[ad]
 	var oylar: Array = T.meclis(ad, i)
 	var h: String = T.kanun_engeli(ad, i)
-	var p := _kayan_pencere(k[0], 14.0, 0)
+	var p := _kayan_pencere(k[0], 14.0, ic_kaydirma)
+	var kulis: bool = i != 1 and int(T.durum()["kanun"][ad]) != i and not T.cogunluk(ad, i)
 	var ic: VBoxContainer = p[1]
 	_bos_satir(ic, "%s: %s" % [k[1][i][0], T.etki_yazisi(k[1][i][1])])
 	var evet: int = oylar.filter(func(o): return o[1]).size()
@@ -3408,13 +3409,15 @@ func _kanun_onay(ad: String, i: int, kaydirma: int) -> void:
 	for o in oylar:
 		var s := _kart_kutusu(ic)
 		_isletme_yazisi(s, "%s · %s%s" % [o[0], "evet" if o[1] else "hayır", " · %s" % K.Soylular.HUYLAR[K.Soylular.huy(o[0])][0].to_lower() if not K.Soylular.lord(o[0]).is_empty() else ""])
-		if o[2] and h != "" and int(T.durum()["kanun"][ad]) != i:
+		if o[2] and kulis:
 			_dugme(s, "Kulis yap · 60 altın", func():
 				var m: String = K.Soylular.kulis(o[0])
-				_kanun_onay(ad, i, kaydirma)
+				_kanun_onay(ad, i, kaydirma, p[2].scroll_vertical)
 				kisa_mesaj(m if m != "" else "%s bu sefer yanında" % o[0]))
 	if h != "":
 		_bos_satir(ic, h)
+	elif kulis:
+		_bos_satir(ic, "Konseye rağmen çıkarırsan halk desteği 5 azalır.")
 	_kaydirilir(ic)
 	if h == "":
 		_dugme(p[3], "Yürürlüğe koy", func():
@@ -3430,6 +3433,8 @@ func _soylular_penceresi(kaydirma := 0) -> void:
 	if not K.Yonetim.kral():
 		_pencere_kapat()
 		return
+	S.istek_tazele()
+	S.varis_tazele()
 	var d: Dictionary = S.durum()
 	var p := _kayan_pencere("Soylular", 16.0, kaydirma)
 	var ic: VBoxContainer = p[1]
@@ -3443,7 +3448,7 @@ func _soylular_penceresi(kaydirma := 0) -> void:
 		ic.add_child(Tema.baslik("%s bir şey istiyor" % d["istek"]["lord"], u, 0.36))
 		var s := _kart_kutusu(ic)
 		_isletme_yazisi(s, "%s\nYanıt için %d gün. Kabul gönlünü alır, ret kırar." % [S.istek_metni(d["istek"]), maxi(0, S.ISTEK_SURE - (K.gun() - int(d["istek"]["gun"])))])
-		_dugme(s, "Kabul et", func(): tazele.call(S.istek_yanitla(true), "Eli öptü, gözü güldü"))
+		_dugme(s, "Kabul et", func(): tazele.call(S.istek_yanitla(true), "Elini öptü, gözü güldü"))
 		_dugme(s, "Reddet", func(): tazele.call(S.istek_yanitla(false), "Başını eğip çıktı"))
 	ic.add_child(Tema.baslik("Saray koltukları", u, 0.36))
 	for k in S.KOLTUKLAR:
@@ -3523,12 +3528,16 @@ func _timar_penceresi(ad: String, kaydirma: int) -> void:
 	_bos_satir(ic, "Tımarın vergisi lordun olur, sen yalnız krallık vergisi alırsın. Geri almak onu çok, öteki lordları biraz kırar.")
 	for y in S.toprak(ad):
 		var s := _kart_kutusu(ic)
-		_isletme_yazisi(s, "%s · onun" % y["ad"])
-		_dugme(s, "Geri al", func(): bitir.call(S.toprak_al(y), "%s yeniden senin" % y["ad"]))
+		var g: String = S.geri_engeli(y)
+		_isletme_yazisi(s, "%s%s" % [y["ad"], "\n" + g if g != "" else " · senin verdiğin tımar"])
+		if g == "":
+			_dugme(s, "Geri al", func(): _pencere_ac("Tımarı geri al", "%s yeniden senin olur. %s çok kırılır (hatır -40), öteki lordlar da bunu not eder (-5)." % [y["ad"], ad], [
+				["Geri al", func(): bitir.call(S.toprak_al(y), "%s yeniden senin" % y["ad"])], ["Vazgeç", func(): _timar_penceresi(ad, kaydirma)]], 12.0))
 	for y in S.verilebilir():
 		var s := _kart_kutusu(ic)
 		_isletme_yazisi(s, "%s · %s · sana günde %d altın veriyor" % [y["ad"], {"sehir": "şehir", "kale": "kale", "koy": "köy"}[y["tur"]], K.vergi_geliri(y)])
-		_dugme(s, "Ver", func(): bitir.call(S.toprak_ver(ad, y), "%s artık onun" % y["ad"]))
+		_dugme(s, "Ver", func(): _pencere_ac("Tımar ver", "%s artık %s adına yönetilir. Günde %d altın vergisini kaybedersin%s. Yirmi gün geri alamazsın." % [y["ad"], ad, K.vergi_geliri(y), ", süren inşaat da durur" if y.has("insaat") else ""], [
+			["Ver", func(): bitir.call(S.toprak_ver(ad, y), "%s artık onun" % y["ad"])], ["Vazgeç", func(): _timar_penceresi(ad, kaydirma)]], 12.0))
 	if S.verilebilir().is_empty():
 		_bos_satir(ic, "Verecek toprağın yok. Başkent ve ayaklanan şehirler verilmez.")
 	_kaydirilir(ic)
@@ -3536,6 +3545,7 @@ func _timar_penceresi(ad: String, kaydirma: int) -> void:
 
 func _hanedan(k := 0, onay := false, sonuc := "") -> void:
 	var K := Kampanya
+	K.Soylular.varis_tazele()
 	var d := []
 	var m := "%s · %d. kuşak · %d altın" % [K.oyuncu_adi, K.soy.size() + 1, K.altin]
 	if K.statu == "kral":

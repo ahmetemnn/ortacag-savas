@@ -97,6 +97,8 @@ func _timar(l: Array, s: Array) -> void:
 	denetle(S.toprak_ver(ad, s[4]) == "" and s[4].sahip == ad and S.bag_hedefi(ad) > b, "tımar bağlar")
 	denetle(S.toprak_ver(ad, s[4]) != "", "başkasının toprağı verilmez")
 	var b2: float = S.kayit(l[3].ad).ihsan
+	denetle(S.toprak_al(s[4]) != "", "yeni tımar hemen geri alınmaz")
+	s[4].timar.gun = -50
 	denetle(S.toprak_al(s[4]) == "" and s[4].sahip == "Sen" and S.kayit(ad).ihsan < 0.0 and S.kayit(l[3].ad).ihsan < b2, "geri almak herkesi kırar")
 	denetle(S.toprak_al(s[4]) != "", "kendi toprağın geri alınmaz")
 	S.kayit(ad).ihsan = 0.0
@@ -107,6 +109,10 @@ func _vergi(l: Array, s: Array) -> void:
 	var h: float = S.bag_hedefi(l[2].ad)
 	denetle(S.krallik_vergisi() == 0 and S.vergi_sec(2) == "" and S.krallik_vergisi() > 0 and K.gunluk_gelir() > g and S.bag_hedefi(l[2].ad) < h, "krallık vergisi (%d)" % S.krallik_vergisi())
 	S.vergi_sec(0)
+	denetle(S.vergi_sec(1) != "", "indirilen vergi hemen artmaz")
+	s[2].sahip = l[1].ad
+	denetle(S.toprak_al(s[2]) != "", "lordun kendi mülkü alınmaz")
+	s[2].sahip = "Sen"
 
 func _istek(l: Array, s: Array) -> void:
 	var d: Dictionary = S.durum()
@@ -115,7 +121,7 @@ func _istek(l: Array, s: Array) -> void:
 	S._istek_gunu()
 	denetle(not d.istek.is_empty() and S.istek_metni(d.istek) != "", "istek gelir")
 	for t in [["altin", ""], ["toprak", s[5].ad], ["koltuk", "kahya"], ["vergi", ""]]:
-		S.vergi_sec(1)
+		d.vergi = 1
 		d.istek = {"lord": l[3].ad, "tur": t[0], "yer": t[1], "gun": K.gun()}
 		S.kayit(l[3].ad).ihsan = 0.0
 		denetle("%" + "s" not in S.istek_metni(d.istek) and S.istek_yanitla(true) == "" and S.kayit(l[3].ad).ihsan > 0.0 and d.istek.is_empty(), "istek kabul " + t[0])
@@ -129,6 +135,16 @@ func _istek(l: Array, s: Array) -> void:
 	S._istek_gunu()
 	denetle(d.istek.is_empty() and S.kayit(l[3].ad).ihsan <= -20.0, "yanıtsız istek")
 	S.kayit(l[3].ad).ihsan = 0.0
+	# Başka yoldan karşılanan ve konusu kalmayan istek
+	S.durum().koltuk.clear()
+	d.istek = {"lord": l[1].ad, "tur": "koltuk", "yer": "yargic", "gun": K.gun()}
+	S.durum().koltuk.yargic = l[1].ad
+	S.istek_tazele()
+	denetle(d.istek.is_empty() and S.kayit(l[1].ad).ihsan > 0.0, "elle verilen koltuk isteği kapatır")
+	var ih: float = S.kayit(l[1].ad).ihsan
+	d.istek = {"lord": l[1].ad, "tur": "esir", "yer": "Yok Biri", "gun": K.gun()}
+	S.istek_tazele()
+	denetle(d.istek.is_empty() and S.kayit(l[1].ad).ihsan == ih, "konusu kalmayan istek cezasız düşer")
 
 func _meclis(l: Array) -> void:
 	var T := K.Yonetim
@@ -177,12 +193,21 @@ func _veraset() -> void:
 	S.durum().veraset = "secilen"
 	S.varis_sec(1)
 	K.destek = 80
+	denetle(S.veraset_sec("meclis") == "", "meclis")
+	K.es.varis = "Ekin 2"
+	S.varis_tazele()
+	var gosterilen: String = K.es.varis
+	S.devral()
+	denetle(K.es.varis == gosterilen, "gösterilen varis geçer")
+	S.durum().veraset = "secilen"
+	S.varis_sec(1)
+	K.destek = 80
 	denetle(K.miras_devret() == "" and K.oyuncu_adi == v[1][0] and K.taht.tac == 0, "seçilen varis tahta geçer")
 
 func _kayit() -> void:
 	S.durum().vergi = 1
 	S.durum().veraset = "meclis"
-	S.durum().istek = {"lord": S.lordlar()[0].ad, "tur": "koltuk", "yer": "yargic", "gun": K.gun()}
+	S.durum().istek = {"lord": S.lordlar()[0].ad, "tur": "altin", "yer": "", "gun": K.gun()}
 	var once: Dictionary = K.soylular.duplicate(true)
 	denetle(K.kaydet() and K.yukle(), "kayıt")
 	denetle(K.soylular.vergi == 1 and K.soylular.veraset == "meclis" and K.soylular.istek == once.istek and K.soylular.koltuk == once.koltuk and K.soylular.lord == once.lord, "geri yüklendi")
@@ -212,7 +237,7 @@ func _pencere() -> void:
 	S.durum().koltuk.clear()
 	ui._soylular_penceresi()
 	denetle(_bas(ui, "Ata") and _bas(ui, "Ata") and S.durum().koltuk.size() == 1, "pencereden koltuk")
-	denetle(_bas(ui, "Tımar") and (_bas(ui, "Ver") or true) and ui.pencere_acik(), "tımar penceresi")
+	denetle(_bas(ui, "Tımar") and _bas(ui, "Ver") and _bas(ui, "Vazgeç") and ui.pencere_acik(), "tımar onay ister")
 	ui._soylular_penceresi()
 	S.durum().veraset = "secilen"
 	ui._soylular_penceresi()

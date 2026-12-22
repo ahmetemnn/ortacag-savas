@@ -479,17 +479,17 @@ static func _taht(a, sayfa: VBoxContainer) -> void:
 	var T = K.Yonetim
 	var d: Dictionary = T.durum()
 	var g := _izgara(a, sayfa)
-	if not d["kuruldu"]:
-		var v0 := _kart(a, _hucre(g), Ikon.kutu("krallik", a.u * 0.7), "Tahtın boş", "Adını, başkentini ve yönetimini seç", [["Tahtını kur", func(): a._taht_kur()]])
-		_kucuk(a, v0, "Kurana kadar krallığın yönetim etkisi olmadan sürer.")
-		return
-	var v := _kart(a, _hucre(g), Ikon.kutu("krallik", a.u * 0.7), T.BICIMLER[d["bicim"]]["ad"], "Başkent %s · meşruiyet %d/100" % [d["baskent"] if d["baskent"] != "" else "yok", roundi(d["mesruiyet"])], [["Taht ve kanunlar", func(): a._taht_penceresi()]])
 	var kuskun: Array = K.Soylular.lordlar().filter(func(o): return K.Soylular.bag(o["ad"]) < K.Soylular.KUSKUN)
 	var v2 := _kart(a, _hucre(g), Ikon.kutu("el", a.u * 0.7), "Soylular", "%d lord · %d koltuk dolu" % [K.Soylular.lordlar().size(), K.soylular.get("koltuk", {}).size()], [["Soylular", func(): a._soylular_penceresi()]])
 	if not K.soylular.get("istek", {}).is_empty():
 		_kucuk(a, v2, "%s bir şey istiyor." % K.soylular["istek"]["lord"], Tema.ALTIN_ACIK)
 	if not kuskun.is_empty():
 		_kucuk(a, v2, "%d lord sana küskün." % kuskun.size(), Tema.KIRMIZI)
+	if not d["kuruldu"]:
+		var v0 := _kart(a, _hucre(g), Ikon.kutu("krallik", a.u * 0.7), "Tahtın boş", "Adını, başkentini ve yönetimini seç", [["Tahtını kur", func(): a._taht_kur()]])
+		_kucuk(a, v0, "Kurana kadar krallığın yönetim etkisi olmadan sürer.")
+		return
+	var v := _kart(a, _hucre(g), Ikon.kutu("krallik", a.u * 0.7), T.BICIMLER[d["bicim"]]["ad"], "Başkent %s · meşruiyet %d/100" % [d["baskent"] if d["baskent"] != "" else "yok", roundi(d["mesruiyet"])], [["Taht ve kanunlar", func(): a._taht_penceresi()]])
 	if T.secim_kalan() >= 0:
 		_kucuk(a, v, "Seçime %d gün · gücün %d, rakibin %d" % [T.secim_kalan(), roundi(T.secim_gucu()), roundi(T.rakip_gucu())])
 	elif int(d["tac"]) == 0:

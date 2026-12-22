@@ -4153,10 +4153,11 @@ func miras_devret() -> String:
 		return engel
 	soy.append("%s ve %s · %d. gün" % [oyuncu_adi, es.ad, gun()])
 	_kimlik_yukle({})
+	if statu == "kral":
+		destek = maxi(0, destek - 15)
 	var ek := Soylular.devral()
 	oyuncu_adi = es.varis
 	if statu == "kral":
-		destek = maxi(0, destek - 15)
 		if not taht.is_empty():
 			taht["tac"] = 0  # varis kendi törenini yapar
 		_taht_kontrol()
