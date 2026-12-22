@@ -336,7 +336,7 @@ func _process(delta: float) -> void:
 		var o: Dictionary = K.oyuncu()
 		var b: Dictionary = o["birlik"]
 		var saat := int(fmod(K.saat, 24.0))
-		var net: int = K.gunluk_gelir() - K.gunluk_maas()
+		var net: int = K.Maliye.gunluk_net()
 		_ust.text = "%s  ·  Yük %d/%d%s" % [_statu_metni(), K.yuk_agirligi(o), K.kapasite(o), "" if K.Ikmal.yorgunluk_etkisi() <= 0.0 else "  ·  " + K.Ikmal.yorgunluk_adi()]
 		_tarih.text = "%d. Gün  ·  %02d:00" % [K.gun(), saat]
 		_durum_yaz("altin", str(K.altin), "%s%d/gün" % ["+" if net >= 0 else "", net], K.altin < 50)
@@ -901,7 +901,7 @@ func _kent_karti(h: Control, ad: String, deger: String, alt: String, c: Color) -
 		v.add_child(l)
 
 ## Banker: kasa ve borç defteri
-func _banker_penceresi(y: Dictionary, don := Callable()) -> void:
+func _banker_penceresi(y: Dictionary, don := Callable(), kaydirma := 0) -> void:
 	var K := Kampanya
 	var M := K.Maliye
 	var d: Dictionary = M.durum()
@@ -915,8 +915,9 @@ func _banker_penceresi(y: Dictionary, don := Callable()) -> void:
 	ic.add_theme_constant_override("separation", int(u * 0.14))
 	sc.add_child(ic)
 	var tazele := func(hata: String, basari: String):
-		_banker_penceresi(y, don)
+		_banker_penceresi(y, don, sc.scroll_vertical)
 		kisa_mesaj(hata if hata != "" else basari, 3.0)
+	sc.set_deferred("scroll_vertical", kaydirma)
 	var g := GridContainer.new()
 	g.columns = 4
 	g.add_theme_constant_override("h_separation", int(u * 0.12))
@@ -928,7 +929,7 @@ func _banker_penceresi(y: Dictionary, don := Callable()) -> void:
 	var s := _kart_kutusu(ic)
 	_isletme_yazisi(s, "Kasaya yatır%s" % ("" if y["sahip"] == "Sen" else "\nBurası senin şehrin değil, banker yatırılanın %2'sini keser."))
 	for n in [100, 500]:
-		_dugme(s, str(n), func(): tazele.call(M.yatir(y, n), "%d altın kasaya girdi" % n)).disabled = K.altin < n
+		_dugme(s, str(n), func(): tazele.call(M.yatir(y, n), "%d altın kasaya girdi%s" % [n - M.kesinti(y, n), ", %d altını banker kesti" % M.kesinti(y, n) if M.kesinti(y, n) > 0 else ""])).disabled = K.altin < n
 	_dugme(s, "Hepsi", func(): tazele.call(M.yatir(y, K.altin), "Kesen boşaldı, kasan doldu")).disabled = K.altin <= 0
 	s = _kart_kutusu(ic)
 	_isletme_yazisi(s, "Kasadan çek")
@@ -943,8 +944,8 @@ func _banker_penceresi(y: Dictionary, don := Callable()) -> void:
 	ic.add_child(Tema.baslik("Borç", u, 0.36))
 	for b in d["borclar"]:
 		s = _kart_kutusu(ic)
-		_isletme_yazisi(s, "Kalan %d altın · haftalık taksit %d · faiz %%%s%s" % [b["kalan"], M.taksit(b), str(b["faiz"]).replace(".", ","), "\n%d taksit aksadı. İkincide haciz gelir." % b["aksama"] if int(b["aksama"]) > 0 else ""])
-		_dugme(s, "Kapat · %d" % b["kalan"], func(): tazele.call(M.borc_kapat(b), "Defter kapandı")).disabled = K.altin < int(b["kalan"])
+		_isletme_yazisi(s, "Kalan %d altın · haftalık taksit %d · faiz %%%s%s" % [b["kalan"], M.taksit(b), str(b["faiz"]).replace(".", ","), ["", "\nBir taksit aksadı. Bir daha aksarsa haciz gelir.", "\nTaksitler aksıyor. Ödenmeyen her taksitte yeniden haciz gelir."][mini(2, int(b["aksama"]))]])
+		_dugme(s, "Kapat · %d" % M.kapama_tutari(b), func(): tazele.call(M.borc_kapat(b), "Defter kapandı")).disabled = K.altin < M.kapama_tutari(b)
 	var l: Array = M.borc_secenekleri() if d["borclar"].size() < M.AZAMI_BORC else []
 	if l.is_empty():
 		_bos_satir(ic, "Banker sana şimdilik yeni borç vermiyor.")
@@ -953,7 +954,7 @@ func _banker_penceresi(y: Dictionary, don := Callable()) -> void:
 		_isletme_yazisi(s, "Yeni borç al\nSekiz haftalık taksitle ödenir. Zamanında ödemek itibarını artırır, faizi düşürür.")
 		for n in l:
 			_dugme(s, "%d altın" % n, func(): tazele.call(M.borc_al(y, n), "%d altın kesende" % n))
-	_bos_satir(ic, "Taksitler her hafta önce kesenden, yetmezse kasandan alınır. Üst üste iki taksit aksarsa banker kasana, sonra bir işletmene el koyar.")
+	_bos_satir(ic, "Taksitler her hafta önce kesenden, yetmezse kasandan alınır. Üst üste iki taksit aksarsa banker kesene, kasana, sonra bir işletmene el koyar.")
 	_kaydirilir(ic)
 	var alt := HBoxContainer.new()
 	alt.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -2471,7 +2472,7 @@ func karakter_penceresi() -> void:
 	for y in K.yerlesimler:
 		if y.get("sahip", "") == "Sen":
 			topraklar += 1
-	var net: int = K.gunluk_gelir() - K.gunluk_maas()
+	var net: int = K.Maliye.gunluk_net()
 	var izgara := GridContainer.new()
 	izgara.columns = 4
 	izgara.add_theme_constant_override("h_separation", int(u * 0.2))
@@ -2774,7 +2775,7 @@ func ipucu_goster(ad: String, kutu: Control) -> void:
 			if hz > 0.0: satirlar.append(["Hazinedar", "+%d" % roundi(K.gunluk_gelir() * hz / (100.0 + hz)), Tema.YESIL])
 			satirlar.append(["Asker maaşları", "-%d" % K.gunluk_maas(), Tema.KIRMIZI])
 			if K.atolye_sayisi() > 0: satirlar.append(["İşletmeler (%d)" % K.atolye_sayisi(), "günlük değişir", Tema.SOLUK])
-			satirlar.append(["Günlük toplam", "%+d" % (K.gunluk_gelir() - K.gunluk_maas()), Tema.ALTIN_ACIK])
+			satirlar.append(["Günlük toplam", "%+d" % K.Maliye.gunluk_net(), Tema.ALTIN_ACIK])
 		"asker":
 			var b: Dictionary = K.oyuncu()["birlik"]
 			baslik = "Ordu: %d / %d" % [Kampanya.toplam(b), K.ordu_siniri()]

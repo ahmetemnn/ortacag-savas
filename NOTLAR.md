@@ -919,6 +919,6 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 
 ### 0.64.0 · Haftalık bütçe, borç, hazine ve ticaret zaferi
 - Defter 15 kalem tutar, 8 hafta saklar. "kasa" kalemi (kendi paranı taşımak) net kazanca sayılmaz.
-- Banker: yabancı şehirde yatırmada %2 kesinti. Borç sınırı itibar ve günlük gelirle büyür; haftalık faiz %8 - itibar x 0,05; sekiz taksit. İlk aksama uyarı, ikincide kasa ve bir işletme haczedilir.
+- Banker: yabancı şehirde yatırmada %2 kesinti. Borç sınırı itibar ve günlük gelirle büyür; haftalık faiz %8 - itibar x 0,05, güne bölünerek işler; sekiz taksit. İlk aksama uyarı; sonra her aksamada kese, kasa, hazine ve borcu karşılayan en ucuz işletme haczedilir, artan para oyuncuya kalır.
 - Kral vergiden %0/20/40 hazineye ayırır; lord, garnizon ve aşevi ödenekleri haftalık peşin alınır.
 - Ticaret zaferi: 40.000 ticaret kazancı, 5 işletme, 3 imtiyaz, 3 kervan, 20.000 borçsuz varlık. Ödül 60 ün ve imtiyaz geliri x1,5; oyun sürer.

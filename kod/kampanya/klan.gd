@@ -3,12 +3,15 @@ class_name Klan
 ## gelir-gider dökümü, bağlı olduğun krallık. Sayfa parçaları Ansiklopedi'den gelir.
 
 static var sekme := "uyeler"
+static var _kayma := {}  # sekme -> kaydırma yeri
 
 const SEKMELER := [["uyeler", "Üyeler", "karakter"], ["ordular", "Ordular", "ordu"], ["topraklar", "Topraklar", "sehir"],
 	["gelir", "Gelir-gider", "altin"], ["krallik", "Krallık", "krallik"]]
 
 static func ac(a, s := "") -> void:
 	if s != "":
+		if s != sekme:
+			_kayma.erase(s)
 		sekme = s
 	var K = Kampanya
 	var u: float = a.u
@@ -49,6 +52,9 @@ static func ac(a, s := "") -> void:
 		"topraklar": _topraklar(a, sayfa)
 		"gelir": _gelir(a, sayfa)
 		"krallik": _krallik(a, sayfa)
+	a._kaydirilir(sayfa)
+	var bu := sekme
+	HaritaArayuz.kaydirma_koru(sk, int(_kayma.get(bu, 0)), func(v): _kayma[bu] = v)
 
 ## Kart: solda simge, ortada ad ve satırlar, sağda düğmeler. Içerik için VBox döner.
 static func _kart(a, ebeveyn: Control, simge: Control, ad: String, alt: String, dugmeler: Array) -> VBoxContainer:
@@ -307,10 +313,13 @@ static func _gelir(a, sayfa: VBoxContainer) -> void:
 		gider.append(["Seçkin, komutan, paralı ve garnizon farkı", ek])
 	if K.Sifa.gunluk_gider() > 0:
 		gider.append(["Hekim ve esir ağırlama", int(ceil(K.Sifa.gunluk_gider() * kidem))])
+	var pay: int = K.Maliye.hazine_payi(K.gunluk_gelir() - K.Ticaret.gunluk_gelir())
+	if pay > 0:
+		gider.append(["Hazineye ayrılan pay", pay])
 	var tg := 0
 	for g in gelir:
 		tg += int(g[1])
-	var tm: int = K.gunluk_maas()
+	var tm: int = K.gunluk_maas() + pay
 	var en := 1
 	for g in gelir + gider:
 		en = maxi(en, absi(int(g[1])))
@@ -363,7 +372,7 @@ static func _defter(a, sayfa: VBoxContainer) -> void:
 	var M = K.Maliye
 	var d: Dictionary = M.durum()
 	var h: Dictionary = d["hafta"]
-	Ansiklopedi._bolum(a, sayfa, "Bu haftanın defteri (%d. gün, %+d altın)" % [(K.gun() - 1) % M.HAFTA + 1, M.net(h)])
+	Ansiklopedi._bolum(a, sayfa, "Bu haftanın defteri (%d. gün, %+d altın)" % [K.gun() % M.HAFTA + 1, M.net(h)])
 	var en := 1
 	for k in h:
 		en = maxi(en, maxi(int(h[k][0]), int(h[k][1])))
@@ -396,7 +405,10 @@ static func _defter(a, sayfa: VBoxContainer) -> void:
 		[["Banker", func(): a._banker_penceresi(by, func(): ac(a, "gelir"))]] if not by.is_empty() else [])
 	_kucuk(a, v, "Borç %d altın · itibar %d/100" % [M.toplam_borc(), roundi(d["itibar"])])
 	if by.is_empty():
-		_kucuk(a, v, "Para yatırmak, çekmek ya da borç almak için bir şehre git.")
+		var engel := "Para yatırmak, çekmek ya da borç almak için dost ya da tarafsız bir şehre git."
+		if K.statu == "haydut":
+			engel = "Hiçbir banker bir haydut reisiyle defter açmaz."
+		_kucuk(a, v, engel)
 	if K.statu == "kral":
 		_hazine(a, sayfa, d)
 	Ansiklopedi._bolum(a, sayfa, "Ticaret zaferi" if int(d["zafer"]) == 0 else "Ticaret zaferi · %d. günde kazanıldı" % int(d["zafer"]))
@@ -420,7 +432,7 @@ static func _hazine(a, sayfa: VBoxContainer, d: Dictionary) -> void:
 	for i in 3:
 		if i != int(d["pay"]):
 			pay.append(["%%%d ayır" % int(M.PAY[i] * 100), func(): don.call(M.pay_sec(i))])
-	_kart(a, _hucre(g), Ikon.kutu("krallik", a.u * 0.7), "Vergiden pay", "Verginin %%%d'i hazineye gidiyor" % int(M.PAY[int(d["pay"])] * 100) if int(d["pay"]) > 0 else "Vergi doğrudan kesene giriyor", pay)
+	_kart(a, _hucre(g), Ikon.kutu("krallik", a.u * 0.7), "Vergiden pay", "Hazineye ayrılan: verginin yüzde %d payı" % int(M.PAY[int(d["pay"])] * 100) if int(d["pay"]) > 0 else "Vergi doğrudan kesene giriyor", pay)
 	var v := _kart(a, _hucre(g), Ikon.kutu("altin", a.u * 0.7), "Aktarım", "Hazineden almak halk desteğini 6 azaltır",
 		[["500 koy", func(): don.call(M.hazineye_koy(500))], ["500 al", func(): don.call(M.hazineden_al(500))]])
 	_kucuk(a, v, "Hazine bozgunda kaybolmaz, ödenekleri karşılar.")

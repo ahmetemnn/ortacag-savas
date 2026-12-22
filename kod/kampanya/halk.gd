@@ -81,6 +81,8 @@ static func kalemler(y: Dictionary, zumre: String) -> Array:
 		"halk":
 			if K.krallik_savasta(y["krallik"]):
 				k.append(["Savaş", -4.0])
+			if K.Maliye.odenek_var("halk"):
+				k.append(["Aşevi", 8.0])
 		"soylu":
 			if K.Yapi.deger(y, "guvenlik") < K.Yapi.DUSUK:
 				k.append(["Hırsızlık", -6.0])

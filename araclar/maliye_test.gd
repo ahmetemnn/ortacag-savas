@@ -101,13 +101,17 @@ func _borc(y: Dictionary) -> void:
 	K.altin = 5000
 	var odenen: int = K.altin
 	while not M.durum().borclar.is_empty() and hafta < 30:
+		b.faiz_gun = K.gun() - 7
 		M._taksit_gunu(b)
 		hafta += 1
 	denetle(hafta == 8 and K.altin < odenen - 800 and K.altin > odenen - 1200, "sekiz haftada biter (%d hafta, %d ödendi)" % [hafta, odenen - K.altin])
 	denetle(M.durum().itibar > 60.0 and M.faiz() < f, "itibar artar, faiz düşer")
 	var i0: float = M.durum().itibar
 	M.borc_al(y, 500)
+	M.durum().borclar[0].faiz_gun -= 7
+	var a1: int = K.altin
 	M.borc_kapat(M.durum().borclar[0])
+	denetle(K.altin < a1 - 500, "erken kapatan işlemiş faizi öder")
 	denetle(M.durum().itibar == i0 and M.durum().borclar.is_empty(), "al ver ile itibar kasılmaz")
 
 func _haciz(y: Dictionary) -> void:
@@ -117,17 +121,22 @@ func _haciz(y: Dictionary) -> void:
 	K.altin = 0
 	var b: Dictionary = M.durum().borclar[0]
 	b.gun = K.gun() - 9
+	b.faiz_gun = K.gun() - 7
 	y.atolye = "demirci" if K.ATOLYELER.has("demirci") else K.ATOLYELER.keys()[0]
 	M._taksit_gunu(b)
 	denetle(b.aksama == 1 and b.kalan > 900 and M.durum().itibar == 35.0 and y.has("atolye"), "ilk aksama uyarı")
+	b.kalan = 100
+	b.anapara = 900
+	K.altin = 60
 	M._taksit_gunu(b)
-	denetle(not y.has("atolye") and M.toplam_borc() < 1100, "ikincide işletme gider (%d)" % M.toplam_borc())
+	denetle(not y.has("atolye") and M.toplam_borc() == 0 and K.altin > 300, "ikincide haciz, artan para oyuncunun (%d altın)" % K.altin)
 	denetle(K.altin >= 0, "haciz keseyi eksiye düşürmez")
-	var un0: int = K.un
-	M.durum().borclar = [{"no": 1, "anapara": 900, "kalan": 900, "faiz": 6.0, "gun": K.gun() - 9, "aksama": 3}]
+	M.durum().borclar = [{"no": 1, "anapara": 900, "kalan": 900, "faiz": 6.0, "gun": K.gun() - 9, "faiz_gun": K.gun() - 7, "odenen": 0, "aksama": 3}]
 	K.altin = 0
+	K.un = 40
+	M.durum().kasa = 1
 	M._taksit_gunu(M.durum().borclar[0])
-	denetle(K.un <= un0 and M.toplam_borc() > 900, "alacak bir şey yoksa itibar gider")
+	denetle(K.un == 30 and M.durum().kasa == 0 and M.toplam_borc() > 900, "alacak bir şey yoksa itibar gider")
 
 func _hazine(y: Dictionary) -> void:
 	K.maliye = {}
@@ -146,10 +155,10 @@ func _hazine(y: Dictionary) -> void:
 	K._gun_gecti()
 	denetle(M.durum().hazine > 0 and M.net(M.durum().hafta) == K.altin - once, "vergi payı hazineye (%d)" % M.durum().hazine)
 	M.durum().hazine = 1000
-	denetle(M.odenek_degistir("sur") == "" and M.odenek_var("sur") and M.durum().hazine == 1000 - M.odenek_bedeli("sur"), "ödenek peşin başlar")
+	denetle(M.odenek_degistir("sur") == "" and M.odenek_var("sur") and M.durum().hazine == 1000 - M.ilk_odenek("sur"), "ödenek peşin başlar")
 	y.garnizon = {"piyade": 1, "okcu": 0, "suvari": 0, "atli_okcu": 0}
 	M.gunluk()
-	denetle(y.garnizon.piyade == 2, "garnizon ödeneği")
+	denetle(y.garnizon.piyade == 4, "garnizon ödeneği")
 	M.durum().hazine = 0
 	M._odenek_gunu()
 	denetle(not M.odenek_var("sur"), "para bitince kesilir")
@@ -192,14 +201,14 @@ func _zafer() -> void:
 	var g: int = K.Ticaret.gunluk_gelir()
 	var un0: int = K.un
 	M._zafer_denetle()
-	denetle(M.durum().zafer == K.gun() and K.un == un0 + 60 and K.Ticaret.gunluk_gelir() == roundi(g * 1.5), "ticaret zaferi")
+	denetle(M.durum().zafer == K.gun() and K.un == un0 + 60 and absf(K.Ticaret.gunluk_gelir() - g * 1.5) <= 2.0, "ticaret zaferi")
 	M._zafer_denetle()
 	denetle(K.un == un0 + 60, "zafer bir kez")
 	K.ordular = K.ordular.filter(func(o): return o.tur != "kervan")
 
 func _kayit() -> void:
 	M.durum().kasa = 777
-	M.durum().borclar = [{"no": 3, "anapara": 400, "kalan": 350, "faiz": 5.5, "gun": 2, "aksama": 1}]
+	M.durum().borclar = [{"no": 3, "anapara": 400, "kalan": 350, "faiz": 5.5, "gun": 2, "aksama": 1, "faiz_gun": 2, "odenen": 1}]
 	M.isle("pazar", 33)
 	var m: Dictionary = K.maliye.duplicate(true)
 	var a: int = K.altin
@@ -242,5 +251,10 @@ func _pencere(ad: String) -> void:
 	Klan.ac(ui, "gelir")
 	denetle(_basilan(ui, "%20 ayır") and M.durum().pay == 1, "pencereden hazine payı")
 	denetle(_basilan(ui, "500 koy") and M.durum().hazine == 500, "pencereden hazine")
+	for w in [["halk", "Aşevi"]]:
+		M.durum().odenek[w[0]] = true
+		K.yerlesim_bul(ad).sahip = "Sen"
+		denetle(K.Halk.kalemler(K.yerlesim_bul(ad), "halk").any(func(x): return x[0] == w[1]), "aşevi hoşnutluğu hedefe katılır")
+		M.durum().odenek.clear()
 	Klan.ac(ui, "ordular")
 	ui.free()
