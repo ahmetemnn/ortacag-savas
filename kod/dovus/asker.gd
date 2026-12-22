@@ -183,6 +183,9 @@ func _physics_process(delta: float) -> void:
 			if Dunya.kusatma != "" and (Dunya.taraf(global_position) != Dunya.taraf(_hedef.govde.global_position) \
 					or Dunya.sur_gecisi(global_position, _hedef.govde.global_position)):
 				yon = Dunya.kusatma_yolu(global_position, _hedef.govde.global_position)
+				if Dunya.savunma and savasci.takim == 1 and Savas.ornek != null and not Savas.ornek.surdan_in and global_position.z < Dunya.SUR_Z + 0.8 \
+						and Dunya.taraf(global_position) == 1 and Dunya.taraf(_hedef.govde.global_position) == 2:
+					yon = Vector3.ZERO  # tek tek atlama, arkadaşlarını bekle
 				_yuz(yon, delta)
 
 	yon += _ayrilma()
@@ -264,6 +267,9 @@ func _sur_yolu(yuva_k: Vector3) -> Vector3:
 	if not yol_duzeltme or Dunya.kusatma == "":
 		return Vector3.ZERO
 	var p := global_position
+	if Dunya.savunma and birlik != null and birlik.sur_hatti:
+		# Aşağı düşen sur askeri merdivenden yerine döner
+		return Dunya.kusatma_yolu(p, Vector3(yuva_k.x, Dunya.SUR_H, yuva_k.z)) if Dunya.taraf(p) == 2 or p.z < Dunya.SUR_Z - 2.05 else Vector3.ZERO
 	var y := Vector3(yuva_k.x, 0.0, yuva_k.z)
 	var on_yuz := Dunya.SUR_Z + 2.0
 	var acik := Dunya.kapi_kirik or Dunya.gedik

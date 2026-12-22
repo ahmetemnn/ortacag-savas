@@ -589,6 +589,12 @@ func _isabet_coz() -> void:
 	if acik:
 		miktar *= 1.15
 	miktar *= yamac_carpani(govde.global_position.y - hedef.govde.global_position.y)
+	if Dunya.savunma and hedef.takim != takim:
+		# Yalnız saldıran takım tırmanır; surdaki savunan ön kenarda da sağlam basar
+		if hedef.takim == Dunya.saldiran():
+			miktar *= tirmanan_carpani(Vector3.ZERO, hedef.govde.global_position)
+		else:
+			miktar *= tirmanan_carpani(govde.global_position, Vector3.ZERO)
 	var kritik := Kritik.carpan(guc, dayaniklilik, _karsi_atak, arkadan, acik)
 	miktar *= kritik
 	Ses.cal(hedef.bolge_sesi(_bolge(oran, arkadan)), hedef._ses_noktasi(1.2))
@@ -597,6 +603,13 @@ func _isabet_coz() -> void:
 	isabet_etti.emit(hedef, miktar)
 	if kritik > 1.0:
 		kritik_vurdu.emit(hedef, miktar)
+
+## Merdivende ya da mazgal ağzında dövüşen saldıran dengesizdir: çok yara alır, zayıf vurur.
+static func _tirmaniyor(p: Vector3) -> bool:
+	return p.y > 0.6 and p.z > Dunya.SUR_Z + 0.2
+
+static func tirmanan_carpani(vuran: Vector3, vurulan: Vector3) -> float:
+	return (3.0 if _tirmaniyor(vurulan) else 1.0) * (0.45 if _tirmaniyor(vuran) else 1.0)
 
 ## Yamaçta yukarıdan vuran üstündür. Sur ve merdivende geçerli değildir.
 static func yamac_carpani(fark: float) -> float:

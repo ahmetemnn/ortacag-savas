@@ -1552,7 +1552,35 @@ static func sur_merdiveni(x: float) -> float:
 static func sur_gecisi(p: Vector3, hedef: Vector3) -> bool:
 	return taraf(hedef) == 1 and p.y > 0.4 and (sur_merdiveni(p.x) != sur_merdiveni(hedef.x) or p.z > SUR_Z + 1.0)
 
+const IC_RAMPA := 10.0
+
+## Savunmada içerideki taş merdivenler: sokaktan sura çıkış. Merdivende değilse ve
+## gerek yoksa Vector3.INF döner.
+static func _ic_rampa_yolu(p: Vector3, hedef: Vector3) -> Vector3:
+	var ust := SUR_Z - 2.0
+	var ayak := ust - MERDIVEN_L
+	var rx := IC_RAMPA * signf(p.x if absf(p.x) > 1.0 else (hedef.x if hedef.x != 0.0 else 1.0))
+	var dx := absf(p.x - rx)
+	var cikar := taraf(hedef) == 1
+	if p.y > 0.35 and p.z < ust and p.z > ayak - 0.5 and dx < 1.7:  # merdivenin üstünde
+		return Vector3(clampf((rx - p.x) * 2.0, -0.4, 0.4), 0, 1.0 if cikar else -1.0).normalized()
+	if not cikar or taraf(p) != 2:
+		return Vector3.INF
+	if dx < 1.0 and p.z < ayak + 0.6 and p.z > ayak - 1.6:
+		return Vector3(clampf((rx - p.x) * 2.0, -0.4, 0.4), 0, 1.0).normalized()
+	if p.z > ayak - 0.4 and dx < 1.8:  # merdivenin altında ya da dibinde: önce yana
+		return Vector3(1.0 if p.x >= rx else -1.0, 0, -0.3).normalized()
+	if p.z > ayak - 0.4:
+		return Vector3(0, 0, -1)
+	var a := Vector3(rx, 0, ayak - 0.9) - p
+	a.y = 0
+	return a.normalized() if a.length() > 0.1 else Vector3(0, 0, 1)
+
 static func kusatma_yolu(p: Vector3, hedef: Vector3) -> Vector3:
+	if savunma:
+		var ry := _ic_rampa_yolu(p, hedef)
+		if ry.is_finite():
+			return ry
 	var on_yuz := SUR_Z + 2.0
 	var tp := taraf(p)
 	var th := taraf(hedef)

@@ -628,7 +628,7 @@ func durum() -> String:
 		var h := Dunya.agir_hedef()
 		if h.is_empty() or not is_instance_valid(Dunya.batarya):
 			return "gedik açık"
-		return "%s %d/3" % ["kule" if h[0] == "kule" else ("sağ sur" if h[1] > 0.0 else "sol sur"), Dunya.batarya.kalan]
+		return "%s %d/3" % ["kule" if h[0] == "kule" else ("sağ sur" if (h[1] > 0.0) != Dunya.savunma else "sol sur"), Dunya.batarya.kalan]
 	if kullanan != null:
 		return "hazır" if sayac <= 0.0 else "kuruluyor %%%d" % int(100.0 * (1.0 - sayac / float(TUR[tur][3])))
 	return "atıyor" if ekip > 0 else "ekip bekliyor"

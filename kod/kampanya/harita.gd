@@ -1392,8 +1392,15 @@ func _yz_kusatma(d: Dictionary, dt_h: float) -> void:
 		_yuru(d, K.hiz(d) * dt_h)
 		return
 	if K.Kusatma.abluka(y).is_empty() and y["sahip"] == "Sen":
-		K.haber("Gün %d: %s, %s surlarını kuşattı! Ambarda %d günlük erzak var." % [K.gun(), d["ad"], y["ad"], int(K.Kusatma.ambar_azami(y) / K.Kusatma.TUKETIM_YZ)])
+		K.haber("Gün %d: %s, %s surlarını kuşattı! %s" % [K.gun(), d["ad"], y["ad"], "İki gün içinde hücuma kalkabilir, yetiş!" if K.guc(d) >= K.guc(K.garnizon_ordusu(y)) * K.Yapi.sur_carpani(y) * 1.1 else "Ambar %d gün dayanır." % int(K.Kusatma.ambar_azami(y) / K.Kusatma.TUKETIM_YZ)])
 	K.Kusatma.abluka_tut(y)
+	if K.Kusatma.kurtarma(y) != "" and d["durum"] != "kusat":
+		return
+	if K.savunma.get("hucum", false) and K.Kusatma.savunmada(y) and is_same(K.Kusatma.kusatan(y), d):
+		if not _arayuz.pencere_acik():  # ertelenmez: pencere kapatılsa da hücum sürer
+			zaman_hizi = 0
+			_arayuz.savunma_savasi(d, y)
+		return
 	var gunler := int(float(d.get("kusat_sure", 0.0)) / 24.0)
 	d["kusat_sure"] = d.get("kusat_sure", 0.0) + dt_h
 	if int(d["kusat_sure"] / 24.0) == gunler:
@@ -1402,6 +1409,7 @@ func _yz_kusatma(d: Dictionary, dt_h: float) -> void:
 	if karar == "bekle":
 		return
 	if karar == "saldir" and K.Kusatma.savunmada(y):
+		K.savunma["hucum"] = true
 		if not _arayuz.pencere_acik():
 			zaman_hizi = 0
 			_arayuz.savunma_savasi(d, y)
@@ -1708,6 +1716,8 @@ func savas_sec(d: Dictionary, nasil: String) -> void:
 			_arayuz.bilgi_goster(metin)
 			K.kaydet()
 		"kac":
+			if K.Kusatma.kusatan(K.yerlesim_bul(d.get("hedef_yer", ""))) == d and K.savunma.get("yer", "") == d.get("hedef_yer", "?"):
+				return  # surların içindeki oyuncu kampa çıkmaktan vazgeçti
 			var yakalandi: bool = K.hiz(d) > K.hiz(o) and randf() < 0.6
 			var metin := "Düşmandan kaçtın."
 			if K.Kusatma.etkin():

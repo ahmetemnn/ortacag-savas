@@ -139,6 +139,8 @@ func baslat() -> void:
 	_moral_sayac = 0.0
 	oldurulen = 0
 	hucum_basladi = false
+	surdan_in = false
+	_surda_bekleme = 0.0
 	yag_kalan = 4
 	_yag_bekle = 0.0
 	_gecildi = false
@@ -944,9 +946,12 @@ func _kizgin_yag(delta: float) -> void:
 ## Oyuncu elle emir vermediyse bölükler gediğe ve kapıya kendiliğinden koşar.
 func _savunma_karari() -> void:
 	var iceride: Array[Vector3] = []
+	var surda := 0
 	for s in Savasci.hepsi:
 		if s.takim == 1 and s.savasiyor() and Dunya.taraf(s.govde.global_position) >= 2:
 			iceride.append(s.govde.global_position)
+		elif s.takim == 1 and s.savasiyor() and s.govde.global_position.y > 3.0:
+			surda += 1
 	var acik: bool = Dunya.kapi_kirik or Dunya.gedik
 	for b in muttefik_birlikleri:
 		if b.tur != "piyade" or not b.has_meta("ad") or b.has_meta("elle") or b._canli_sayisi() == 0:
@@ -959,12 +964,19 @@ func _savunma_karari() -> void:
 			if Savasci.hepsi.any(func(s): return s.takim == 1 and s.savasiyor() and s.govde.global_position.x * yan > 5.0 and s.govde.global_position.z > Dunya.SUR_Z - 1.0 and (s.govde.global_position.y > 0.6 or absf(s.govde.global_position.x * yan - 13.0) < 3.0)):
 				continue
 			b.sur_hatti = false
+			b.merkez = Vector3(yan * 7.0, 0, Dunya.SUR_Z - 8.0)
+			b.yuvalari_sik()
 			b.emir_ver(Birlik.Emir.SALDIR)
 			_duyur("%s bölüğü sokağa iniyor!" % b.get_meta("ad"), 2.0)
 		elif not iceride.is_empty():
 			if b.emir != Birlik.Emir.SALDIR:
 				b.emir_ver(Birlik.Emir.SALDIR)
 				b.duzen_ver(Birlik.Duzen.SAF)
+		elif surda >= 2 and b.get_meta("ad") == "Yedek" and not acik:
+			if b.emir != Birlik.Emir.SALDIR:  # merdivenlerden sura destek
+				b.emir_ver(Birlik.Emir.SALDIR)
+				b.duzen_ver(Birlik.Duzen.SAF)
+				_duyur("Yedek surlara çıkıyor!", 2.0)
 		elif acik:
 			var x: float = 0.0 if Dunya.kapi_kirik or Dunya.gedikler.is_empty() else Dunya.gedikler.back()
 			b.emir_ver(Birlik.Emir.TUT)
@@ -972,7 +984,22 @@ func _savunma_karari() -> void:
 			b.duzen_ver(Birlik.Duzen.KALKAN_DUVARI)
 
 var hucum_basladi := false
+var surdan_in := false   # sura çıkan düşman toplanınca hep birlikte iner
+var _surda_bekleme := 0.0
+
+func _surda_toplan() -> void:
+	var ust := 0
+	var ic := 0
+	for s in Savasci.hepsi:
+		if s.takim == 1 and s.savasiyor():
+			var t := Dunya.taraf(s.govde.global_position)
+			ust += int(t == 1)
+			ic += int(t >= 2)
+	_surda_bekleme = _surda_bekleme + 0.5 if ust > 0 else 0.0
+	surdan_in = ic >= 3 or ust >= maxi(4, int(dusman_canli * 0.45)) or _surda_bekleme > 18.0
+
 func _hucum_karari() -> void:
+	_surda_toplan()
 	if hucum_basladi:
 		return
 	var yol: bool = Dunya.kapi_kirik or Dunya.gedik or KusatmaAraci.hepsi.any(func(a): return a.tur == "kule" and a.bitti)
@@ -1208,8 +1235,14 @@ const GRUPLAR := ["", "piyade", "okcu", "suvari"]
 const GRUP_ADLARI := ["Hepsi", "Piyade", "Okçu", "Süvari"]
 const EMIR_ADLARI := ["Tut", "İlerle", "Saldır", "Takip", "Çekil", "Toplan", "Yavaş ilerle", "Hızlı ilerle", "Odaklan", "Sol kanat", "Sağ kanat", "Okçu koru", "Mevzi al", "Savun", "Açık ilerle", "Yedek kal", "Ok hattı", "Kuşatma", "Koruma", "Yönel"]
 
+## Paneldeki emir, emir alabilen bölüğe göre yazılır; surdakiler sona kalır.
+func _emir_sirasi() -> Array:
+	if not Dunya.savunma:
+		return muttefik_birlikleri
+	return muttefik_birlikleri.filter(func(b): return not b.sur_hatti and b._canli_sayisi() > 0) + muttefik_birlikleri.filter(func(b): return b.sur_hatti)
+
 func grup_ek_emri(g: int) -> int:
-	for b in muttefik_birlikleri:
+	for b in _emir_sirasi():
 		if (g == 0 or b.tur == GRUPLAR[g]) and b._canli_sayisi() > 0:
 			return b.ek_emir
 	return -1
@@ -1224,7 +1257,7 @@ func _secili_birlikler() -> Array:
 func grup_emri(g: int) -> int:
 	if g == 0:
 		return emir
-	for b in muttefik_birlikleri:
+	for b in _emir_sirasi():
 		if b.tur == GRUPLAR[g]:
 			return b.emir
 	return -1
@@ -1280,6 +1313,8 @@ func emir_ver(e: int) -> void:
 	var hedef := _secili_birlikler()
 	if Dunya.savunma and e != Birlik.Emir.TUT:
 		hedef = hedef.filter(func(b): return not b.sur_hatti)  # surdakiler yerini bırakmaz
+		if hedef.is_empty():
+			_duyur("Surdakiler yerini bırakmaz.", 1.6)
 	if hedef.is_empty():
 		return
 	if secili_grup == 0:
@@ -1297,6 +1332,8 @@ func ek_emir_ver(e: int) -> void:
 		return
 	var hedef := _secili_birlikler().filter(func(b): return b._canli_sayisi() > 0 and not b.sur_hatti)
 	if hedef.is_empty():
+		if Dunya.savunma and _secili_birlikler().any(func(b): return b._canli_sayisi() > 0):
+			_duyur("Surdakiler yerini bırakmaz.", 1.6)
 		return
 	if e < 4 or e >= EMIR_ADLARI.size():
 		return
@@ -1390,6 +1427,8 @@ func ek_emir_ver(e: int) -> void:
 				if Vector2(ara.x, ara.z).length_squared() > 0.01:
 					b.yon = atan2(-ara.x, -ara.z)
 		b.ek_emir = e
+		if Dunya.savunma:
+			b.set_meta("elle", true)
 	if secili_grup == 0:
 		emir = hedef[0].emir
 	_duyur(EMIR_ADLARI[e], 1.6)

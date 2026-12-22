@@ -1525,7 +1525,6 @@ func savas_sonucu(kazandi: bool, m_oran: float, d_oran: float) -> void:
 		var sy := yerlesim_bul(bekleyen_savas["savunma_yeri"])
 		var sd := ordu_bul(int(bekleyen_savas.get("dusman_id", -1)))
 		bekleyen_savas = {}
-		_savas_once = {}
 		if sy.is_empty() or sd.is_empty():
 			set_meta("sonuc", "Savaş bitti.")
 		else:
@@ -2182,6 +2181,7 @@ func kusatma_kazanildi(y: Dictionary, teslim := false) -> String:
 ## Yapay zekâ lordu bir yerleşimi ele geçirdi
 func yz_ele_gecir(lord: Dictionary, y: Dictionary) -> void:
 	var eski_sahip: String = y["sahip"]
+	var giden := float(y.get("tahliye", 0.0))  # tahliye edilen halka yağma dokunmaz
 	Kusatma.bitti(y)
 	yorgunluk_ekle(y["krallik"], 4)
 	y["krallik"] = lord["krallik"]
@@ -2192,7 +2192,7 @@ func yz_ele_gecir(lord: Dictionary, y: Dictionary) -> void:
 	Halk.temizle(y)
 	y["garnizon"] = krallik_birligi(lord["krallik"], 10)
 	y.erase("garnizon_kadro")
-	y["refah"] = refah(y) * 0.8
+	y["refah"] = refah(y) * 0.8 + giden
 	if eski_sahip == "Sen":
 		y["dost_halk"] = gun()
 		Diplomasi.neden_ekle(int(lord["krallik"]), "toprak")

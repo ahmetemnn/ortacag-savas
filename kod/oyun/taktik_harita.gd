@@ -54,6 +54,8 @@ func bas(s: Savas, i: int, p: Vector2) -> void:
 			secim = b if tasinabilir(s, b) else null
 			if secim == null:
 				uyari = "Bu birlik yer değiştiremez."
+				if Dunya.savunma:
+					uyari = "%s yerini bırakmaz." % (str(b.get_meta("ad")) if b.has_meta("ad") else "Surdaki okçular")
 			return
 	if not harita.has_point(p):
 		return
@@ -151,6 +153,9 @@ func ciz(h: Hud, s: Savas) -> void:
 		if Dunya.kapi_kirik:
 			bosluk.append([0.0, Dunya.KAPI])
 		_duvar(h, Dunya.SUR_Z, bosluk)
+		if Dunya.savunma:  # oyuncu güneye bakar: solu haritanın sağında
+			yaz(h, "Sağ sur", Rect2(nokta(Vector2(-40, Dunya.SUR_Z + 2.0)), Vector2(20, 5) * u), MAVI, 3.0)
+			yaz(h, "Sol sur", Rect2(nokta(Vector2(20, Dunya.SUR_Z + 2.0)), Vector2(20, 5) * u), MAVI, 3.0)
 		if Dunya.ic_duzen:
 			_duvar(h, Dunya.IC_Z, [[0.0, Dunya.KAPI]] if Dunya.ic_kapi_kirik else [])
 			for yan in [-1.0, 1.0]:

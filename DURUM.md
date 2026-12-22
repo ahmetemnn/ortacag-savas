@@ -4,7 +4,7 @@
 
 - Kuşatılan dost şehir ya da kalenin içindeyken "Savunmaya katıl": sektörlere asker dağıtma, ulakla dost lord çağırma, halkı tahliye, huruç (kayıt: `savunma`, yerleşimde `tahliye` ve `dost_halk`).
 - Düşman hücuma kalkınca oyuncu surların üstünde savaşır (`Dunya.savunma`, `Savas._savunma_kur`): sol sur, sağ sur, kapı ve yedek bölükleri, kızgın yağ, iki sur balistası. Kaybedilen yeri yirmi gün içinde geri almak daha kolaydır.
-- Test: `savunma_test`. Telefon yok. Sıradaki: 0.79 takviye ve kayıp hesabıyla 500'e 500, etkin asker bütçeleri.
+- Test: `savunma_test` 53 denetim, 0 hata. Telefon yok. Sıradaki: 0.79 takviye ve kayıp hesabıyla 500'e 500, etkin asker bütçeleri.
 
 ## Önceki devam noktası
 

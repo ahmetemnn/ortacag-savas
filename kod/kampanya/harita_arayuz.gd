@@ -590,7 +590,7 @@ func karsilasma_ac(d: Dictionary) -> void:
 	_pencere_ac("Pusuya düştüler!" if pusu else "Karşılaşma!", metin, [
 		["Savaş (kendin)", func(): _pencere_kapat(); h.savas_sec(d, "kendin")],
 		["Otomatik çöz", func(): _pencere_kapat(); h.savas_sec(d, "otomatik")],
-		["Kaç (kuşatma kalkar)" if K.Kusatma.etkin() else "Kaç", func(): _pencere_kapat(); h.savas_sec(d, "kac")],
+		["Surlara dön", func(): _savunma_penceresi(K.yerlesim_bul(K.savunma["yer"]))] if K.savunma.get("yer", "") == d.get("hedef_yer", "?") and d.get("durum", "") == "kusat" else ["Kaç (kuşatma kalkar)" if K.Kusatma.etkin() else "Kaç", func(): _pencere_kapat(); h.savas_sec(d, "kac")],
 	] + ([["Lordla konuş", func(): _lord_konusma(d["ad"], func(): karsilasma_ac(d), "", false)]] if d["tur"] == "lord" else [])
 		+ ([["Krallığı adına görüş", func(): _krallik_gorusme(d["krallik"], d)]] if d["tur"] == "lord" and (K.statu == "kral" or K.statu == "bagimsiz") else []), 12.0)
 	Ses.ortam_muzik("", "gerilim")
@@ -1157,6 +1157,8 @@ func _savunma_penceresi(y: Dictionary, kaydirma := 0) -> void:
 	var e := float(Ku.abluka(y).get("erzak", 0.0))
 	_kent_karti(hal, "Ambar", "Boş" if e <= 0.0 else "%d gün" % maxi(1, int(e / (Ku.TUKETIM_YZ * (1.0 + minf(1.0, K.toplam(o["birlik"]) / 80.0)) * (0.6 if y.has("tahliye") else 1.0)))), "askerin de buradan yer", Tema.KIRMIZI if e < 4.0 else Tema.YAZI)
 	_bos_satir(ic, "Düşman hücuma kalkınca haber gelir. Askerini şimdiden yerleştir; yedek, savaşta taktik haritasından istediğin yere sürülür.")
+	if (K.saat - float(Ku.abluka(y).get("basla", K.saat))) / 24.0 >= 6.0:
+		_bos_satir(ic, "Ağır mancınık kurdular: suru yıkıp gedikten girecekler. Yedeği güçlü tut.")
 	for ne: String in ["sol", "kapi", "sag"]:
 		var s := _kart_kutusu(ic)
 		_isletme_yazisi(s, "%s · %%%d" % [Ku.SEKTORLER[ne], roundi(float(K.savunma["sektor"][ne]) * 100.0)])
@@ -1165,6 +1167,10 @@ func _savunma_penceresi(y: Dictionary, kaydirma := 0) -> void:
 				Ku.sektor_kaydir(ne, yon[1])
 				_savunma_penceresi(y, _kayma())).disabled = float(K.savunma["sektor"]["yedek" if yon[1] else ne]) < 0.09
 	_bos_satir(ic, "Yedek: %%%d" % roundi(float(K.savunma["sektor"]["yedek"]) * 100.0))
+	if K.savunma.get("hucum", false):
+		_dugme(p[3], "Surlara!", func(): savunma_savasi(d, y))
+		_kaydirilir(ic)
+		return
 	var s := _kart_kutusu(ic)
 	var ce: String = Ku.cagri_engeli_dost(y)
 	_isletme_yazisi(s, "Yardım çağır\n" + (ce if ce != "" else "Gece çıkan ulak yakındaki dost lordları çağırır."))

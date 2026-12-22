@@ -55,7 +55,8 @@ func _yonetim() -> void:
 	var y := _yeni()
 	denetle(Ku.savunulabilir(y) and not Ku.savunmada(y), "katılınabilir")
 	denetle(Ku.savunmaya_katil(y) == "" and Ku.savunmada(y), "savunmaya katıldı")
-	denetle(Ku.sektor_kaydir("kapi", true) and is_equal_approx(K.savunma["sektor"]["kapi"], 0.3) and is_equal_approx(K.savunma["sektor"]["yedek"], 0.1), "sektör artar")
+	denetle(Ku.sektor_kaydir("kapi", true) and is_equal_approx(K.savunma["sektor"]["kapi"], 0.4) and is_equal_approx(K.savunma["sektor"]["yedek"], 0.2), "sektör artar")
+	Ku.sektor_kaydir("kapi", true)
 	Ku.sektor_kaydir("kapi", true)
 	denetle(not Ku.sektor_kaydir("sol", true) and Ku.sektor_kaydir("kapi", false), "yedek bitince artmaz")
 	var t := 0.0
@@ -86,13 +87,20 @@ func _yonetim() -> void:
 			o["durum"] = "bekle"
 	Ku.yardim_cagir(y)
 	var gelen: Array = K.ordular.filter(func(o): return o.get("durum", "") == "kurtar")
-	denetle(gelen.size() > 0 and gelen.size() <= 3 and Ku.cagri_engeli_dost(y) != "", "yardım gelir (%d)" % gelen.size())
+	denetle(gelen.size() > 0 and gelen.size() <= 4 and Ku.cagri_engeli_dost(y) != "", "yardım gelir (%d)" % gelen.size())
 	var h := HaritaSahne.new()
 	h.K = K
-	for i in 20:
-		h._yz(gelen[0], 0.5, false)
-	denetle((gelen[0]["konum"] as Vector2).distance_to(d["konum"]) < 6.0, "yardım kuşatana varır")
+	denetle(Ku.kurtarma(y) == "" or gelen.size() == 1, "toplanmadan vurmaz")
+	for i in 40:
+		for o in gelen:
+			if o["durum"] == "kurtar":
+				h._yz(o, 0.5, false)
+	denetle(gelen.all(func(o): return (o["konum"] as Vector2).distance_to(Ku.toplanma_yeri(y)) < 4.0), "yardım toplanır")
+	var asker: int = gelen.reduce(func(t, o): return t + K.toplam(o["birlik"]), 0)
+	var km: String = Ku.kurtarma(y)
+	denetle(km != "" and gelen.all(func(o): return o["durum"] == "bekle") and gelen.reduce(func(t, o): return t + K.toplam(o["birlik"]), 0) < asker, "birlikte vurur: " + km)
 	d["durum"] = "bekle"
+	gelen[0]["durum"] = "kurtar"
 	h._yz(gelen[0], 0.5, false)
 	denetle(gelen[0]["durum"] == "bekle", "kuşatma bitince döner")
 	h.free()
@@ -115,6 +123,7 @@ func _sonuclar() -> void:
 	Ku.savunmaya_katil(y)
 	m = Ku.savunma_sonucu(d, y, false, 1.0, 0.3)
 	denetle("düştü" in m and y["sahip"] == d["ad"] and K.toplam(d["birlik"]) < 90, "yenilgi")
+	denetle(K.Sifa.yarali_sayisi() > 0, "yenilgide yaralı kurtulur")
 	denetle(Ku.dost_halk(y) > 0, "halk eski sahibini bekler")
 	K.oyuncu()["konum"] = y["konum"]
 	K.oyuncu()["birlik"]["piyade"] = 50
@@ -141,6 +150,33 @@ func _sonuclar() -> void:
 			tut2 += 1
 	denetle(tut >= 10 and tut2 <= 2, "otomatik savunma (%d, %d)" % [tut, tut2])
 
+	# Seçkin ordu otomatik savunmada da güçlüdür
+	var sonuc := [0, 0]
+	for sec in 2:
+		for i in 8:
+			y = _yeni(30, 78)
+			K.oyuncu()["kademe"]["piyade"] = [30, 0, 0] if sec == 0 else [0, 0, 30]
+			Ku.savunmaya_katil(y)
+			seed(i)
+			if "ZAFER" in Ku.savunma_otomatik(d, y):
+				sonuc[sec] += 1
+	denetle(sonuc[1] > sonuc[0], "seçkin ordu daha iyi savunur %s" % [sonuc])
+	# Tahliye edilen halka yağma dokunmaz
+	var kalan := []
+	for tah in 2:
+		y = _yeni()
+		if tah == 1:
+			Ku.tahliye(y)
+		K.yz_ele_gecir(d, y)
+		kalan.append(K.refah(y))
+	denetle(kalan[1] > kalan[0], "tahliye yağmadan korur %s" % [kalan])
+	# Oyuncunun kentine ilk iki gün hücum yok
+	y = _yeni(5, 200)
+	K.oyuncu()["konum"] += Vector2(50, 0)
+	denetle(Ku.yz_gunu(d, y) == "bekle", "yetişecek zaman var")
+	Ku.abluka(y)["basla"] -= 48.0
+	denetle(Ku.yz_gunu(d, y) == "saldir", "iki gün sonra hücum")
+
 func _kayit() -> void:
 	var y := _yeni()
 	Ku.savunmaya_katil(y)
@@ -166,14 +202,21 @@ func _pencere() -> void:
 	ui.yerlesim_ac(y)
 	denetle(bas.call("Savunmaya katıl") and Ku.savunmada(y), "katılma düğmesi")
 	await get_tree().process_frame
-	denetle(bas.call("Artır") and is_equal_approx(K.savunma["sektor"]["sol"], 0.4), "sektör düğmesi")
+	denetle(bas.call("Artır") and is_equal_approx(K.savunma["sektor"]["sol"], 0.3), "sektör düğmesi")
 	await get_tree().process_frame
 	denetle(bas.call("Ulak yolla"), "ulak düğmesi")
 	await get_tree().process_frame
 	denetle(bas.call("Tahliye · 120 altın") and y.has("tahliye"), "tahliye düğmesi")
 	await get_tree().process_frame
+	K.savunma["hucum"] = true
 	ui.savunma_savasi(d, y)
 	denetle(bas.call("Savunma düzeni"), "hücum penceresi")
+	await get_tree().process_frame
+	denetle(not bas.call("Bekle") and bas.call("Surlara!"), "hücum ertelenemez")
+	await get_tree().process_frame
+	K.savunma["hucum"] = false
+	ui.karsilasma_ac(d)
+	denetle(not bas.call("Kaç") and bas.call("Surlara dön") and d["durum"] == "kusat", "huruçtan vazgeçmek kuşatmayı kaldırmaz")
 	await get_tree().process_frame
 	ui.free()
 
@@ -218,6 +261,19 @@ func _sahne() -> void:
 		await get_tree().physics_frame
 	Dokunmatik.ornek.hareket = Vector2.ZERO
 	denetle(Dunya.taraf(s.oyuncu.global_position) == 1, "içeriden sura çıkılır %s" % s.oyuncu.global_position)
+	# Yol: sokaktan sura iç merdivenle çıkılır
+	for bas in [Vector3(0, 0, -31), Vector3(-20, 0, -30), Vector3(9.5, 0, -30.5), Vector3(3, 0, -40)]:
+		var p: Vector3 = bas
+		for i in 500:
+			var on := p
+			p += Dunya.kusatma_yolu(p, Vector3(9, 5, -26.5)) * 0.1
+			# merdiven yüksekliği
+			var rx := 10.0 * signf(p.x)
+			var yk := Dunya.SUR_H * clampf((p.z + 35.5) / 6.5, 0.0, 1.0)
+			p.y = yk if absf(p.x - rx) < 1.2 and (on.y > 0.0 or on.z < -34.9) and p.z < -28.9 and p.z > -35.5 else (5.0 if p.z >= -28.9 and on.y > 4.5 else 0.0)
+			if p.z > -28.0 and p.y > 4.0:
+				break
+		denetle(p.y > 4.0, "iç merdiven yolu %s → %s" % [bas, p])
 	# Uçtan uca: savaş biter
 	s.oyuncu.savasci.azami_can = 100.0
 	s.oyuncu.savasci.can = 100.0
