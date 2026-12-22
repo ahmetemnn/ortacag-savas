@@ -626,6 +626,7 @@ func ordu_bilgisi(d: Dictionary) -> void:
 
 func yerlesim_ac(y: Dictionary) -> void:
 	var K = Kampanya
+	K.Hikaye.vardi(y["ad"])
 	var kr: Dictionary = K.kr(y["krallik"])
 	var tur: String = {"sehir": "Şehir", "kale": "Kale", "koy": "Köy"}[y["tur"]]
 	var metin: String = "%s · %s · Sahibi: %s\n%s" % [tur, K.IcSavas.ulke(int(y["krallik"])), y["sahip"], kr["tarif"]]
@@ -3669,7 +3670,7 @@ func gunluk_penceresi(sekme := "olay") -> void:
 	sh.alignment = BoxContainer.ALIGNMENT_CENTER
 	sh.add_theme_constant_override("separation", int(u * 0.1))
 	v.add_child(sh)
-	for t in [["olay", "Olaylar"], ["gorev", "Görevler"]]:
+	for t in [["olay", "Olaylar"], ["gorev", "Görevler"], ["hikaye", "Hikâye"]]:
 		var tb := Button.new()
 		tb.text = t[1]
 		tb.toggle_mode = true
@@ -3687,6 +3688,9 @@ func gunluk_penceresi(sekme := "olay") -> void:
 	liste.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	liste.add_theme_constant_override("separation", int(u * 0.06))
 	sc.add_child(liste)
+	if sekme == "hikaye":
+		load("res://kod/kampanya/hikaye_arayuz.gd").sayfa(self, liste)
+		return
 	if sekme == "gorev":
 		if K.gorevler.is_empty():
 			var l := Label.new()

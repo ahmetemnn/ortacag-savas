@@ -223,7 +223,7 @@ static func _kosul(y: Dictionary, k: String) -> bool:
 		"": return true
 		"savas": return K.krallik_savasta(y["krallik"])
 		"baris": return not K.krallik_savasta(y["krallik"])
-		"kamp": return K.ordular.any(func(o): return o["tur"] == "haydut" and not o.has("ayaklanma") and (o["konum"] as Vector2).distance_to(y["konum"]) < KAMP_YAKIN) \
+		"kamp": return K.ordular.any(func(o): return o["tur"] == "haydut" and not o.has("ayaklanma") and not o.has("hikaye") and (o["konum"] as Vector2).distance_to(y["konum"]) < KAMP_YAKIN) \
 			or K.yerlesimler.any(func(z): return z.get("kamp_var", false) and (z["konum"] as Vector2).distance_to(y["konum"]) < KAMP_YAKIN)
 		"suc": return K.Yapi.deger(y, "guvenlik") < 45.0
 		"yuksek_vergi": return K.vergi_kademesi(y) == 2
