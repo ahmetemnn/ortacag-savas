@@ -111,6 +111,7 @@ func ileri() -> Vector3:
 ## (x=16..20) ve yan kulelerin gövdeleri yuva olarak kullanılamaz.
 const SUR_KAPASITE := 36
 var sur_hatti := false
+var sur_yani := 0  # savunmada tek yanın surunu tutan bölük: -1 sol, 1 sağ
 
 static func sur_x(i: int) -> float:
 	var sira := i >> 1
@@ -120,7 +121,7 @@ static func sur_x(i: int) -> float:
 ## i. askerin saftaki yeri (canlı üyelere göre sıkışır ki saf boş kalmasın).
 func yuva_konumu(i: int) -> Vector3:
 	if sur_hatti:
-		return Vector3(sur_x(i), merkez.y, merkez.z)
+		return Vector3(sur_x(i if sur_yani == 0 else i * 2 + (1 if sur_yani < 0 else 0)), merkez.y, merkez.z)
 	var sag := ileri().cross(Vector3.UP)
 	var toplam := _canli_sayisi()
 	if duzen == Duzen.KAMA:

@@ -1000,3 +1000,9 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 - Önceki hücumun gedikleri açık başlar (hasar 0,15 sağ, 0,35 sol) ve yeniden hasar sayılmaz (`eski_gedik`). Yeni hasar ya da el değiştirme onarımı iptal eder.
 - Kapalı kapının kemeri şehrin içinden sayılır; rampadaki asker mazgalı geçene kadar düz çıkar.
 - Hasar: gedik 0,2, kule 0,15, kapı 0,1, iç kapı 0,05. Yapay zekâ kendi yerini günde 0,03 onarır, kuşatma altında onarım durur.
+
+### 0.78.0 · Surları savunmak
+- `Dunya.saldiran()` saldıran takımı verir (savunmada 1). Kuşatma sahnesindeki takım denetimleri sayı yerine bunu kullanır.
+- Bölükler oyuncudan emir alana kadar (`elle`) kendiliğinden davranır: kapı ve yedek gediğe koşar, sur bölükleri kendi yanı boşsa sokağa iner. Surdaki bölük TUT dışında emir almaz.
+- Oyuncu içerideyken lord kapı açtıramaz ve oyuncunun gücünü de hesaba katar. Kayıplar oyuncu ile garnizon arasında oranla paylaşılır.
+- `kurtar` durumundaki lord kuşatanın üstüne yürür, kuşatma bitince döner.

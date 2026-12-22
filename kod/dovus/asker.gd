@@ -348,7 +348,7 @@ func _dovus(delta: float) -> Vector3:
 
 ## Kaçan asker: en yakın düşmandan uzaklaş, kendi tarafının arkasına koş.
 static func kacis_yonu(govde: Node3D, s: Savasci) -> Vector3:
-	var geri := Vector3(0, 0, 1.0 if s.takim == 0 else -1.0)
+	var geri := Vector3(0, 0, 1.0 if (s.takim == 0) != Dunya.savunma else -1.0)
 	var uzak := Vector3.ZERO
 	for d in s.rakipler():
 		if not d.savasiyor():

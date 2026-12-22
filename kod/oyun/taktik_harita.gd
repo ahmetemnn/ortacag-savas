@@ -84,10 +84,11 @@ func bitir(s: Savas, i: int, p: Vector2, iptal: bool) -> bool:
 		uyari = "Açık ve savaş alanı içinde bir mevzi seç."
 		return false
 	secim.emir_ver(Birlik.Emir.TUT)
+	secim.set_meta("elle", true)
 	secim.merkez = Vector3(hedef.x, 0, hedef.y)
 	secim.ek_emir = 12
 	s.grup_sec(Savas.GRUPLAR.find(secim.tur))
-	s._duyur(Birlik.tur_adi(secim.tur) + " yeni mevziye ilerliyor.", 1.6)
+	s._duyur((str(secim.get_meta("ad")) if secim.has_meta("ad") else Birlik.tur_adi(secim.tur)) + " yeni mevziye ilerliyor.", 1.6)
 	return true
 
 func hedef_gecerli(b: Birlik, p: Vector2) -> bool:
@@ -187,7 +188,7 @@ func ciz(h: Hud, s: Savas) -> void:
 		var b := s.muttefik_birlikleri[i]
 		var r := dugme(i)
 		h._kutu(r, "secili" if b == secim else ("normal" if tasinabilir(s, b) else "soluk"), u * 10)
-		yaz(h, "%s · %d" % [Birlik.tur_adi(b.tur), b._canli_sayisi()], r, Color.WHITE, 3.0)
+		yaz(h, "%s · %d" % [b.get_meta("ad") if b.has_meta("ad") else Birlik.tur_adi(b.tur), b._canli_sayisi()], r, Color.WHITE, 3.0)
 	h._kutu(yavas_alani(), "secili" if Ayarlar.taktik_yavas else "normal", u * 10)
 	yaz(h, "Hız: %s (Y)" % ("Yavaş" if Ayarlar.taktik_yavas else "Normal"), yavas_alani(), Color.WHITE)
 	h._kutu(kapat_alani(), "normal", u * 10)

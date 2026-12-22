@@ -138,6 +138,10 @@ func baslat() -> void:
 	_komuta_sayac = 0.0
 	_moral_sayac = 0.0
 	oldurulen = 0
+	hucum_basladi = false
+	yag_kalan = 4
+	_yag_bekle = 0.0
+	_gecildi = false
 	olumler.clear()
 	_oyuncu_olum = -1.0
 	muttefik_kacan = 0
@@ -205,71 +209,11 @@ func baslat() -> void:
 		_turnuva_takimlari()
 		m = {"piyade": 0, "okcu": 0, "suvari": 0, "atli_okcu": 0}
 		d = {"piyade": 0, "okcu": 0, "suvari": 0, "atli_okcu": 0}
-	_birlik_ekle(muttefik_birlikleri, _piyade(0, m["piyade"], Vector3(0, 0, 14), 0.0, m_model, m_renk, "Müttefik", m_beceri))
-	_birlik_ekle(muttefik_birlikleri, _okcular(0, m["okcu"], Vector3(0, 0, 21), 0.0, m_renk, "Müttefik okçu", m_beceri + 0.05))
-	var kusatma: bool = kurulum.get("kusatma", false)
-	if kusatma:
-		KusatmaAraci.onarim_carpani = float(kurulum.get("m_onarim", 1.0))
-		# Garnizon: yarısı sur tepesinde, yarısı kapının ardında
-		var ust := mini(Birlik.SUR_KAPASITE, ceili(d["piyade"] * 0.5))
-		var sp := _piyade(1, ust, Vector3(0, 0, Dunya.SUR_Z + 0.8), PI, d_model, d_renk, d_ad + " sur", d_beceri)
-		if sp != null:
-			sp.sutun = maxi(1, ust)
-			sp.aralik = 2.4
-			sp.kur(sp.uyeler, sp.merkez, PI)
-			sp.set_meta("sur", true)
-			sp.sur_hatti = true
-			for a in sp.uyeler:
-				a.global_position = sp.yuva_konumu(a.yuva) + Vector3(0, Dunya.SUR_H + 0.3, 0)
-		_birlik_ekle(dusman_birlikleri, sp)
-		# Son savunma: garnizonun küçük bir bölümü iç kapının ardında bekler
-		var son_saf := clampi(int(d["piyade"] * 0.2), 3, 10) if Dunya.ic_duzen and d["piyade"] >= 10 else 0
-		if son_saf > 0:
-			var ik := _piyade(1, son_saf, Vector3(0, 0, Dunya.IC_Z - 6.0), PI, d_model, d_renk, d_ad + " muhafız", d_beceri + 0.08)
-			if ik != null:
-				ik.set_meta("ickale", true)
-				ik.emir = Birlik.Emir.TUT
-			_birlik_ekle(dusman_birlikleri, ik)
-		var ip := _piyade(1, d["piyade"] - ust - son_saf, Vector3(0, 0, Dunya.SUR_Z - 7.0), PI, d_model, d_renk, d_ad, d_beceri)
-		_birlik_ekle(dusman_birlikleri, ip)
-		# Koçbaşı ekibi: ilk dört müttefik piyade
-		var say_koc := 0
-		for b in muttefik_birlikleri:
-			if b.tur != "piyade":
-				continue
-			for a in b.uyeler:
-				if say_koc < 4 and a is Asker:
-					a.set_meta("koc", say_koc)
-					say_koc += 1
+	if Dunya.savunma:
+		_savunma_kur(m, d, m_model, d_model, m_renk, d_renk, d_ad, m_beceri, d_beceri)
 	else:
-		var dp := _piyade(1, d["piyade"], Vector3(0, 0, -1.0 if turnuva else -14.0), PI, d_model, d_renk, d_ad, d_beceri)
-		if dp != null:
-			dp.emir = Birlik.Emir.SALDIR if turnuva else Birlik.Emir.ILERLE
-		_birlik_ekle(dusman_birlikleri, dp)
-	var sayi: int = mini(d["okcu"], Birlik.SUR_KAPASITE) if kusatma else d["okcu"]
-	var dok := _okcular(1, sayi, Vector3(0, 0, Dunya.SUR_Z - 0.6 if kusatma else -21.0), PI, d_renk, d_ad + " okçu", d_beceri + 0.1)
-	if dok != null and kusatma:
-		dok.sur_hatti = true
-		for o in dok.uyeler:
-			o.global_position = dok.yuva_konumu(o.yuva) + Vector3.UP * (Dunya.SUR_H + 0.3)
-	_birlik_ekle(dusman_birlikleri, dok)
-	if kusatma and d["okcu"] > sayi:
-		var yedek := _okcular(1, d["okcu"] - sayi, Vector3(0, 0, Dunya.SUR_Z - 13.0), PI, d_renk, d_ad + " yedek okçu", d_beceri + 0.1)
-		yedek.sutun = 16 if not Dunya.ic_duzen else 5  # evlerin arasında, ana sokakta
-		for o in yedek.uyeler:
-			o.global_position = yedek.yuva_konumu(o.yuva) + Vector3.UP * 0.1
-		_birlik_ekle(dusman_birlikleri, yedek)
-	# Süvari kanatları
-	_birlik_ekle(muttefik_birlikleri, _atlilar(0, m["suvari"], Vector3(16, 0, 17), 0.0, m_model, m_renk, "Müttefik süvari", m_beceri + 0.05, Atli.Tur.HUCUM))
-	_birlik_ekle(muttefik_birlikleri, _atlilar(0, m["atli_okcu"], Vector3(-16, 0, 18), 0.0, m_model, m_renk, "Müttefik atlı okçu", m_beceri + 0.05, Atli.Tur.OKCU))
-	var da := _atlilar(1, d["suvari"], Vector3(-17, 0, -18), PI, d_model, d_renk, d_ad + " süvari", d_beceri, Atli.Tur.HUCUM)
-	if da != null:
-		da.emir = Birlik.Emir.SALDIR
-	_birlik_ekle(dusman_birlikleri, da)
-	var dao := _atlilar(1, d["atli_okcu"], Vector3(18, 0, -22), PI, d_model, d_renk, d_ad + " atlı okçu", d_beceri, Atli.Tur.OKCU)
-	if dao != null:
-		dao.emir = Birlik.Emir.SALDIR
-	_birlik_ekle(dusman_birlikleri, dao)
+		_ordulari_kur(m, d, turnuva, m_model, d_model, m_renk, d_renk, d_ad, m_beceri, d_beceri)
+	var kusatma: bool = kurulum.get("kusatma", false)
 	_plan_sec()
 	zeka = null
 	if _acik_arazi() and Zeka.KISILIK.has(kurulum.get("d_komutan", "")):
@@ -862,6 +806,185 @@ func kanat_hedefi(suvari: Vector3) -> Vector3:
 func gorunen_dusman() -> Array:
 	return dusman_birlikleri.filter(func(b): return not b.has_meta("gizli"))
 
+func _ordulari_kur(m: Dictionary, d: Dictionary, turnuva: bool, m_model: String, d_model: String, m_renk: Color, d_renk: Color, d_ad: String, m_beceri: float, d_beceri: float) -> void:
+	_birlik_ekle(muttefik_birlikleri, _piyade(0, m["piyade"], Vector3(0, 0, 14), 0.0, m_model, m_renk, "Müttefik", m_beceri))
+	_birlik_ekle(muttefik_birlikleri, _okcular(0, m["okcu"], Vector3(0, 0, 21), 0.0, m_renk, "Müttefik okçu", m_beceri + 0.05))
+	var kusatma: bool = kurulum.get("kusatma", false)
+	if kusatma:
+		KusatmaAraci.onarim_carpani = float(kurulum.get("m_onarim", 1.0))
+		# Garnizon: yarısı sur tepesinde, yarısı kapının ardında
+		var ust := mini(Birlik.SUR_KAPASITE, ceili(d["piyade"] * 0.5))
+		var sp := _piyade(1, ust, Vector3(0, 0, Dunya.SUR_Z + 0.8), PI, d_model, d_renk, d_ad + " sur", d_beceri)
+		if sp != null:
+			sp.sutun = maxi(1, ust)
+			sp.aralik = 2.4
+			sp.kur(sp.uyeler, sp.merkez, PI)
+			sp.set_meta("sur", true)
+			sp.sur_hatti = true
+			for a in sp.uyeler:
+				a.global_position = sp.yuva_konumu(a.yuva) + Vector3(0, Dunya.SUR_H + 0.3, 0)
+		_birlik_ekle(dusman_birlikleri, sp)
+		# Son savunma: garnizonun küçük bir bölümü iç kapının ardında bekler
+		var son_saf := clampi(int(d["piyade"] * 0.2), 3, 10) if Dunya.ic_duzen and d["piyade"] >= 10 else 0
+		if son_saf > 0:
+			var ik := _piyade(1, son_saf, Vector3(0, 0, Dunya.IC_Z - 6.0), PI, d_model, d_renk, d_ad + " muhafız", d_beceri + 0.08)
+			if ik != null:
+				ik.set_meta("ickale", true)
+				ik.emir = Birlik.Emir.TUT
+			_birlik_ekle(dusman_birlikleri, ik)
+		var ip := _piyade(1, d["piyade"] - ust - son_saf, Vector3(0, 0, Dunya.SUR_Z - 7.0), PI, d_model, d_renk, d_ad, d_beceri)
+		_birlik_ekle(dusman_birlikleri, ip)
+		# Koçbaşı ekibi: ilk dört müttefik piyade
+		var say_koc := 0
+		for b in muttefik_birlikleri:
+			if b.tur != "piyade":
+				continue
+			for a in b.uyeler:
+				if say_koc < 4 and a is Asker:
+					a.set_meta("koc", say_koc)
+					say_koc += 1
+	else:
+		var dp := _piyade(1, d["piyade"], Vector3(0, 0, -1.0 if turnuva else -14.0), PI, d_model, d_renk, d_ad, d_beceri)
+		if dp != null:
+			dp.emir = Birlik.Emir.SALDIR if turnuva else Birlik.Emir.ILERLE
+		_birlik_ekle(dusman_birlikleri, dp)
+	var sayi: int = mini(d["okcu"], Birlik.SUR_KAPASITE) if kusatma else d["okcu"]
+	var dok := _okcular(1, sayi, Vector3(0, 0, Dunya.SUR_Z - 0.6 if kusatma else -21.0), PI, d_renk, d_ad + " okçu", d_beceri + 0.1)
+	if dok != null and kusatma:
+		dok.sur_hatti = true
+		for o in dok.uyeler:
+			o.global_position = dok.yuva_konumu(o.yuva) + Vector3.UP * (Dunya.SUR_H + 0.3)
+	_birlik_ekle(dusman_birlikleri, dok)
+	if kusatma and d["okcu"] > sayi:
+		var yedek := _okcular(1, d["okcu"] - sayi, Vector3(0, 0, Dunya.SUR_Z - 13.0), PI, d_renk, d_ad + " yedek okçu", d_beceri + 0.1)
+		yedek.sutun = 16 if not Dunya.ic_duzen else 5  # evlerin arasında, ana sokakta
+		for o in yedek.uyeler:
+			o.global_position = yedek.yuva_konumu(o.yuva) + Vector3.UP * 0.1
+		_birlik_ekle(dusman_birlikleri, yedek)
+	# Süvari kanatları
+	_birlik_ekle(muttefik_birlikleri, _atlilar(0, m["suvari"], Vector3(16, 0, 17), 0.0, m_model, m_renk, "Müttefik süvari", m_beceri + 0.05, Atli.Tur.HUCUM))
+	_birlik_ekle(muttefik_birlikleri, _atlilar(0, m["atli_okcu"], Vector3(-16, 0, 18), 0.0, m_model, m_renk, "Müttefik atlı okçu", m_beceri + 0.05, Atli.Tur.OKCU))
+	var da := _atlilar(1, d["suvari"], Vector3(-17, 0, -18), PI, d_model, d_renk, d_ad + " süvari", d_beceri, Atli.Tur.HUCUM)
+	if da != null:
+		da.emir = Birlik.Emir.SALDIR
+	_birlik_ekle(dusman_birlikleri, da)
+	var dao := _atlilar(1, d["atli_okcu"], Vector3(18, 0, -22), PI, d_model, d_renk, d_ad + " atlı okçu", d_beceri, Atli.Tur.OKCU)
+	if dao != null:
+		dao.emir = Birlik.Emir.SALDIR
+	_birlik_ekle(dusman_birlikleri, dao)
+
+## Savunma (0.78): piyade sol sur, sağ sur, kapı ve yedek olarak dört bölüğe ayrılır; düşman dışarıdadır.
+func _savunma_kur(m: Dictionary, d: Dictionary, m_model: String, d_model: String, m_renk: Color, d_renk: Color, d_ad: String, m_beceri: float, d_beceri: float) -> void:
+	var p := int(m["piyade"])
+	var sk: Dictionary = kurulum.get("sektor", {})
+	var sol := mini(16, roundi(p * float(sk.get("sol", 0.3))))
+	var sag := mini(16, roundi(p * float(sk.get("sag", 0.3))))
+	var kapi := mini(p - sol - sag, roundi(p * float(sk.get("kapi", 0.2))))
+	for x in [["Sol sur", sol, 1], ["Sağ sur", sag, -1]]:  # içeriden bakana göre: sol, +x yanı
+		var b := _piyade(0, x[1], Vector3(0, 0, Dunya.SUR_Z + 0.8), PI, m_model, m_renk, x[0], m_beceri)
+		if b == null:
+			continue
+		b.sur_yani = x[2]
+		b.sur_hatti = true
+		b.set_meta("ad", x[0])
+		for a in b.uyeler:
+			a.global_position = b.yuva_konumu(a.yuva) + Vector3(0, Dunya.SUR_H + 0.3, 0)
+		_birlik_ekle(muttefik_birlikleri, b)
+	for x in [["Kapı", kapi, -5.0], ["Yedek", p - sol - sag - kapi, -9.5]]:
+		var b := _piyade(0, x[1], Vector3(0, 0, Dunya.SUR_Z + x[2]), PI, m_model, m_renk, x[0], m_beceri)
+		if b != null:
+			b.set_meta("ad", x[0])
+			b.set_meta("garnizon", Garnizon.YEDEK)
+			if x[0] == "Kapı":
+				b.duzen_ver(Birlik.Duzen.KALKAN_DUVARI)
+		_birlik_ekle(muttefik_birlikleri, b)
+	var ok := mini(int(m["okcu"]), Birlik.SUR_KAPASITE)
+	var mo := _okcular(0, ok, Vector3(0, 0, Dunya.SUR_Z - 0.6), PI, m_renk, "Okçu", m_beceri + 0.1)
+	if mo != null:
+		mo.sur_hatti = true
+		for o in mo.uyeler:
+			o.global_position = mo.yuva_konumu(o.yuva) + Vector3.UP * (Dunya.SUR_H + 0.3)
+	_birlik_ekle(muttefik_birlikleri, mo)
+	oyuncu.global_position = Vector3(10.0, Dunya.SUR_H + 0.2, Dunya.SUR_Z - 1.0)
+	oyuncu.rotation.y = PI
+	if is_instance_valid(oyuncu.at):
+		oyuncu.at.global_position = Vector3(4.5, 0.0, Dunya.SUR_Z - 9.0)
+	KusatmaAraci.onarim_carpani = 1.0
+	var dp := _piyade(1, d["piyade"], Vector3(0, 0, 14), 0.0, d_model, d_renk, d_ad, d_beceri)
+	if dp != null:
+		for i in mini(4, dp.uyeler.size()):
+			dp.uyeler[i].set_meta("koc", i)
+	_birlik_ekle(dusman_birlikleri, dp)
+	_birlik_ekle(dusman_birlikleri, _okcular(1, d["okcu"], Vector3(0, 0, 0), 0.0, d_renk, d_ad + " okçu", d_beceri + 0.05))
+
+## Kuşatan düşman: araçlar yol açana ya da sabrı tükenene kadar bekler, sonra hücuma kalkar.
+const YAG_ARA := 9.0
+var yag_kalan := 4
+var _yag_bekle := 0.0
+
+## Kapı üstündeki kazanlar: koçbaşı kapıya dayanınca ekibinin üstüne dökülür.
+func _kizgin_yag(delta: float) -> void:
+	_yag_bekle -= delta
+	if yag_kalan <= 0 or _yag_bekle > 0.0 or Dunya.kapi_kirik or Dunya.koc == null or Dunya.koc_kapiya() > 0.5:
+		return
+	if not muttefik_birlikleri.any(func(b): return b.has_meta("ad") and b._canli_sayisi() > 0):
+		return
+	var agiz := Vector3(0, 0, Dunya.SUR_Z + 4.0)
+	var vurulan := 0
+	for s in Savasci.hepsi.duplicate():
+		if s.takim == 1 and s.savasiyor() and s.govde.global_position.y < 2.0 and Vector2(s.govde.global_position.x - agiz.x, s.govde.global_position.z - agiz.z).length() < 4.2:
+			s.darbe_al(null, 55.0, 1.0)
+			vurulan += 1
+	if vurulan > 0:
+		yag_kalan -= 1
+		_yag_bekle = YAG_ARA
+		Ses.cal("temas_tahta", agiz, 2.0, 0.5)
+		_duyur("Kızgın yağ döküldü! Kalan kazan: %d" % yag_kalan, 2.0)
+
+## Oyuncu elle emir vermediyse bölükler gediğe ve kapıya kendiliğinden koşar.
+func _savunma_karari() -> void:
+	var iceride: Array[Vector3] = []
+	for s in Savasci.hepsi:
+		if s.takim == 1 and s.savasiyor() and Dunya.taraf(s.govde.global_position) >= 2:
+			iceride.append(s.govde.global_position)
+	var acik: bool = Dunya.kapi_kirik or Dunya.gedik
+	for b in muttefik_birlikleri:
+		if b.tur != "piyade" or not b.has_meta("ad") or b.has_meta("elle") or b._canli_sayisi() == 0:
+			continue
+		if b.sur_hatti:
+			# Sur bölüğü ancak kendi yanında tırmanan yoksa ve içeri girilmişse aşağı iner
+			if iceride.size() < 2:
+				continue
+			var yan: float = b.sur_yani
+			if Savasci.hepsi.any(func(s): return s.takim == 1 and s.savasiyor() and s.govde.global_position.x * yan > 5.0 and s.govde.global_position.z > Dunya.SUR_Z - 1.0 and (s.govde.global_position.y > 0.6 or absf(s.govde.global_position.x * yan - 13.0) < 3.0)):
+				continue
+			b.sur_hatti = false
+			b.emir_ver(Birlik.Emir.SALDIR)
+			_duyur("%s bölüğü sokağa iniyor!" % b.get_meta("ad"), 2.0)
+		elif not iceride.is_empty():
+			if b.emir != Birlik.Emir.SALDIR:
+				b.emir_ver(Birlik.Emir.SALDIR)
+				b.duzen_ver(Birlik.Duzen.SAF)
+		elif acik:
+			var x: float = 0.0 if Dunya.kapi_kirik or Dunya.gedikler.is_empty() else Dunya.gedikler.back()
+			b.emir_ver(Birlik.Emir.TUT)
+			b.merkez = Vector3(x, 0, Dunya.SUR_Z - (3.6 if b.get_meta("ad") == "Kapı" else 6.0))
+			b.duzen_ver(Birlik.Duzen.KALKAN_DUVARI)
+
+var hucum_basladi := false
+func _hucum_karari() -> void:
+	if hucum_basladi:
+		return
+	var yol: bool = Dunya.kapi_kirik or Dunya.gedik or KusatmaAraci.hepsi.any(func(a): return a.tur == "kule" and a.bitti)
+	if evre_suresi < 15.0 or not (yol or evre_suresi > 40.0):
+		return
+	hucum_basladi = true
+	for b in _dusman_grubu("piyade"):
+		b.emir_ver(Birlik.Emir.SALDIR)
+		b.duzen_ver(Birlik.Duzen.SAF)
+	_duyur("Düşman surlara yürüyor!", 2.5)
+	Ses.cal_2d("boru")
+
 func _dusman_grubu(t: String) -> Array:
 	return dusman_birlikleri.filter(func(b): return b.tur == t)
 
@@ -895,6 +1018,8 @@ func _plan_sec() -> void:
 		b.emir = Birlik.Emir.TUT if dusman_plani != 0 else Birlik.Emir.SALDIR
 
 func plan_adi() -> String:
+	if Dunya.savunma:
+		return "Surları tut! Yedeği nereye gerekirse oraya sür."
 	if zeka != null:
 		return zeka.tanit()
 	if kurulum.has("t_takimlar") or kurulum.has("t_cesit"):
@@ -906,6 +1031,10 @@ func plan_adi() -> String:
 ## Yarım saniyede bir: düşman birliklerine durum gereği emir ver.
 func _dusman_komutani() -> void:
 	if kurulum.get("egitim", false):
+		return
+	if Dunya.savunma:
+		_hucum_karari()
+		_savunma_karari()
 		return
 	if kurulum.has("t_takimlar"):
 		return  # turnuvada herkes kendi başına saldırır
@@ -1149,12 +1278,16 @@ func emir_ver(e: int) -> void:
 		ek_emir_ver(e)
 		return
 	var hedef := _secili_birlikler()
+	if Dunya.savunma and e != Birlik.Emir.TUT:
+		hedef = hedef.filter(func(b): return not b.sur_hatti)  # surdakiler yerini bırakmaz
 	if hedef.is_empty():
 		return
 	if secili_grup == 0:
 		emir = e
 	for b in hedef:
 		b.emir_ver(e)
+		if Dunya.savunma and not b.sur_hatti:
+			b.set_meta("elle", true)  # bundan sonra yalnız oyuncuyu dinler
 	var kim: String = "" if secili_grup == 0 else GRUP_ADLARI[secili_grup] + ": "
 	_duyur(kim + Birlik.emir_adi(e), 1.6)
 
@@ -1361,8 +1494,8 @@ func _moral_tik() -> void:
 		var onlar: float = canli[1 - takim]
 		if kurulum.get("kusatma", false):
 			# Kuşatmada saldıranlar kalabalık garnizona hazırlıklı gelir
-			onlar *= 0.6 if takim == 0 else 1.0
-			if takim == 1:
+			onlar *= 0.6 if takim == Dunya.saldiran() else 1.0
+			if takim != Dunya.saldiran():
 				# Surlar durdukça garnizon azlığını düşünmez; içeri girilince de yerini bilir
 				biz = maxf(biz, onlar) if not sur_gecildi() else biz * 1.3
 		var oran := biz / maxf(1.0, onlar)
@@ -1378,7 +1511,7 @@ func _moral_tik() -> void:
 					s.moral_degis(degisim)
 	for s in Savasci.hepsi.duplicate():
 		# Şehirde kaçan garnizon evlere dağılır
-		var evlere: bool = Dunya.ic_duzen and s.takim == 1 and s.govde.global_position.y < 3.0 and (s.govde.global_position.z < -36.0 or (Dunya.taraf(s.govde.global_position) == 2 and s.govde.global_position.z > Dunya.SUR_Z - 2.5))
+		var evlere: bool = Dunya.ic_duzen and s.takim != Dunya.saldiran() and s.govde.global_position.y < 3.0 and (s.govde.global_position.z < -36.0 or (Dunya.taraf(s.govde.global_position) == 2 and s.govde.global_position.z > Dunya.SUR_Z - 2.5))
 		if s.kaciyor and s.canli() and (evlere or s.govde.global_position.length() > KACIS_SINIRI):
 			if s.takim == 0: muttefik_kacan += 1
 			else: dusman_kacan += 1
@@ -1410,7 +1543,7 @@ func sur_gecildi() -> bool:
 	if Dunya.kapi_kirik or Dunya.gedik:
 		return true
 	for s in Savasci.hepsi:
-		if s.takim == 0 and s.savasiyor() and Dunya.taraf(s.govde.global_position) != 0:
+		if s.takim == Dunya.saldiran() and s.savasiyor() and Dunya.taraf(s.govde.global_position) != 0:
 			return true
 	return false
 
@@ -1473,15 +1606,17 @@ func _process(delta: float) -> void:
 			if Dunya.ic_duzen and not Dunya.ic_kapi_kirik:
 				var vuran := 0
 				for s in Savasci.hepsi:
-					if s.takim == 0 and s.savasiyor() and Dunya.taraf(s.govde.global_position) == 2 and absf(s.govde.global_position.x) < 4.0 and s.govde.global_position.z < Dunya.IC_Z + 4.5:
+					if s.takim == Dunya.saldiran() and s.savasiyor() and Dunya.taraf(s.govde.global_position) == 2 and absf(s.govde.global_position.x) < 4.0 and s.govde.global_position.z < Dunya.IC_Z + 4.5:
 						vuran += 1
 				if Dunya.ic_kapi_vur(vuran, delta):
 					Ses.cal("temas_tahta", Vector3(0, 2, Dunya.IC_Z), 4.0, 0.6)
 					_duyur("İç kapı kırıldı! Son savunmacılar avluda.", 2.5)
+			if Dunya.savunma:
+				_kizgin_yag(delta)
 			if Dunya.koc != null and not Dunya.kapi_kirik:
 				var itici := 0
 				for s in Savasci.hepsi:
-					if s.takim == 0 and s.canli() and not s.kaciyor and s.govde.global_position.distance_to(Dunya.koc.position) < 3.5:
+					if s.takim == Dunya.saldiran() and s.canli() and not s.kaciyor and s.govde.global_position.distance_to(Dunya.koc.position) < 3.5:
 						itici += 1
 				if Dunya.koc_guncelle(delta, itici):
 					_duyur("Kapı kırıldı!", 2.5)

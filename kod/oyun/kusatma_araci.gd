@@ -52,7 +52,7 @@ static func kur(ebeveyn: Node3D, t: String, konum: Vector3) -> KusatmaAraci:
 	a.tur = t
 	a.name = "Arac_" + t
 	a.can = TUR[t][2]
-	a.takim = 1 if t == "sur" else 0
+	a.takim = Dunya.saldiran() if t != "sur" else 1 - Dunya.saldiran()
 	a.sayac = float(TUR[t][3]) * 0.6
 	ebeveyn.add_child(a)
 	a.position = konum
@@ -152,14 +152,14 @@ func ekip_noktasi(i: int) -> Vector3:
 	return global_position + Vector3(yan * 1.5, 0, 0.6 + float(i / 2) * 1.2)
 
 func calisir() -> bool:
-	return not bitti and takim == 0
+	return not bitti and takim == Dunya.saldiran()
 
 ## Araçlarda beklemesine izin verilen en çok kişi (koçbaşı ekibi ayrı). Geçit açılıp
 ## hücum emri verilince ekiplerin çoğu orduya döner.
 static func gorev_siniri(piyade: int) -> int:
 	var hucum := false
 	if Savas.ornek != null and (Dunya.kapi_kirik or Dunya.gedik or hepsi.any(func(a): return a.tur == "kule" and a.bitti)):
-		hucum = Savas.ornek.muttefik_birlikleri.any(func(b): return b.tur == "piyade" and b.emir == Birlik.Emir.SALDIR)
+		hucum = (Savas.ornek.muttefik_birlikleri if not Dunya.savunma else Savas.ornek.dusman_birlikleri).any(func(b): return b.tur == "piyade" and b.emir == Birlik.Emir.SALDIR)
 	return int(piyade * (0.2 if hucum else 0.5))
 
 static func gorevi_birak(k: Node3D) -> void:
@@ -173,7 +173,7 @@ static func ekip_dagit() -> void:
 	var gorevli: Array = []
 	var piyade := 0
 	for s in Savasci.hepsi:
-		if s.takim != 0 or not s.savasiyor() or not s.govde is Asker:
+		if s.takim != Dunya.saldiran() or not s.savasiyor() or not s.govde is Asker:
 			continue
 		piyade += 1
 		var k: Asker = s.govde
@@ -221,14 +221,14 @@ static func gorev_yeri(k: Asker) -> Vector3:
 	if not is_instance_valid(a) or not a.calisir():
 		return Vector3.INF
 	for s in Savasci.yakindakiler(k.global_position, 4.0):
-		if s.takim != 0 and s.savasiyor() and absf(s.govde.global_position.y - k.global_position.y) < 1.5 and s.govde.global_position.distance_to(k.global_position) < 4.0:
+		if s.takim != Dunya.saldiran() and s.savasiyor() and absf(s.govde.global_position.y - k.global_position.y) < 1.5 and s.govde.global_position.distance_to(k.global_position) < 4.0:
 			return Vector3.INF
 	return a.ekip_noktasi(int(k.get_meta("arac_yer")))
 
 func _ekip_say() -> void:
 	ekip = 0
 	for s in Savasci.hepsi:
-		if s.takim == 0 and s.savasiyor() and s.govde is Asker and s.govde.has_meta("arac") and s.govde.get_meta("arac") == self and s.govde.global_position.distance_to(ekip_noktasi(int(s.govde.get_meta("arac_yer")))) < 1.6:
+		if s.takim == Dunya.saldiran() and s.savasiyor() and s.govde is Asker and s.govde.has_meta("arac") and s.govde.get_meta("arac") == self and s.govde.global_position.distance_to(ekip_noktasi(int(s.govde.get_meta("arac_yer")))) < 1.6:
 			ekip += 1
 	if kullanan != null:
 		ekip = mini(gereken(), ekip + 2)
@@ -254,14 +254,15 @@ func _physics_process(delta: float) -> void:
 	if bitti:
 		return
 	if kirik:
-		if takim == 0 and ekip > 0:
+		if takim == Dunya.saldiran() and ekip > 0:
 			onarim += delta * oran() * onarim_carpani
 			if onarim >= ONARIM:
 				kirik = false
 				onarim = 0.0
 				can = float(TUR[tur][2]) * 0.6
 				_govde_egim(0.0)
-				Savas.ornek._duyur("%s onarıldı" % ad(), 2.0)
+				if not Dunya.savunma:
+					Savas.ornek._duyur("%s onarıldı" % ad(), 2.0)
 		return
 	match tur:
 		"kule": _kule_tik(delta)
@@ -276,7 +277,7 @@ func _kule_tik(delta: float) -> void:
 		bitti = true
 		_carpisma(true)
 		Ses.cal("temas_tahta", global_position + Vector3.UP * 4.0, 3.0, 0.6)
-		Savas.ornek._duyur("Kuşatma kulesi sura yanaştı!", 2.5)
+		Savas.ornek._duyur("Düşman kulesi sura yanaştı!" if Dunya.savunma else "Kuşatma kulesi sura yanaştı!", 2.5)
 
 func _agir_tik(delta: float) -> void:
 	var h := Dunya.agir_hedef()
@@ -288,7 +289,7 @@ func _agir_tik(delta: float) -> void:
 	var d := get_parent() as Dunya
 	if h[0] == "gedik":
 		d.sur_yik(h[1])
-		Savas.ornek._duyur("%s surda gedik açıldı! Avluya ilerle." % ("Sağ" if h[1] > 0.0 else "Sol"), 3.0)
+		Savas.ornek._duyur(("Düşman %s suru yıktı! Yedeği gediğe sür." if Dunya.savunma else "%s surda gedik açıldı! Avluya ilerle.") % (("sol" if h[1] > 0.0 else "sağ") if Dunya.savunma else ("Sağ" if h[1] > 0.0 else "Sol")), 3.0)
 	else:
 		d.kule_yik(h[1])
 		Savas.ornek._duyur("Köşe kulesi çöktü!", 2.5)
@@ -338,13 +339,13 @@ func _hiz_bul(h: Vector3) -> Vector3:
 
 func _hedef_sec() -> Vector3:
 	if tur == "sur":
-		var araclar: Array = hepsi.filter(func(a): return a.takim == 0 and not a.kirik and not a.bitti and a.tur != "agir")
+		var araclar: Array = hepsi.filter(func(a): return a.takim != takim and not a.kirik and not a.bitti and a.tur != "agir")
 		if not araclar.is_empty() and randf() < 0.55:
 			var a: KusatmaAraci = araclar[randi() % araclar.size()]
 			return a.global_position + Vector3(0, 1.2 if a.tur != "kule" else 3.0, 1.0 if a.tur == "kule" else 0.0)
 	elif randf() < 0.35:
 		for a in hepsi:
-			if a.takim == 1 and not a.kirik:
+			if a.takim != takim and not a.kirik:
 				return a.global_position + Vector3.UP * 1.0
 	var en := Vector3.INF
 	var en_p := 0.0
@@ -365,7 +366,7 @@ func _hedef_sec() -> Vector3:
 						temiz = false
 						break
 					puan += 1.0
-		elif takim == 0 and Dunya.taraf(p) == 2 and not Dunya.kapi_kirik:
+		elif takim == Dunya.saldiran() and Dunya.taraf(p) == 2 and not Dunya.kapi_kirik:
 			puan = 0.2  # sur arkası: düz atış duvara çarpar
 		if temiz and puan > en_p:
 			en_p = puan
@@ -413,7 +414,7 @@ static func _gulle_tik(delta: float) -> void:
 		var nokta := son
 		var iz := _isin(once, son, a)
 		# Balista oku ince mazgal taşını kırıp geçer; surun gövdesinde durur.
-		if not iz.is_empty() and not (a.tur == "balista" and iz.position.y > Dunya.SUR_H - 0.05 and absf(iz.position.z - Dunya.SUR_Z) < 2.4):
+		if not iz.is_empty() and not (a.tur != "mancinik" and iz.position.y > Dunya.SUR_H - 0.05 and absf(iz.position.z - Dunya.SUR_Z) < 2.4):
 			vurdu = true
 			nokta = iz.position
 		if a.tur != "mancinik":  # ok: yolundaki savaşçıları deler
@@ -480,7 +481,9 @@ func hasar_al(n: float) -> void:
 	onarim = 0.0
 	birak()
 	_govde_egim(0.16)
-	if takim == 0:
+	if Dunya.savunma:
+		Savas.ornek._duyur("Sur balistamız kırıldı!" if takim == 0 else "Düşmanın aracı kırıldı: %s" % ad(), 2.5)
+	elif takim == 0:
 		Savas.ornek._duyur("%s kırıldı! Mürettebat onarıyor." % ad(), 2.5)
 	else:
 		Savas.ornek._duyur("Sur balistası sustu!", 2.5)
@@ -494,7 +497,7 @@ func _govde_egim(a: float) -> void:
 ## Oyuncunun uzanabildiği, başına geçilebilecek araç.
 static func yakin(o: Oyuncu) -> KusatmaAraci:
 	for a in hepsi:
-		if a.takim == 0 and a.tur in ["mancinik", "balista"] and not a.kirik and a.global_position.distance_to(o.global_position) < YANAS:
+		if a.takim == 0 and a.atar() and not a.kirik and a.global_position.distance_to(o.global_position) < YANAS:
 			return a
 	return null
 
@@ -635,7 +638,7 @@ static func ozet() -> String:
 	var l := []
 	var say := {}
 	for a in hepsi:
-		if a.takim != 0:
+		if a.takim != Dunya.saldiran():
 			continue
 		if a.atar():
 			var x: Array = say.get(a.tur, [0, 0])
