@@ -11,6 +11,11 @@ const SIYASET := {"yumusak": ["Yumuşak el", -0.1, 12.0], "denge": ["Töre neyse
 const VALI_ISTIKRAR := [-12.0, 6.0, 12.0, 18.0]
 const VALI_VERGI := [0.0, 0.02, 0.05, 0.08]
 const VALI_ARA := 10
+const KUR_ARA := 30       # kaldırılan eyaletin yeniden kurulması
+const KALDIR_EN_AZ := 45.0
+const ISTIKRAR_VERGI := 0.008
+const OZERK_VERGI := 0.7
+const EN_AZ_EYALET := 2
 const TEHLIKE := 25.0
 const SABIR := 8
 const TALEP_SURE := 10
@@ -25,7 +30,7 @@ const UNVAN := {"ordu": 10, "lord_asker": 5, "mesruiyet": 5, "ikna": 8, "vergi":
 
 static func durum() -> Dictionary:
 	if Kampanya.imparator.is_empty():
-		Kampanya.imparator = {"eyalet": {}, "ilan": 0, "ferman": "", "ferman_gun": -999}
+		Kampanya.imparator = {"eyalet": {}, "ilan": 0, "ferman": "", "ferman_gun": -999, "kaldirilan": {}}
 	return Kampanya.imparator
 
 static var _bolgeler := {}
@@ -62,6 +67,9 @@ static func kur_engeli(e: int) -> String:
 		return "Önce tahtını kur."
 	if not eyalet(e).is_empty():
 		return "Bu eyalet zaten kurulu."
+	var kalan := int(K.imparator.get("kaldirilan", {}).get(e, -999)) + KUR_ARA - K.gun()
+	if kalan > 0:
+		return "Kaldırdığın eyalet %d gün sonra yeniden kurulabilir." % kalan
 	var l := yerler(e)
 	if l.size() < EYALET_YER:
 		return "Bu ülkede en az %d yer tutmalısın (%d)." % [EYALET_YER, l.size()]
@@ -77,7 +85,7 @@ static func kur(e: int) -> String:
 		return h
 	Kampanya.Maliye.kalem = "sehir"
 	Kampanya.altin -= EYALET_BEDEL
-	durum()["eyalet"][e] = {"vali": "", "vali_gun": -99, "siyaset": "denge", "istikrar": 50.0, "ofke": 0, "talep": 0, "ozerk": false, "gun": Kampanya.gun()}
+	durum()["eyalet"][e] = {"vali": "", "vali_gun": -99, "siyaset": "denge", "istikrar": 50.0, "ofke": 0, "talep": 0, "ozerk": false, "gun": Kampanya.gun(), "ihsan": 0, "soruldu": false}
 	Kampanya.haber("Gün %d: %s kuruldu. Mührü bir valiyi bekliyor." % [Kampanya.gun(), ad(e)])
 	return ""
 
@@ -86,7 +94,14 @@ static func dagit(e: int) -> String:
 		return "Böyle bir eyalet yok."
 	if int(eyalet(e)["talep"]) > 0:
 		return "Önce eyaletin isteğini yanıtla."
+	if eyalet(e)["ozerk"]:
+		return "Önce özerkliğini kaldırmalısın."
+	if float(eyalet(e)["istikrar"]) < KALDIR_EN_AZ:
+		return "İstikrar %d'in altındayken eyalet kaldırılmaz." % int(KALDIR_EN_AZ)
+	if not Kampanya.Soylular.lord(eyalet(e)["vali"]).is_empty():
+		Kampanya.Soylular.hatir(eyalet(e)["vali"], -15.0)
 	durum()["eyalet"].erase(e)
+	durum()["kaldirilan"][e] = Kampanya.gun()
 	Kampanya.haber("Gün %d: %s kaldırıldı, toprakları doğrudan saraya bağlandı." % [Kampanya.gun(), ad(e)])
 	return ""
 
@@ -190,7 +205,7 @@ static func vergi_carpani(y: Dictionary) -> float:
 		return 1.0
 	if int(x["talep"]) > 0:
 		return 0.5
-	return maxf(0.3, 1.05 + SIYASET[x["siyaset"]][1] + VALI_VERGI[yetenek(x["vali"])] + (float(x["istikrar"]) - 50.0) * 0.003) * (0.55 if x["ozerk"] else 1.0)
+	return maxf(0.3, 1.05 + SIYASET[x["siyaset"]][1] + VALI_VERGI[yetenek(x["vali"])] + (float(x["istikrar"]) - 50.0) * ISTIKRAR_VERGI) * (OZERK_VERGI if x["ozerk"] else 1.0)
 
 ## Yonetim.etki'ye eklenir.
 static func etki(a: String) -> float:
@@ -209,13 +224,18 @@ static func isyancilar(e: int) -> Dictionary:
 	return {}
 
 static func ihsan_bedeli(e: int) -> int:
-	return 200 + yerler(e).size() * 60
+	# Her ihsan bir sonrakini pahalılaştırır: para yerine düzen gerekir
+	return int((200 + yerler(e).size() * 60) * (1.0 + 0.5 * int(eyalet(e).get("ihsan", 0))))
 
 static func ozerklik_ver(e: int) -> String:
 	var x := eyalet(e)
+	if x["ozerk"]:
+		return "Bu eyalet zaten özerk."
+	if int(x["talep"]) == 0:
+		return "Özerklik isteyen yok."
 	x["ozerk"] = true
 	_yatisti(e, 45.0)
-	Kampanya.haber("Gün %d: %s özerk oldu. Kendi yargıcı, kendi türküsü; hazineye yarısı gelir." % [Kampanya.gun(), ad(e)])
+	Kampanya.haber("Gün %d: %s özerk oldu. Kendi yargıcı, kendi türküsü; hazineye vergisinin onda yedisi gelir." % [Kampanya.gun(), ad(e)])
 	return ""
 
 static func ozerklik_kaldir(e: int) -> String:
@@ -226,7 +246,7 @@ static func ozerklik_kaldir(e: int) -> String:
 		return "İstikrar 55'in altındayken özerklik geri alınmaz."
 	x["ozerk"] = false
 	x["istikrar"] = float(x["istikrar"]) - 20.0
-	Kampanya.haber("Gün %d: %s özerkliği kaldırıldı." % [Kampanya.gun(), ad(e)])
+	Kampanya.haber("Gün %d: %s artık özerk değil." % [Kampanya.gun(), ad(e)])
 	return ""
 
 static func ihsan_dagit(e: int) -> String:
@@ -235,8 +255,9 @@ static func ihsan_dagit(e: int) -> String:
 		return "Yeterli altının yok (%d)." % ihsan_bedeli(e)
 	K.Maliye.kalem = "sehir"
 	K.altin -= ihsan_bedeli(e)
+	eyalet(e)["ihsan"] = int(eyalet(e).get("ihsan", 0)) + 1
 	_yatisti(e, 40.0)
-	K.haber("Gün %d: %s ambarları senin altınınla doldu. Kalabalık dağıldı." % [K.gun(), ad(e)])
+	K.haber("Gün %d: %s yatıştı. Ambarlar senin altınınla doldu, kalabalık dağıldı." % [K.gun(), ad(e)])
 	return ""
 
 ## Bastırma: isyancılar eyalet merkezinin dışında toplanır. Döner: ordu
@@ -253,12 +274,14 @@ static func bastir(e: int) -> Dictionary:
 	o = K._ordu("haydut", ad(e) + " isyancıları", -1, K._bos_kara(l[0]["konum"], 8.0), {"piyade": int(n * 0.6), "okcu": n - int(n * 0.6) - int(n * 0.12), "suvari": int(n * 0.12), "atli_okcu": 0})
 	o["sabit"] = true
 	o["eyalet_isyani"] = e
+	eyalet(e)["talep"] = K.gun()  # sefere çıkana bir kez yol süresi tanınır
 	K.ordular.append(o)
 	return o
 
 static func _yatisti(e: int, en_az: float) -> void:
 	var x := eyalet(e)
 	x["talep"] = 0
+	x["soruldu"] = false
 	x["ofke"] = 0
 	x["istikrar"] = maxf(en_az, float(x["istikrar"]))
 	var o := isyancilar(e)
@@ -284,16 +307,34 @@ static func _kop(e: int) -> void:
 	if l.is_empty():
 		for y in yerler(e):
 			y["refah"] = K.refah(y) * 0.8
-		K.haber("Gün %d: %s günlerce yandı. Ambarlar boş, tarlalar ekilmedi." % [K.gun(), ad(e)])
+		K.haber("Gün %d: %s günlerce karıştı. Ambarlar boş, tarlalar ekilmedi." % [K.gun(), ad(e)])
 		return
 	l.sort_custom(func(a, b): return K.toplam(K.garnizon(a)) < K.toplam(K.garnizon(b)))
 	var lord: Dictionary = K.Halk._yeni_efendi(l[0])
 	if lord.is_empty():
 		return
-	K.haber("Gün %d: Yanıtsız kalan %s ayaklandı; %s kapısını %s için açtı." % [K.gun(), ad(e), l[0]["ad"], lord["ad"]])
+	K.haber("Gün %d: Yatıştırılamayan %s ayaklandı; %s kapısını %s için açtı." % [K.gun(), ad(e), l[0]["ad"], lord["ad"]])
 	K.yz_ele_gecir(lord, l[0])
 	if is_instance_valid(HaritaSahne.ornek):
 		HaritaSahne.ornek._yerlesim_yenile(l[0])
+
+## Haritada bir kez açılacak talep penceresinin eyaleti; yoksa -1.
+static func sorulacak() -> int:
+	for e in eyaletler():
+		if int(eyalet(e)["talep"]) > 0 and not eyalet(e).get("soruldu", false):
+			return e
+	return -1
+
+## Eyaletten doğrudan keseye gelen günlük vergi: [senin yerlerin, lordlardaki yer sayısı]
+static func gelir(e: int) -> Array:
+	var t := 0
+	var lordda := 0
+	for y in yerler(e):
+		if y["sahip"] == "Sen":
+			t += Kampanya.vergi_geliri(y)
+		else:
+			lordda += 1
+	return [t, lordda]
 
 # ---------------------------------------------------------------- imparatorluk
 
@@ -310,7 +351,7 @@ static func ilan_engeli() -> String:
 	if imparator():
 		return "Zaten imparatorsun."
 	if not K.Yonetim.kral() or int(K.Yonetim.durum()["tac"]) == 0:
-		return "Önce taç giymelisin."
+		return "Önce mührü kuşanmalısın." if K.taht.get("bicim", "") == "cumhuriyet" else "Önce taç giymelisin."
 	for s in ilan_sartlari():
 		if s[1] < s[2]:
 			return "%s yetersiz: %d / %d." % s
@@ -374,15 +415,21 @@ static func gunluk() -> void:
 			x["vali"] = ""
 		x["istikrar"] = move_toward(float(x["istikrar"]), hedef(e), 1.5)
 		if int(x["talep"]) > 0:
-			if K.gun() - int(x["talep"]) >= TALEP_SURE and K.bekleyen_savas.is_empty():
+			var kalan: int = int(x["talep"]) + TALEP_SURE - K.gun()
+			if kalan in [5, 2]:
+				K.haber("Gün %d: %s hâlâ yanıt bekliyor, %d gün kaldı. Klan ekranının Krallık sayfasından yanıtla." % [K.gun(), ad(e), kalan])
+			if kalan <= 0 and K.bekleyen_savas.is_empty():
 				_kop(e)
 			continue
 		x["ofke"] = int(x["ofke"]) + 1 if float(x["istikrar"]) < TEHLIKE else 0
+		if float(x["istikrar"]) >= 60.0:
+			x["ihsan"] = 0
 		if int(x["ofke"]) >= SABIR:
 			x["talep"] = K.gun()
-			K.haber("Gün %d: %s ileri gelenleri kapına dayandı: ya özerklik ya isyan. %d gün içinde yanıtla." % [K.gun(), ad(e), TALEP_SURE])
-	if int(d["ilan"]) > 0 and eyaletler().size() < 2:
+			K.haber("Gün %d: %s kapına elçi yolladı: istekleri karşılanmazsa isyan edecekler. %d gün içinde Klan ekranının Krallık sayfasından yanıtla." % [K.gun(), ad(e), TALEP_SURE])
+	if int(d["ilan"]) > 0 and eyaletler().size() < EN_AZ_EYALET:
 		d["ilan"] = 0
+		d["ferman"] = ""
 		K.Yonetim.durum()["mesruiyet"] = maxf(0.0, float(K.Yonetim.durum()["mesruiyet"]) - 15.0)
 		K.haber("Gün %d: Eyaletleri dağılan imparatorluğun adı haritalardan silindi. Meşruiyetin 15 azaldı." % K.gun())
 
@@ -395,11 +442,15 @@ static func dogrula(v) -> Dictionary:
 	if not v is Dictionary or not v.get("eyalet") is Dictionary:
 		return {}
 	var g: int = Kampanya.gun()
-	var d := {"eyalet": {}, "ilan": int(_t(v.get("ilan"), 0, g, 0)), "ferman": v["ferman"] if v.get("ferman") is String and FERMANLAR.has(v["ferman"]) else "", "ferman_gun": int(_t(v.get("ferman_gun"), -999, g, -999))}
+	var d := {"eyalet": {}, "ilan": int(_t(v.get("ilan"), 0, g, 0)), "ferman": v["ferman"] if v.get("ferman") is String and FERMANLAR.has(v["ferman"]) else "", "ferman_gun": int(_t(v.get("ferman_gun"), -999, g, -999)), "kaldirilan": {}}
+	if v.get("kaldirilan") is Dictionary:
+		for e in v["kaldirilan"]:
+			if e is int and e >= 0 and e < N:
+				d["kaldirilan"][e] = int(_t(v["kaldirilan"][e], -999, g, -999))
 	for e in v["eyalet"]:
 		var x = v["eyalet"][e]
 		if not e is int or e < 0 or e >= N or not x is Dictionary:
 			continue
 		d["eyalet"][e] = {"vali": x["vali"] if x.get("vali") is String else "", "vali_gun": int(_t(x.get("vali_gun"), -99, g, -99)), "siyaset": x["siyaset"] if x.get("siyaset") is String and SIYASET.has(x["siyaset"]) else "denge",
-			"istikrar": _t(x.get("istikrar"), 0, 100, 50), "ofke": int(_t(x.get("ofke"), 0, SABIR, 0)), "talep": int(_t(x.get("talep"), 0, g, 0)), "ozerk": x.get("ozerk") is bool and x["ozerk"], "gun": int(_t(x.get("gun"), 0, g, g))}
+			"istikrar": _t(x.get("istikrar"), 0, 100, 50), "ofke": int(_t(x.get("ofke"), 0, SABIR, 0)), "talep": int(_t(x.get("talep"), 0, g, 0)), "ozerk": x.get("ozerk") is bool and x["ozerk"], "gun": int(_t(x.get("gun"), 0, g, g)), "ihsan": int(_t(x.get("ihsan"), 0, 20, 0)), "soruldu": x.get("soruldu") is bool and x["soruldu"]}
 	return d

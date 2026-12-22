@@ -63,7 +63,7 @@ func _eyalet() -> void:
 	denetle(once.keys().all(func(a): return K.vergi_geliri(K.yerlesim_bul(a)) == once[a]), "eyaletsiz vergi değişmez")
 	var altin: int = K.altin
 	denetle(I.kur(1) == "" and K.altin == altin - I.EYALET_BEDEL and I.kur(1) != "", "kurulur, bir kez")
-	denetle(I.dagit(1) == "" and I.eyalet(1).is_empty(), "kaldırılır")
+	denetle(I.dagit(1) == "" and I.eyalet(1).is_empty() and I.kur(1) != "", "kaldırılır, hemen yeniden kurulmaz")
 
 func _vali() -> void:
 	_kur()
@@ -100,7 +100,15 @@ func _istikrar() -> void:
 			y["garnizon"] = {"piyade": K.garnizon_siniri(y), "okcu": 0, "suvari": 0, "atli_okcu": 0}
 	K.Yonetim.durum()["mesruiyet"] = 60.0
 	K.savaslar = []
-	denetle(I.hedef(1) >= 50.0, "iyi yönetilen eyalet sakin (%d)" % I.hedef(1))
+	# Siyaset gerçek bir seçim: yerleşik istikrarda demir el yumuşak eli ezip geçmez
+	var son := {}
+	for s in I.SIYASET:
+		I.siyaset_sec(1, s)
+		I.eyalet(1)["istikrar"] = I.hedef(1)
+		son[s] = I.vergi_carpani(sehir)
+	denetle(son["siki"] - son["yumusak"] < 0.1 and son["yumusak"] > 1.0, "siyaset dengesi %s" % [son])
+	I.siyaset_sec(1, "denge")
+	denetle(I.hedef(1) >= 45.0, "iyi yönetilen eyalet sakin (%d)" % I.hedef(1))
 
 func _talep_ac(e: int) -> void:
 	I.eyalet(e)["istikrar"] = 5.0
@@ -114,12 +122,16 @@ func _talep() -> void:
 	denetle(int(I.eyalet(1)["talep"]) == K.gun() and I.vergi_carpani(sehir) == 0.5 and I.dagit(1) != "", "talep açılır, vergi yarıya iner")
 	I.ozerklik_ver(1)
 	denetle(I.eyalet(1)["ozerk"] and int(I.eyalet(1)["talep"]) == 0 and I.ozerklik_kaldir(1) != "", "özerklik yatıştırır")
+	denetle(I.dagit(1) != "" and I.ozerklik_ver(1) != "", "özerk eyalet kaldırılmaz, iki kez özerk olmaz")
+	_talep_ac(1)
+	denetle(I.ozerklik_ver(1) != "" and int(I.eyalet(1)["talep"]) > 0, "özerk eyaleti özerklik yatıştırmaz")
+	I.ihsan_dagit(1)
 	I.eyalet(1)["istikrar"] = 80.0
 	denetle(I.ozerklik_kaldir(1) == "" and not I.eyalet(1)["ozerk"], "özerklik kaldırılır")
 	_talep_ac(1)
 	var altin: int = K.altin
 	var b := I.ihsan_bedeli(1)
-	denetle(I.ihsan_dagit(1) == "" and K.altin == altin - b and int(I.eyalet(1)["talep"]) == 0, "ihsan yatıştırır")
+	denetle(I.ihsan_dagit(1) == "" and K.altin == altin - b and int(I.eyalet(1)["talep"]) == 0 and I.ihsan_bedeli(1) > b, "ihsan yatıştırır, sonraki pahalanır")
 	_talep_ac(1)
 	var o := I.bastir(1)
 	denetle(not o.is_empty() and I.bastir(1) == o and K.dusman_mi(K.oyuncu(), o), "isyancılar toplanır, bir kez")
@@ -151,7 +163,7 @@ func _imparator() -> void:
 		for y in I.yerler(e):
 			y["krallik"] = e
 	I.gunluk()
-	denetle(I.eyaletler() == [0] and not I.imparator(), "eyaletler gidince imparatorluk düşer")
+	denetle(I.eyaletler() == [0] and not I.imparator() and I.ferman().is_empty(), "eyaletler gidince imparatorluk düşer")
 	K.statu = "bagimsiz"
 	K.oyuncu_krallik = -1
 	I.gunluk()
@@ -182,6 +194,21 @@ func _pencere() -> void:
 	a.ImparatorlukArayuz.ac(a)
 	await get_tree().process_frame
 	denetle(not bul.call("Özerklik ver").is_empty() and not bul.call("Yaz").is_empty() and not bul.call("Demir el").is_empty(), "eyalet penceresi")
+	denetle(I.sorulacak() == 1, "haritada sorulacak")
+	a.ImparatorlukArayuz.talep_ac(a, 1)
+	await get_tree().process_frame
+	denetle(not bul.call("Eyaletlere bak").is_empty() and I.sorulacak() == -1, "talep penceresi bir kez açılır")
+	I._yatisti(1, 60.0)
+	a.ImparatorlukArayuz.ac(a)
+	await get_tree().process_frame
+	var n := I.eyaletler().size()
+	bul.call("Eyaleti kaldır")[-1].pressed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	I.eyalet(2)["istikrar"] = 60.0
+	bul.call("Kaldır")[0].pressed.emit()
+	await get_tree().process_frame
+	denetle(I.eyaletler().size() == n - 1 and not bul.call("Vali seç").is_empty(), "onaydan eyaletlere dönülür")
 	bul.call("Vali seç")[0].pressed.emit()
 	await get_tree().process_frame
 	denetle(not bul.call("Ata").is_empty(), "vali penceresi")

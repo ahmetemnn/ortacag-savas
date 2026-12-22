@@ -3313,7 +3313,7 @@ func krallik_kur(ad: String) -> void:
 	soylular = {}
 	diplomasi = {}
 	# Eski krallıktan kalan iddiacı ve küskünlük yeni tahta taşınmaz
-	ordular = ordular.filter(func(o): return not o.get("taht", false))
+	ordular = ordular.filter(func(o): return not o.get("taht", false) and not o.has("eyalet_isyani"))
 	destek = maxi(destek, 60)
 	yasa = ""
 	kisisel_dusman.clear()
