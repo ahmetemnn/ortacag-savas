@@ -1578,6 +1578,7 @@ func savas_sonucu(kazandi: bool, m_oran: float, d_oran: float) -> void:
 
 ## Oyuncu yenildi: ordusunun çoğu dağılır, en yakın dost yerleşime çekilir, zaman geçer.
 func yenilgi_uygula(d: Dictionary) -> String:
+	Kusatma.kaldir("Yenilgiden sonra kuşatma kampı dağıldı.")
 	var o := oyuncu()
 	var once := toplam(o["birlik"])
 	if _savas_once.is_empty():
@@ -2018,10 +2019,10 @@ func _gun_gecti() -> void:
 	for y in yerlesimler:
 		if y["tur"] != "koy":
 			var gz: Dictionary = garnizon(y)
-			if not Kusatma.abluka(y).is_empty():
-				continue  # kuşatılan yere takviye giremez
 			if y.has("garnizon_kadro"):
 				Birlikler.garnizon_kadrosu(y)
+			if not Kusatma.abluka(y).is_empty():
+				continue  # kuşatılan yere takviye giremez
 			var bos := garnizon_siniri(y) - toplam(gz)
 			if bos > 0 and randf() < (0.2 if Halk.kuskun(y, "soylu") else (1.0 if Halk.hosnut(y, "soylu") else 0.7)):
 				var ek := krallik_birligi(y["krallik"], 3 + (bina_seviye(y, "kisla") if y["sahip"] == "Sen" else 0))
@@ -2125,7 +2126,7 @@ func kusatma_kurulumu(y: Dictionary) -> Dictionary:
 		"sur_turu": y["tur"]}
 
 ## Oyuncu kuşatmayı kazandı: krallığa bağlıysa yerleşim onun olur, değilse yağmalar.
-func kusatma_kazanildi(y: Dictionary) -> String:
+func kusatma_kazanildi(y: Dictionary, teslim := false) -> String:
 	Kusatma.bitti(y)
 	yetenek_kazan("kusatma", 80.0 + minf(60.0, toplam(garnizon(y)) * 1.0))
 	var eski: String = kr(y["krallik"])["ad"]
@@ -2151,14 +2152,14 @@ func kusatma_kazanildi(y: Dictionary) -> String:
 		y["refah"] = refah(y) * 0.8
 		Yapi.fethedildi(y)
 		haber("Gün %d: %s'i ele geçirdin! Artık %s krallığının." % [gun(), y["ad"], kr(oyuncu_krallik)["ad"]])
-		return "ZAFER! %s artık senin (%s → %s).\nGanimet: %d altın. Her gün gelir getirecek." % [y["ad"], eski, kr(oyuncu_krallik)["ad"], ganimet]
+		return ("TESLİM!" if teslim else "ZAFER!") + " %s artık senin (%s → %s).\nGanimet: %d altın. Her gün gelir getirecek." % [y["ad"], eski, kr(oyuncu_krallik)["ad"], ganimet]
 	y["garnizon"] = krallik_birligi(y["krallik"], 4)
 	y.erase("garnizon_kadro")
-	haber("Gün %d: %s'i yağmaladın." % [gun(), y["ad"]])
-	Hafiza.toprak_dustu(y["sahip"], "yagma")
+	haber(("Gün %d: %s kapılarını sana açtı, haraç verdi." if teslim else "Gün %d: %s'i yağmaladın.") % [gun(), y["ad"]])
+	Hafiza.toprak_dustu(y["sahip"], "toprak" if teslim else "yagma")
 	y["refah"] = refah(y) * 0.6
 	var neden := "Paralı asker olduğun için burayı elinde tutamazsın." if statu == "parali" else "Önce babanın tahtı: %d ün ve %d altınla Krallıklar sayfasındaki Hizip ve sürgün penceresinden sancağını kaldır." % [Gecmis.TAHT_UN, Gecmis.TAHT_BEDEL] if IcSavas.taht_umudu() else "Kendi krallığını kurmak için en az %d ün gerekir (şu an %d)." % [KRALLIK_UN, un]
-	return "ZAFER! %s düştü ve yağmalandı: %d altın.\n%s" % [y["ad"], ganimet, neden]
+	return ("TESLİM! %s kapılarını açtı ve haraç verdi: %d altın.\n%s" if teslim else "ZAFER! %s düştü ve yağmalandı: %d altın.\n%s") % [y["ad"], ganimet, neden]
 
 ## Yapay zekâ lordu bir yerleşimi ele geçirdi
 func yz_ele_gecir(lord: Dictionary, y: Dictionary) -> void:

@@ -5,7 +5,11 @@ extends RefCounted
 
 const MESAFE := 7.0          # oyuncu bundan uzağa giderse kuşatma kalkar
 const HAZIRLIK_SAAT := 24.0  # hücumdan önce kampta geçecek en az süre
-const YZ_AZAMI_GUN := 14.0
+const YZ_AZAMI_GUN := 18.0
+## Ambarın günlük tüketimi: çembersiz, çemberli, yapay zekâ kuşatması
+const TUKETIM := 0.6
+const TUKETIM_CEMBER := 1.0
+const TUKETIM_YZ := 1.3
 const AMBAR := {"sehir": 14.0, "kale": 18.0, "koy": 0.0}
 const REFAH_TABAN := {"sehir": 4000.0, "kale": 1400.0, "koy": 380.0}
 const CAGRI_ARA := 2
@@ -68,6 +72,13 @@ static func yeri() -> Dictionary:
 static func burada(y: Dictionary) -> bool:
 	return etkin() and Kampanya.kusatma["yer"] == y["ad"]
 
+## Kamp hâlâ surların önünde ve yer hâlâ düşman mı? Zaman dururken de doğru yanıt verir.
+static func gecerli(y: Dictionary) -> bool:
+	return burada(y) and Kampanya.kusatilabilir(y) and (y["konum"] as Vector2).distance_to(Kampanya.oyuncu()["konum"]) <= MESAFE
+
+static func tuketim() -> float:
+	return TUKETIM_CEMBER if ilerleme("cember") >= 100.0 else TUKETIM
+
 static func kur(y: Dictionary) -> String:
 	var K := Kampanya
 	if burada(y):
@@ -82,7 +93,7 @@ static func kur(y: Dictionary) -> String:
 	K.Hafiza.saldirdin(y["sahip"])
 	abluka_tut(y)
 	K.kusatma = {"yer": y["ad"], "basla": K.saat, "is": "merdiven", "isler": {"merdiven": 0.0, "siper": 0.0, "cember": 0.0},
-		"cagri": -99, "huruc": K.gun(), "azik": -99, "koyler": {}, "yardim": {}, "kirilan": 0, "bilgi": false, "haber": ""}
+		"cagri": -99, "huruc": K.gun(), "yardim": {}, "kirilan": 0, "bilgi": false, "haber": ""}
 	K.Kesif.hal_sec("kamp")
 	K.haber("Gün %d: %s surlarının önünde kuşatma kampı kurdun." % [K.gun(), y["ad"]])
 	return ""
@@ -91,6 +102,9 @@ static func kaldir(neden := "") -> void:
 	if not etkin():
 		return
 	_yardim_dagit()
+	var y := yeri()
+	if not y.is_empty() and not _yz_kusatiyor(y):
+		y.erase("abluka")  # yollar açıldı: ambar dolar, takviye girer
 	if neden != "":
 		Kampanya.haber("Gün %d: %s" % [Kampanya.gun(), neden])
 	Kampanya.kusatma = {}
@@ -132,16 +146,25 @@ static func ilerle(dt: float) -> bool:
 	i[K.kusatma["is"]] = minf(100.0, float(i[K.kusatma["is"]]) + is_hizi() * dt / 24.0)
 	return true
 
+static func _yz_kusatiyor(y: Dictionary) -> bool:
+	return Kampanya.ordular.any(func(o): return o["tur"] == "lord" and o.get("durum", "") == "kusat" and o.get("hedef_yer", "") == y["ad"] and (y["konum"] as Vector2).distance_to(o["konum"]) < 6.0)
+
 static func gunluk() -> void:
+	var K := Kampanya
+	# Oyuncu beklerken harita akmaz: yapay zekâ kuşatmaları da gün sayar
+	for o in K.ordular:
+		if o["tur"] == "lord" and o.get("durum", "") == "kusat":
+			var h: Dictionary = K.yerlesim_bul(o.get("hedef_yer", ""))
+			if not h.is_empty() and h["tur"] != "koy" and h.has("abluka") and K.savasta(o["krallik"], K.yer_krallik(h)) and (h["konum"] as Vector2).distance_to(o["konum"]) < 6.0:
+				abluka_gunu(h, TUKETIM_YZ)
 	if not etkin():
 		return
-	var K := Kampanya
 	var y := yeri()
 	if y.is_empty() or not K.kusatilabilir(y) or (y["konum"] as Vector2).distance_to(K.oyuncu()["konum"]) > MESAFE:
 		return  # ilerle() kaldırır
 	var o: Dictionary = K.oyuncu()
 	var notlar: Array[String] = []
-	var olen := abluka_gunu(y, 1.0 if ilerleme("cember") >= 100.0 else 0.6)
+	var olen := abluka_gunu(y, tuketim())
 	if olen > 0:
 		notlar.append("%s içinde açlık var, garnizon %d kişi eksildi." % [y["ad"], olen])
 	K.yetenek_kazan("kusatma", 4.0)
@@ -187,7 +210,7 @@ static func huruc(y: Dictionary) -> String:
 # ---------------------------------------------------------------- hücum ve savaş etkisi
 
 static func hucum_engeli(y: Dictionary) -> String:
-	if not burada(y):
+	if not gecerli(y):
 		return "Önce kuşatma kampı kur."
 	var kalan := HAZIRLIK_SAAT - gecen_saat()
 	return "" if kalan <= 0.0 else "Merdivenler %d saat sonra hazır." % ceili(kalan)
@@ -210,6 +233,9 @@ static func savas_carpani(d: Dictionary) -> float:
 	return 1.0
 
 static func savas_notu(d: Dictionary) -> String:
+	var yr: Dictionary = Kampanya.kusatma.get("yardim", {})
+	if not yr.is_empty() and int(yr["lider"]) == int(d["id"]) and ilerleme("siper") < 100.0:
+		return "\n\nSiperin yok: savaş başlayınca garnizonun dörtte biri de surlardan çıkıp onlara katılacak."
 	if savas_carpani(d) >= 1.0:
 		return ""
 	return "\n\nSiperlerinin arkasından savaşıyorsun." if etkin() else "\n\n%s garnizonu da surlardan çıkıp düşmanın arkasına vuruyor." % d.get("hedef_yer", "")
@@ -221,6 +247,7 @@ static func erzak_metni(y: Dictionary) -> String:
 	var e := float(a.get("erzak", ambar_azami(y)))
 	if e <= 0.0:
 		return "ambar boş"
+	e /= tuketim()
 	if Kampanya.kusatma.get("bilgi", false) or Kampanya.Casusluk.plan_carpani(y) < 1.0:
 		return "%d günlük erzak" % ceili(e)
 	return "tahminen %d–%d günlük erzak" % [maxi(1, int(e * 0.75)), ceili(e * 1.3)]
@@ -230,7 +257,9 @@ static func irade(y: Dictionary) -> float:
 	var K := Kampanya
 	var a := abluka(y)
 	var r: float = K.guc(K.oyuncu()) / maxf(1.0, K.guc(K.garnizon_ordusu(y)) * K.sur_carpani(y))
-	var i := 62.0 - clampf((r - 0.6) * 28.0, -15.0, 40.0)
+	var i := 62.0 - clampf((r - 0.6) * 22.0, -15.0, 52.0)
+	if burada(y):  # ilk günlerde surlara güvenirler
+		i += maxf(0.0, 12.0 - gecen_saat() / 12.0)
 	var ac := int(a.get("ac", 0))
 	i -= minf(45.0, ac * 9.0) if ac > 0 else (8.0 if float(a.get("erzak", 99.0)) < 4.0 else 0.0)
 	if burada(y):
@@ -247,6 +276,8 @@ static func irade_metni(y: Dictionary) -> String:
 	return "Kapıyı açmaya hazırlar"
 
 static func cagri_engeli() -> String:
+	if not gecerli(yeri()):
+		return "Önce kuşatma kampı kur."
 	if gecen_saat() < HAZIRLIK_SAAT:
 		return "Kampın kurulmadan kimse seni dinlemez."
 	var k := CAGRI_ARA - (Kampanya.gun() - int(Kampanya.kusatma["cagri"]))
@@ -255,20 +286,20 @@ static func cagri_engeli() -> String:
 ## [kabul mü, metin]
 static func teslim_iste(y: Dictionary, kosul: String) -> Array:
 	var K := Kampanya
-	if not burada(y) or not KOSULLAR.has(kosul):
+	if not gecerli(y) or not KOSULLAR.has(kosul):
 		return [false, "Önce kuşatma kampı kur."]
 	var e := cagri_engeli()
 	if e != "":
 		return [false, e]
 	K.kusatma["cagri"] = K.gun()
 	if irade(y) + KOSULLAR[kosul][2] + randf_range(-5.0, 5.0) > TESLIM_ESIK:
-		return [false, "Elçin geri döndü. %s; kapı kapalı kalıyor." % irade_metni(y)]
+		return [false, "Teslim olmayı konuşuyorlar ama bu koşulu kabul etmediler. Daha hafif bir koşul öner." if irade(y) <= 16.0 and kosul != "serbest" else "Elçin eli boş döndü. Kapı kapalı kalıyor."]
 	var sahip: String = y["sahip"]
 	var k: int = K.yer_krallik(y)
 	var g: Dictionary = K.garnizon(y).duplicate()
 	var r0: float = K.refah(y)
-	var metin: String = K.kusatma_kazanildi(y).replace("ZAFER!", "TESLİM!")
-	y["refah"] = maxf(y["refah"], r0 * 0.95)  # yağma olmadı
+	var metin: String = K.kusatma_kazanildi(y, true)
+	y["refah"] = r0  # yağma olmadı
 	match kosul:
 		"serbest":
 			K.Hafiza._etki(sahip, 6.0, 0.0, 5.0)
@@ -299,15 +330,18 @@ static func _uygun_lord(o: Dictionary, k: int) -> bool:
 static func azik_koyleri() -> Array:
 	var K := Kampanya
 	var p: Vector2 = K.oyuncu()["konum"]
-	var l: Array = K.yerlesimler.filter(func(y): return y["tur"] == "koy" and K.oyuncuya_dusman(K.yer_krallik(y)) and p.distance_to(y["konum"]) < 35.0 and K.gun() - int(K.kusatma["koyler"].get(y["ad"], -99)) >= KOY_ARA)
+	var l: Array = K.yerlesimler.filter(func(y): return y["tur"] == "koy" and K.oyuncuya_dusman(K.yer_krallik(y)) and p.distance_to(y["konum"]) < 35.0 and K.gun() - int(y.get("azik_gun", -99)) >= KOY_ARA)
 	l.sort_custom(func(a, b): return p.distance_squared_to(a["konum"]) < p.distance_squared_to(b["konum"]))
 	return l
 
+static func azik_alindi() -> bool:
+	return Kampanya.yerlesimler.any(func(y): return int(y.get("azik_gun", -99)) == Kampanya.gun())
+
 static func azik_topla() -> String:
 	var K := Kampanya
-	if not etkin():
+	if not gecerli(yeri()):
 		return "Önce kuşatma kampı kur."
-	if int(K.kusatma["azik"]) == K.gun():
+	if azik_alindi():
 		return "Azıkçılar bugün yola çıktı bile."
 	var l := azik_koyleri()
 	if l.is_empty():
@@ -317,13 +351,27 @@ static func azik_topla() -> String:
 	K.yiyecek += n
 	y["refah"] = K.refah(y) * 0.93
 	K.KoyYasami.guven_ekle(y, -8.0)
-	K.kusatma["azik"] = K.gun()
-	K.kusatma["koyler"][y["ad"]] = K.gun()
+	y["azik_gun"] = K.gun()  # köyde durur: kampı kaldırıp kurmak süreyi sıfırlamaz
 	return "%s ambarından %d azık alındı. Köylüler bunu unutmaz." % [y["ad"], n]
 
 # ---------------------------------------------------------------- yardım ordusu
 
+## Kuşatma bitince toplanan askerler evlerine döner (kayıplar paylaşılır).
 static func _yardim_dagit() -> void:
+	var yr: Dictionary = Kampanya.kusatma.get("yardim", {})
+	var l: Dictionary = Kampanya.ordu_bul(int(yr["lider"])) if not yr.is_empty() else {}
+	if not l.is_empty() and l.get("durum", "") != "yenik":
+		var alinan: int = 0
+		for id in yr["verilen"]:
+			alinan += Kampanya.toplam(yr["verilen"][id])
+		var oran := minf(1.0, float(Kampanya.toplam(l["birlik"])) / maxf(1.0, float(yr["oz"]) + alinan))
+		for id in yr["verilen"]:
+			var alan: Dictionary = Kampanya.garnizon(yeri()) if int(id) < 0 and not yeri().is_empty() else Kampanya.ordu_bul(int(id)).get("birlik", {})
+			for t in yr["verilen"][id]:
+				var n := mini(int(int(yr["verilen"][id][t]) * oran), int(l["birlik"].get(t, 0)))
+				l["birlik"][t] = int(l["birlik"].get(t, 0)) - n
+				if alan.has(t):
+					alan[t] = int(alan[t]) + n
 	for o in Kampanya.ordular:
 		if o.get("durum", "") == "yardim":
 			o["durum"] = "bekle"
@@ -350,18 +398,31 @@ static func _yardim_gunu(y: Dictionary, gunu: int, notlar: Array[String]) -> voi
 				yr["yola"] = true
 				notlar.append("%s, %d askerle %s yardımına yürüyor." % [l["ad"], K.toplam(l["birlik"]), y["ad"]])
 		return
-	if gunu < 2 or randf() > (0.18 if ilerleme("cember") >= 100.0 else 0.4):
+	var cember := ilerleme("cember") >= 100.0
+	if gunu < (6 if cember else 4) or randf() > (0.1 if cember else 0.22) / (1.0 + int(K.kusatma["kirilan"])):
 		return
 	var k: int = K.yer_krallik(y)
 	var adaylar: Array = K.ordular.filter(func(o): return _uygun_lord(o, k) and o.get("durum", "") != "kusat" and K.toplam(o["birlik"]) >= 8 and (o["konum"] as Vector2).distance_to(y["konum"]) < 100.0)
 	adaylar.sort_custom(func(a, b): return K.toplam(a["birlik"]) > K.toplam(b["birlik"]))
-	adaylar = adaylar.slice(0, 4)
-	if adaylar.is_empty() or adaylar.reduce(func(t, o): return t + K.guc(o), 0.0) < K.guc(K.oyuncu()) * 0.65:
+	# Kuşatanla boy ölçüşecek kadar lord toplanır, bütün krallık değil
+	var bizim: float = K.guc(K.oyuncu())
+	var secilen: Array = []
+	var guc := 0.0
+	for o in adaylar:
+		var go: float = K.guc(o)
+		if secilen.size() < 4 and guc + go <= bizim * 1.2:
+			secilen.append(o)
+			guc += go
+	if secilen.is_empty() and not adaylar.is_empty():
+		secilen = [adaylar.back()]
+		guc = K.guc(adaylar.back())
+	if guc < bizim * 0.65:
 		return
+	adaylar = secilen
 	for o in adaylar:
 		o["durum"] = "yardim"
 		o["yol"] = PackedVector2Array()
-	K.kusatma["yardim"] = {"lider": adaylar[0]["id"], "destek": adaylar.slice(1).map(func(o): return o["id"]), "gun": K.gun(), "yola": false, "surdan": false}
+	K.kusatma["yardim"] = {"lider": adaylar[0]["id"], "destek": adaylar.slice(1).map(func(o): return o["id"]), "gun": K.gun(), "yola": false, "surdan": false, "oz": K.toplam(adaylar[0]["birlik"]), "verilen": {}}
 	notlar.append("%s, %s için yardım ordusu topluyor." % [adaylar[0]["ad"], y["ad"]])
 
 ## Yardıma giden lordun yürüyeceği yer; Vector2.INF: işi bitti.
@@ -378,25 +439,29 @@ static func yardim_hedefi(d: Dictionary) -> Vector2:
 		return l["konum"]
 	# Askerlerini öndere verir, küçük bir maiyetle evine döner
 	var ver: int = Kampanya.toplam(d["birlik"]) - 5
+	yr["verilen"][d["id"]] = {}
 	for t in d["birlik"]:
 		var n := clampi(int(d["birlik"][t]), 0, maxi(0, ver))
 		d["birlik"][t] = int(d["birlik"][t]) - n
 		l["birlik"][t] = int(l["birlik"].get(t, 0)) + n
+		yr["verilen"][d["id"]][t] = n
 		ver -= n
 	yr["destek"].erase(d["id"])
 	return Vector2.INF
 
-## Yardım ordusu kampa vardı: siper bitmediyse garnizonun dörtte biri de dışarı çıkar.
+## Yardım ordusuyla savaş başlıyor: siper bitmediyse garnizonun dörtte biri de dışarı çıkar.
 static func yardim_vardi(d: Dictionary) -> void:
 	var yr: Dictionary = Kampanya.kusatma.get("yardim", {})
 	if yr.is_empty() or int(yr["lider"]) != int(d["id"]) or yr["surdan"] or ilerleme("siper") >= 100.0:
 		return
 	yr["surdan"] = true
+	yr["verilen"][-2] = {}
 	var g: Dictionary = Kampanya.garnizon(yeri())
 	for t in g:
 		var n := int(g[t]) / 4
 		g[t] = int(g[t]) - n
 		d["birlik"][t] = int(d["birlik"].get(t, 0)) + n
+		yr["verilen"][-2][t] = n
 
 # ---------------------------------------------------------------- yapay zekâ kuşatması
 
@@ -423,7 +488,7 @@ static func abluka_hedefi(d: Dictionary) -> Dictionary:
 ## Kuşatan lordun günlük kararı: saldir | teslim | kalk | bekle
 static func yz_gunu(d: Dictionary, y: Dictionary) -> String:
 	var K := Kampanya
-	abluka_gunu(y, 0.8)
+	abluka_gunu(y, TUKETIM_YZ)
 	var a := abluka(y)
 	var g: float = K.guc(d)
 	var s: float = K.guc(K.garnizon_ordusu(y))
@@ -431,7 +496,7 @@ static func yz_gunu(d: Dictionary, y: Dictionary) -> String:
 		return "saldir"
 	if int(a["ac"]) >= 3 and randf() < 0.35:
 		return "teslim"
-	if g < s * 0.9 or K.saat - float(a["basla"]) > YZ_AZAMI_GUN * 24.0:
+	if g < s * 0.9 or (int(a["ac"]) == 0 and K.saat - float(a["basla"]) > YZ_AZAMI_GUN * 24.0):
 		return "kalk"
 	return "bekle"
 
@@ -441,6 +506,8 @@ static func _f(v, az: float, cok: float, yoksa: float) -> float:
 	return clampf(float(v), az, cok) if (v is int or v is float) and is_finite(float(v)) else yoksa
 
 static func abluka_dogrula(y: Dictionary) -> void:
+	if y.has("azik_gun") and not y["azik_gun"] is int:
+		y.erase("azik_gun")
 	if not y.has("abluka"):
 		return
 	var a = y["abluka"]
@@ -457,17 +524,20 @@ static func dogrula(v) -> Dictionary:
 	var g: int = Kampanya.gun()
 	var s: float = Kampanya.saat
 	var d := {"yer": v["yer"], "basla": _f(v.get("basla"), 0.0, s, s), "is": v.get("is") if v.get("is") is String and ISLER.has(v.get("is")) else "merdiven",
-		"isler": {}, "cagri": int(_f(v.get("cagri"), -99, g, -99)), "huruc": int(_f(v.get("huruc"), -99, g, g)), "azik": int(_f(v.get("azik"), -99, g, -99)),
-		"koyler": {}, "yardim": {}, "kirilan": int(_f(v.get("kirilan"), 0, 9, 0)), "bilgi": v.get("bilgi") is bool and v["bilgi"],
+		"isler": {}, "cagri": int(_f(v.get("cagri"), -99, g, -99)), "huruc": int(_f(v.get("huruc"), -99, g, g)),
+		"yardim": {}, "kirilan": int(_f(v.get("kirilan"), 0, 9, 0)), "bilgi": v.get("bilgi") is bool and v["bilgi"],
 		"haber": v.get("haber") if v.get("haber") is String else ""}
 	for i in ISLER:
 		d["isler"][i] = _f(v["isler"].get(i), 0.0, 100.0, 0.0) if v.get("isler") is Dictionary else 0.0
-	if v.get("koyler") is Dictionary:
-		for ad in v["koyler"]:
-			if ad is String and d["koyler"].size() < 60:
-				d["koyler"][ad] = int(_f(v["koyler"][ad], -99, g, -99))
 	var yr = v.get("yardim")
 	if yr is Dictionary and yr.get("lider") is int and yr.get("destek") is Array:
 		d["yardim"] = {"lider": yr["lider"], "destek": yr["destek"].filter(func(x): return x is int), "gun": int(_f(yr.get("gun"), 0, g, g)),
-			"yola": yr.get("yola") is bool and yr["yola"], "surdan": yr.get("surdan") is bool and yr["surdan"]}
+			"yola": yr.get("yola") is bool and yr["yola"], "surdan": yr.get("surdan") is bool and yr["surdan"], "oz": int(_f(yr.get("oz"), 0, 9999, 0)), "verilen": {}}
+		if yr.get("verilen") is Dictionary:
+			for id in yr["verilen"]:
+				if id is int and yr["verilen"][id] is Dictionary:
+					d["yardim"]["verilen"][id] = {}
+					for t in ["piyade", "okcu", "suvari", "atli_okcu"]:
+						if yr["verilen"][id].has(t):
+							d["yardim"]["verilen"][id][t] = int(_f(yr["verilen"][id][t], 0, 999, 0))
 	return d
