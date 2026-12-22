@@ -166,6 +166,16 @@ static func _uyeler(a, sayfa: VBoxContainer) -> void:
 			_kucuk(a, iv, "Lordlar cevap bekliyor!" if int(ih["son"]) > 0 else "%d lord hizip kurdu." % ih["uyeler"].size(), Tema.KIRMIZI)
 		elif K.IcSavas.var_mi():
 			_kucuk(a, iv, K.kr(K.IcSavas.ASI)["ad"], Tema.KIRMIZI)
+	if not K.Hafiza.sozler().is_empty():
+		Ansiklopedi._bolum(a, sayfa, "Verdiğin sözler")
+		for ad in K.Hafiza.sozler():
+			var sz: Dictionary = K.Hafiza.bak(ad)["soz"]
+			Ansiklopedi._satir(a, sayfa, "el", K.Hafiza.SOZLER[sz["tur"]][0], "%s · %d gün" % [ad, maxi(0, int(sz["bitis"]) - K.gun())], Tema.YAZI, "lord", ad)
+			if sz["tur"] == "altin":
+				a._dugme(sayfa, "Sözünü tut · %d altın" % K.Hafiza.SOZ_ALTIN, func():
+					var h: String = K.Hafiza.soz_ode(ad)
+					ac(a, "uyeler")
+					a.kisa_mesaj(h if h != "" else "Sözünü tuttun")).disabled = K.altin < K.Hafiza.SOZ_ALTIN
 	Ansiklopedi._bolum(a, sayfa, "Yoldaşlar (%d / %d)" % [K.yoldaslar.size(), K.Yoldas.azami()])
 	if K.yoldaslar.is_empty():
 		Ansiklopedi._metin(a, sayfa, "Henüz yoldaşın yok. Şehirlerdeki tavernalarda yoldaş bulabilirsin.")

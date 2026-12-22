@@ -1,5 +1,13 @@
 # Devam noktası
 
+**0.73.0 · claude/0.73-hafiza → geliştirme dalı**
+
+- `kod/kampanya/hafiza.gd` (kayıt: `hafiza`, lord adına göre): saygı, korku, güven, son beş anı, üç yengiden sonra rakiplik, üç tür söz (dokunmama, altın, düşmanını yenme) ve huya göre konuşma.
+- Karşılaşılmamış lordun kaydı yoktur ve hiçbir hesabı değiştirmez. Korkan lord oyuncunun ordusunu haritada %35'e kadar güçlü görüp kaçınır, rakip daha gözü karadır; güven ve saygı ikna şansına girer.
+- Test: `hafiza_test`. Telefon yok. Sıradaki: 0.74 atlı, okçuluk ve düello turnuvaları, şampiyona ve sıralama.
+
+## Önceki devam noktası
+
 **0.72.0 · claude/0.72-aile → geliştirme dalı**
 
 - `kod/kampanya/aile.gd` (kayıt: `aile`): yaş, çocuklar, altı hoca, yetişkin çocuğun varis olması ya da başka saraya evlenmesi, emeklilik nasihati, isteğe bağlı kalıcı ölüm, soy ağacı.

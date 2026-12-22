@@ -50,6 +50,7 @@ var _arayuz: HaritaArayuz
 var _karar_sayac := 0.0
 var _kayit_sayac := 0.0
 var _hedef_yer := {}  # oyuncunun gittiği yerleşim
+var _saldiran_biz := false  # son karşılaşmayı oyuncu mu başlattı (söz tutma için)
 var _hedef_ordu := -1  # oyuncunun kovaladığı ordu
 
 # dokunmatik
@@ -1424,6 +1425,8 @@ func _yz_karar(d: Dictionary) -> void:
 		if e["tur"] == "oyuncu" and dist > 4.0 and pusuda:
 			continue
 		var ge: float = K.guc(e)
+		if e["tur"] == "oyuncu" and d["tur"] == "lord":
+			ge *= K.Hafiza.gozunde(d["ad"])
 		if e["tur"] == "oyuncu" and e["kacis"] > K.saat:
 			continue
 		# Haydutlar yüklü tüccarlara daha cesur saldırır
@@ -1501,6 +1504,7 @@ func emri_iptal() -> void:
 	_hedef_ordu = -1
 
 func _karsilasma(d: Dictionary) -> void:
+	_saldiran_biz = _hedef_ordu == d["id"] or K.Kesif.pusuya_dustu(d)
 	emri_iptal()
 	bekliyor = false
 	zaman_hizi = 0
@@ -1509,6 +1513,8 @@ func _karsilasma(d: Dictionary) -> void:
 ## Arayüzden: kuşatma saldırısı
 func kusatma_sec(y: Dictionary, nasil: String) -> void:
 	var o: Dictionary = K.oyuncu()
+	if nasil in ["kendin", "otomatik"]:
+		K.Hafiza.saldirdin(y["sahip"])
 	match nasil:
 		"kendin":
 			K.bekleyen_savas = {"yerlesim": y["ad"], "kurulum": K.kusatma_kurulumu(y)}
@@ -1544,6 +1550,9 @@ func kusatma_sec(y: Dictionary, nasil: String) -> void:
 ## Arayüzden: savaş seçimi
 func savas_sec(d: Dictionary, nasil: String) -> void:
 	var o: Dictionary = K.oyuncu()
+	if d["tur"] == "lord" and nasil != "kac":
+		if _saldiran_biz: K.Hafiza.saldirdin(d["ad"])
+		else: K.Hafiza.saldirdi(d["ad"])
 	match nasil:
 		"kendin":
 			K.bekleyen_savas = {"dusman_id": d["id"], "kurulum": K.savas_kurulumu(d)}

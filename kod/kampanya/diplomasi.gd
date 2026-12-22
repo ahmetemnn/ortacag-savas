@@ -448,7 +448,7 @@ static func masa_kabul(k: int, m: Dictionary) -> String:
 	for ad in v["esir"]:
 		for o in esirleri(k):
 			if o["ad"] == ad:
-				K.esir_birak(o)
+				K.esir_birak(o, karsiliksiz)
 	for ad in v["yer"]:
 		durum()["satis"][ad] = [k, K.gun()]
 		_devret(K.yerlesim_bul(ad), k)
