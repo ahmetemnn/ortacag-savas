@@ -118,7 +118,7 @@ func _ready() -> void:
 	_ad = _rastgele_ad()
 	_kardes = ADLAR[randi() % ADLAR.size()]
 	var zemin := TextureRect.new()
-	zemin.texture = Tema.deri_dokusu()
+	zemin.texture = Tema.ahsap_dokusu()
 	zemin.stretch_mode = TextureRect.STRETCH_TILE
 	zemin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	zemin.modulate = Color(0.3, 0.24, 0.19)

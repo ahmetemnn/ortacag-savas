@@ -2,12 +2,14 @@
 
 **Görsel yenileme · dal gorsel-yenileme (sürüm değil)**
 
-- Kullanıcı beş faz verdi; her faz sonunda durup onay beklenir. Faz 1–4 bitti. Sırada Faz 5: karakter malzemeleri (metal maskesi, gölgede fazla koyu zırh) ve `res://arayuz/ortacag_tema.tres`; kullanıcı onayı bekleniyor. Dal geliştirme dalına birleştirilmedi, web'de yayımlanmadı.
+- Beş fazın hepsi bitti. Dal geliştirme dalına birleştirilmedi, web'de yayımlanmadı; kullanıcı kararı bekleniyor. Sürüm planı 0.61'den kullanıcı isteyince sürer.
+- Faz 5: `araclar/karakter_doku.py` özgün Mixamo dokularını (`araclar/kaynak/`) aydınlatır ve metal/pürüz haritası (`*_orm.png`) üretir; `AskerGorsel._orm_bagla` bağlar, `_parlaklik` kademeyi ayarlar. İskelet ve animasyon aynı. Silah, miğfer ve giysi dokusu `Silahlar._birlesik`; köşe renkli malzeme ten boyasına girmez.
+- Arayüz `arayuz/ortacag_tema.tres` (60 birim taban; `Tema` ekrana ölçekler, proje teması olarak bağlı). `tema_uret` ilk hâline döndürür, elle düzenlemeyi siler. `SusluKutu` dokuyu RID ile çizer, başvuru `Tema`'da tutulmalı.
 - Faz 4: `kod/oyun/kaplama.gd` malzemeleri köşe rengine uyarlar (doku ortalaması bire çekilir, kültür rengi korunur); çatı ve bez UV'si `uv_yaz` ile. Şehir beş malzeme, 60 m parça; eşyalar MultiMesh ve `<ad>_hafif.res` (`esya_hafiflet`). Özgün gltf'ler pakete girmez.
-- Çizim çağrısı (uyumluluk çizicisi, aynı bakış): şehir 123→107, köy 96→103, turnuva 163→165, savaş 242→251, harita 880→881. Web paketi 37,0 MB (0.60 yayını 35,3). Üçgen şehirde yaklaşık iki katı. Telefon yok.
+- Çizim çağrısı (uyumluluk çizicisi, aynı bakış): şehir 123→107, köy 96→103, turnuva 163→165, savaş 242→251, harita 880→881. Web paketi Faz 5 sonunda 35,3 MB (0.60 yayınıyla aynı; karakter dokuları VRAM sıkıştırmalı). Üçgen şehirde yaklaşık iki katı. Telefon yok.
 - Işık: `ortam/*.tres` ve `kod/oyun/atmosfer.gd`; saat ve hava `GunIsigi` ile üstüne biner. Turnuva hep gündüzdür. Gece pozlaması `gece_poz` (şehir 2,8, savaş 2,0, harita 1).
 - `materyaller/` 12 malzeme, `modeller/cevre/` eşyalar (Poly Haven, CC0; çit ve bariyer kodla). Araçlar: `polyhaven_indir.py`, `doku_kucult.py`, `cit_uret`, `esya_hafiflet`; test: `materyal_test`.
-- Karakterlerde zırh, deri ve kumaş aynı yüzeydedir: tek malzeme atama, metal maskesi kullan. İskelet ve animasyonlara dokunma. Hedef iPhone web (Compatibility), paket 35 MB.
+- Bilinen eksikler: atlar düz renk, fenerler gece ışık vermez, telefonda kare hızı ölçülmedi.
 
 ## Önceki devam noktası
 

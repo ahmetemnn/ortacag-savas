@@ -32,7 +32,7 @@ func _kutu(r: Rect2, durum := "normal", u := 60.0) -> void:
 			"panel": k = Tema.panel(u * 0.8, true, 0.9)
 			"secili":
 				k = Tema.dugme(u * 0.8, "pressed")
-				k.zemin = Color(0.6, 0.43, 0.18, 0.92)
+				k.zemin = Color(0.5, 0.35, 0.15, 0.94)
 			"soluk":
 				k = Tema.dugme(u * 0.8, "disabled")
 				k.zemin = Color(0.1, 0.08, 0.06, 0.55)
@@ -45,7 +45,7 @@ func _kutu(r: Rect2, durum := "normal", u := 60.0) -> void:
 ## Yuvarlak düğme: koyu zemin, altın halka
 func _yuvarlak(m: Vector2, r: float, aktif: bool, aktif_renk: Color) -> void:
 	draw_circle(m, r, Color(0.12, 0.09, 0.06, 0.55) if not aktif else Color(aktif_renk, 0.6))
-	draw_arc(m, r - 1.5, 0, TAU, 48, Color(0, 0, 0, 0.7), 3.0, true)
+	draw_arc(m, r - 1.5, 0, TAU, 48, Color(SusluKutu.DEMIR, 0.95), maxf(4.0, r * 0.07), true)
 	draw_arc(m, r - 3.5, 0, TAU, 48, Color(Tema.ALTIN, 0.85), 2.0, true)
 	draw_arc(m, r * 0.86, 0, TAU, 48, Color(Tema.ALTIN, 0.3), 1.0, true)
 
@@ -133,6 +133,7 @@ func _cift_halka(m: Vector2, r: float, can_oran: float, can_renk: Color, guc_ora
 		uc_oran: float, uc_renk: Color, deger: String, etiket: String, etiket_renk: Color, u: float,
 		at_oran := -1.0, at_renk := Color.WHITE) -> void:
 	draw_circle(m, r, Color(0.08, 0.06, 0.04, 0.72))
+	draw_arc(m, r * 1.035, 0, TAU, 56, Color(SusluKutu.DEMIR, 0.95), r * 0.09, true)
 	draw_arc(m, r, 0, TAU, 56, Color(Tema.ALTIN, 0.9), maxf(2.0, r * 0.05), true)
 	var halkalar := [[can_oran, can_renk, 0.18], [guc_oran, guc_renk, 0.11]]
 	if uc_oran >= 0.0:

@@ -28,6 +28,8 @@ func _ready() -> void:
 	for ad in ["cit", "bariyer"]:
 		var m: Mesh = load("res://modeller/cevre/%s/%s.res" % [ad, ad])
 		denetle(m != null and m.get_surface_count() == 1 and m.surface_get_material(0) != null, ad)
+	_karakter()
+	_tema()
 	_kaplama()
 	_atmosfer()
 	for k in ["res://dokular", "res://modeller"]:
@@ -95,6 +97,40 @@ func _kaplama() -> void:
 		for i in m.get_surface_count():
 			u += m.surface_get_arrays(i)[Mesh.ARRAY_INDEX].size() / 3
 		denetle(u > 100 and u <= 2000 and m.get_surface_count() <= 2, "%s hafif: %d üçgen" % [ad, u])
+
+## Faz 5: metal haritası bağlanır, iskelet ve animasyon değişmez, ten boyası giysiye taşmaz
+func _karakter() -> void:
+	for k in [["paladin", 67], ["sovalye", 66], ["okcu", 67]]:
+		var g := AskerGorsel.new()
+		add_child(g)
+		g.kur(k[0], Color.RED)
+		denetle(g.iskelet.get_bone_count() == k[1], "%s kemik sayısı" % k[0])
+		g.gorunum_uygula(7, 2, Color.BLUE, Color.YELLOW)
+		g.beden_uygula({"ten": 1, "sac_tipi": 0})
+		var metal := 0
+		var boyali := 0
+		for mi: MeshInstance3D in g.model.find_children("*", "MeshInstance3D", true, false):
+			for i in mi.mesh.get_surface_count():
+				var m := mi.get_active_material(i)
+				if m is ShaderMaterial:
+					metal += int(m.get_shader_parameter("orm_var") == true)
+					boyali += int(mi.skin == null and m.shader == AskerGorsel._ten_shader)
+				elif m is StandardMaterial3D and m.metallic_texture != null:
+					metal += 1
+		denetle(metal > 0, "%s metal haritası" % k[0])
+		denetle(boyali == 0, "%s ten boyası giysiye taşmaz" % k[0])
+		g.queue_free()
+	denetle(Anims.kutuphane.get_animation_list().size() == 60, "animasyon sayısı")
+
+func _tema() -> void:
+	denetle(ThemeDB.get_project_theme() != null, "tema projeye bağlı")
+	var a := Tema.olustur(60.0)
+	var b := Tema.olustur(120.0)
+	for t in [a, b]:
+		denetle(t.get_stylebox("normal", "Button") is SusluKutu and t.get_stylebox("panel", "PanelContainer") is SusluKutu and t.default_font != null, "tema kutuları")
+	denetle(is_equal_approx(b.get_stylebox("normal", "Button").u, 120.0) and b.default_font_size == 2 * a.default_font_size, "tema ölçeklenir")
+	denetle(is_equal_approx(Tema.kaynak().get_stylebox("normal", "Button").u, Tema.TABAN), "kaynak tema bozulmaz")
+	denetle(Tema.dugme(30.0, "pressed").u == 30.0 and is_equal_approx(Tema.panel(40.0, false, 0.5).zemin.a, 0.5), "kutu üretimi")
 
 func _exr(p: String) -> int:
 	var n := 0

@@ -94,6 +94,9 @@ func kur(model_adi: String, takim_rengi: Color, boya := 0.3, kafa_gizle := false
 		_sayac += 1
 		_bekleme = _sayac % 4  # güncellemeleri karelere yay
 
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			_orm_bagla(mi.get_active_material(i))
 	if boya > 0.0:
 		for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 			for i in mi.mesh.get_surface_count():
@@ -136,6 +139,31 @@ func kur(model_adi: String, takim_rengi: Color, boya := 0.3, kafa_gizle := false
 		_ayak_ik.kur(self, govde, iskelet)
 		_ayak_ik.active = false
 		iskelet.add_child(_ayak_ik)
+
+## Faz 5: renk dokusuna göre metal/pürüz haritası (araclar/karakter_doku.py). Kaynak malzeme bir kez bağlanır,
+## renk ve rütbe kopyaları haritayı kendiliğinden taşır.
+const ORM := {"paladin_0.png": "paladin_orm.png", "knight_0.png": "knight_orm.png", "erika_2.png": "erika_orm.png"}
+static func _orm_bagla(m: Material) -> void:
+	if not m is StandardMaterial3D or m.metallic_texture != null or m.albedo_texture == null:
+		return
+	var ad: String = ORM.get(m.albedo_texture.resource_path.get_file(), "")
+	if ad == "":
+		return
+	var t: Texture2D = load("res://assets/karakterler/" + ad)
+	m.metallic = 0.85
+	m.metallic_texture = t
+	m.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
+	m.roughness = 1.0
+	m.roughness_texture = t
+	m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+
+## Zırh kademesi (0 paslı, 1 bakımlı, 2+ parlak) metal parçaların ışıltısını ayarlar.
+static func _parlaklik(d: StandardMaterial3D, kademe: int) -> void:
+	if d.metallic_texture == null:
+		return
+	kademe = clampi(kademe, 0, 2)
+	d.metallic = [0.5, 0.85, 1.0][kademe]
+	d.roughness = [1.0, 0.95, 0.78][kademe]
 
 var _bekle_anim := "bekle"
 var _v_yumusak := Vector3.ZERO
@@ -683,9 +711,7 @@ func ekipman_gorunumu(zirh: int, migfer: int) -> void:
 				var d: StandardMaterial3D = m.duplicate()
 				var ton: Color = ZIRH_TONU[clampi(migfer if basl else zirh, 0, 3)]
 				d.albedo_color = Color(d.albedo_color.r * ton.r, d.albedo_color.g * ton.g, d.albedo_color.b * ton.b, d.albedo_color.a)
-				if (migfer if basl else zirh) >= 2:
-					d.metallic = 0.35
-					d.roughness = 0.45
+				_parlaklik(d, migfer if basl else zirh)
 				mi.set_surface_override_material(i, d)
 
 	if is_instance_valid(_sac_ek) or is_instance_valid(_sakal_ek):
@@ -748,9 +774,7 @@ func gorunum_uygula(kultur: int, rutbe: int, renk: Color, renk2: Color, ton_uygu
 				if paylas:
 					Savas.ornek.zirh_tonlari[rutbe][mat] = d
 				d.albedo_color = Color(d.albedo_color.r * ton.r, d.albedo_color.g * ton.g, d.albedo_color.b * ton.b, d.albedo_color.a)
-				if rutbe == 2:
-					d.metallic = 0.3
-					d.roughness = 0.5
+				_parlaklik(d, rutbe)
 				mi.set_surface_override_material(i, d)
 
 ## Telefon için: küçük giysi parçaları gölge düşürmez ve uzakta çizilmez.
@@ -821,7 +845,8 @@ func beden_uygula(g: Dictionary) -> void:
 			var mat = mi.get_active_material(i)
 			if mat is ShaderMaterial and mat.shader == _ten_shader:
 				mat = mat.get_meta("asil")
-			if not mat is StandardMaterial3D or (mat as StandardMaterial3D).albedo_texture == null:
+			# Köşe renkli parçalar (miğfer, tabard, silah) bedene ait değildir
+			if not mat is StandardMaterial3D or (mat as StandardMaterial3D).albedo_texture == null or (mat as StandardMaterial3D).vertex_color_use_as_albedo:
 				continue
 			var sm := ShaderMaterial.new()
 			sm.shader = _ten_shader
@@ -850,6 +875,9 @@ func beden_uygula(g: Dictionary) -> void:
 				sm.set_shader_parameter("kirisik", 1.0 if yas == 2 else 0.0)
 			sm.set_shader_parameter("metal", mat.metallic)
 			sm.set_shader_parameter("puruz", mat.roughness)
+			if mat.metallic_texture != null:
+				sm.set_shader_parameter("orm", mat.metallic_texture)
+				sm.set_shader_parameter("orm_var", true)
 			if mat.normal_enabled and mat.normal_texture != null:
 				sm.set_shader_parameter("normal_doku", mat.normal_texture)
 				sm.set_shader_parameter("normal_var", true)
