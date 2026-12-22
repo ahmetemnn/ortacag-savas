@@ -1074,3 +1074,6 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 - Haydut yasakları artık kökene (`baslangic`) değil duruma (`statu`) bakar: affedilen ya da tahta çıkan haydut ticaret yapabilir. Görünüş (`kultur`, `_boluk`) kökene bağlı kaldı.
 - Soygunda savunan ordu "soygun" anahtarı taşır; kaçınca, yenilince ya da gün dönünce haritadan silinir. "avci", "kelle" ve "siginak_baskini" ordularına lordlar karışmaz.
 - `Kanun.azili(k)` yalnız bağımsız oyuncuda geçerlidir ve `oyuncuya_dusman` içinden okunur.
+- Ödül avcısı güç tartmaz, oyuncuyu kovalar (`_avci_karar`); pusu ve sığınak izi kaybettirir. Genel haydut yapay zekâsıyla avcılar hiç saldırmıyordu.
+- Sözleşmenin ilk 30 günü dolunca kayıt "serbest" olur, ayrılmak cezasızdır; eski kayıttaki paralı askerler de serbest başlar.
+- Kefaret yalnız alındığı andaki suçu siler. Azılılıktan doğan düşmanlıkta kuşatma kurmak savaş ilanı sayılır.

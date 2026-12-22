@@ -141,6 +141,9 @@ static func kur(y: Dictionary) -> String:
 	if K.toplam(K.oyuncu()["birlik"]) < 5:
 		return "Kuşatma için en az beş asker gerekir."
 	kaldir()
+	var k: int = K.yer_krallik(y)
+	if K.statu == "bagimsiz" and not K.kisisel_dusman.has(k):
+		K.savas_ilan_et(k)  # yalnız azılı olduğu için düşman sayılan yer: suç soğuyunca kuşatma boşa düşmesin
 	K.Hafiza.saldirdin(y["sahip"])
 	abluka_tut(y)
 	K.kusatma = {"yer": y["ad"], "basla": K.saat, "is": "merdiven", "isler": {"merdiven": 0.0, "siper": 0.0, "cember": 0.0},

@@ -67,7 +67,7 @@ static func ac(a: HaritaArayuz, kaydirma := 0) -> void:
 			a._dugme(s, "Cezanı öde · %d" % N.ceza(k), func(): tazele.call(N.ceza_ode(k), "Adın listeden silindi")).disabled = N.ceza_engeli(k) != ""
 			if N.seviye(k) >= 1:
 				a._dugme(s, "Kefaret iste", func(): tazele.call(N.kefaret_al(k), "%d gün içinde %d haydut çetesi dağıt" % [N.KEFARET_SURE, N.KEFARET_CETE])).disabled = N.kefaret_engeli(k) != ""
-	a._bos_satir(ic, "Suç zamanla unutulur, sığınakta daha çabuk. Aranırken şehir ve kale kapıları kapanır. Azılı sayılırsan o ülkenin orduları peşine düşer; üç ülkede azılı olan bağımsız kişi haydut ilan edilir.")
+	a._bos_satir(ic, "Suç zamanla unutulur, sığınakta daha çabuk. Aranırken şehir ve kale kapıları kapanır. " + String({"bagimsiz": "Azılı sayılırsan o ülkenin orduları peşine düşer; üç ülkede azılı olan haydut ilan edilir.", "haydut": "Haydut reisinin suçu genel af olmadan bütünüyle silinmez."}.get(K.statu, "Bağlı olduğun taç seni ordulardan korur, ama ödül avcılarından korumaz.")))
 	a._dugme(p[3], "Kapat", a._pencere_kapat)
 	a._kaydirilir(ic)
 

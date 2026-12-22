@@ -1520,7 +1520,22 @@ func _yeni_gezinti(d: Dictionary) -> void:
 		hedef = av["konum"] + Vector2(randf_range(-5, 5), randf_range(-5, 5)) if not av.is_empty() else K._bos_kara(d["konum"], 40.0)
 	d["yol"] = K.yol_bul(d["konum"], hedef)
 
+## Ödül avcısı güç tartmaz: izini gördüğü sürece oyuncunun peşinden gider. Pusu ve sığınak izi kaybettirir.
+func _avci_karar(d: Dictionary) -> void:
+	var o: Dictionary = K.oyuncu()
+	var dist: float = (d["konum"] as Vector2).distance_to(o["konum"])
+	if (K.Kesif.pusuda() and dist > 4.0) or K.Kanun.siginakta() or o["kacis"] > K.saat or not K.dusman_mi(d, o):
+		if d["durum"] == "kovala":
+			d["durum"] = "bekle"
+			d["yol"] = PackedVector2Array()
+		return
+	d["durum"] = "kovala"
+	d["takip"] = o["id"]
+
 func _yz_karar(d: Dictionary) -> void:
+	if d.has("avci"):
+		_avci_karar(d)
+		return
 	var g: float = K.guc(d)
 	var en_iyi := {}
 	var en_d := 30.0

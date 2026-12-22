@@ -122,7 +122,7 @@ static func rusvet_ver(y: Dictionary) -> Array:
 # ---------------------------------------------------------------- köy ve yol
 
 static func _yer_kral(y: Dictionary) -> int:
-	return int(y["krallik"])
+	return Kampanya.yer_krallik(y)
 
 static func koy_engeli(y: Dictionary) -> String:
 	var K := Kampanya
@@ -136,6 +136,11 @@ static func koy_engeli(y: Dictionary) -> String:
 	if K.gun() - once < HARAC_ARA:
 		return "Köyde alınacak bir şey kalmadı (%d gün sonra)." % (HARAC_ARA - (K.gun() - once))
 	return ""
+
+## Bağımsız köyün arkasında saray yoktur; bedeli adının lekelenmesidir.
+static func _bagimsiz_bedeli(y: Dictionary, n: int) -> void:
+	if _yer_kral(y) < 0:
+		Kampanya.un = maxi(0, Kampanya.un - n)
 
 ## Savaştaki ülkenin köyünden almak yağma sayılır ama aranma yarıya iner.
 static func _suc_payi(y: Dictionary) -> float:
@@ -157,6 +162,7 @@ static func harac_iste(y: Dictionary) -> Array:
 	var K := Kampanya
 	durum()["harac"][y["ad"]] = K.gun()
 	K.KoyYasami.guven_ekle(y, -20.0)
+	_bagimsiz_bedeli(y, 3)
 	suc(_yer_kral(y), 9.0 * _suc_payi(y), "%s köyünden haraç" % y["ad"])
 	if randf() >= harac_sansi(y):
 		K.moral = maxf(0.0, K.moral - 3.0)
@@ -185,6 +191,7 @@ static func yagma_ordusu(y: Dictionary) -> Dictionary:
 	if koy_engeli(y) != "":
 		return {}
 	durum()["harac"][y["ad"]] = Kampanya.gun()
+	_bagimsiz_bedeli(y, 6)
 	suc(_yer_kral(y), 12.0 * _suc_payi(y), "%s köyüne saldırı" % y["ad"])
 	return _savunan(y["ad"] + " milisi", y["konum"], milis(y), 0.3, {"tur": "yagma", "yer": y["ad"], "pay": _suc_payi(y)})
 
@@ -216,7 +223,9 @@ static func yol_parasi_al(t: Dictionary) -> void:
 
 static func kervan_ordusu(t: Dictionary) -> Dictionary:
 	suc(int(t["krallik"]), 12.0, "kervan baskını")
-	return _savunan("Tüccar kervanı", Kampanya.oyuncu()["konum"], int(t["koruma"]), 0.4, {"tur": "kervan", "krallik": t["krallik"], "yuk": t["yuk"]})
+	var o := _savunan("Tüccar kervanı", Kampanya.oyuncu()["konum"], int(t["koruma"]), 0.4, {"tur": "kervan", "krallik": t["krallik"], "yuk": t["yuk"]})
+	o["baskin"] = true  # pusuya düşmüş sayılır
+	return o
 
 static func _yuk_al(mallar: Dictionary) -> String:
 	var K := Kampanya
@@ -352,6 +361,7 @@ static func genel_af(k: int) -> String:
 	for i in N:
 		durum()["aranma"][i] = 0.0 if i == k else minf(aranma(i), ARANIYOR - 5.0)
 	K.statu = "bagimsiz"
+	K.kisisel_dusman.erase(k)
 	K.iliski[k] = maxi(int(K.iliski[k]), 0)
 	K.haber("Gün %d: %s kan parasını aldı ve affını ilan etti. Artık haydut değilsin." % [K.gun(), K.kr(k)["ad"]])
 	return ""
@@ -366,7 +376,7 @@ static func kefaret_engeli(k: int) -> String:
 static func kefaret_al(k: int) -> String:
 	var h := kefaret_engeli(k)
 	if h == "":
-		durum()["kefaret"] = {"krallik": k, "kalan": KEFARET_CETE, "bitis": Kampanya.gun() + KEFARET_SURE}
+		durum()["kefaret"] = {"krallik": k, "kalan": KEFARET_CETE, "bitis": Kampanya.gun() + KEFARET_SURE, "puan": aranma(k)}
 	return h
 
 static func _kefaret_gunu() -> void:
@@ -530,7 +540,7 @@ static func sozlesme() -> Dictionary:
 		return {}
 	var s: Dictionary = durum()["sozlesme"]
 	if s.is_empty() or int(s["krallik"]) != Kampanya.oyuncu_krallik:  # eski kayıttan süren sözleşme
-		durum()["sozlesme"] = {"krallik": Kampanya.oyuncu_krallik, "bitis": Kampanya.gun() + SOZLESME_SURE, "zafer": 0, "pesin": 0}
+		durum()["sozlesme"] = {"krallik": Kampanya.oyuncu_krallik, "bitis": Kampanya.gun() + SOZLESME_SURE, "zafer": 0, "pesin": 0, "serbest": true}
 	return durum()["sozlesme"]
 
 static func parali_engeli(k: int) -> String:
@@ -542,14 +552,14 @@ static func parali_engeli(k: int) -> String:
 static func parali_basladi(k: int) -> void:
 	Kampanya.Maliye.kalem = "sozlesme"
 	Kampanya.altin += pesinat()
-	durum()["sozlesme"] = {"krallik": k, "bitis": Kampanya.gun() + SOZLESME_SURE, "zafer": 0, "pesin": pesinat()}
+	durum()["sozlesme"] = {"krallik": k, "bitis": Kampanya.gun() + SOZLESME_SURE, "zafer": 0, "pesin": pesinat(), "serbest": false}
 
 ## Süre dolmadan ayrılan peşinatı geri verir, adı çıkar.
 static func parali_ayrildi() -> void:
 	var s := sozlesme()
 	if s.is_empty():
 		return
-	if Kampanya.gun() < int(s["bitis"]):
+	if Kampanya.gun() < int(s["bitis"]) and not s.get("serbest", false):  # ilk süresini dolduran cezasız ayrılır
 		Kampanya.Maliye.kalem = "sozlesme"
 		Kampanya.altin = maxi(0, Kampanya.altin - int(s["pesin"]))
 		Kampanya.iliski_degistir(int(s["krallik"]), -12)
@@ -577,7 +587,7 @@ static func _sozlesme_gunu() -> void:
 		K.haber("Gün %d: Sözleşme süren doldu. %d zafer için %d altın prim aldın, bölüğünün adı yayılıyor. Sözleşme yenilendi." % [K.gun(), int(s["zafer"]), prim])
 	else:
 		K.haber("Gün %d: Sözleşme süren doldu ama gösterecek zaferin yok. Prim alamadın, sözleşme yenilendi." % K.gun())
-	durum()["sozlesme"] = {"krallik": s["krallik"], "bitis": K.gun() + SOZLESME_SURE, "zafer": 0, "pesin": 0}
+	durum()["sozlesme"] = {"krallik": s["krallik"], "bitis": K.gun() + SOZLESME_SURE, "zafer": 0, "pesin": 0, "serbest": true}
 
 # ---------------------------------------------------------------- olaylar
 
@@ -609,13 +619,20 @@ static func yendin(d: Dictionary) -> bool:
 	if d["tur"] == "haydut" and not f.is_empty():
 		f["kalan"] = int(f["kalan"]) - 1
 		if int(f["kalan"]) <= 0:
-			durum()["aranma"][int(f["krallik"])] = 0.0
+			# Yalnız kefaret alındığındaki suç silinir; sonradan işlenen kalır
+			durum()["aranma"][int(f["krallik"])] = maxf(0.0, aranma(int(f["krallik"])) - float(f["puan"]))
 			durum()["kefaret"] = {}
-			K.haber("Gün %d: Kefaretini tamamladın. %s adını listeden sildi." % [K.gun(), K.kr(f["krallik"])["ad"]])
+			K.haber("Gün %d: Kefaretini tamamladın. %s eski suçlarını listeden sildi." % [K.gun(), K.kr(f["krallik"])["ad"]])
 	var s := sozlesme()
 	if not s.is_empty() and int(d.get("krallik", -1)) >= 0 and K.savasta(K.oyuncu_krallik, int(d["krallik"])):
 		s["zafer"] = int(s["zafer"]) + 1
 	return false
+
+## Paralı askerin aldığı kale ya da şehir iki zafer sayılır.
+static func fethetti() -> void:
+	var s := sozlesme()
+	if not s.is_empty():
+		s["zafer"] = int(s["zafer"]) + 2
 
 ## Kaçılan ya da kaybedilen soygunda savunanlar haritada kalmaz.
 static func dagit(d: Dictionary) -> void:
@@ -675,7 +692,7 @@ static func dogrula(v) -> Dictionary:
 		d["kelle"] = {"ad": t["ad"], "id": t["id"], "odul": _t(t.get("odul"), 0, 2000, 100), "krallik": t["krallik"], "bitis": _t(t.get("bitis"), 0, g + KELLE_SURE, g)}
 	var f = v.get("kefaret")
 	if f is Dictionary and f.get("krallik") is int and f["krallik"] >= 0 and f["krallik"] < N:
-		d["kefaret"] = {"krallik": f["krallik"], "kalan": _t(f.get("kalan"), 1, KEFARET_CETE, KEFARET_CETE), "bitis": _t(f.get("bitis"), 0, g + KEFARET_SURE, g)}
+		d["kefaret"] = {"krallik": f["krallik"], "kalan": _t(f.get("kalan"), 1, KEFARET_CETE, KEFARET_CETE), "bitis": _t(f.get("bitis"), 0, g + KEFARET_SURE, g), "puan": float(_t(f.get("puan"), 0, 100, 100))}
 	var s = v.get("siginak")
 	if s is Dictionary and s.get("konum") is Vector2 and (s["konum"] as Vector2).is_finite():
 		var sv := _t(s.get("seviye"), 1, SIGINAK.size() - 1, 1)
@@ -683,5 +700,5 @@ static func dogrula(v) -> Dictionary:
 			"gun": _t(s.get("gun"), 0, g, g), "baskin": _t(s.get("baskin"), 0, g + BASKIN_SURE, 0)}
 	var z = v.get("sozlesme")
 	if z is Dictionary and z.get("krallik") is int:
-		d["sozlesme"] = {"krallik": z["krallik"], "bitis": _t(z.get("bitis"), 0, g + SOZLESME_SURE, g), "zafer": _t(z.get("zafer"), 0, 999, 0), "pesin": _t(z.get("pesin"), 0, 1000, 0)}
+		d["sozlesme"] = {"krallik": z["krallik"], "bitis": _t(z.get("bitis"), 0, g + SOZLESME_SURE, g), "zafer": _t(z.get("zafer"), 0, 999, 0), "pesin": _t(z.get("pesin"), 0, 1000, 0), "serbest": z.get("serbest") is bool and z["serbest"]}
 	return d
