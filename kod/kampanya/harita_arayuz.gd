@@ -2523,6 +2523,11 @@ func _icsavas_penceresi(kaydirma := 0) -> void:
 			kisa_mesaj(hata if hata != "" else basari, 3.5)
 	var onay := func(baslik: String, metin: String, is_: Callable, basari: String):
 		_pencere_ac(baslik, metin, [[baslik, func(): tazele.call(is_.call(), basari)], ["Vazgeç", func(): _icsavas_penceresi(_kayma())]], 12.0)
+	if t.is_empty() and K.Gecmis.etki("taht") > 0.0 and K.statu != "kral":
+		var s := _kart_kutusu(ic)
+		var e: String = I.taht_engeli()
+		_isletme_yazisi(s, "Tahtını iste · %d altın\n%s ikiye bölünür, eski dostların senin yanında savaşır. Yirmi günden sonra güç payınız %%55'i geçerse bütün krallık senin olur.%s" % [K.Gecmis.TAHT_BEDEL, K.kr(clampi(K.oyuncu_koken, 0, 7))["ad"], "\n" + e if e != "" else ""])
+		_dugme(s, "Sancağı kaldır", func(): onay.call("Sancağı kaldır", "Geri dönüşü yok: yenilirsen bütün toprağını kaybedersin.", I.taht_iste, "Taht savaşı başladı")).disabled = e != ""
 	if not t.is_empty():
 		var a: int = t["ana"]
 		var benim: bool = a == K.OYUNCU_K
@@ -2561,9 +2566,11 @@ func _icsavas_penceresi(kaydirma := 0) -> void:
 			_isletme_yazisi(s2, "Kılıçla geri al\nKendi toprağın sayıldığı için halk ve saraylar bunu yadırgamaz.")
 			_dugme(s2, "Savaş aç", func(): tazele.call(I.geri_al(), "Sancaklar kalktı"))
 		else:
-			_bos_satir(ic, "%s krallığı ikiye bölündü. Yirmi beş günden sonra ya taht el değiştirir, ya ayaklanma bastırılır, ya da asiler ayrı bir beylik olur." % K.kr(a)["ad"] if t["hal"] == "savas" else "%s, %s krallığından ayrıldı. İki taraf bir gün yeniden birleşebilir." % [t["lider"], K.kr(a)["ad"]])
+			_bos_satir(ic, "Tahtın için savaşıyorsun. Yirmi günden sonra güç payınız yüzde 55'i geçerse taht senin. Altmışıncı günde payınız yüzde 30'un altındaysa her şeyi kaybedersin, üstündeyse elindeki yarıyla kendi krallığını kurarsın." if t.get("prens", false) and K.oyuncu_krallik == I.ASI else "%s krallığı ikiye bölündü. Yirmi beş günden sonra ya taht el değiştirir, ya ayaklanma bastırılır, ya da asiler ayrı bir beylik olur." % K.kr(a)["ad"] if t["hal"] == "savas" else "%s, %s krallığından ayrıldı. İki taraf bir gün yeniden birleşebilir." % [t["lider"], K.kr(a)["ad"]])
 			if t["hal"] == "savas":
 				for x in [["tac", "Tahta yardım et", K.kr(a)["ad"]], ["asi", "Asilere yardım et", K.kr(I.ASI)["ad"]]]:
+					if x[0] == "tac" and K.oyuncu_krallik == I.ASI:  # savaştığın tarafa yardım edilmez
+						continue
 					var s := _kart_kutusu(ic)
 					_isletme_yazisi(s, "%s · %d altın · %d/3\n%s tarafına on beş asker gider, kazanma olasılığı artar. Kazanırsa seni hatırlar, öteki taraf darılır." % [x[1], I.YARDIM_BEDEL, t["yardim"][x[0]], x[2]])
 					_dugme(s, "Yolla", func(): tazele.call(I.yardim_et(x[0]), "Yardım yola çıktı")).disabled = K.altin < I.YARDIM_BEDEL
@@ -2903,6 +2910,13 @@ func karakter_penceresi() -> void:
 	ek.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ek.add_theme_font_size_override("font_size", int(u * 0.28))
 	sag.add_child(ek)
+	if K.gecmis != "":
+		var gl := Label.new()
+		var kk: Array = K.Gecmis.KULTUR[clampi(K.oyuncu_koken, 0, 7)]
+		gl.text = "%s: %s. %s: %s." % [K.Gecmis.bilgi()["ad"], K.Gecmis.bilgi()["iz"], kk[0], kk[1]]
+		gl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		gl.add_theme_font_size_override("font_size", int(u * 0.28))
+		sag.add_child(gl)
 	var sl := Label.new()
 	sl.text = "Silahın: %s" % SILAH_ADI[Ayarlar.SILAH_SINIFLARI[Ayarlar.silah_indisi()]]
 	sl.modulate = Color(1, 0.85, 0.55)
@@ -3129,7 +3143,7 @@ func _turnuva_katil(y: Dictionary, bahis: int) -> String:
 
 func _turnuva_penceresi(y: Dictionary) -> void:
 	var K = Kampanya
-	var metin := "%s arenasında 16 savaşçılık turnuva, 4 tur:\n1. tur 4 takım × 4 kişi · 2. tur 4 takım × 2 kişi · Yarı final herkes kendi için (4 kişi) · Final bire bir.\nFinale kadar son iki takım tur atlar ve +2 ün kazanırsın. Yere düşsen bile takımın seni taşıyabilir. Finalde son ayakta kalan kazanır. Her turda herkese aynı silah verilir.\n\nGiriş ücreti: %d altın · Şampiyonluk ödülü: %d altın, +15 ün ve bir ekipman armağanı.\nKendi zaferine bahis koyabilirsin: şampiyon olursan bahsin 4 katını alırsın.\n\nAltının: %d" % [y["ad"], K.TURNUVA_UCRETI, K.TURNUVA_ODULU, K.altin]
+	var metin := "%s arenasında 16 savaşçılık turnuva, 4 tur:\n1. tur 4 takım × 4 kişi · 2. tur 4 takım × 2 kişi · Yarı final herkes kendi için (4 kişi) · Final bire bir.\nFinale kadar son iki takım tur atlar ve +2 ün kazanırsın. Yere düşsen bile takımın seni taşıyabilir. Finalde son ayakta kalan kazanır. Her turda herkese aynı silah verilir.\n\nGiriş ücreti: %d altın · Şampiyonluk ödülü: %d altın, +15 ün ve bir ekipman armağanı.\nKendi zaferine bahis koyabilirsin: şampiyon olursan bahsin 4 katını alırsın.\n\nAltının: %d" % [y["ad"], K.TURNUVA_UCRETI, int(K.TURNUVA_ODULU * K.Gecmis.artis("turnuva")), K.altin]
 	var dugmeler := []
 	for bahis: int in [0, 100, 300]:
 		var bh := bahis

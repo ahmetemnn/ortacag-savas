@@ -1,5 +1,13 @@
 # Devam noktası
 
+**0.70.0 · claude/0.70-kultur-gecmis → geliştirme dalı, web yayını**
+
+- `kod/kampanya/gecmis.gd`: on geçmiş (köylü, avcı, tüccar, paralı asker, haydut, demirci, soylu, sürgün prens, yoksul şövalye, göçebe) ve sekiz kültür özelliği. `Kampanya.gecmis` boşsa (eski kayıt) hiçbir etkisi yoktur; `bas` alanı eski dört başlangıç türüne bağlar.
+- Sürgün prens 80 ün ve 600 altınla taht savaşı başlatır (`IcSavas.taht_iste`): kökenindeki krallık bölünür, sonucu zar değil güç payı belirler.
+- Test: `gecmis_test`. Telefon yok. Sıradaki: 0.71 on sekiz beceri ve 120 yetenek.
+
+## Önceki devam noktası
+
 **0.69.0 · claude/0.69-ic-savas → geliştirme dalı**
 
 - `kod/kampanya/icsavas.gd` (kayıt: `icsavas`): oyuncunun krallığında lord hizbi, istek, üye koparma, iç savaş, ayrılığı tanıma, sözle ya da kılıçla yeniden birleşme; yabancı krallıklarda ayaklanma, taht değişimi, kopuş, yardım ve saf değiştirme; sürgündeki iddiacılar.

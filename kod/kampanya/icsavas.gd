@@ -51,7 +51,7 @@ static func dogrula(v) -> Dictionary:
 	var t = v.get("taraf")
 	if t is Dictionary and t.get("hal") in ["savas", "kopuk", "karar"] and t.get("lider") is String and _i(t.get("ana"), -1, 99, -1) in range(0, 9):
 		var y = t.get("yardim")
-		d["taraf"] = {"hal": t["hal"], "ana": int(t["ana"]), "lider": t["lider"], "gun": _i(t.get("gun"), 0, g, g), "teklif": _i(t.get("teklif"), 0, g + 200, 0), "yardim_gun": _i(t.get("yardim_gun"), 0, g, 0), "saf": t.get("saf") == true,
+		d["taraf"] = {"hal": t["hal"], "ana": int(t["ana"]), "lider": t["lider"], "gun": _i(t.get("gun"), 0, g, g), "teklif": _i(t.get("teklif"), 0, g + 200, 0), "yardim_gun": _i(t.get("yardim_gun"), 0, g, 0), "saf": t.get("saf") == true, "prens": t.get("prens") == true,
 			"yardim": {"asi": _i(y.get("asi"), 0, 3, 0), "tac": _i(y.get("tac"), 0, 3, 0)} if y is Dictionary else {"asi": 0, "tac": 0}}
 	if v.get("surgun") is Array:
 		for s in v["surgun"].slice(0, SURGUN_AZAMI):
@@ -337,7 +337,7 @@ static func basla(k: int, lider: String, uyeler: Array) -> bool:
 	var d := durum()
 	if var_mi() or not K.yasiyor(k):
 		return false
-	d["taraf"] = {"hal": "savas", "ana": k, "lider": lider, "gun": K.gun(), "yardim": {"asi": 0, "tac": 0}, "teklif": K.gun() + TEKLIF_GUN, "yardim_gun": 0, "saf": false}
+	d["taraf"] = {"hal": "savas", "ana": k, "lider": lider, "gun": K.gun(), "yardim": {"asi": 0, "tac": 0}, "teklif": K.gun() + TEKLIF_GUN, "yardim_gun": 0, "saf": false, "prens": false}
 	var u: Array = uyeler.duplicate()
 	if not u.has(lider):
 		u.append(lider)
@@ -504,6 +504,9 @@ static func _taht_degisti() -> void:
 	var yeni := _onder()
 	_yardim_karsiligi("asi")
 	var yanda: bool = K.oyuncu_krallik == ASI
+	if yanda and t.get("prens", false):
+		_prens_kazandi(true)
+		return
 	if K.yikik.has(k):
 		K.yikik.erase(k)
 	_kapat(k)
@@ -529,6 +532,14 @@ static func _bastirildi() -> void:
 	_yardim_karsiligi("tac")
 	var yanda: bool = K.oyuncu_krallik == ASI
 	var o := _onder()
+	var prens: bool = yanda and t.get("prens", false)
+	if prens:  # yenilen prens toprağını bırakıp yeniden yola düşer
+		for y in K.yerlesimler:
+			if y["sahip"] == "Sen":
+				y["sahip"] = hukumdar(k)
+		K.oyuncu_krallik = -1
+		K.statu = "bagimsiz"
+		K.haber("Gün %d: Tahtın için kalkan sancaklar düştü. Sağ kalanlarınla yeniden yoldasın." % K.gun())
 	_kapat(k)
 	var gitti: bool = not o.is_empty() and not o.get("esir", false)
 	if gitti:
@@ -540,6 +551,9 @@ static func _bastirildi() -> void:
 static func _kopus() -> void:
 	var K := Kampanya
 	var t := taraf()
+	if t.get("prens", false) and K.oyuncu_krallik == ASI:
+		_prens_kazandi(false)
+		return
 	K.savaslar = K.savaslar.filter(func(s): return not (ic(s) and (int(s[0]) == int(t["ana"]) or int(s[1]) == int(t["ana"]))))
 	t["hal"] = "kopuk"
 	t["gun"] = K.gun()
@@ -633,6 +647,16 @@ static func _taraf_gunu() -> void:
 	if kaleler(k).is_empty():
 		_taht_degisti()
 		return
+	if t.get("prens", false) and K.oyuncu_krallik == ASI:
+		# Prensin savaşını zar değil güç bitirir
+		if sure >= 20 and asi_orani() >= 0.55:
+			_taht_degisti()
+		elif sure >= 60:
+			if asi_orani() >= 0.3:
+				_kopus()
+			else:
+				_bastirildi()
+		return
 	if sure >= 25 and randf() < 0.06:
 		var p := clampf(asi_orani() + 0.06 * (int(t["yardim"]["asi"]) - int(t["yardim"]["tac"])), 0.05, 0.95)
 		var z := randf()
@@ -642,6 +666,78 @@ static func _taraf_gunu() -> void:
 			_kopus()
 		else:
 			_bastirildi()
+
+# ---------------------------------------------------------------- sürgün prens (0.70)
+
+static func taht_engeli() -> String:
+	var K := Kampanya
+	var G := K.Gecmis
+	var k: int = clampi(K.oyuncu_koken, 0, 7)
+	if G.etki("taht") <= 0.0:
+		return "Bir taht iddian yok."
+	if K.statu != "bagimsiz":
+		return "Tahtını istemek için kimseye bağlı olmamalısın."
+	if not _ayrilabilir(k):
+		return "%s tahtı artık istenecek halde değil." % K.kr(k)["ad"]
+	if var_mi():
+		return "Dünyada başka bir ayrılık sürüyor, sıranı bekle."
+	if K.gun() < int(durum()["gun"]):
+		return "Eski dostların %d gün daha hazırlanmak istiyor." % (int(durum()["gun"]) - K.gun())
+	if K.un < G.TAHT_UN:
+		return "En az %d ün gerekli (şu an %d)." % [G.TAHT_UN, K.un]
+	if K.altin < G.TAHT_BEDEL:
+		return "%d altın gerekli." % G.TAHT_BEDEL
+	return ""
+
+## Prens sancağını kaldırır: kökenindeki krallık bölünür, oyuncu asilerin yanında savaşır.
+static func taht_iste() -> String:
+	var K := Kampanya
+	if taht_engeli() != "":
+		return taht_engeli()
+	var k: int = clampi(K.oyuncu_koken, 0, 7)
+	if not yz_ayaklan(k):
+		return "Kimse sancağının altına gelmedi."
+	K.Maliye.isle("diplomasi", -K.Gecmis.TAHT_BEDEL)
+	taraf()["prens"] = true
+	taraf()["saf"] = true
+	K.statu = "vasal"
+	K.oyuncu_krallik = ASI
+	K.kisisel_dusman.clear()
+	K.iliski_degistir(k, -40)
+	K.haber("Gün %d: Tahtını geri istedin! %s ve eski dostların sancağının altında toplandı." % [K.gun(), taraf()["lider"]])
+	return ""
+
+## tam: bütün krallık senin; değilse yalnız elindeki yarı.
+static func _prens_kazandi(tam: bool) -> void:
+	var K := Kampanya
+	var k := ana()
+	var eski := _lord(hukumdar(k)) if tam else {}
+	var ad: String = K.kr(k)["ad"]
+	K.krallik_kur(ad if tam else "Yeni " + ad)
+	if tam:
+		var kral := hukumdar(k)
+		for y in K.yerlesimler:
+			if K.yer_krallik(y) == k:
+				if y["sahip"] == kral:
+					y["sahip"] = "Sen"
+				_yer(y, K.OYUNCU_K)
+		if not eski.is_empty() and int(eski["krallik"]) == k:
+			K.ordular.erase(eski)
+		for o in lordlar(k):
+			_lord_tasi(o, K.OYUNCU_K)
+			K.Soylular.kayit(o["ad"])["bag"] = 45.0
+		K.savaslar = K.savaslar.filter(func(s): return int(s[0]) != k and int(s[1]) != k)
+		if not K.yikik.has(k):
+			K.yikik.append(k)
+	for o in lordlar(ASI):
+		K.Soylular.kayit(o["ad"])["bag"] = 65.0
+	_kapat(K.OYUNCU_K)
+	if not K.yerlesimler.any(func(y): return int(y["krallik"]) == K.OYUNCU_K and y["sahip"] == "Sen"):
+		var l := kaleler(K.OYUNCU_K)
+		if not l.is_empty():
+			l[0]["sahip"] = "Sen"
+	K.un += 30
+	K.haber("Gün %d: %s" % [K.gun(), "Babanın tahtına oturdun. %s artık senin!" % ad if tam else "%s ikiye bölündü. Senin yarında senin sancağın dalgalanıyor." % ad])
 
 # ---------------------------------------------------------------- oyuncunun kararları
 

@@ -72,10 +72,13 @@ const ADLAR := ["Aren", "Bors", "Caldan", "Doran", "Edric", "Fenric", "Garran", 
 	"Marden", "Noran", "Orvik", "Perrin", "Raskel", "Seran", "Torvald", "Ulric", "Varen", "Wendel", "Yorick", "Zarek"]
 const LAKAPLAR := ["Demirel", "Kızılsakal", "Taşyürek", "Kurtoğlu", "Akdoğan", "Karayel", "Ulubey", "Sarıyele", "Dağlı", "Gökbörü"]
 
+const Gecmis := preload("res://kod/kampanya/gecmis.gd")
 var K = Kampanya
 var _u := 60.0
 var _adim := 0
-var _bas := "parali"
+var _gecmis := "parali"
+var _bas: String:  # geçmişin dayandığı eski başlangıç türü
+	get: return Gecmis.LISTE[_gecmis]["bas"]
 var _koken := 7
 var _model := "paladin"
 var _silah := 0
@@ -584,14 +587,14 @@ func _goster() -> void:
 func _koken_adimi() -> void:
 	_baslik("Nasıl başlıyorsun?")
 	var g := _izgara(2)
-	for a in ["parali", "lord", "haydut", "tuccar"]:
-		var bilgi: Dictionary = K.BASLANGICLAR[a]
-		var bb := _secenek(g, "%s\n%s" % [bilgi["ad"], bilgi["tarif"]], _bas == a, func():
-			_bas = a
-			_goster(), Vector2(_u * 3.45, _u * 1.45))
+	for a in Gecmis.LISTE:
+		var bilgi: Dictionary = Gecmis.LISTE[a]
+		var bb := _secenek(g, "%s\n%s\n» %s" % [bilgi["ad"], bilgi["tarif"], bilgi["iz"]], _gecmis == a, func():
+			_gecmis = a
+			_goster_kaydirmadan(), Vector2(_u * 3.45, _u * 1.75))
 		bb.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_baslik("Bağlı olacağın krallık" if _bas == "lord" else "Nereden geliyorsun?")
-	_metin("Küçük lord olarak bu krallığın bir köyüyle başlarsın." if _bas == "lord" else "Bu krallıkla ilişkin +10 başlar; ilk renklerin oradan gelir.", 0.21, Color(0.8, 0.75, 0.65))
+	_metin("Küçük lord olarak bu krallığın bir köyüyle başlarsın." if _bas == "lord" else "Tahtını elinden alan krallık. İlişkin −40 başlar." if _gecmis == "prens" else "Bu krallıkla ilişkin +10 başlar; ilk renklerin oradan gelir.", 0.21, Color(0.8, 0.75, 0.65))
 	var g2 := _izgara(4)
 	for i in K.KRALLIKLAR.size():
 		var kr: Dictionary = K.KRALLIKLAR[i]
@@ -599,7 +602,7 @@ func _koken_adimi() -> void:
 			_koken = i
 			_kokene_gore_renk()
 			_goster(), Vector2(_u * 1.68, _u * 0.62), (kr["renk"] as Color).darkened(0.15))
-	_metin(String(K.KRALLIKLAR[_koken]["tarif"]), 0.22)
+	_metin("%s\nKültür özelliği · %s: %s" % [K.KRALLIKLAR[_koken]["tarif"], Gecmis.KULTUR[_koken][0], Gecmis.KULTUR[_koken][1]], 0.22)
 
 func _secim(evre: String) -> Array:
 	for o in EVRELER[evre][2]:
@@ -893,8 +896,7 @@ func _kalan_puan() -> int:
 
 func _temel_ozellik() -> Dictionary:
 	var oz := {"kuvvet": 2, "ceviklik": 2, "dayaniklilik": 2, "kurnazlik": 2, "karizma": 2, "zeka": 2}
-	var ek: Dictionary = {"lord": {"karizma": 2, "dayaniklilik": 1}, "tuccar": {"karizma": 2, "kurnazlik": 1},
-		"haydut": {"kuvvet": 1, "kurnazlik": 2}}.get(_bas, {"kuvvet": 2, "ceviklik": 1})
+	var ek: Dictionary = Gecmis.LISTE[_gecmis]["ozellik"]
 	for o in ek:
 		oz[o] += ek[o]
 	for evre in EVRE_SIRASI:
@@ -991,7 +993,7 @@ func _ad_adimi() -> void:
 	_baslik("Hayat hikâyen")
 	_metin(_ad + ". " + _hikaye(), 0.22, Color(0.9, 0.85, 0.74))
 	_baslik("Özet")
-	var bilgi: Dictionary = K.BASLANGICLAR[_bas]
+	var bilgi: Dictionary = Gecmis.LISTE[_gecmis]
 	var kr: Dictionary = K.KRALLIKLAR[_koken]
 	var oz := _temel_ozellik()
 	var oz_metin := []
@@ -1039,7 +1041,7 @@ func _onizleme() -> void:
 	_kamera_ayarla()
 	_kask_goster()
 	_ozet_guncelle()
-	_hikaye_etiket.text = _hikaye(_adim) if _adim >= 2 else ("%s kökenli · %s" % [K.KRALLIKLAR[_koken]["ad"], K.BASLANGICLAR[_bas]["ad"]])
+	_hikaye_etiket.text = _hikaye(_adim) if _adim >= 2 else ("%s kökenli · %s" % [K.KRALLIKLAR[_koken]["ad"], Gecmis.LISTE[_gecmis]["ad"]])
 
 func _basla() -> void:
 	if _ad == "":
@@ -1054,7 +1056,7 @@ func _basla() -> void:
 	K.oyuncu_koken = _koken
 	K.oyuncu_hikaye = _ad + ". " + _hikaye()
 	Ayarlar.ata("oyuncu_silah", _silah)
-	K.yeni_oyun(_bas, _koken if _bas == "lord" else -1, false)
+	K.yeni_oyun(_bas, _koken if _bas == "lord" else -1, false, _gecmis)
 	var temel := _temel_ozellik()
 	for o in K.OZELLIKLER:
 		K.ozellik[o] = clampi(int(temel[o]) + int(_ek[o]), 1, K.OZELLIK_SINIRI)
@@ -1068,7 +1070,7 @@ func _basla() -> void:
 		if ek.has("iliski"):
 			K.iliski_degistir(_koken, int(ek["iliski"]))
 	if _bas != "lord":
-		K.iliski_degistir(_koken, 10)
+		K.iliski_degistir(_koken, -40 if _gecmis == "prens" else 10)
 	K.gorev_baslat(_evre["olay"], {"kardes": _kardes})
 	K.kaydet()
 	get_tree().change_scene_to_file("res://sahneler/harita.tscn")
