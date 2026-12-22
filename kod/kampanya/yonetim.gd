@@ -72,16 +72,20 @@ static func dogrula(v) -> Dictionary:
 		for ad in KANUNLAR:
 			if v["kanun"].get(ad) is int:
 				d["kanun"][ad] = clampi(v["kanun"][ad], 0, 2)
+	if v.get("kulis") is Array:
+		d["kulis"] = v["kulis"].filter(func(x): return x is String)
 	d["kuruldu"] = v.get("kuruldu") is bool and v["kuruldu"] and d["bicim"] != ""
 	return d
 
 # ---------------------------------------------------------------- etkiler
 
 static func etki(ad: String) -> float:
-	if not kral() or Kampanya.taht.is_empty():
+	if not kral():
 		return 0.0
+	var t: float = Kampanya.Soylular.etki(ad)
+	if Kampanya.taht.is_empty():
+		return t
 	var d := durum()
-	var t := 0.0
 	if d["bicim"] != "":
 		t += float(BICIMLER[d["bicim"]]["etki"].get(ad, 0))
 	for k in KANUNLAR:
@@ -250,6 +254,19 @@ static func kanun_oylari(ad: String, kademe: int) -> Array:
 static func _oy_esigi(ad: String, kademe: int, uye: int) -> float:
 	return absi(hash("oy:%s:%d:%d" % [ad, kademe, uye])) % 61 / 10.0 - 1.0
 
+## Bütün oylar: üç meclis üyesi, en az üç lord varsa lordlar da. [[ad, evet, ikna edilebilir]]
+static func meclis(ad: String, kademe: int) -> Array:
+	var yeni: Dictionary = KANUNLAR[ad][1][kademe][1]
+	var eski: Dictionary = KANUNLAR[ad][1][int(durum()["kanun"][ad])][1]
+	var fark := {}
+	for k in yeni.keys() + eski.keys():
+		fark[k] = float(yeni.get(k, 0)) - float(eski.get(k, 0))
+	return Kampanya.Soylular.oylar(kanun_oylari(ad, kademe), fark)
+
+static func cogunluk(ad: String, kademe: int) -> bool:
+	var l := meclis(ad, kademe)
+	return l.filter(func(o): return o[1]).size() * 2 > l.size()
+
 static func kanun_engeli(ad: String, kademe: int) -> String:
 	var K := Kampanya
 	var d := durum()
@@ -263,7 +280,7 @@ static func kanun_engeli(ad: String, kademe: int) -> String:
 	if kalan > 0:
 		return "Yeni kanun için %d gün bekle." % kalan
 	# Eski düzene dönmek için çoğunluk aranmaz: kötü kanun krallığı kilitlemesin
-	if d["bicim"] != "mutlak" and kademe != 1 and kanun_oylari(ad, kademe).count(true) < 2:
+	if d["bicim"] != "mutlak" and kademe != 1 and not cogunluk(ad, kademe):
 		return "Konseyde çoğunluk yok."
 	return ""
 
@@ -273,10 +290,11 @@ static func kanun_cikar(ad: String, kademe: int) -> String:
 		return h
 	var K := Kampanya
 	var d := durum()
-	if d["bicim"] == "mutlak" and kademe != 1 and kanun_oylari(ad, kademe).count(true) < 2:
+	if d["bicim"] == "mutlak" and kademe != 1 and not cogunluk(ad, kademe):
 		K.destek = maxi(0, K.destek - 5)  # konseye rağmen
 	d["kanun"][ad] = kademe
 	d["kanun_gun"] = K.gun()
+	d.erase("kulis")
 	K.haber("Gün %d: Yeni kanun: %s, \"%s\"." % [K.gun(), KANUNLAR[ad][0].to_lower(), KANUNLAR[ad][1][kademe][0]])
 	return ""
 

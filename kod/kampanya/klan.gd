@@ -292,6 +292,8 @@ static func _gelir(a, sayfa: VBoxContainer) -> void:
 		gelir.append(["%s imtiyazı" % ad, K.Ticaret.imtiyaz_geliri(ad)])
 	if K.statu == "parali":
 		gelir.append(["Paralı asker ücreti", K.parali_ucret()])
+	if K.Soylular.krallik_vergisi() > 0:
+		gelir.append(["Krallık vergisi", K.Soylular.krallik_vergisi()])
 	# Yönetim, yasa, isyan ve hazinedarın toplam gelire etkisi
 	var fark: int = K.gunluk_gelir()
 	for g in gelir:
@@ -477,6 +479,12 @@ static func _taht(a, sayfa: VBoxContainer) -> void:
 	var T = K.Yonetim
 	var d: Dictionary = T.durum()
 	var g := _izgara(a, sayfa)
+	var kuskun: Array = K.Soylular.lordlar().filter(func(o): return K.Soylular.bag(o["ad"]) < K.Soylular.KUSKUN)
+	var v2 := _kart(a, _hucre(g), Ikon.kutu("el", a.u * 0.7), "Soylular", "%d lord · %d koltuk dolu" % [K.Soylular.lordlar().size(), K.soylular.get("koltuk", {}).size()], [["Soylular", func(): a._soylular_penceresi()]])
+	if not K.soylular.get("istek", {}).is_empty():
+		_kucuk(a, v2, "%s bir şey istiyor." % K.soylular["istek"]["lord"], Tema.ALTIN_ACIK)
+	if not kuskun.is_empty():
+		_kucuk(a, v2, "%d lord sana küskün." % kuskun.size(), Tema.KIRMIZI)
 	if not d["kuruldu"]:
 		var v0 := _kart(a, _hucre(g), Ikon.kutu("krallik", a.u * 0.7), "Tahtın boş", "Adını, başkentini ve yönetimini seç", [["Tahtını kur", func(): a._taht_kur()]])
 		_kucuk(a, v0, "Kurana kadar krallığın yönetim etkisi olmadan sürer.")

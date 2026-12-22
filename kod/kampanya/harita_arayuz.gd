@@ -2043,6 +2043,10 @@ func _emir_adi(d: Dictionary) -> String:
 
 func _lord_emir_penceresi(d: Dictionary) -> void:
 	var K = Kampanya
+	var kusku: String = K.Soylular.emir_engeli(d["ad"])
+	if kusku != "":
+		_pencere_ac(d["ad"], kusku, [["Soylular", func(): _soylular_penceresi()], ["Kapat", _pencere_kapat]], 12.0)
+		return
 	var o: Dictionary = K.oyuncu()
 	var metin := "Senin lordun · %d asker: %s\nŞu an: %s" % [Kampanya.toplam(d["birlik"]), birlik_metni(d["birlik"]), _emir_adi(d)]
 	var dugmeler := []
@@ -3350,7 +3354,7 @@ func _taht_penceresi(kaydirma := 0) -> void:
 		_isletme_yazisi(s, "Seçime %d gün. Rakibin %s.\nGücün %d, onunki %d. Gücün meşruiyet, halk desteği ve verdiğin vaatlerden gelir." % [T.secim_kalan(), T.rakip_adi(), roundi(T.secim_gucu()), roundi(T.rakip_gucu())])
 		_dugme(s, "Vaat ver · %d altın (%d/5)" % [T.VAAT_BEDELI, d["vaat"]], func(): tazele.call(T.vaat_ver(), "Meydanda adın anılıyor"))
 	ic.add_child(Tema.baslik("Kanunlar", u, 0.36))
-	_bos_satir(ic, "Beş günde bir kanun çıkarılabilir. %s" % ("Konseye sormazsın; konseye rağmen çıkan kanun halk desteğini 5 azaltır." if d["bicim"] == "mutlak" else "Halk temsilcisi, komutan ve hazinedardan iki oy gerekir."))
+	_bos_satir(ic, "Beş günde bir kanun çıkarılabilir. %s" % ("Konseye sormazsın; konseye rağmen çıkan kanun halk desteğini 5 azaltır." if d["bicim"] == "mutlak" else "Halk temsilcisi, ordu sözcüsü ve loncalar oy verir. En az üç lordun varsa onlar da oylar. Çoğunluk gerekir."))
 	for ad in T.KANUNLAR:
 		var kanun: Array = T.KANUNLAR[ad]
 		s = _kart_kutusu(ic)
@@ -3358,7 +3362,8 @@ func _taht_penceresi(kaydirma := 0) -> void:
 		_isletme_yazisi(s, "%s: %s\n%s" % [kanun[0], kanun[1][simdi][0], T.etki_yazisi(kanun[1][simdi][1])])
 		for i in 3:
 			if i != simdi:
-				_dugme(s, "%s (%d/3)" % [kanun[1][i][0], T.kanun_oylari(ad, i).count(true)], func(): _kanun_onay(ad, i, sc.scroll_vertical))
+				var oylar: Array = T.meclis(ad, i)
+				_dugme(s, "%s (%d/%d)" % [kanun[1][i][0], oylar.filter(func(o): return o[1]).size(), oylar.size()], func(): _kanun_onay(ad, i, sc.scroll_vertical))
 	ic.add_child(Tema.baslik("Yönetimi değiştir", u, 0.36))
 	var be: String = T.bicim_engeli()
 	_bos_satir(ic, be if be != "" else "Meşruiyet 15, halk desteği 10 azalır.")
@@ -3377,6 +3382,7 @@ func _taht_penceresi(kaydirma := 0) -> void:
 			_isletme_yazisi(s, "%s · refah %d" % [y["ad"], int(K.refah(y))])
 			_dugme(s, "Taşı", func(): _taht_onay("Başkenti taşı", "Yeni başkent %s olacak. %d altın öder, 8 meşruiyet kaybedersin." % [y["ad"], T.TASIMA_BEDELI], func(): return T.baskent_tasi(y["ad"]), "Yeni başkent " + y["ad"], sc.scroll_vertical)).disabled = K.altin < T.TASIMA_BEDELI
 	_kaydirilir(ic)
+	_dugme(p[3], "Soylular", func(): _soylular_penceresi())
 	_dugme(p[3], "Konsey", func(): _konsey("", true))
 	_dugme(p[3], "Geri", func(): Klan.ac(self, "krallik"))
 
@@ -3388,25 +3394,158 @@ func _taht_onay(baslik: String, metin: String, is_: Callable, basari: String, ka
 			kisa_mesaj(h if h != "" else basari, 3.0)],
 		["Vazgeç", func(): _taht_penceresi(kaydirma)]], 12.0)
 
-func _kanun_onay(ad: String, i: int, kaydirma: int) -> void:
-	var T := Kampanya.Yonetim
+func _kanun_onay(ad: String, i: int, kaydirma: int, ic_kaydirma := 0) -> void:
+	var K := Kampanya
+	var T := K.Yonetim
 	var k: Array = T.KANUNLAR[ad]
-	var oy: Array = T.kanun_oylari(ad, i)
+	var oylar: Array = T.meclis(ad, i)
 	var h: String = T.kanun_engeli(ad, i)
-	var m := "\"%s\"\n%s\n\nHalk temsilcisi %s, komutan %s, hazinedar %s." % ([k[1][i][0], T.etki_yazisi(k[1][i][1])] + oy.map(func(o): return "evet diyor" if o else "karşı"))
+	var p := _kayan_pencere(k[0], 14.0, ic_kaydirma)
+	var kulis: bool = i != 1 and int(T.durum()["kanun"][ad]) != i and not T.cogunluk(ad, i)
+	var ic: VBoxContainer = p[1]
+	_bos_satir(ic, "%s: %s" % [k[1][i][0], T.etki_yazisi(k[1][i][1])])
+	var evet: int = oylar.filter(func(o): return o[1]).size()
+	ic.add_child(Tema.baslik("Oylar · %d evet, %d hayır" % [evet, oylar.size() - evet], u, 0.36))
+	for o in oylar:
+		var s := _kart_kutusu(ic)
+		_isletme_yazisi(s, "%s · %s%s" % [o[0], "evet" if o[1] else "hayır", " · %s" % K.Soylular.HUYLAR[K.Soylular.huy(o[0])][0].to_lower() if not K.Soylular.lord(o[0]).is_empty() else ""])
+		if o[2] and kulis:
+			_dugme(s, "Kulis yap · 60 altın", func():
+				var m: String = K.Soylular.kulis(o[0])
+				_kanun_onay(ad, i, kaydirma, p[2].scroll_vertical)
+				kisa_mesaj(m if m != "" else "%s bu sefer yanında" % o[0]))
 	if h != "":
-		m += "\n" + h
-	var d := []
+		_bos_satir(ic, h)
+	elif kulis:
+		_bos_satir(ic, "Konseye rağmen çıkarırsan halk desteği 5 azalır.")
+	_kaydirilir(ic)
 	if h == "":
-		d.append(["Yürürlüğe koy", func():
+		_dugme(p[3], "Yürürlüğe koy", func():
 			var s: String = T.kanun_cikar(ad, i)
 			_taht_penceresi(kaydirma)
-			kisa_mesaj(s if s != "" else "Tellallar yeni kanunu okuyor", 3.0)])
-	d.append(["Geri", func(): _taht_penceresi(kaydirma)])
-	_pencere_ac(k[0], m, d, 12.0)
+			kisa_mesaj(s if s != "" else "Tellallar yeni kanunu okuyor", 3.0))
+	_dugme(p[3], "Geri", func(): _taht_penceresi(kaydirma))
+
+## 0.66: istek, saray koltukları, lordlar ve tımarları, krallık vergisi, veraset
+func _soylular_penceresi(kaydirma := 0) -> void:
+	var K := Kampanya
+	var S := K.Soylular
+	if not K.Yonetim.kral():
+		_pencere_kapat()
+		return
+	S.istek_tazele()
+	S.varis_tazele()
+	var d: Dictionary = S.durum()
+	var p := _kayan_pencere("Soylular", 16.0, kaydirma)
+	var ic: VBoxContainer = p[1]
+	var sc: ScrollContainer = p[2]
+	var tazele := func(hata: String, basari: String):
+		_soylular_penceresi(sc.scroll_vertical)
+		if hata != "" or basari != "":
+			kisa_mesaj(hata if hata != "" else basari, 3.0)
+	var lordlar: Array = S.lordlar()
+	if not d["istek"].is_empty() and not S.lord(d["istek"]["lord"]).is_empty():
+		ic.add_child(Tema.baslik("%s bir şey istiyor" % d["istek"]["lord"], u, 0.36))
+		var s := _kart_kutusu(ic)
+		_isletme_yazisi(s, "%s\nYanıt için %d gün. Kabul gönlünü alır, ret kırar." % [S.istek_metni(d["istek"]), maxi(0, S.ISTEK_SURE - (K.gun() - int(d["istek"]["gun"])))])
+		_dugme(s, "Kabul et", func(): tazele.call(S.istek_yanitla(true), "Elini öptü, gözü güldü"))
+		_dugme(s, "Reddet", func(): tazele.call(S.istek_yanitla(false), "Başını eğip çıktı"))
+	ic.add_child(Tema.baslik("Saray koltukları", u, 0.36))
+	for k in S.KOLTUKLAR:
+		var s := _kart_kutusu(ic)
+		var sahip: String = d["koltuk"].get(k, "")
+		var e: Dictionary = S.koltuk_etkisi(k, sahip) if sahip != "" else S.KOLTUKLAR[k][1]
+		_isletme_yazisi(s, "%s: %s\n%s" % [S.KOLTUKLAR[k][0], "%s (yeteneği %d/3)" % [sahip, S.yetenek(sahip, k)] if sahip != "" else "boş", ("" if sahip != "" else "Dolunca: ") + K.Yonetim.etki_yazisi(e)])
+		_dugme(s, "Değiştir" if sahip != "" else "Ata", func(): _koltuk_penceresi(k, sc.scroll_vertical))
+	ic.add_child(Tema.baslik("Lordların (%d)" % lordlar.size(), u, 0.36))
+	if lordlar.is_empty():
+		_bos_satir(ic, "Lordun yok. Yoldaşına toprak vererek, esirleri ya da başka krallıkların lordlarını ikna ederek lord edinirsin.")
+	for o in lordlar:
+		var ad: String = o["ad"]
+		var b: float = S.bag(ad)
+		var hedef: float = S.bag_hedefi(ad)
+		var s := _kart_kutusu(ic)
+		_isletme_yazisi(s, "%s · %s · bağlılık %d, %s%s\n%s\n%s" % [ad, S.HUYLAR[S.huy(ad)][0].to_lower(), roundi(b), S.bag_adi(b), " (hedef %d)" % roundi(hedef) if absf(hedef - b) >= 1.0 else "",
+			"Toprağı: " + ", ".join(S.toprak(ad).map(func(y): return y["ad"])) if not S.toprak(ad).is_empty() else "Toprağı yok",
+			", ".join(S.bag_kalemleri(ad).map(func(x): return "%s %+d" % [x[0].to_lower(), roundi(x[1])]))])
+		_dugme(s, "Armağan · %d" % S.HEDIYE, func(): tazele.call(S.hediye(ad), "%s armağanını aldı" % ad)).disabled = K.altin < S.HEDIYE
+		_dugme(s, "Tımar", func(): _timar_penceresi(ad, sc.scroll_vertical))
+	ic.add_child(Tema.baslik("Krallık vergisi", u, 0.36))
+	var sv := _kart_kutusu(ic)
+	_isletme_yazisi(sv, "Lordların tımar gelirinden payın: %s. Bugün %d altın.\nOnda bir bağlılıktan 6, beşte bir 14 puan götürür; açgözlü lordda iki katı." % [S.VERGI[d["vergi"]][0].to_lower(), S.krallik_vergisi()])
+	for i in 3:
+		_dugme(sv, S.VERGI[i][0], func(): tazele.call(S.vergi_sec(i), "")).disabled = i == int(d["vergi"])
+	ic.add_child(Tema.baslik("Veraset", u, 0.36))
+	for v in S.VERASET:
+		var s := _kart_kutusu(ic)
+		_isletme_yazisi(s, "%s\n%s" % S.VERASET[v])
+		_dugme(s, "Yürürlükte" if d["veraset"] == v else "Seç", func(): tazele.call(S.veraset_sec(v), "Veraset düzeni değişti")).disabled = d["veraset"] == v
+	var vl: Array = S.varisler()
+	if vl.is_empty():
+		_bos_satir(ic, "Varis için önce bir evlilik bağı kur (Klan, Üyeler, Hanedan).")
+	for i in vl.size():
+		var s := _kart_kutusu(ic)
+		var h: Array = S.VARIS_HUYU[vl[i][1]]
+		_isletme_yazisi(s, "%s · %s%s\nTahta geçerse: %s" % [vl[i][0], h[0].to_lower(), " · varisin" if i == S.secili_varis() else "", h[1]])
+		if d["veraset"] == "secilen" and i != S.secili_varis():
+			_dugme(s, "Varis yap", func(): tazele.call(S.varis_sec(i), "Varisin %s" % vl[i][0]))
+	_kaydirilir(ic)
+	_dugme(p[3], "Tahta dön", func(): _taht_penceresi())
+
+func _koltuk_penceresi(k: String, kaydirma: int) -> void:
+	var K := Kampanya
+	var S := K.Soylular
+	var p := _kayan_pencere(S.KOLTUKLAR[k][0], 14.0, 0)
+	var ic: VBoxContainer = p[1]
+	var sahip: String = S.durum()["koltuk"].get(k, "")
+	_bos_satir(ic, "Koltuğa bir lordun ya da yoldaşın oturur. Kişi tek koltuk tutar. Koltuktan indirilen lord kırılır.")
+	var l: Array = S.koltuk_adaylari(k)
+	if l.is_empty():
+		_bos_satir(ic, "Boşta lordun ya da yoldaşın yok.")
+	var ver := func(ad: String):
+		var h: String = S.koltuk_ver(k, ad)
+		_soylular_penceresi(kaydirma)
+		kisa_mesaj(h if h != "" else ("%s koltuğa oturdu" % ad if ad != "" else "Koltuk boşaldı"), 3.0)
+	for ad in l:
+		var s := _kart_kutusu(ic)
+		_isletme_yazisi(s, "%s · %s · yetenek %d/3\n%s" % [ad, "yoldaş" if S.lord(ad).is_empty() else "lord, %s" % S.HUYLAR[S.huy(ad)][0].to_lower(), S.yetenek(ad, k), K.Yonetim.etki_yazisi(S.koltuk_etkisi(k, ad))])
+		_dugme(s, "Koltukta" if ad == sahip else "Ata", ver.bind(ad)).disabled = ad == sahip
+	_kaydirilir(ic)
+	if sahip != "":
+		_dugme(p[3], "Koltuğu boşalt", ver.bind(""))
+	_dugme(p[3], "Geri", func(): _soylular_penceresi(kaydirma))
+
+func _timar_penceresi(ad: String, kaydirma: int) -> void:
+	var K := Kampanya
+	var S := K.Soylular
+	var p := _kayan_pencere("Tımar · " + ad, 14.0, 0)
+	var ic: VBoxContainer = p[1]
+	var bitir := func(h: String, basari: String):
+		if is_instance_valid(HaritaSahne.ornek):
+			HaritaSahne.ornek._yerlesimleri_yenile()
+		_soylular_penceresi(kaydirma)
+		kisa_mesaj(h if h != "" else basari, 3.0)
+	_bos_satir(ic, "Tımarın vergisi lordun olur, sen yalnız krallık vergisi alırsın. Geri almak onu çok, öteki lordları biraz kırar.")
+	for y in S.toprak(ad):
+		var s := _kart_kutusu(ic)
+		var g: String = S.geri_engeli(y)
+		_isletme_yazisi(s, "%s%s" % [y["ad"], "\n" + g if g != "" else " · senin verdiğin tımar"])
+		if g == "":
+			_dugme(s, "Geri al", func(): _pencere_ac("Tımarı geri al", "%s yeniden senin olur. %s çok kırılır (hatır -40), öteki lordlar da bunu not eder (-5)." % [y["ad"], ad], [
+				["Geri al", func(): bitir.call(S.toprak_al(y), "%s yeniden senin" % y["ad"])], ["Vazgeç", func(): _timar_penceresi(ad, kaydirma)]], 12.0))
+	for y in S.verilebilir():
+		var s := _kart_kutusu(ic)
+		_isletme_yazisi(s, "%s · %s · sana günde %d altın veriyor" % [y["ad"], {"sehir": "şehir", "kale": "kale", "koy": "köy"}[y["tur"]], K.vergi_geliri(y)])
+		_dugme(s, "Ver", func(): _pencere_ac("Tımar ver", "%s artık %s adına yönetilir. Günde %d altın vergisini kaybedersin%s. Yirmi gün geri alamazsın." % [y["ad"], ad, K.vergi_geliri(y), ", süren inşaat da durur" if y.has("insaat") else ""], [
+			["Ver", func(): bitir.call(S.toprak_ver(ad, y), "%s artık onun" % y["ad"])], ["Vazgeç", func(): _timar_penceresi(ad, kaydirma)]], 12.0))
+	if S.verilebilir().is_empty():
+		_bos_satir(ic, "Verecek toprağın yok. Başkent ve ayaklanan şehirler verilmez.")
+	_kaydirilir(ic)
+	_dugme(p[3], "Geri", func(): _soylular_penceresi(kaydirma))
 
 func _hanedan(k := 0, onay := false, sonuc := "") -> void:
 	var K := Kampanya
+	K.Soylular.varis_tazele()
 	var d := []
 	var m := "%s · %d. kuşak · %d altın" % [K.oyuncu_adi, K.soy.size() + 1, K.altin]
 	if K.statu == "kral":
