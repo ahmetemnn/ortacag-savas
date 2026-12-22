@@ -1180,7 +1180,7 @@ func _kesif_adimi(o: Dictionary, dt_h: float) -> void:
 				if not sira.is_empty() and randf() < 0.12:
 					zaman_hizi = 0
 					KesifArayuz.yoldas_ac(_arayuz, sira)
-	if not _hedef_nokta.is_empty() and o["yol"].is_empty():
+	if not _hedef_nokta.is_empty() and o["yol"].is_empty() and not _arayuz.pencere_acik():  # açık kutlama ya da olay ezilmesin
 		var h := _hedef_nokta
 		_hedef_nokta = {}
 		zaman_hizi = 0

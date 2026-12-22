@@ -13,7 +13,7 @@ static func ac(a: HaritaArayuz, kaydirma := 0) -> void:
 		var s: HBoxContainer = a._kart_kutusu(ic)
 		s.add_child(Ikon.kutu(y["simge"], a.u * 0.6))
 		if Z.kazandi(yol):
-			a._isletme_yazisi(s, "%s · %d. günde kazanıldı\n%s. Ödülün: %s." % [y["ad"], int(Z.durum()["kazanildi"][yol]), y["unvan"], y["odul"]])
+			a._isletme_yazisi(s, "%s · %skazanıldı\n%s. Ödülün: %s." % [y["ad"], "%d. günde " % int(Z.durum()["kazanildi"][yol]) if int(Z.durum()["kazanildi"][yol]) > 0 else "", y["unvan"], y["odul"]])
 			continue
 		a._isletme_yazisi(s, "%s · %%%d\n%s\n%s\nÖdül: %s." % [y["ad"], int(Z.oran(yol) * 100.0), y["ozet"], " · ".join(Z.sartlar(yol).map(func(x): return "%s %d/%d" % x)), y["odul"]])
 	if not Z.durum()["kazanildi"].is_empty():
@@ -25,13 +25,14 @@ static func ac(a: HaritaArayuz, kaydirma := 0) -> void:
 				K.kaydet()
 				ac(a))
 		else:
-			a._isletme_yazisi(s, _cag_metni())
-			a._dugme(s, "Başlat", func(): _cag(a))
+			var h := Z.cag_engeli()
+			a._isletme_yazisi(s, _cag_metni() + ("\n" + h if h != "" else ""))
+			a._dugme(s, "Başlat", func(): _cag(a)).disabled = h != ""
 	a._dugme(p[3], "Kapat", a._pencere_kapat)
 	a._kaydirilir(ic)
 
 static func _cag_metni() -> String:
-	return "Fırtına Çağı: daha çetin bir devam. Bütün saraylarla ilişkin 25 düşer ve %d günde bir biri sana savaş açar. Savaş ganimetin %%25 artar. İstediğin gün bitirebilirsin." % Z.FIRTINA_ARA
+	return "Fırtına Çağı: daha çetin bir devam. Bütün saraylarla ilişkin 25 düşer ve %d günde bir biri sana ya da bağlı olduğun taca savaş açar. Savaş ganimetin %%25 artar. İstediğin gün bitirebilirsin; açılmış savaşlar ve düşen ilişkiler kendiliğinden düzelmez." % Z.FIRTINA_ARA
 
 static func _cag(a: HaritaArayuz) -> void:
 	a._pencere_ac("Fırtına Çağı başlasın mı?", _cag_metni(), [

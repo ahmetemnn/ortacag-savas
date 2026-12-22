@@ -162,6 +162,8 @@ static func devral(eski: String) -> void:
 static func _sampiyon(ad: String) -> void:
 	var d := durum()
 	d["unvan"].append([ad, Kampanya.gun()])
+	if ad == "Sen":
+		Kampanya.Zafer.durum()["sampiyon"] = int(Kampanya.Zafer.durum()["sampiyon"]) + 1
 	while d["unvan"].size() > 10:
 		d["unvan"].pop_front()
 
