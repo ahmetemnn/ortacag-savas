@@ -1339,6 +1339,7 @@ func yukle(y := -1) -> bool:
 		if x.has("kadro"):
 			x["kadro"] = Birlikler.dogrula(x["kadro"])
 	for yer in yerlesimler:
+		Isletme.dogrula(yer)
 		if yer.has("garnizon_kadro"):
 			yer["garnizon_kadro"] = Birlikler.dogrula(yer["garnizon_kadro"])
 	sonraki_id = d["sonraki_id"]
@@ -2088,6 +2089,10 @@ const ATOLYELER := {
 	"silahci": ["Silahçı", "demir", "silah", 2200], "zirhci": ["Zırhçı", "demir", "zirh", 2800],
 	"saraphane": ["Şaraphane", "uzum", "sarap", 1300], "bira": ["Bira imalathanesi", "tahil", "bira", 1000],
 	"comlekci": ["Çömlekçi", "", "comlek", 800],
+	"demirmaden": ["Demir madeni", "", "demir", 2400], "komurocak": ["Kömür ocağı", "", "komur", 1100],
+	"tasocak": ["Taş ocağı", "", "tas", 1200], "bickihane": ["Bıçkıhane", "", "kereste", 1000],
+	"tuzla": ["Tuzla", "", "tuz", 1300], "camci": ["Camcı", "komur", "cam", 2300],
+	"boyaci": ["Boyahane", "ot", "boya", 2400], "kuyumcu": ["Kuyumcu", "gumus", "taki", 3600],
 }
 const ATOLYE_URETIM := 4
 const AZAMI_ATOLYE := 3
@@ -2560,11 +2565,10 @@ func atolye_sayisi() -> int:
 
 const Uretim := preload("res://kod/kampanya/uretim.gd")
 
+const Isletme := preload("res://kod/kampanya/isletme.gd")
+
 func atolye_adet(y: Dictionary, tur: String) -> int:
-	if atolye_kapali(y):
-		return 0
-	pazar_hazirla(y)
-	return Uretim.adet(tur, y.stok, ATOLYE_URETIM)
+	return Isletme.adet(y, tur)
 
 func atolye_girdi(tur: String) -> String:
 	var adlar := PackedStringArray()
@@ -2573,19 +2577,7 @@ func atolye_girdi(tur: String) -> String:
 	return " + ".join(adlar)
 
 func atolye_kar(y: Dictionary, tur: String) -> int:
-	var adet := atolye_adet(y, tur)
-	if adet == 0:
-		return 0
-	var a: Array = ATOLYELER[tur]
-	var deger := float(a[3]) / 20.0
-	var r_cik := fiyat(y, a[2]) / float(MALLAR[a[2]][1])
-	var recete := Uretim.recete(tur)
-	var r_gir := 0.0
-	for m in recete:
-		r_gir += fiyat(y, m) / float(MALLAR[m][1])
-	r_gir = 0.9 if recete.is_empty() else r_gir / recete.size()
-	var tam := maxf(0.0, deger * (r_cik - 0.55 * r_gir) - 10.0)
-	return roundi(tam * adet / ATOLYE_URETIM * (1.0 + perk("atolye_kar")))
+	return Isletme.kar(y, tur)
 
 func atolye_kapali(y: Dictionary) -> bool:
 	return atolye_kapali_nedeni(y) != ""
@@ -2599,42 +2591,29 @@ func atolye_kapali_nedeni(y: Dictionary) -> String:
 func atolye_kur(y: Dictionary, tur: String) -> String:
 	if y.has("atolye"):
 		return "Bu şehirde zaten bir atölyen var."
-	if atolye_sayisi() >= AZAMI_ATOLYE:
-		return "En fazla %d atölyen olabilir." % AZAMI_ATOLYE
+	if atolye_sayisi() >= Isletme.azami():
+		return "En fazla %d işletmen olabilir. Ticaret yeteneği sınırı yükseltir." % Isletme.azami()
+	var engel: String = Isletme.yer_engeli(y, tur)
+	if engel != "":
+		return engel
 	var f: int = ATOLYELER[tur][3]
 	if altin < f:
 		return "Yeterli altının yok (%d gerekli)." % f
 	altin -= f
 	y["atolye"] = tur
+	y.erase("isletme")
 	haber("Gün %d: %s'de %s kurdun." % [gun(), y["ad"], ATOLYELER[tur][0]])
 	return ""
 
 func atolye_sat(y: Dictionary) -> void:
 	var f: int = ATOLYELER[y["atolye"]][3]
-	altin += int(f * 0.6)
+	altin += int(f * 0.6) + Isletme.ambar_degeri(y)
 	y.erase("atolye")
+	y.erase("isletme")
 	y.erase("atolye_son")
 
-## Atölyeler her gün üretir: girdiyi pazardan alır, ürünü pazara satar.
 func _atolye_gunu() -> int:
-	var t := 0
-	for y in yerlesimler:
-		if not y.has("atolye"):
-			continue
-		var tur: String = y.atolye
-		var adet := atolye_adet(y, tur)
-		y["atolye_son"] = 0
-		if adet == 0:
-			continue
-		var recete := Uretim.recete(tur)
-		var urun: String = ATOLYELER[tur][2]
-		var k := atolye_kar(y, tur)
-		t += k
-		y.atolye_son = k
-		for m in recete:
-			y.stok[m] = _stok(y, m) - adet * recete[m]
-		y.stok[urun] = _stok(y, urun) + adet
-	return t
+	return Isletme.gunluk()
 
 # ---- kervan
 

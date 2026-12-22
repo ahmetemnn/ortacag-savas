@@ -240,17 +240,21 @@ static func _topraklar(a, sayfa: VBoxContainer) -> void:
 			_kucuk(a, vv, "Refah %d (%s) · Milis %d%s" % [int(K.refah(y)), K.refah_adi(y), K.milis(y), gar])
 			_kucuk(a, vv, "Vergi: günde %d altın" % (int(K.vergi_geliri(y)) if y["sahip"] == "Sen" else 0), Tema.YESIL)
 	var at: Array = K.yerlesimler.filter(func(y): return y.has("atolye"))
-	Ansiklopedi._bolum(a, sayfa, "Atölyelerin (%d / %d)" % [at.size(), K.AZAMI_ATOLYE])
+	Ansiklopedi._bolum(a, sayfa, "İşletmelerin (%d / %d)" % [at.size(), K.Isletme.azami()])
 	if at.is_empty():
-		Ansiklopedi._metin(a, sayfa, "Atölyen yok. Şehirlerde atölye kurarak her gün kâr elde edebilirsin.")
+		Ansiklopedi._metin(a, sayfa, "İşletmen yok. Şehirlerde atölye ya da ocak kurarak her gün kâr elde edebilirsin.")
 	else:
 		var g2 := _izgara(a, sayfa)
 		for y in at:
 			var ab: Array = K.ATOLYELER[y["atolye"]]
 			var kapali: bool = K.atolye_kapali(y)
 			var vv := _kart(a, _hucre(g2), Ikon.kutu("atolye", u * 0.7), "%s" % ab[0], y["ad"], [["Haritada göster", _goster(a, y["konum"])]])
-			var girdi: String = K.MALLAR[ab[1]][0] if ab[1] != "" else "girdi yok"
-			_kucuk(a, vv, "%s → %s" % [girdi, K.MALLAR[ab[2]][0]])
+			var girdi: String = K.atolye_girdi(y["atolye"])
+			_kucuk(a, vv, "%s → %s" % [girdi if girdi != "" else "ham madde", K.MALLAR[ab[2]][0]])
+			var e: Dictionary = K.Isletme.durum(y)
+			_kucuk(a, vv, "%d işçi · ustalık %d%s" % [int(e["isci"]), int(e["ustalik"]), " · göçük, %d gün" % int(e["duruk"]) if int(e["duruk"]) > 0 else ""])
+			for h in K.Isletme.zincir(y, y["atolye"]):
+				_kucuk(a, vv, "Zincir: %s %s'den, kâr +%%%d" % [K.MALLAR[h["mal"]][0].to_lower(), h["yer"], roundi(h["pay"] * 100)], Tema.ALTIN_ACIK)
 			if kapali:
 				_kucuk(a, vv, "Kapalı: bu krallık sana %s" % ("düşman" if K.atolye_kapali_nedeni(y) == "savaş" else "ambargo koydu"), Tema.KIRMIZI)
 			else:

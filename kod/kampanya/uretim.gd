@@ -16,6 +16,14 @@ const RECETELER := {
 	"saraphane": {"uzum": 1},
 	"bira": {"tahil": 1},
 	"comlekci": {},
+	"demirmaden": {},
+	"komurocak": {},
+	"tasocak": {},
+	"bickihane": {},
+	"tuzla": {},
+	"camci": {"komur": 2},
+	"boyaci": {"ot": 1},
+	"kuyumcu": {"gumus": 1},
 }
 
 ## Bir ürün için girdi adetleri. Bilinmeyen türde {} döner.
