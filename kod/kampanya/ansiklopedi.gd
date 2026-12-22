@@ -81,10 +81,10 @@ static func ac(a) -> void:
 	match sekme:
 		"krallik":
 			var kl: Array = []
-			for k in K.krallik_sayisi():
+			for k in K.krallik_listesi():
 				kl.append(k)
-			if secim == null:
-				secim = K.oyuncu_krallik if K.oyuncu_krallik >= 0 else 0
+			if not secim is int or not kl.has(secim):  # biten iç savaşın sayfası açık kalmasın
+				secim = K.oyuncu_krallik if kl.has(K.oyuncu_krallik) else 0
 			for k in kl:
 				_oge(a, liste, Arma.yeni(k, u * 0.42), K.kr(k)["ad"], "Yıkıldı" if not K.yasiyor(k) else "%d toprak" % _topraklar(k).size(), k == secim, "krallik", k)
 			_krallik_sayfasi(a, sayfa, int(secim))
@@ -321,8 +321,8 @@ static func _krallik_sayfasi(a, sayfa: VBoxContainer, k: int) -> void:
 	var topr := _topraklar(k)
 	var lordlar: Array = K.ordular.filter(func(o): return o["tur"] == "lord" and o["krallik"] == k)
 	var hukumdar := ""
-	if k < K.LORDLAR.size():
-		hukumdar = K.LORDLAR[k][0]
+	if k < K.LORDLAR.size() or k == K.IcSavas.ASI:
+		hukumdar = K.IcSavas.hukumdar(k)
 	elif k == K.OYUNCU_K:
 		hukumdar = "Sen"
 	_satir(a, sayfa, "taktik", "Durum", "Ayakta" if yasiyor else "Yıkıldı", Tema.YESIL if yasiyor else Tema.KIRMIZI)
@@ -348,7 +348,7 @@ static func _krallik_sayfasi(a, sayfa: VBoxContainer, k: int) -> void:
 	_bolum(a, sayfa, "Savaşta olduğu krallıklar")
 	var dus: Array = []
 	var bar: Array = []
-	for j in K.krallik_sayisi():
+	for j in K.krallik_listesi():
 		if j == k or not K.yasiyor(j):
 			continue
 		var s: String = K.kr(j)["ad"]
@@ -385,7 +385,7 @@ static func _lord_sayfasi(a, sayfa: VBoxContainer, ad: String) -> void:
 	var o: Dictionary = bul[0]
 	var k: int = o["krallik"]
 	var kd: Dictionary = K.kr(k)
-	var hukumdar: bool = k < K.LORDLAR.size() and K.LORDLAR[k][0] == ad
+	var hukumdar: bool = K.IcSavas.hukumdar(k) == ad
 	var rol := "Hükümdar" if hukumdar else ("Senin lordun" if k == K.OYUNCU_K else "Lord")
 	var hane_armasi: Arma = K.Aileler.arma(ad, u * 1.4)
 	_ust(a, sayfa, hane_armasi if hane_armasi != null else Arma.yeni(k, u * 1.4), ad, "%s · %s" % [rol, kd["ad"]], kd["renk"].lightened(0.45))
@@ -523,7 +523,7 @@ static func _asker_sayfasi(a, sayfa: VBoxContainer, t: String) -> void:
 	_bolum(a, sayfa, "Bu askeri yetiştiren krallıklar")
 	var idx := ["piyade", "okcu", "suvari", "atli_okcu"].find(t)
 	var kl: Array = []
-	for k in K.krallik_sayisi():
+	for k in K.krallik_listesi():
 		var o: float = float(K.kr(k)["oran"][idx])
 		if o > 0.0:
 			kl.append(["%s %%%d" % [K.kr(k)["ad"], int(round(o * 100.0))], "krallik", "krallik", k])

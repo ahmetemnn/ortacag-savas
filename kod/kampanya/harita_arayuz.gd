@@ -615,7 +615,7 @@ func yerlesim_ac(y: Dictionary) -> void:
 	var K = Kampanya
 	var kr: Dictionary = K.kr(y["krallik"])
 	var tur: String = {"sehir": "Şehir", "kale": "Kale", "koy": "Köy"}[y["tur"]]
-	var metin: String = "%s · %s krallığı · Sahibi: %s\n%s" % [tur, kr["ad"], y["sahip"], kr["tarif"]]
+	var metin: String = "%s · %s · Sahibi: %s\n%s" % [tur, K.IcSavas.ulke(int(y["krallik"])), y["sahip"], kr["tarif"]]
 	var uz: Dictionary = Kultur.uzmanlik(int(y["krallik"]))
 	if not uz.is_empty():
 		metin += "\nUzmanlık: %s · %s stoku %%%d (uzman birliklere en çok +%%%d güç)" % [uz["ad"], K.MALLAR[uz["mal"]][0], int(K.kultur_doygunlugu(int(y["krallik"])) * 100.0), int(Kultur.AZAMI_BONUS * 100.0 if uz["birlik"] != "" else Kultur.KARMA_BONUS * 100.0)]
@@ -2139,7 +2139,7 @@ func _esir_lord(d: Dictionary) -> void:
 	if not d.get("esir", false):
 		_esir_penceresi()
 		return
-	var m := "%s krallığından. %s" % [K.kr(d["krallik"])["ad"], "Sofranda ağırlanıyor: günde %d altın, kaçmaya niyeti az.%s" % [S.AGIRLA_GIDER, " Sana ısındı: ikna ve ilişki kolaylaştı." if S.agirlandi(d) else " Isınması için %d gün gerek." % maxi(1, S.AGIRLAMA_GUN - int(d.get("agirla_gun", 0)))] if d.get("agirla", false) else "Kuru ekmek ve su ile tutuluyor."]
+	var m := "%s. %s" % [K.IcSavas.ulke(int(d["krallik"])), "Sofranda ağırlanıyor: günde %d altın, kaçmaya niyeti az.%s" % [S.AGIRLA_GIDER, " Sana ısındı: ikna ve ilişki kolaylaştı." if S.agirlandi(d) else " Isınması için %d gün gerek." % maxi(1, S.AGIRLAMA_GUN - int(d.get("agirla_gun", 0)))] if d.get("agirla", false) else "Kuru ekmek ve su ile tutuluyor."]
 	var dg := []
 	var h: String = S.pazarlik_engeli(d)
 	if h != "":
@@ -2277,7 +2277,7 @@ func _krallik_penceresi() -> void:
 		l.text = baslik
 		l.modulate = Color(1, 0.85, 0.55)
 		g.add_child(l)
-	for k in K.krallik_sayisi():
+	for k in K.krallik_listesi():
 		var kd: Dictionary = K.kr(k)
 		var ad := Label.new()
 		ad.text = kd["ad"] + (" (yıkıldı)" if not K.yasiyor(k) else "") + (" (seninki)" if k == K.oyuncu_krallik else "")
@@ -2290,7 +2290,7 @@ func _krallik_penceresi() -> void:
 		gl.text = str(int(K.krallik_gucu(k))) if K.yasiyor(k) else "—"
 		g.add_child(gl)
 		var dus := []
-		for h in K.krallik_sayisi():
+		for h in K.krallik_listesi():
 			if K.savasta(k, h):
 				dus.append(K.kr(h)["ad"])
 		var sl := Label.new()
@@ -2313,12 +2313,16 @@ func _krallik_penceresi() -> void:
 	v.add_child(alt)
 	_dugme(alt, "Lordlar ve yoldaşlar", _lordlar_penceresi)
 	_dugme(alt, "Esirler (%d)" % K.esirler().size(), _esir_ac.bind(_krallik_penceresi))
+	_dugme(alt, "İç savaş" if K.IcSavas.var_mi() else "Hizip ve sürgün", func(): _icsavas_penceresi())
 	_dugme(alt, "Casuslar (%d)" % K.casusluk.get("casuslar", []).size(), func(): _casus_penceresi())
 	_dugme(alt, "Kapat", _pencere_kapat)
 
 ## Bir krallıkla görüşme: kralla (pencereden) ya da onun bir lorduyla (haritada).
 func _krallik_gorusme(k: int, lord: Dictionary) -> void:
 	var K = Kampanya
+	if k == K.IcSavas.ASI:
+		_icsavas_penceresi()
+		return
 	var kd: Dictionary = K.kr(k)
 	var kim: String = ("%s, %s adına konuşuyor." % [lord["ad"], kd["ad"]]) if not lord.is_empty() else "%s sarayı" % kd["ad"]
 	var metin := "%s\n%s\nİlişkiniz: %d  ·  Ün: %d" % [kim, kd["tarif"], int(K.iliski[k]), K.un]
@@ -2499,6 +2503,114 @@ func _casus_penceresi(kaydirma := 0) -> void:
 		_bos_satir(ic, "%s kapı planı elinde (%d gün)." % [ad, int(d["plan"][ad]) - K.gun()])
 	for ad in d["nifak"]:
 		_bos_satir(ic, "%s ikna olmaya yatkın (%d gün)." % [ad, int(d["nifak"][ad]) - K.gun()])
+	_kaydirilir(ic)
+	_dugme(p[3], "Kapat", _pencere_kapat)
+
+## 0.69: hizip, iç savaş, kopan beylik ve sürgünler
+func _icsavas_penceresi(kaydirma := 0) -> void:
+	var K := Kampanya
+	var I := K.IcSavas
+	var d: Dictionary = I.durum()
+	var t: Dictionary = d["taraf"]
+	var h: Dictionary = d["hizip"]
+	var p := _kayan_pencere("Hizip ve sürgün" if t.is_empty() else ("Ayrılan beylik" if t["hal"] == "kopuk" else "İç savaş"), 16.0, kaydirma)
+	var ic: VBoxContainer = p[1]
+	var tazele := func(hata: String, basari: String):
+		if is_instance_valid(HaritaSahne.ornek):
+			HaritaSahne.ornek._yerlesimleri_yenile()
+		_icsavas_penceresi(_kayma())
+		if hata != "" or basari != "":
+			kisa_mesaj(hata if hata != "" else basari, 3.5)
+	var onay := func(baslik: String, metin: String, is_: Callable, basari: String):
+		_pencere_ac(baslik, metin, [[baslik, func(): tazele.call(is_.call(), basari)], ["Vazgeç", func(): _icsavas_penceresi(_kayma())]], 12.0)
+	if not t.is_empty():
+		var a: int = t["ana"]
+		var benim: bool = a == K.OYUNCU_K
+		var kb := _kart_kutusu(ic)
+		kb.add_child(Arma.yeni(I.ASI, u * 0.9))
+		_isletme_yazisi(kb, "%s · önderi %s\n%d lord · %d şehir ve kale · güç payı %%%d" % [K.kr(I.ASI)["ad"], t["lider"], I.lordlar(I.ASI).size(), I.kaleler(I.ASI).size(), int(I.asi_orani() * 100.0)])
+		if not benim and K.oyuncu_krallik == I.ASI and K.statu in ["vasal", "parali"]:
+			var s := _kart_kutusu(ic)
+			_isletme_yazisi(s, "Onlardan ayrıl\nToprağın varsa onunla kendi krallığını kurarsın ama aranızda savaş çıkar. Toprağın yoksa bağımsız kalırsın.")
+			_dugme(s, "Ayrıl", func(): onay.call("Ayrıl", "%s ile bağın kopar, ilişkin 40 azalır." % K.kr(I.ASI)["ad"], K.ayril, "Bağın koptu"))
+		elif not benim and K.statu in ["bagimsiz", "kral"] and K.oyuncuya_dusman(I.ASI):
+			var s := _kart_kutusu(ic)
+			var bh: int = K.baris_harac(I.ASI)
+			_isletme_yazisi(s, "Onlarla savaştasın\n%s" % ("Barışa hazırlar." if bh == 0 else "Barış için %d altın istiyorlar." % bh))
+			_dugme(s, "Barış yap" + (" · %d" % bh if bh > 0 else ""), func(): tazele.call(K.baris_teklif(I.ASI, true), "Barış sağlandı")).disabled = K.altin < bh
+		if benim and t["hal"] == "savas":
+			_bos_satir(ic, "Önderlerini esir alır ya da bütün kalelerini geri kazanırsan ayaklanma çöker. Başkentin düşerse ayrılık kesinleşir.")
+			var s := _kart_kutusu(ic)
+			var kalan: int = int(t["teklif"]) - K.gun()
+			_isletme_yazisi(s, "Ayrılığı tanı\nSavaş biter, ellerindeki toprak onlarda kalır, meşruiyet 12 azalır." + ("\n%d gün sonra masaya otururlar." % kalan if kalan > 0 else ""))
+			_dugme(s, "Tanı", func(): onay.call("Ayrılığı tanı", "%s kendi beyliğini kurar. Sonra sözle ya da kılıçla geri alabilirsin." % t["lider"], I.tani, "Barış ilan edildi")).disabled = kalan > 0
+		elif t["hal"] == "karar":
+			_bos_satir(ic, "Ayaklanma çöktü. %d gün içinde karar vermezsen hepsi affedilmiş sayılır." % maxi(0, 10 - (K.gun() - int(t["gun"]))))
+			for x in [["affet", "Hepsini affet", "Lordlar topraklarıyla döner ve sana ısınır. Meşruiyet +2."], ["surgun", "Önderi sürgüne yolla", "%s gider, kalan toprağı sana geçer. Ötekiler döner. Meşruiyet +6." % t["lider"]], ["musadere", "Topraklarına el koy", "Önder sürülür, bütün toprakları sana kalır. Dönen lordlar küskün olur, halk desteği 6 azalır. Meşruiyet +8."]]:
+				var s := _kart_kutusu(ic)
+				_isletme_yazisi(s, "%s\n%s" % [x[1], x[2]])
+				_dugme(s, "Buyur", func(): tazele.call(I.karar(x[0]), "Krallık yeniden tek sancak altında"))
+		elif benim:
+			var savas: bool = K.savasta(K.OYUNCU_K, I.ASI)
+			var bekle: int = int(t["teklif"]) - K.gun()
+			var s := _kart_kutusu(ic)
+			_isletme_yazisi(s, "Yeniden birleşme öner · %d altın · kabul olasılığı %%%d\nMeşruiyetin yükseldikçe ve gücün arttıkça kabul etmeleri kolaylaşır. Reddederlerse altın sende kalır.%s" % [I.birlesme_bedeli(), int(I.birlesme_sansi() * 100.0), "\n%d gün sonra sorabilirsin." % bekle if bekle > 0 else ""])
+			_dugme(s, "Öner", func(): tazele.call(I.birles(), "Krallık birleşti!")).disabled = bekle > 0 or savas or K.altin < I.birlesme_bedeli()
+			var s2 := _kart_kutusu(ic)
+			_bos_satir(ic, "Beylik altmış günden sonra bir gün yakınındaki krallığa bağlanabilir. O zaman toprağı ancak o krallıktan alırsın.")
+			_isletme_yazisi(s2, "Kılıçla geri al\nKendi toprağın sayıldığı için halk ve saraylar bunu yadırgamaz.")
+			_dugme(s2, "Savaş aç", func(): tazele.call(I.geri_al(), "Sancaklar kalktı"))
+		else:
+			_bos_satir(ic, "%s krallığı ikiye bölündü. Yirmi beş günden sonra ya taht el değiştirir, ya ayaklanma bastırılır, ya da asiler ayrı bir beylik olur." % K.kr(a)["ad"] if t["hal"] == "savas" else "%s, %s krallığından ayrıldı. İki taraf bir gün yeniden birleşebilir." % [t["lider"], K.kr(a)["ad"]])
+			if t["hal"] == "savas":
+				for x in [["tac", "Tahta yardım et", K.kr(a)["ad"]], ["asi", "Asilere yardım et", K.kr(I.ASI)["ad"]]]:
+					var s := _kart_kutusu(ic)
+					_isletme_yazisi(s, "%s · %d altın · %d/3\n%s tarafına on beş asker gider, kazanma olasılığı artar. Kazanırsa seni hatırlar, öteki taraf darılır." % [x[1], I.YARDIM_BEDEL, t["yardim"][x[0]], x[2]])
+					_dugme(s, "Yolla", func(): tazele.call(I.yardim_et(x[0]), "Yardım yola çıktı")).disabled = K.altin < I.YARDIM_BEDEL
+				if K.statu == "vasal" and K.oyuncu_krallik in [a, I.ASI] and not t.get("saf", false):
+					var s := _kart_kutusu(ic)
+					_isletme_yazisi(s, "Saf değiştir\nToprağınla öteki tarafa geçersin. Bunu yalnız bir kez yapabilirsin.")
+					_dugme(s, "Geç", func(): onay.call("Saf değiştir", "Artık %s için savaşacaksın." % K.kr(I.ASI if K.oyuncu_krallik == a else a)["ad"], I.saf_degistir, "Sancağın karşı safta"))
+	if not h.is_empty():
+		ic.add_child(Tema.baslik("Lordların hizbi", u, 0.36))
+		var guc: float = I.hizip_gucu() / maxf(1.0, K.krallik_gucu(K.OYUNCU_K))
+		if int(h["son"]) > 0:
+			_bos_satir(ic, "%s adına istekleri: \"%s.\" %d gün içinde cevap bekliyorlar. Reddedersen ve kaleleri varsa iç savaş çıkar." % [h["lider"], I.ISTEKLER[h["istek"]][0], maxi(0, int(h["son"]) - K.gun())])
+			var s := _kart_kutusu(ic)
+			var e: String = I.kabul_engeli()
+			_isletme_yazisi(s, "%s%s\nLordlar yumuşar, meşruiyet 6 azalır.%s" % [I.ISTEKLER[h["istek"]][1], " (%d altın)" % I.istek_bedeli() if h["istek"] == "altin" else "", "\n" + e if e != "" else ""])
+			_dugme(s, "Kabul et", func(): tazele.call(I.cevapla(true), "Hizip dağıldı")).disabled = e != ""
+			if I.ret_engeli() != "":
+				_bos_satir(ic, I.ret_engeli())
+			_dugme(s, "Reddet", func(): onay.call("Reddet", "Hizbin krallık içindeki güç payı %%%d. Kaleleri varsa iç savaş başlar, yoksa önderleri sürgüne gider." % int(guc * 100.0), func(): return I.cevapla(false), "Cevabın gitti")).disabled = I.ret_engeli() != ""
+		else:
+			_bos_satir(ic, "%s önderliğinde %d lord birlikte hareket ediyor, krallık içindeki güç payları %%%d. %d gün sonra bir istekle gelecekler. Üyelerin gönlünü alırsan hizip dağılır." % [h["lider"], h["uyeler"].size(), int(guc * 100.0), maxi(0, I.HIZIP_SURE - (K.gun() - int(h["gun"])))])
+		for ad in h["uyeler"]:
+			var s := _kart_kutusu(ic)
+			_isletme_yazisi(s, "%s%s · bağlılık %d" % [ad, " (önder)" if ad == h["lider"] else "", int(K.Soylular.bag(ad))])
+			_dugme(s, "Hizipten kopar · %d" % I.ayart_bedeli(ad), func(): tazele.call(I.ayart(ad), "%s sana döndü" % ad)).disabled = K.altin < I.ayart_bedeli(ad)
+	if t.is_empty() and h.is_empty():
+		_bos_satir(ic, "Şu an ayaklanan ya da hizip kuran yok. Kendi krallığında bağlılığı 36 altına düşen iki lord bir araya gelirse hizip kurar.")
+	if not d["surgun"].is_empty():
+		ic.add_child(Tema.baslik("Sürgünler", u, 0.36))
+	for sg in d["surgun"]:
+		var s := _kart_kutusu(ic)
+		var ad: String = sg["ad"]
+		var kendi: bool = int(sg["k"]) == K.OYUNCU_K
+		_isletme_yazisi(s, "%s · %s · %d gündür sürgünde%s" % [ad, "senin eski lordun" if kendi else K.kr(int(sg["k"]))["ad"] + " tahtında hak iddia ediyor", K.gun() - int(sg["gun"]), " · sarayında" if sg["sarayda"] else ""])
+		if not K.Yonetim.kral():
+			continue
+		if kendi:
+			var af: int = I.af_kalan(sg)
+			_dugme(s, "Affet" if af == 0 else "Affet · %d gün sonra" % af, func(): tazele.call(I.surgun_al(ad), "%s geri döndü" % ad)).disabled = af > 0
+		elif not sg["sarayda"]:
+			_dugme(s, "Saraya al · %d" % I.SARAY_BEDEL, func(): onay.call("Saraya al", "İlişki 10 azalır ama %s ile savaş için haklı nedenin olur. İstersen sonra iddiacıyı orduyla geri yollarsın." % K.kr(int(sg["k"]))["ad"], func(): return I.surgun_al(ad), "%s sarayında" % ad)).disabled = K.altin < I.SARAY_BEDEL
+		else:
+			var e: String = I.kiskirt_engeli(sg)
+			_dugme(s, "Yolcu et", func(): tazele.call(I.yolcu_et(ad), "%s sarayından ayrıldı" % ad))
+			_dugme(s, "Tahtına yolla · %d" % I.KISKIRT_BEDEL, func(): onay.call("Tahtına yolla", "%s krallığında iç savaş çıkar. Sana güvenleri 20, ilişkin 25 azalır." % K.kr(int(sg["k"]))["ad"], func(): return I.kiskirt(ad), "İç savaş başladı")).disabled = e != ""
+			if e != "":
+				_bos_satir(ic, e)
 	_kaydirilir(ic)
 	_dugme(p[3], "Kapat", _pencere_kapat)
 
