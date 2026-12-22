@@ -1,5 +1,14 @@
 # Devam noktası
 
+**0.82.0 · claude/0.82-simulasyon → geliştirme dalı**
+
+- Oyuncusuz dünya simülasyonu: `araclar/dunya_sim.tscn -- gun=3650 t=1`. Kontrol günlerinde özet ve tutarlılık hataları yazar.
+- `dunya_dengesi.gd`: kalesiz krallık 20 gün sonra yıkılır, köyleri komşusuna geçer; yıkılan krallık uzun süre sonra eski başkentinde yeniden doğabilir; boşalan lord yerleri dolar.
+- Ordular artık haritanın dışına yürümez.
+- Test: `dunya_sim_test` 26 denetim, 0 hata. Sıradaki: 0.83 haberler, tarihçe, ansiklopedi ve harita bağlantıları.
+
+## Önceki devam noktası
+
 **0.81.0 · claude/0.81-gorevler → geliştirme dalı**
 
 - Köy, kale ve şehirlerde "İş ilanları": 30 şablon, 100 görev. Görevler adımlardan kurulur (getir, götür, git, dön, ara, avla, devriye, asker, koru, zafer, karar). En çok dört iş taşınır, ilanlar altı günde bir değişir.
