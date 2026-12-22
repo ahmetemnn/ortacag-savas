@@ -178,6 +178,9 @@ func _sonuclar() -> void:
 	denetle(Ku.yz_gunu(d, y) == "saldir", "iki gün sonra hücum")
 
 func _kayit() -> void:
+	# Başka bir yer kuşatılırken sıradan çeteden kaçılabilir (0.78-0.89: düğme betik hatasıyla boşa düşüyordu)
+	_yeni()
+	denetle(Ku.kusatan({}).is_empty(), "hedefsiz ordu kimseyi kuşatmaz")
 	var y := _yeni()
 	Ku.savunmaya_katil(y)
 	Ku.sektor_kaydir("sol", true)

@@ -633,6 +633,8 @@ const CAGRI_YARDIM_ARA := 4
 
 ## Yeri kuşatan lord; yoksa {}.
 static func kusatan(y: Dictionary) -> Dictionary:
+	if y.is_empty():
+		return {}  # hedefi olmayan orduyla karşılaşma
 	for o in Kampanya.ordular:
 		if o["tur"] == "lord" and o.get("durum", "") == "kusat" and o.get("hedef_yer", "") == y["ad"] and (y["konum"] as Vector2).distance_to(o["konum"]) < 6.0:
 			return o

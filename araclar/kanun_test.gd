@@ -245,6 +245,10 @@ func _af() -> void:
 	denetle(K.statu == "bagimsiz", "af hemen bozulmaz")
 	_yeni("haydut")
 	denetle(K.statu == "haydut" and is_equal_approx(N.aranma(0), N.HAYDUT_ARANMA), "haydut aranarak başlar")
+	denetle(N.yandas_engeli() != "", "kalabalık çeteye katılmazlar")
+	K.oyuncu()["birlik"] = {"piyade": 0, "okcu": 0, "suvari": 0, "atli_okcu": 0}
+	K.kademe_esitle(K.oyuncu())
+	denetle(N.yandas_al() == "" and K.toplam(K.oyuncu()["birlik"]) == 7 and N.yandas_al() != "", "adamsız hayduda kamptan yedi kişi katılır")
 	N.genel_af(1)
 	denetle(K.Ticaret.pazar_engeli(_yer("sehir", 1)) == "" and K.gonullu_fiyat(_yer("koy", 1), "piyade") < 60, "affedilen haydut ticaret yapar")
 	_yeni()

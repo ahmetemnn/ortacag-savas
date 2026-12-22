@@ -386,6 +386,29 @@ static func _kefaret_gunu() -> void:
 		suc(int(f["krallik"]), 8.0, "tutulmayan kefaret")
 		Kampanya.haber("Gün %d: Kefaretini zamanında tamamlayamadın." % Kampanya.gun())
 
+## Dibe vuran haydut reisine kamptakiler katılır: parasız ve adamsız kalan oyun çıkmaza girmesin.
+const YANDAS_ARA := 10
+const YANDAS_ALT := 12
+
+static func yandas_engeli() -> String:
+	var K := Kampanya
+	if K.statu != "haydut":
+		return "Kamptakiler yalnız kendilerinden olana katılır."
+	if K.toplam(K.oyuncu()["birlik"]) >= YANDAS_ALT:
+		return "Adamın var. Ateş başındakiler kalabalık çete sevmez."
+	var kalan := int(durum().get("yandas", -99)) + YANDAS_ARA - K.gun()
+	return "Gelecek olan geldi. %d gün sonra yine sor." % kalan if kalan > 0 else ""
+
+static func yandas_al() -> String:
+	var h := yandas_engeli()
+	if h == "":
+		durum()["yandas"] = Kampanya.gun()
+		Kampanya.asker_ekle(Kampanya.oyuncu(), "piyade", 5)
+		Kampanya.asker_ekle(Kampanya.oyuncu(), "okcu", 2)
+		Kampanya.yiyecek += 10.0  # kendi azıklarını getirirler
+		Kampanya.moral = maxf(Kampanya.moral, 45.0)
+	return h
+
 # ---------------------------------------------------------------- sığınak
 
 static func siginak() -> Dictionary:
@@ -680,6 +703,8 @@ static func dogrula(v) -> Dictionary:
 		d["aranma"].append(clampf(float(x), 0.0, 100.0) if (x is float or x is int) and is_finite(float(x)) else 0.0)
 	if v.has("kervan"):
 		d["kervan"] = _t(v["kervan"], -99, g + 5, -99)
+	if v.has("yandas"):
+		d["yandas"] = _t(v["yandas"], -99, g, -99)
 	if v.get("kelle_son") is String:
 		d["kelle_son"] = v["kelle_son"]
 	for a in ["harac", "rusvet"]:

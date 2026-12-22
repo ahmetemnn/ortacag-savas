@@ -1088,3 +1088,7 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 - Kalıcı ödüller `Kampanya.perk()` toplamına girer. Destan puanı yalnız gösterilir.
 - Haritadaki kutlama ve eyalet elçisi pencereleri olay, kervan ve görev kararlarından önce gelir; o saat olay zarı atılmaz.
 - Şampiyonluk ve evlilik bağı `Kampanya.zafer` içinde kalıcı sayılır; reis değişince kaybolmaz. Fırtına Çağı bitince 35 gün yeniden açılmaz, paktlı saraylar atlanır, vasalken savaş bağlı olunan taca açılır.
+
+### 0.90.0 · Alfa
+- `alfa_oyun.tscn -- gun=300 bas=0 t=1`: hile yapmayan oyuncu botu. Görev ve turnuva oynamaz; 180 günde krallığa ulaşamadı. İlk aylarda savaş geliri maaşı karşılamıyor, ticaret botta günde yaklaşık 100 altın getiriyor. 0.92 dengesinde kullanılacak.
+- `Kusatma.kusatan({})` boş döner: hedefi olmayan orduyla karşılaşmada çağrılıyor.

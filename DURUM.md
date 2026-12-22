@@ -1,5 +1,15 @@
 # Devam noktası
 
+**0.90.0 · claude/0.90-alfa → geliştirme dalı → web**
+
+- Alfa: `alfa_test` dört başlangıçta yeni oyundan krallığa, eyaletlere, imparatorluğa, fetih zaferine ve sonrasına kadar gerçek işlevlerle ilerler; altı durakta kayıt/yükleme ve ana pencereler denenir. 300 denetim, 0 hata. Asker ve altın testte hızlandırılır.
+- Düzeltme: haritada bir lord kuşatma sürdürürken sıradan bir düşmandan "Kaç" düğmesi çalışmıyordu (0.78'den beri).
+- Adamsız kalan haydut reisine haydut kampında yedi kişi katılır.
+- 0.80 koduyla üretilen üç kayıt (kral, paralı asker, haydut) birebir açıldı, 20 gün oynandı. Telefonda denenmedi.
+- Sıradaki: 0.91 hata öncelikleri ve tekrar testleri. 0.92 dengesi için `alfa_oyun` botu hazır.
+
+## Önceki devam noktası
+
 **0.89.0 · claude/0.89-zafer → geliştirme dalı**
 
 - Altı zafer yolu (`zafer.gd`, `Kampanya.zafer`): fetih, ticaret, barış, hanedan, şöhret, hikâye. Kazanınca kutlama açılır, kalıcı küçük bir ödül gelir, dünya sürer.
