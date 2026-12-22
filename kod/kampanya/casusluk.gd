@@ -9,6 +9,7 @@ const HAFTALIK := 12         # beceri başına haftalık ücret
 const RAPOR_SURE := 12
 const PLAN_SURE := 25
 const NIFAK_SURE := 20
+const YANGIN_ARA := 15        # yanan ambar bu kadar gün yeniden yakılamaz
 ## görev: ad, açıklama, süre, bedel, zorluk, hedef türü
 const GOREVLER := {
 	"rapor": ["Haber topla", "Gücünü, savaş niyetini ve ordularının yerini on iki gün boyunca öğrenirsin.", 4, 40, 0.0, "krallik"],
@@ -27,7 +28,7 @@ const KOMPLOLAR := {
 }
 
 static func varsayilan() -> Dictionary:
-	return {"casuslar": [], "no": 1, "karsi": 0, "rapor": {}, "plan": {}, "nifak": {}, "yabanci": {}, "yabanci_gun": 0, "komplo": {}, "komplo_gun": 0, "pazar": {}}
+	return {"casuslar": [], "no": 1, "karsi": 0, "rapor": {}, "plan": {}, "nifak": {}, "yangin": {}, "yabanci": {}, "yabanci_gun": 0, "komplo": {}, "komplo_gun": 0, "pazar": {}}
 
 static func durum() -> Dictionary:
 	if Kampanya.casusluk.is_empty():
@@ -68,7 +69,7 @@ static func dogrula(v) -> Dictionary:
 		for k in v["rapor"]:
 			if _k(k) >= 0:
 				d["rapor"][_k(k)] = int(_s(v["rapor"][k], 0, g + 60, 0))
-	for ad in ["plan", "nifak"]:
+	for ad in ["plan", "nifak", "yangin"]:
 		if v.get(ad) is Dictionary:
 			for x in v[ad]:
 				if x is String:
@@ -78,7 +79,7 @@ static func dogrula(v) -> Dictionary:
 		d["yabanci"] = {"k": _k(y["k"]), "ad": y["ad"], "gun": int(_s(y.get("gun"), 0, g, g))}
 	var p = v.get("komplo")
 	if p is Dictionary and p.get("lord") is String and KOMPLOLAR.has(p.get("tur")) and p.get("supheli") is Array:
-		d["komplo"] = {"lord": p["lord"], "tur": p["tur"], "gun": int(_s(p.get("gun"), 0, g, g)), "supheli": p["supheli"].filter(func(x): return x is String), "ipucu": int(_s(p.get("ipucu"), 0, 9, 0))}
+		d["komplo"] = {"lord": p["lord"], "tur": p["tur"], "gun": int(_s(p.get("gun"), 0, g, g)), "supheli": p["supheli"].filter(func(x): return x is String), "ipucu": int(_s(p.get("ipucu"), 0, 9, 0)), "esik": _s(p.get("esik"), 0, 100, 55)}
 		if not d["komplo"]["supheli"].has(p["lord"]):
 			d["komplo"] = {}
 	return d
@@ -156,7 +157,7 @@ static func hedefler(gorev: String, k: int) -> Array:
 			l.sort_custom(func(a, b): return (a["konum"] as Vector2).distance_squared_to(o) < (b["konum"] as Vector2).distance_squared_to(o))
 			return l.slice(0, 6).map(func(y): return [k, y["ad"], "%s (%s, %d asker)" % [y["ad"], "şehir" if y["tur"] == "sehir" else "kale", K.toplam(K.garnizon(y))] if raporlu(k) else y["ad"]])
 		"lord":
-			return K.ordular.filter(func(o): return o["tur"] == "lord" and o["krallik"] == k and o.get("lord_no", -1) != 0 and not o.get("esir", false)).slice(0, 8).map(func(o): return [k, o["ad"], o["ad"]])
+			return K.ordular.filter(func(o): return o["tur"] == "lord" and o["krallik"] == k and o.get("lord_no", -1) != 0 and not o.get("esir", false)).map(func(o): return [k, o["ad"], o["ad"]])
 	return []
 
 static func sans(c: Dictionary, gorev: String, k: int) -> float:
@@ -174,11 +175,20 @@ static func yolla_engeli(c: Dictionary, gorev: String, k: int, hedef: String) ->
 		return "Hedef geçersiz."
 	if not hedefler(gorev, k).any(func(h): return h[1] == hedef):
 		return "Hedef artık orada değil."
+	if gorev == "nifak" and K.statu != "kral":
+		return "Lordlar ancak kendi krallığın varsa sana katılır."
+	if gorev == "ambar" and _yangin_var(hedef):
+		return "O ambara kısa süre önce el atıldı, nöbetçiler tetikte."
 	if gorev == "soylenti" and _kavga_adayi(k) < 0:
 		return "Araları açılacak uygun bir komşu yok."
 	if K.altin < int(GOREVLER[gorev][3]):
 		return "%d altın gerekli." % int(GOREVLER[gorev][3])
 	return ""
+
+## Ambarı yeni yanmış ya da başka casusun yolda olduğu yer
+static func _yangin_var(ad: String) -> bool:
+	var d := Kampanya.casusluk
+	return int(d.get("yangin", {}).get(ad, 0)) > Kampanya.gun() or d.get("casuslar", []).any(func(c): return c["gorev"] == "ambar" and c["hedef"] == ad)
 
 static func yolla(no: int, gorev: String, k: int, hedef := "") -> String:
 	var c := bul(no)
@@ -225,7 +235,7 @@ static func _kavga_adayi(k: int) -> int:
 	var en := -1
 	var en_d := INF
 	for h in K.KRALLIKLAR.size():
-		if h == k or not K.yasiyor(h) or h == K.oyuncu_krallik or K.savasta(k, h) or K.savas_sayisi(h) >= 2 or K.savas_sayisi(k) >= 2:
+		if h == k or not K.yasiyor(h) or h == K.oyuncu_krallik or K._ortak(h, K.OYUNCU_K) or K.savasta(k, h) or K.savas_sayisi(h) >= 2 or K.savas_sayisi(k) >= 2:
 			continue
 		if K._merkez_uzaklik(k, h) < en_d:
 			en_d = K._merkez_uzaklik(k, h)
@@ -252,7 +262,8 @@ static func _basari(c: Dictionary) -> String:
 			y["refah"] = K.refah(y) * 0.9
 			var gz: Dictionary = K.garnizon(y)
 			for t in gz:
-				gz[t] = int(int(gz[t]) * 0.8)
+				gz[t] = int(gz[t]) - roundi(int(gz[t]) * 0.2)
+			d["yangin"][c["hedef"]] = g + YANGIN_ARA
 			return "%s ambarı bir gecede kül oldu." % c["hedef"]
 		"nifak":
 			d["nifak"][c["hedef"]] = g + NIFAK_SURE
@@ -325,12 +336,15 @@ static func _yabanci_gunu() -> void:
 			K.haber("Gün %d: Zindandaki %s bir gece kaçtı." % [K.gun(), d["yabanci"]["ad"]])
 			d["yabanci"] = {}
 		return
+	var benim := _hedefim()
+	if benim.is_empty():  # ilk toprağın alınınca bir süre rahatsın
+		d["yabanci_gun"] = K.gun() + YABANCI_ARA
+		return
 	if K.gun() < int(d["yabanci_gun"]):
 		return
 	d["yabanci_gun"] = K.gun() + YABANCI_ARA + randi() % 8
-	var benim := _hedefim()
 	var ks: Array = range(K.KRALLIKLAR.size()).filter(func(k): return hedef_krallik(k) and (K.oyuncuya_dusman(k) or int(K.iliski[k]) < 10))
-	if benim.is_empty() or ks.is_empty():
+	if ks.is_empty():
 		return
 	var k: int = ks[randi() % ks.size()]
 	if randf() < [0.1, 0.35, 0.6, 0.82][int(d["karsi"])]:
@@ -352,7 +366,7 @@ static func _yabanci_gunu() -> void:
 			if not l.is_empty():
 				var ad: String = l[randi() % l.size()]["ad"]
 				K.Soylular.hatir(ad, -10.0)
-				K.haber("Gün %d: Birisi %s kulağına senin hakkında kötü sözler fısıldamış." % [K.gun(), ad])
+				K.haber("Gün %d: Birisi senin hakkında kötü sözler fısıldamış. Dinleyen: %s." % [K.gun(), ad])
 
 ## Yakalanan yabancı casus: cevir (bilgi), fidye (altın), gonder (güven), sus (ilişki bozulur, bir süre uğramazlar)
 static func yabanci_karar(ne: String) -> String:
@@ -386,16 +400,16 @@ static func _komplo_gunu() -> void:
 	var p: Dictionary = d["komplo"]
 	if not K.Yonetim.kral() or not K.taht.get("kuruldu", false):
 		d["komplo"] = {}
+		d["komplo_gun"] = maxi(int(d["komplo_gun"]), K.gun() + 20)
 		return
 	var l: Array = K.Soylular.lordlar()
 	if p.is_empty():
 		if K.gun() < int(d["komplo_gun"]) or l.size() < 3:
 			return
-		var kuskun: Array = l.filter(func(o): return K.Soylular.bag(o["ad"]) < 38.0)
-		if kuskun.is_empty() or randf() > 0.08:
+		if not l.any(func(o): return K.Soylular.bag(o["ad"]) < 38.0) or randf() > 0.08:
 			return
-		var ad: String = kuskun[randi() % kuskun.size()]["ad"]
-		d["komplo"] = {"lord": ad, "tur": KOMPLOLAR.keys()[randi() % KOMPLOLAR.size()], "gun": K.gun(), "supheli": l.map(func(o): return o["ad"]), "ipucu": 0}
+		var ad := _hain_sec(l.map(func(o): return o["ad"]))
+		d["komplo"] = {"lord": ad, "tur": KOMPLOLAR.keys()[randi() % KOMPLOLAR.size()], "gun": K.gun(), "supheli": l.map(func(o): return o["ad"]), "ipucu": 0, "esik": maxf(55.0, K.Soylular.bag(ad) + 12.0)}
 		K.haber("Gün %d: Mutfaktan bir çocuk geldi: \"Lordlardan biri senin için iyi şeyler konuşmuyor.\" Sarayda komplo var. Casusluk sayfasından izle." % K.gun())
 		return
 	if K.Soylular.lord(p["lord"]).is_empty():
@@ -404,7 +418,7 @@ static func _komplo_gunu() -> void:
 		return
 	p["supheli"] = p["supheli"].filter(func(x): return not K.Soylular.lord(x).is_empty())
 	# Bağlılığı düzelen lord vazgeçer
-	if K.Soylular.bag(p["lord"]) >= 55.0:
+	if K.Soylular.bag(p["lord"]) >= float(p.get("esik", 55.0)):
 		K.haber("Gün %d: Saraydaki fısıltılar kesildi. Birinin gönlünü almış olmalısın." % K.gun())
 		d["komplo"] = {}
 		d["komplo_gun"] = K.gun() + 30
@@ -413,6 +427,21 @@ static func _komplo_gunu() -> void:
 		_ipucu(p)
 	if K.gun() - int(p["gun"]) >= KOMPLO_SURE:
 		_komplo_oldu(p)
+
+## Komployu bir küskün başlatır ama elebaşı en küskün olan değildir her zaman: gülümseyen de olabilir.
+static func _hain_sec(adlar: Array) -> String:
+	var a := adlar.duplicate()
+	a.sort_custom(func(x, y): return Kampanya.Soylular.bag(x) < Kampanya.Soylular.bag(y))
+	a = a.slice(0, maxi(3, a.filter(func(x): return Kampanya.Soylular.bag(x) < 60.0).size()))
+	var t := 0.0
+	for x in a:
+		t += 110.0 - Kampanya.Soylular.bag(x)
+	var z := randf() * t
+	for x in a:
+		z -= 110.0 - Kampanya.Soylular.bag(x)
+		if z <= 0.0:
+			return x
+	return a[-1]
 
 static func _ipucu(p: Dictionary) -> void:
 	var K := Kampanya
@@ -464,6 +493,8 @@ static func sucla(ad: String) -> String:
 	var o: Dictionary = K.Soylular.lord(ad)
 	K.Soylular.durum()["lord"].erase(ad)
 	K.ordular.erase(o)
+	if K.Yoldas.adlar().has(ad):  # eski yoldaşsa hanlarda hemen yeniden görünmesin
+		K.Yoldas._ayrilanlar()[ad] = [K.gun(), 0, 0.6]
 	K.taht["mesruiyet"] = minf(100.0, float(K.taht["mesruiyet"]) + 5.0)
 	K.haber("Gün %d: %s suçunu itiraf etti: amacı %s idi. Toprakları sana kaldı, kendisi sürgüne gitti." % [K.gun(), ad, KOMPLOLAR[p["tur"]][0]])
 	return ""
@@ -497,16 +528,27 @@ static func gunluk() -> void:
 			_sonuc(c)
 		if int(c["esir"]) >= 0 and not K.yasiyor(int(c["esir"])):
 			c["esir"] = -1
-	if K.gun() % 7 == 0 and haftalik() > 0:
-		if K.altin >= haftalik():
-			K.Maliye.isle("casus", -haftalik())
+	# Karşı istihbarat günlüğü (haftalığın yedide biri): hafta sonunda kapatıp açmak bedava olmasın
+	var h: int = KARSI[int(d["karsi"])][1]
+	var bugun := h * (K.gun() % 7 + 1) / 7 - h * (K.gun() % 7) / 7
+	if bugun > 0:
+		K.Maliye.maasi_tamamla(bugun)
+		if K.altin >= bugun:
+			K.Maliye.isle("casus", -bugun)
 		else:
 			d["karsi"] = 0
+			K.haber("Gün %d: Ücretini alamayan karşı istihbarat adamların dağıldı." % K.gun())
+	var ucret := haftalik() - int(KARSI[int(d["karsi"])][1])
+	if K.gun() % 7 == 0 and ucret > 0:
+		K.Maliye.maasi_tamamla(ucret)
+		if K.altin >= ucret:
+			K.Maliye.isle("casus", -ucret)
+		else:
 			var bos: Array = d["casuslar"].filter(func(c): return int(c["esir"]) < 0)
 			if not bos.is_empty():
 				d["casuslar"].erase(bos[0])
 				K.haber("Gün %d: Parasını alamayan %s defterini kapatıp gitti." % [K.gun(), bos[0]["ad"]])
-	for ad in ["rapor", "plan", "nifak"]:
+	for ad in ["rapor", "plan", "nifak", "yangin"]:
 		for x in d[ad].keys():
 			if int(d[ad][x]) <= K.gun():
 				d[ad].erase(x)
