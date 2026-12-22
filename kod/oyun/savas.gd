@@ -238,21 +238,13 @@ func baslat() -> void:
 	_kok.call_deferred("reset_physics_interpolation")
 	emir = Birlik.Emir.TUT
 
-	var m_moral: float = kurulum.get("m_moral", 70.0)
 	for s in Savasci.hepsi:
-		s.moral = randf_range(65.0, 90.0)
-		if s.takim == 0:
-			s.moral = clampf(s.moral + (m_moral - 70.0) * 0.5 + 3.0 * mini(4, int(kurulum.get("m_komutan", 0))) - 15.0 * float(kurulum.get("m_yorgun", 0.0)), 25.0, 100.0)
-		if s.takim == 1 and kurulum.get("pusu", false):
-			s.moral -= 25.0  # pusuya düşen düşman dağınık başlar
-		if s.takim == 1:
-			s.moral -= float(kurulum.get("d_aclik", 0))  # aç garnizon çabuk yılar
-			s.zorluk_uygula(zorluk_profili)
-		s.oldu.connect(_birisi_oldu)
+		_savasci_hazirla(s)
 	if not turnuva and not kurulum.get("egitim", false):
 		lider_belirle()
 	_say()
 	_baslangic = [maxi(1, muttefik_canli), maxi(1, dusman_canli)]
+	_takviye_hazirla(m_model, d_model, m_renk, d_renk, d_ad, m_beceri, d_beceri)
 	if turnuva:
 		uretilen = [muttefik_canli, dusman_canli]
 	evre = Evre.GERI_SAYIM
@@ -507,6 +499,241 @@ func _sayilar() -> Array:
 		sonuc.append(x)
 	return sonuc
 
+# ---------------------------------------------------------------- takviye (0.79)
+
+## Sahaya sığmayan askerler kampta bekler: [müttefik, düşman] tür -> sayı.
+## Her asker aynı sayıda gerçek askeri temsil eder; kayıp oranı bütün katılanlara göre hesaplanır.
+var havuz: Array = [{}, {}]
+var _havuz_ilk := [0, 0]
+var _etkin := [1, 1]
+var _takviye_bekle := [0.0, 0.0]
+var _takviye_bilgi: Array = [{}, {}]
+var takviye_sayisi := [0, 0]
+var _cesetler: Array = []
+var _dogacak: Array = []  # [takım, tür, sayı]: dalga karelere yayılarak doğar
+const KAREDE := 1
+var _dogum_ara := 0       # atlı kurmak ağırdır: ardından bir kare boş geçer
+var _bekleyen_duyuru := ""
+var _takviyede := false   # kadro ve bölük sırası dalgalar boyunca ilerler
+var _kadro_sira := {}
+var _sinif_payi: Array = [{}, {}]
+const TAKVIYE_ESIK := 0.65
+const TAKVIYE_ARA := 9.0
+const CESET_AZAMI := 45
+
+func havuz_toplam(takim: int) -> int:
+	var n := 0
+	for t in havuz[takim]:
+		n += int(havuz[takim][t])
+	return n
+
+## Yedek oranı: küçük savaşta kısa sürsün, büyük savaşta üç katına kadar asker sahaya girsin.
+static func yedek_orani(gercek: int, etkin: int) -> float:
+	if etkin <= 0 or gercek <= etkin:
+		return 0.0
+	return minf(clampf(gercek / 200.0, 0.5, 2.0), float(gercek) / etkin - 1.0)
+
+func _takviye_hazirla(m_model: String, d_model: String, m_renk: Color, d_renk: Color, d_ad: String, m_beceri: float, d_beceri: float) -> void:
+	havuz = [{}, {}]
+	_havuz_ilk = [0, 0]
+	_etkin = [maxi(1, muttefik_canli), maxi(1, dusman_canli)]
+	_takviye_bekle = [0.0, 0.0]
+	takviye_sayisi = [0, 0]
+	_cesetler.clear()
+	_dogacak.clear()
+	_bekleyen_duyuru = ""
+	_dogum_ara = 0
+	_kadro_sira.clear()
+	_sinif_payi = [{}, {}]
+	_takviye_bilgi = [{"model": m_model, "renk": m_renk, "ad": "Müttefik", "beceri": m_beceri}, {"model": d_model, "renk": d_renk, "ad": d_ad, "beceri": d_beceri}]
+	if kurulum.is_empty() or kurulum.get("turnuva", false) or kurulum.get("egitim", false) or not kurulum.has("dusman"):
+		return
+	var say := _sayilar()
+	var gercek := 0
+	var etkin := 0
+	for i in 2:
+		for t in say[i]:
+			gercek += int(kurulum[["muttefik", "dusman"][i]].get(t, 0))
+			etkin += int(say[i][t])
+	var r := yedek_orani(gercek, etkin)
+	for i in 2:
+		for t in say[i]:
+			# Garnizon çarpışmanın dibinde, saldıran uzakta doğar: denge için garnizonun yedeği yarı yarıya
+			var pay := 0.5 if i == 1 and bool(kurulum.get("kusatma", false)) and not Dunya.savunma else 1.0
+			var n := mini(roundi(int(say[i][t]) * r * pay), int(kurulum[["muttefik", "dusman"][i]].get(t, 0)) - int(say[i][t]))
+			if n > 0:
+				havuz[i][t] = n
+		_havuz_ilk[i] = havuz_toplam(i)
+		uretilen[i] += _havuz_ilk[i]
+		_baslangic[i] += _havuz_ilk[i]
+
+## Sahaya girecek kalanlar: kamptaki yedek ve doğum sırasındakiler.
+func yedekte(t: int, tur := "") -> int:
+	var n := havuz_toplam(t) if tur == "" else int(havuz[t].get(tur, 0))
+	for x in _dogacak:
+		if x[0] == t and (tur == "" or x[1] == tur):
+			n += x[2]
+	return n
+
+## Her karede: saf seyrelince kamptan yeni bir dalga gelir.
+func _takviye_tik(delta: float) -> void:
+	if _bekleyen_duyuru != "" and duyuru_suresi <= 0.0:
+		_duyur(_bekleyen_duyuru, 2.0)
+		_bekleyen_duyuru = ""
+	var gelen := [0, 0]
+	for t in 2:
+		if havuz_toplam(t) == 0 or _dogacak.any(func(x): return x[0] == t):
+			continue
+		_takviye_bekle[t] -= delta
+		# Oyuncu düştü ve geçecek yaya kalmadı: yedek piyade beklemeden gelir
+		var acil: bool = t == 0 and _oyuncu_olum > 1.5 and int(havuz[0].get("piyade", 0)) > 0 and oyuncu.devralinacak() == null
+		var canli: int = muttefik_canli if t == 0 else dusman_canli
+		if canli > 0 and not acil and (canli > _etkin[t] * TAKVIYE_ESIK or _takviye_bekle[t] > 0.0):
+			continue
+		var kacan := 0
+		for s in Savasci.hepsi:
+			if s.takim == t and s.kaciyor:
+				kacan += 1
+		kacan += muttefik_kacan if t == 0 else dusman_kacan
+		if kacan > (_etkin[t] + takviye_sayisi[t]) * 0.5:
+			# Bozgunu gören yedekler sahaya girmez
+			havuz[t] = {}
+			_duyur("Yedeklerimiz bozgunu görüp dağıldı!" if t == 0 else "Düşmanın yedekleri dağıldı!", 2.5)
+			continue
+		gelen[t] = _dalga(t)
+	if gelen[0] + gelen[1] > 0:
+		# Ekrandaki duyuru bitince yazılır: gedik ve kapı haberini silmesin
+		_bekleyen_duyuru = "İki tarafa da takviye geldi" if gelen[0] > 0 and gelen[1] > 0 else (("Takviye geldi: %d asker" if gelen[0] > 0 else "Düşmana %d kişilik takviye geldi") % maxi(gelen[0], gelen[1]))
+		Ses.cal_2d("boru")
+	if _dogum_ara > 0:
+		_dogum_ara -= 1
+	elif not _dogacak.is_empty():
+		_dogur()
+
+func _dogur() -> void:
+	var x: Array = _dogacak[0]
+	var n := mini(KAREDE, x[2])
+	x[2] -= n
+	if x[2] <= 0:
+		_dogacak.pop_front()
+	_dogum_ara = 1 if x[1] in ["suvari", "atli_okcu"] else 0
+	_takviye_koy(x[0], x[1], n)
+	_say()
+
+func _dalga(t: int) -> int:
+	_takviye_bekle[t] = TAKVIYE_ARA
+	var gelen := 0
+	for tur in ["piyade", "okcu", "suvari", "atli_okcu"]:
+		var kalan := int(havuz[t].get(tur, 0))
+		if kalan <= 0:
+			continue
+		var n := mini(kalan, maxi(1, ceili(_etkin[t] * 0.4 * kalan / maxf(1.0, havuz_toplam(t)))))
+		havuz[t][tur] = kalan - n
+		gelen += n
+		_dogacak.append([t, tur, n])
+	takviye_sayisi[t] += gelen
+	return gelen
+
+## Takviyenin sahaya girdiği yer: kendi kampının önü; surların içindekiler ana sokaktan.
+func _takviye_yeri(t: int) -> Vector3:
+	if Dunya.kusatma != "":
+		return Vector3(0, 0, 30.0) if t == Dunya.saldiran() else Vector3(0, 0, (Dunya.IC_Z + 5.0) if Dunya.ic_duzen else Dunya.SUR_Z - 14.0)
+	# Düşman kampın önüne yığıldıysa takviye boş kanattan girer
+	var z := 32.0 if t == 0 else -32.0
+	var en := Vector3(0, 0, z)
+	var en_az := 1 << 20
+	for x in [0.0, 24.0, -24.0]:
+		var yakin := 0
+		for s in Savasci.hepsi:
+			if s.takim != t and s.savasiyor() and Vector2(s.govde.global_position.x - x, s.govde.global_position.z - z).length() < 16.0:
+				yakin += 1
+		if yakin < 3:
+			return Vector3(x, 0, z)
+		if yakin < en_az:
+			en_az = yakin
+			en = Vector3(x, 0, z)
+	return en
+
+func _takviye_koy(t: int, tur: String, n: int) -> void:
+	var b: Dictionary = _takviye_bilgi[t]
+	var yer := _takviye_yeri(t) + Vector3(randf_range(-5.0, 5.0) if Dunya.kusatma == "" else randf_range(-2.0, 2.0), 0, 0) + Vector3({"piyade": 0.0, "okcu": 0.0, "suvari": 12.0, "atli_okcu": -12.0}[tur] if Dunya.kusatma == "" else 0.0, 0, 0)
+	var yon := 0.0 if yer.z > 0.0 else PI
+	var once := Savasci.hepsi.size()
+	var yeni: Birlik
+	_takviyede = true
+	match tur:
+		"piyade": yeni = _piyade(t, n, yer, yon, b["model"], b["renk"], b["ad"], b["beceri"])
+		"okcu": yeni = _okcular(t, n, yer, yon, b["renk"], b["ad"] + " okçu", b["beceri"] + 0.05)
+		"suvari": yeni = _atlilar(t, n, yer, yon, b["model"], b["renk"], b["ad"] + " süvari", b["beceri"], Atli.Tur.HUCUM)
+		_: yeni = _atlilar(t, n, yer, yon, b["model"], b["renk"], b["ad"] + " atlı okçu", b["beceri"], Atli.Tur.OKCU)
+	_takviyede = false
+	for i in range(once, Savasci.hepsi.size()):
+		_savasci_hazirla(Savasci.hepsi[i])
+	var liste := muttefik_birlikleri if t == 0 else dusman_birlikleri
+	var hedef := _katilacak_birlik(liste, yeni)
+	if hedef == null:
+		_birlik_ekle(liste, yeni)
+		yeni.emir = Birlik.Emir.SALDIR if t == 1 else emir
+	else:
+		hedef.kat(yeni)
+	if t == Dunya.saldiran() and tur == "piyade" and Dunya.koc != null and not Dunya.kapi_kirik:
+		_koc_ekibini_tamamla(t)
+
+## Aynı türden, yer değiştirebilen birlik; savunmada önce yedek.
+func _katilacak_birlik(liste: Array, yeni: Birlik) -> Birlik:
+	var en: Birlik = null
+	for b in liste:
+		if b.tur != yeni.tur or b.sur_hatti or b.has_meta("ickale") or b.has_meta("sur"):
+			continue
+		if b.tur == "suvari" and not b.uyeler.is_empty() and is_instance_valid(b.uyeler[0]) and is_instance_valid(yeni.uyeler[0]) \
+				and b.uyeler[0] is Atli and yeni.uyeler[0] is Atli and b.uyeler[0].tur != yeni.uyeler[0].tur:
+			continue
+		if en == null or (b.has_meta("ad") and b.get_meta("ad") == "Yedek"):
+			en = b
+	return en
+
+func _koc_ekibini_tamamla(t: int) -> void:
+	var dolu := {}
+	var bos: Array = []
+	for s in Savasci.hepsi:
+		if s.takim == t and s.savasiyor() and s.govde is Asker:
+			if s.govde.has_meta("koc"):
+				dolu[int(s.govde.get_meta("koc"))] = true
+			elif Dunya.taraf(s.govde.global_position) == 0 and not s.govde.has_meta("arac"):
+				bos.append(s.govde)
+	for i in 4:
+		if not dolu.has(i) and not bos.is_empty():
+			(bos.pop_back() as Asker).set_meta("koc", i)
+
+func _savasci_hazirla(s: Savasci) -> void:
+	s.moral = randf_range(65.0, 90.0)
+	if s.takim == 0:
+		s.moral = clampf(s.moral + (float(kurulum.get("m_moral", 70.0)) - 70.0) * 0.5 + 3.0 * mini(4, int(kurulum.get("m_komutan", 0))) - 15.0 * float(kurulum.get("m_yorgun", 0.0)), 25.0, 100.0)
+	if s.takim == 1 and kurulum.get("pusu", false):
+		s.moral -= 25.0  # pusuya düşen düşman dağınık başlar
+	if s.takim == 1:
+		s.moral -= float(kurulum.get("d_aclik", 0))  # aç garnizon çabuk yılar
+		s.zorluk_uygula(zorluk_profili)
+	s.oldu.connect(_birisi_oldu)
+
+## Büyük savaşta eski cesetler kalkar: telefonda çizim ve bellek yükü sınırlı kalsın.
+func _ceset_ekle(s: Savasci) -> void:
+	if s.oyuncu_mu or _havuz_ilk[0] + _havuz_ilk[1] == 0:
+		return
+	ceset_govde(s.govde)
+
+## Atından düşenin eski gövdesi de (at cesedi) buradan sıraya girer.
+func ceset_govde(govde: Node) -> void:
+	if _havuz_ilk[0] + _havuz_ilk[1] == 0:
+		return
+	_cesetler.append(govde)
+	while _cesetler.size() > CESET_AZAMI:
+		var g = _cesetler.pop_front()
+		if is_instance_valid(g):
+			if g is Atli and is_instance_valid(g.gorsel):
+				g.gorsel.queue_free()  # binicinin görseli düşünce gövdeden ayrılır
+			g.queue_free()
+
 ## Bölük kompozisyonu: hangi sınıftan kaç asker (ön safta mızrak / kalkan, arkada ağırlar).
 const BOLUK := {
 	0: [["mizrak", 0.3], ["kilic", 0.45], ["balta", 0.25]],
@@ -518,6 +745,18 @@ func _siniflar(takim: int, sayi: int) -> Array:
 	var boluk: Array = BOLUK[takim]
 	if not kurulum.is_empty():
 		boluk = kurulum["m_boluk"] if takim == 0 else kurulum["d_boluk"]
+	if _takviyede:
+		# Azar azar doğanlarda oran birikerek korunur
+		var pay: Dictionary = _sinif_payi[takim]
+		for i in sayi:
+			var en = boluk[0][0]
+			for kayit in boluk:
+				pay[kayit[0]] = float(pay.get(kayit[0], 0.0)) + float(kayit[1])
+				if pay[kayit[0]] > pay.get(en, 0.0):
+					en = kayit[0]
+			pay[en] -= 1.0
+			l.append(en)
+		return l
 	for kayit in boluk:
 		for i in roundi(sayi * kayit[1]):
 			l.append(kayit[0])
@@ -557,7 +796,12 @@ func _kadro_eri(takim: int, tur: String, i: int, sayi: int) -> Array:
 	if takim != 0 or bool(kurulum.get("turnuva", false)) or not kurulum.has("m_kadro"):
 		return ["", false]
 	var l: Array = kurulum["m_kadro"].get(tur, [])
-	return l[i * l.size() / sayi] if not l.is_empty() else ["", false]
+	if l.is_empty():
+		return ["", false]
+	if _takviyede:
+		_kadro_sira[tur] = int(_kadro_sira.get(tur, -1)) + 1
+		return l[int(_kadro_sira[tur]) % l.size()]
+	return l[i * l.size() / sayi]
 
 ## Sahneye eklenmeden önce çağrılır: can _ready'de azami candan kurulur.
 func _kadro_uygula(s: Savasci, er: Array) -> void:
@@ -584,7 +828,7 @@ func _piyade(takim: int, sayi: int, merkez: Vector3, yon: float, model: String, 
 		return null
 	var b := Birlik.new()
 	b.takim = takim
-	b.sutun = 6
+	b.sutun = clampi(ceili(sqrt(sayi * 1.8)), 6, 16)
 	_kok.add_child(b)
 	var liste := []
 	var dizi := _yaya_sirasi(takim, sayi)
@@ -594,7 +838,7 @@ func _piyade(takim: int, sayi: int, merkez: Vector3, yon: float, model: String, 
 		var a := Asker.olustur(model, takim, renk, "%s %d" % [ad, i + 1], beceri + _kadro_becerisi(er) + _dal(takim, "piyade"), silah)
 		_kadro_uygula(a.savasci, er)
 		if takim == 1 and not kurulum.get("turnuva", false) and not kurulum.is_empty():
-			var alan := Birlikler.alan_adi(int(kurulum.get("d_kultur", -1)), "piyade", silah, i)
+			var alan := Birlikler.alan_adi(int(kurulum.get("d_kultur", -1)), "piyade", silah, i if not _takviyede else randi() % 8)
 			if alan != "":
 				a.savasci.tur_adi = alan
 		_kadro_giydir(a.gorsel, takim, renk, er)
@@ -612,7 +856,7 @@ func _atlilar(takim: int, sayi: int, merkez: Vector3, yon: float, model: String,
 	var b := Birlik.new()
 	b.takim = takim
 	b.tur = "suvari"
-	b.sutun = maxi(1, sayi)
+	b.sutun = clampi(sayi, 1, 16)
 	b.aralik = 3.2
 	_kok.add_child(b)
 	var liste := []
@@ -650,7 +894,7 @@ func _okcular(takim: int, sayi: int, merkez: Vector3, yon: float, renk: Color, a
 	b.takim = takim
 	b.okcu_birligi = true
 	b.tur = "okcu"
-	b.sutun = sayi
+	b.sutun = sayi if sayi <= 18 else 18
 	b.aralik = 2.6
 	_kok.add_child(b)
 	var liste := []
@@ -874,6 +1118,59 @@ func _ordulari_kur(m: Dictionary, d: Dictionary, turnuva: bool, m_model: String,
 	if dao != null:
 		dao.emir = Birlik.Emir.SALDIR
 	_birlik_ekle(dusman_birlikleri, dao)
+	if not kusatma and not turnuva:
+		_dizilisi_ac(muttefik_birlikleri, 1.0)
+		_dizilisi_ac(dusman_birlikleri, -1.0)
+
+## Büyük ordularda saflar derinleşir: okçu piyadenin arkasına, süvari kanadın dışına kayar.
+## Küçük ordularda çakışma olmadığından kimse yerinden oynamaz. isaret: müttefik 1, düşman -1.
+func _dizilisi_ac(liste: Array, isaret: float) -> void:
+	var yayalar: Array = []
+	for asama in ["piyade", "okcu", "suvari"]:
+		for b in liste:
+			if b.tur != asama:
+				continue
+			if asama == "suvari" and b.uyeler.size() > 10:
+				b.sutun = 7
+				b.sira_araligi = 3.2
+			elif asama == "okcu" and b.uyeler.size() > 18:
+				b.sutun = 12
+			var k := _birlik_kutusu(b, isaret)
+			var once := b.merkez as Vector3
+			if asama == "okcu":
+				for y in yayalar:
+					b.merkez.z += isaret * maxf(0.0, y.end.y + 2.2 - k.position.y)
+					k = _birlik_kutusu(b, isaret)
+			elif asama == "suvari":
+				var yan := 1.0 if b.merkez.x >= 0.0 else -1.0
+				var ic := k.position.x if yan > 0.0 else -k.end.x
+				var gerek := ic
+				for y in yayalar:
+					if y.position.y < k.end.y + 2.8 and y.end.y > k.position.y - 2.8:
+						gerek = maxf(gerek, maxf(y.end.x, -y.position.x) + 2.8)
+				if gerek + k.size.x > 38.0:
+					# Kanatta yer yok: arkada bekler
+					for y in yayalar:
+						b.merkez.z += isaret * maxf(0.0, y.end.y + 2.8 - _birlik_kutusu(b, isaret).position.y)
+					b.merkez.z -= isaret * maxf(0.0, _birlik_kutusu(b, isaret).end.y - 33.5)
+				else:
+					b.merkez.x += yan * (gerek - ic)
+			if asama != "suvari":
+				yayalar.append(_birlik_kutusu(b, isaret))
+				# Derin kol cepheye doğru uzar, kampın çadırlarına girmez
+				b.merkez.z -= isaret * maxf(0.0, _birlik_kutusu(b, isaret).end.y - 33.5)
+			if b.merkez != once or b.sira_araligi == 3.2 or b.sutun == 12:
+				for a in b.uyeler:
+					a.global_position = Dunya.zemine(b.yuva_konumu(a.yuva) + Vector3.UP * 0.1, 0.2)
+					a.reset_physics_interpolation()
+
+## x: sağ-sol, y: kendi kampına doğru derinlik.
+func _birlik_kutusu(b: Birlik, isaret: float) -> Rect2:
+	var k := Rect2(b.merkez.x, b.merkez.z * isaret, 0, 0)
+	for i in b.uyeler.size():
+		var p := b.yuva_konumu(b.uyeler[i].yuva)
+		k = k.expand(Vector2(p.x, p.z * isaret)) if i > 0 else Rect2(p.x, p.z * isaret, 0, 0)
+	return k
 
 ## Savunma (0.78): piyade sol sur, sağ sur, kapı ve yedek olarak dört bölüğe ayrılır; düşman dışarıdadır.
 func _savunma_kur(m: Dictionary, d: Dictionary, m_model: String, d_model: String, m_renk: Color, d_renk: Color, d_ad: String, m_beceri: float, d_beceri: float) -> void:
@@ -1481,6 +1778,7 @@ func _birisi_oldu(olen: Savasci) -> void:
 		return
 	if not olen.oyuncu_mu:
 		_olu[mini(olen.takim, 1)] += 1
+		_ceset_ekle(olen)
 	var p := olen.govde.global_position
 	for s in Savasci.hepsi:
 		if not s.savasiyor():
@@ -1519,7 +1817,16 @@ func _moral_tik() -> void:
 				x.govde.velocity = Vector3.ZERO
 	if kurulum.get("turnuva", false):
 		return  # turnuvada kimse kaçmaz
-	if Dunya.ic_duzen and not Dunya.ic_kapi_kirik:
+	# Dışarıda kimse kalmadıysa bir iki muhafız iç kapının ardında savaşı uzatmaz
+	var son_muhafiz: bool = Dunya.ic_duzen and not Dunya.savunma and dusman_canli in [1, 2] and yedekte(1) == 0 and muttefik_canli >= 6
+	if son_muhafiz and not _bozgun_duyuruldu[1]:
+		_bozgun_duyuruldu[1] = true
+		_duyur("Son muhafızlar silah bıraktı!")
+	if son_muhafiz:
+		for s in Savasci.hepsi:
+			if s.takim == 1 and s.savasiyor():
+				s.moral_degis(-200.0)
+	elif Dunya.ic_duzen and not Dunya.ic_kapi_kirik:
 		# İç kapının ardındakiler son ana kadar yerini bilir
 		for b in dusman_birlikleri:
 			if b.has_meta("ickale"):
@@ -1527,7 +1834,7 @@ func _moral_tik() -> void:
 					if is_instance_valid(u) and u.savasci.canli():
 						u.savasci.moral = 90.0
 						u.savasci.kaciyor = false
-	var canli := [muttefik_canli, dusman_canli]
+	var canli := [muttefik_canli + yedekte(0), dusman_canli + yedekte(1)]  # kamptakiler de moral verir
 	for takim in 2:
 		var biz: float = canli[takim]
 		var onlar: float = canli[1 - takim]
@@ -1554,6 +1861,11 @@ func _moral_tik() -> void:
 		if s.kaciyor and s.canli() and (evlere or s.govde.global_position.length() > KACIS_SINIRI):
 			if s.takim == 0: muttefik_kacan += 1
 			else: dusman_kacan += 1
+			var kb = s.govde.get("birlik")
+			if is_instance_valid(kb) and kb.uyeler.has(s.govde):
+				kb.uyeler.erase(s.govde)
+				kb.giden_kacan += 1
+				kb.uyeler_degisti()
 			s.govde.queue_free()
 	# Bozgun duyurusu
 	var kacan_sayisi := [0, 0]
@@ -1639,6 +1951,7 @@ func _process(delta: float) -> void:
 				if Vector2(fark.x, fark.z).length() >= 2.0:
 					_ders_ilerle()
 			_say()
+			_takviye_tik(delta)
 			if kurulum.get("kusatma", false) and Dunya.araclar.is_empty() and is_instance_valid(Dunya.batarya) and Dunya.batarya.ilerle(delta):
 				Dunya.gedik = true
 				_duyur("Sağ surda gedik açıldı! Avluya ilerle.", 3.0)
@@ -1685,9 +1998,9 @@ func _process(delta: float) -> void:
 						_bitir(false)
 					else:
 						_turnuva_izle(delta)
-			elif dusman_canli == 0:
+			elif dusman_canli == 0 and yedekte(1) == 0:
 				_bitir(true)
-			elif muttefik_canli == 0:
+			elif muttefik_canli == 0 and yedekte(0) == 0:
 				_bitir(false)
 			elif not oyuncu.savasci.canli():
 				# Oyuncu öldü: geçecek piyade kalmadıysa yenilgi, yoksa "askerine geç" düğmesi.
@@ -1701,7 +2014,7 @@ func _process(delta: float) -> void:
 						oyuncu.devral(devir_adayi)
 						devir_adayi = null
 						_oyuncu_olum = -1.0
-				if _oyuncu_olum > 3.0 and oyuncu.devralinacak() == null:
+				if _oyuncu_olum > 3.0 and yedekte(0, "piyade") == 0 and oyuncu.devralinacak() == null:
 					_bitir(false)
 			else:
 				_oyuncu_olum = -1.0

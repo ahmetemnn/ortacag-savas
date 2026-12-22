@@ -258,8 +258,10 @@ func _draw() -> void:
 		draw_rect(Rect2(cic.position, Vector2(cic.size.x * mo, cic.size.y)), Color(MUTTEFIK_RENK, 0.95))
 		draw_rect(Rect2(cic.position + Vector2(cic.size.x * mo, 0), Vector2(cic.size.x * (1.0 - mo), cic.size.y)), Color(DUSMAN_RENK, 0.95))
 		draw_line(cic.position + Vector2(cic.size.x * mo, -u * 0.04), cic.position + Vector2(cic.size.x * mo, cic.size.y + u * 0.04), Tema.ALTIN_ACIK, maxf(2.0, u * 0.04))
-		_yazi("%d" % s.muttefik_canli, cic.position + Vector2(u * 0.12, cic.size.y * 0.78), int(u * 0.26), Color.WHITE)
-		_yazi("%d" % s.dusman_canli, cic.position + Vector2(cic.size.x - u * 1.12, cic.size.y * 0.78), int(u * 0.26), Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, u * 1.0)
+		var ym := s.havuz_toplam(0)
+		var yd := s.havuz_toplam(1)
+		_yazi("%d%s" % [s.muttefik_canli, " +%d" % ym if ym > 0 else ""], cic.position + Vector2(u * 0.12, cic.size.y * 0.78), int(u * 0.26), Color.WHITE)
+		_yazi("%d%s" % [s.dusman_canli, " +%d" % yd if yd > 0 else ""], cic.position + Vector2(cic.size.x - u * 1.12, cic.size.y * 0.78), int(u * 0.26), Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, u * 1.0)
 	else:
 		_turnuva_seridi(s, cr, u)
 	_skor_alani = cr.grow(u * 0.15)
@@ -633,6 +635,7 @@ func _grup_sayisi(s: Savas, gi: int) -> Array:
 	for bl in s.muttefik_birlikleri:
 		if gi != 0 and bl.tur != Savas.GRUPLAR[gi]:
 			continue
+		t += bl.giden_olu + bl.giden_kacan
 		for m in bl.uyeler:
 			t += 1
 			if is_instance_valid(m) and m.savasci.canli() and not m.savasci.kaciyor:
@@ -644,6 +647,9 @@ func _tablo(liste: Array) -> Array:
 	var turler := {"piyade": ["Piyade", 0, 0, 0, 0], "okcu": ["Okçu", 0, 0, 0, 0], "suvari": ["Atlı", 0, 0, 0, 0]}
 	for bl in liste:
 		var sat: Array = turler.get(bl.tur, turler["piyade"])
+		sat[1] += bl.giden_olu + bl.giden_kacan
+		sat[3] += bl.giden_olu
+		sat[4] += bl.giden_kacan
 		for m in bl.uyeler:
 			sat[1] += 1
 			if not is_instance_valid(m) or not m.savasci.canli():

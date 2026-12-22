@@ -58,7 +58,11 @@ func yerlestir(s: Savas, hedef: Vector2) -> void:
 		var b := s.muttefik_birlikleri[i]
 		for p in yerler(b, hedefler[i]):
 			engel.append(p)
-			pay.append(2.6 if b.tur == "suvari" else 1.8)
+			pay.append(1.9 if b.tur == "suvari" else 1.1)
+	if hedef.is_equal_approx(Vector2(birlik.merkez.x, birlik.merkez.z).round()):  # varsayılan yerine her zaman dönebilir
+		hedefler[secim] = Vector2(birlik.merkez.x, birlik.merkez.z)
+		uyari = ""
+		return
 	for p in aday:
 		if not BOLGE.has_point(p):
 			uyari = "Birliğin tamamı mavi bölgede kalmalı."
@@ -68,7 +72,7 @@ func yerlestir(s: Savas, hedef: Vector2) -> void:
 			uyari = "Çadırların dışında bir yer seç."
 			return
 		for j in engel.size():
-			if p.distance_to(engel[j]) < maxf(pay[j], 2.6 if atli else 1.8):
+			if p.distance_to(engel[j]) < (maxf(pay[j], 1.9 if atli else 1.1) if j >= 2 else maxf(pay[j], 2.6 if atli else 1.8)):
 				uyari = "Bu konum dolu. Biraz daha uzağa dokun."
 				return
 	hedefler[secim] = hedef

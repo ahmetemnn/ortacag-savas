@@ -32,7 +32,9 @@ var _sure := 0.0
 var _kare := 0
 var _iyi_sure := 0.0
 var _bekle := 2.0
-var asker_sayisi := 1.0      # ordu büyüklüğü çarpanı (0.5 - 1.5)
+var asker_sayisi := 1.0      # sahadaki asker bütçesi, 45'in katı (SAVAS_BOYLARI)
+## Aynı anda sahada olan toplam asker. Kalanlar takviye olarak gelir. Büyük boylar güçlü cihaz ister.
+const SAVAS_BOYLARI := [[0.7, "Hafif · 30"], [1.0, "Küçük · 45"], [1.33, "Olağan · 60"], [2.2, "Orta · 100"], [4.0, "Büyük · 180"], [5.55, "Dev · 250 (deneysel)"]]
 var titresim := true
 var kan_efekti := true
 var kivilcim := true
@@ -69,6 +71,7 @@ func _ready() -> void:
 	if c.load(DOSYA) == OK:
 		for a in ALANLAR:
 			set(a, c.get_value("ayar", a, get(a)))
+		asker_sayisi = clampf(asker_sayisi, 0.35, 5.6)
 		if not Menzil.PROFILLER.has(menzilli_silah):
 			menzilli_silah = "kisa_yay"
 		if not Binek.KIMLIKLER.has(binek_turu):

@@ -1,12 +1,18 @@
 # Devam noktası
 
+**0.79.0 · claude/0.79-buyuk-savas → geliştirme dalı**
+
+- Büyük savaşta sahaya sığmayan askerler kampta bekler (`Savas.havuz`), saf seyrelince dalga dalga gelir. Kayıp oranı bütün katılanlara göre hesaplanır. Bozgunda yedekler dağılır, eski cesetler kalkar.
+- Ayarlar: sahadaki asker 30, 45, 60, 100, 180 ve deneysel 250. Özel savaşta iki yan 500'e kadar.
+- Test: `takviye_test` 101 denetim, 0 hata. Telefonda kare hızı ölçülmedi. Sıradaki: 0.80 isteğe bağlı Kırık Tahtın Varisleri, sonra web yayını.
+
+## Önceki devam noktası
+
 **0.78.0 · claude/0.78-savunma → geliştirme dalı**
 
 - Kuşatılan dost şehir ya da kalenin içindeyken "Savunmaya katıl": sektörlere asker dağıtma, ulakla dost lord çağırma, halkı tahliye, huruç (kayıt: `savunma`, yerleşimde `tahliye` ve `dost_halk`).
 - Düşman hücuma kalkınca oyuncu surların üstünde savaşır (`Dunya.savunma`, `Savas._savunma_kur`): sol sur, sağ sur, kapı ve yedek bölükleri, kızgın yağ, iki sur balistası. Kaybedilen yeri yirmi gün içinde geri almak daha kolaydır.
 - Test: `savunma_test` 53 denetim, 0 hata. Telefon yok. Sıradaki: 0.79 takviye ve kayıp hesabıyla 500'e 500, etkin asker bütçeleri.
-
-## Önceki devam noktası
 
 **0.77.0 · claude/0.77-surlar → geliştirme dalı**
 
