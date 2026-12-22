@@ -891,3 +891,11 @@ Kadro `{kimlik: [adet, gazi, paralı]}`; her birlik bir (tür, kademe) yuvasına
 ### 0.58.0 · Yoldaşlar
 
 Oyun olayları `Yoldas.oldu(olay, pay)` ile duyurulur; kazanım sadakat yükseldikçe küçülür. `Yoldas.etki(görev)` yatkınlık × beceri × sadakattir ve yalnız oyuncuya uygulanır. Kayıttaki eski `{ad, beceri}` biçimi `dogrula` ile tamamlanır; listede olmayan kardeş yoldaşın öyküsü yoktur.
+
+### 0.59.0 · Komutan kişilikleri ve tepe
+
+`Zeka` yalnız kampanyadaki açık arazi savaşında kurulur. Mevzi tutan komutanın birlikleri savaş başlarken mevzisine yerleştirilir (`_yerles`); yürütülürse yolda yakalanır. `zeka.mevzide()` iken ve saflar 7 birimden yakınken `_okculari_koru` devreye girmez, yoksa saf arkasını döner. Pusu kolu `gizli` meta taşır, haritalar `gorunen_dusman()` kullanır. Binme, inme ve yerleştirme yüksekliği `Dunya.zemine` ile bulunur.
+
+### 0.60.0 · Ticaret
+
+Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca söner. `MALLAR` sırası kayıttaki fiyat örneklerinin dizinidir, yeni mal yalnız sona eklenir. Kervanın `rota` alanı iki şehir adıdır; uçlardan biri kapanırsa `rota_kapali` ile serbest çalışır. İmtiyaz bedeli günlük getirinin 22 katı artı 80. Web yazı tipinde ●, ○, ★ ve ⚔ yoktur; arayüzde kullanma.

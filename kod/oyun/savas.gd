@@ -651,14 +651,17 @@ func _canli_birlik(liste: Array, t: String) -> Birlik:
 
 ## Okçular tehdit altındaysa en kalabalık piyade önlerinde kalkan duvarı kurar;
 ## tehdit uzaklaşınca yeniden ilerler. Kararlar arasında bekleme süresi vardır.
-func _okculari_koru() -> void:
+func _okculari_koru(yakin := INF) -> void:
 	var okcular := _canli_birlik(dusman_birlikleri, "okcu")
-	var piyade := _canli_birlik(dusman_birlikleri, "piyade")
-	if okcular == null or piyade == null:
+	# Yedek kol çağrılmaz; mevzi tutan komutanın safı yerinden ayrılmaz (okçular zaten arkasındadır)
+	var piyade := _canli_birlik(dusman_birlikleri.filter(func(b): return not b.has_meta("yedek")), "piyade")
+	if okcular == null or piyade == null or (zeka != null and zeka.mevzide(piyade)):
 		return
 	var t := komutan_tehdidi(okcular.canli_merkez())
 	var tehdit: bool = t.kanat or t.atli < KORUMA_ATLI * float(zorluk_profili.get("tehdit", 1.0)) or t.yaya < KORUMA_YAYA * float(zorluk_profili.get("tehdit", 1.0))
 	if piyade.korunan == null:
+		if zeka != null and yakin < 7.0:
+			return  # göğüs göğüse gelmiş saf arkasını dönüp çekilmez
 		if tehdit and karar_hazir("koru"):
 			_karar_ver("koru")
 			piyade.okcu_koru(okcular)
@@ -785,7 +788,7 @@ func _dusman_komutani() -> void:
 			yakin = minf(yakin, s.govde.global_position.distance_to(b.merkez))
 	var acik := _acik_arazi()
 	if acik:
-		_okculari_koru()
+		_okculari_koru(yakin)
 	if acik and zeka != null and zeka.adim(yakin):
 		_suvari_karari(yakin)
 		return

@@ -106,6 +106,7 @@ func _savas(tip: String, tepe: int, biyom: String) -> void:
 	var piyade: Birlik = s._canli_birlik(s.dusman_birlikleri, "piyade")
 	if tip == "temkinli":
 		denetle(piyade.emir == Birlik.Emir.TUT and piyade.merkez.is_equal_approx(s.zeka.mevki()), "mevziyi tutar: " + ad)
+		denetle(piyade.canli_merkez().distance_to(s.zeka.mevki()) < 4.0, "savaş başlarken mevzisindedir: " + ad)
 	if tip == "yedekci" or (tip == "kurnaz" and biyom == "orman"):
 		denetle(s.zeka._yedek != null and s.zeka._yedek.has_meta("yedek"), "adam ayırır: " + ad)
 	if tip == "kurnaz" and biyom == "orman":
@@ -119,15 +120,19 @@ func _savas(tip: String, tepe: int, biyom: String) -> void:
 	s.evre_suresi = 4.0
 	tasi.call(piyade.canli_merkez() + Vector3(0, 0, 12))
 	s._dusman_komutani()
+	if tip in ["temkinli", "nisanci"]:
+		denetle(piyade.korunan == null, "mevzi okçu koruması için bırakılmaz: " + ad)
 	if tip == "kurnaz":
 		denetle(s.zeka.evre == 1 and piyade.emir == Birlik.Emir.TUT and piyade.merkez.z >= -36.0, "sahte ricat: " + ad)
 		tasi.call(piyade.canli_merkez() + Vector3(0, 0, 3))
 		s.evre_suresi = 7.0
 		s._dusman_komutani()
 		denetle(s.zeka.evre == 2 and piyade.emir == Birlik.Emir.SALDIR, "kovalanınca döner: " + ad)
+		denetle(s.duyuru.begins_with("Sahte ricat"), "sahte ricat haberi ezilmez: %s · %s" % [ad, s.duyuru])
 	tasi.call(piyade.canli_merkez() + Vector3(0, 0, 3))
 	s.evre_suresi = 20.0
 	s._dusman_komutani()
+	denetle(s.zeka._yedek == null or s.zeka._yedek.korunan == null, "yedek okçu korumasına çağrılmaz: " + ad)
 	denetle(piyade.emir in [Birlik.Emir.SALDIR, Birlik.Emir.ILERLE] or piyade.korunan != null, "temasta savaşır: " + ad)
 	s.evre_suresi = 70.0
 	s._dusman_komutani()

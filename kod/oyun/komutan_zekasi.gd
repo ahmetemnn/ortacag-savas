@@ -9,12 +9,12 @@ const KISILIK := {
 	"kurnaz": ["Kurnaz", "Kaçar gibi yapıp döner, ormanda adam saklar. Peşinden koşma."],
 	"kanatci": ["Kanatçı", "Önden oyalar, atlılarını iki yana birden yollar."],
 	"nisanci": ["Nişancı", "Okçularını iyi yere koyar, piyadesini onların önüne duvar yapar."],
-	"yedekci": ["Yedekçi", "Üçte bir askerini arkada tutar, saf yarılınca sürer."],
+	"yedekci": ["Yedekçi", "Askerinin bir kısmını arkada tutar, saflar çarpışınca taze kuvvet sürer."],
 }
 const SIRA := ["atilgan", "temkinli", "kurnaz", "kanatci", "nisanci", "yedekci"]
-const RICAT_MESAFE := 15.0
-const RICAT_BOYU := 17.0
-const YEDEK_ORAN := 0.34
+const RICAT_MESAFE := 18.0
+const RICAT_BOYU := 10.0
+const YEDEK_ORAN := 0.3
 const EN_AZ_BOLUNEN := 9
 
 ## Lordun kişiliği adından gelir, hiç değişmez. Haydut reisleri ya atılgan ya kurnazdır.
@@ -53,11 +53,15 @@ func _init(savas: Savas, tip_: String) -> void:
 				b.emir_ver(Birlik.Emir.SALDIR)
 		"temkinli":
 			_savunma(piyade, mevki())
+			var ok := s._canli_birlik(s.dusman_birlikleri, "okcu")
+			if ok != null and piyade != null:
+				ok.merkez = piyade.merkez + Vector3(0, 0, -5)
+				_yerles(ok)
 		"nisanci":
 			_nisanci(piyade)
 		"yedekci":
 			_ilerlet(2)
-			_yedek_ayir(piyade, Vector3(0, 0, 11))
+			_yedek_ayir(piyade, Vector3(0, 0, 5))
 		"kanatci":
 			_ilerlet(2)
 			for b in s._dusman_grubu("piyade"):
@@ -72,8 +76,12 @@ func _init(savas: Savas, tip_: String) -> void:
 ## Tutulacak yer: geçit varsa iki tepenin arası, tek tepe varsa üstü, yoksa bulunduğu hat.
 func mevki() -> Vector3:
 	if gecit:
-		return Vector3(0, 0, -3)
-	return tepe if tepe != Vector3.INF else Vector3(0, 0, -14)
+		return Vector3(0, 0, -6)
+	return tepe + Vector3(0, 0, -1.5) if tepe != Vector3.INF else Vector3(0, 0, -14)
+
+## Piyade mevziyi ya da ricat hattını tutuyor: genel komutan onu çekmesin.
+func mevzide(b: Birlik) -> bool:
+	return b.emir == Birlik.Emir.TUT and b.korunan == null and (tip in ["temkinli", "nisanci"] or (tip == "kurnaz" and evre == 1))
 
 func _ilerlet(plan: int) -> void:
 	s.dusman_plani = plan
@@ -92,6 +100,13 @@ func _savunma(b: Birlik, yer: Vector3) -> void:
 		b.merkez = yer
 		if gecit:
 			b.sutun = clampi(ceili(b._canli_sayisi() / 2.0), 6, 14)  # iki tepe arasını doldur
+		_yerles(b)
+
+## Savaş başlarken mevzisinde hazır durur; yolda yakalanmaz.
+func _yerles(b: Birlik) -> void:
+	for u in b.uyeler:
+		if is_instance_valid(u):
+			u.global_position = Dunya.zemine(b.yuva_konumu(u.yuva) + Vector3(0, 0.2, 0), 0.3)
 
 func _nisanci(b: Birlik) -> void:
 	_savunma(b, mevki() if gecit else Vector3(0, 0, -13))
@@ -102,9 +117,12 @@ func _nisanci(b: Birlik) -> void:
 		ok.sutun = clampi(ok._canli_sayisi(), 1, 7)
 		ok.merkez = tepe + Vector3(0, 0, -1)
 		if b != null:
-			b.merkez = tepe + Vector3(0, 0, 6)
+			b.merkez = tepe + Vector3(0, 0, 4)
 	elif b != null:
-		b.merkez = ok.merkez + Vector3(0, 0, 7)
+		ok.merkez = b.merkez + Vector3(0, 0, -6)
+	_yerles(ok)
+	if b != null:
+		_yerles(b)
 
 ## Piyadenin bir bölümünü ayrı birlik yapar. Küçük ordularda ayırmaz.
 func _yedek_ayir(b: Birlik, geri: Vector3) -> void:
@@ -128,6 +146,12 @@ func _yedek_ayir(b: Birlik, geri: Vector3) -> void:
 ## Pusu kolu yan ağaçların arasında başlar; oyuncunun süvarisinin karşı yanında.
 func _pusuya_koy() -> void:
 	var yan := -1.0 if AraziProfili.akarsu_x(Dunya.arazi_tohumu, 0.0) > 0.0 else 1.0
+	var atli_x := 0.0
+	for x in Savasci.hepsi:
+		if x.takim == 0 and x.binek_canli() and not x.oyuncu_mu:
+			atli_x += x.govde.global_position.x
+	if absf(atli_x) > 1.0:
+		yan = -signf(atli_x)
 	_yedek.merkez = Vector3(yan * 45.0, 0, -4)  # ağaç çizgisine en yakın yer, yerleştirme alanının dışı
 	_yedek.set_meta("gizli", true)
 	_yedek.yon = PI * 0.5 * yan
@@ -150,6 +174,12 @@ func _yedek_sur(metin: String) -> void:
 				u.remove_meta("gizli")
 	s._duyur(metin, 2.5)
 
+## Taze kuvvet ya da tutan oyun, düşman safını yüreklendirir
+func _yureklendir(miktar: float) -> void:
+	for x in Savasci.hepsi:
+		if x.takim == 1 and x.savasiyor():
+			x.moral_degis(miktar)
+
 func _sars(yaricap: float, miktar: float, nokta: Vector3) -> void:
 	for x in Savasci.hepsi:
 		if x.takim == 0 and x.savasiyor() and x.govde.global_position.distance_to(nokta) < yaricap:
@@ -169,20 +199,24 @@ func adim(yakin: float) -> bool:
 		"temkinli":
 			if b.korunan != null:
 				return true
-			if b.emir == Birlik.Emir.TUT and (yakin < 5.0 or t > 55.0 or b._canli_sayisi() < _ilk * 0.6):
+			if b.emir == Birlik.Emir.TUT and (yakin < 8.0 or t > 55.0 or b._canli_sayisi() < _ilk * 0.6):
 				b.emir_ver(Birlik.Emir.SALDIR if yakin < 12.0 else Birlik.Emir.ILERLE)
 				b.duzen_ver(Birlik.Duzen.SAF)
 				s._duyur("Düşman yamaçtan aşağı iniyor!" if tepe != Vector3.INF else "Düşman mevzisinden çıkıyor!", 2.0)
 			return b.emir == Birlik.Emir.TUT
 		"nisanci":
-			if b.emir == Birlik.Emir.TUT and (yakin < 5.5 or t > 60.0):
+			if b.korunan != null:
+				return true
+			if b.emir == Birlik.Emir.TUT and (yakin < 8.0 or t > 60.0):
 				b.emir_ver(Birlik.Emir.SALDIR if yakin < 12.0 else Birlik.Emir.ILERLE)
 				b.duzen_ver(Birlik.Duzen.SAF)
 			return b.emir == Birlik.Emir.TUT
 		"yedekci":
-			if evre == 0 and _yedek != null and (b._canli_sayisi() < _ilk * 0.65 or t > 50.0 or _yakin_mi(_yedek.canli_merkez(), 9.0)):
+			if evre == 0 and _yedek != null and (b._canli_sayisi() < _ilk * 0.85 or _temas(yakin, t) > 0.5 or t > 50.0 or _yakin_mi(_yedek.canli_merkez(), 9.0)):
 				evre = 1
 				_yedek_sur("Düşman yedekleri savaşa giriyor!")
+				_yureklendir(15.0)
+				_sars(16.0, 8.0, b.canli_merkez())
 		"kanatci":
 			if evre == 0 and (yakin < 18.0 or t > 5.0):
 				evre = 1
@@ -192,25 +226,34 @@ func adim(yakin: float) -> bool:
 			return evre == 1
 	return false
 
+## Saflar kaç saniyedir çarpışıyor
+func _temas(yakin: float, t: float) -> float:
+	if yakin < 9.0 and _saat == 0.0:
+		_saat = t
+	return t - _saat if _saat > 0.0 else 0.0
+
 func _yakin_mi(p: Vector3, r: float) -> bool:
 	return Savasci.hepsi.any(func(x): return x.takim == 0 and x.savasiyor() and x.govde.global_position.distance_to(p) < r)
 
-func _iki_kanat() -> void:
-	var l := s._dusman_grubu("suvari").filter(func(x): return x._canli_sayisi() > 0)
+func _iki_kanat(sessiz := false) -> void:
+	# Yola çıkmış ya da hücumdaki atlılar geri çağrılmaz
+	var l := s._dusman_grubu("suvari").filter(func(x): return x._canli_sayisi() > 0 and x.emir == Birlik.Emir.TUT and not x.kanat)
 	if l.is_empty():
 		return
 	var h := s.kanat_hedefi(l[0].canli_merkez())
 	for i in l.size():
 		l[i].kanada_git(h if i % 2 == 0 else Vector3(-h.x, 0, h.z))
-	s._duyur("Düşman atlıları iki kanattan geliyor!" if l.size() > 1 else "Düşman süvarisi kanattan dolaşıyor!", 2.5)
+	if not sessiz:
+		s._duyur("Düşman atlıları iki kanattan geliyor!" if l.size() > 1 else "Düşman süvarisi kanattan dolaşıyor!", 2.5)
 
 func _kurnaz(b: Birlik, yakin: float, t: float) -> void:
 	if _yedek != null and _yedek.has_meta("yedek") and (yakin < 9.0 or t > 14.0 or _yakin_mi(_yedek.canli_merkez(), 12.0)):
 		_yedek_sur("Pusu! Ağaçların arasından adamlar çıkıyor!")
 		_sars(14.0, 8.0, _yedek.canli_merkez())
+		return  # ricat aynı anda başlamasın, haber de ezilmesin
 	match evre:
 		0:
-			if yakin < RICAT_MESAFE and t > 3.0 and b._canli_sayisi() >= 5:
+			if yakin < RICAT_MESAFE and t > 2.0 and b._canli_sayisi() >= 5:
 				evre = 1
 				_saat = t
 				b.emir_ver(Birlik.Emir.TUT)
@@ -221,13 +264,14 @@ func _kurnaz(b: Birlik, yakin: float, t: float) -> void:
 		1:
 			# Peşinden gelen olursa ya da yerine varınca döner
 			var kovalayan := _yakin_mi(b.canli_merkez(), 8.0)
-			if t - _saat > 2.0 and (kovalayan or t - _saat > 9.0):
+			if t - _saat > 1.5 and (kovalayan or t - _saat > 9.0):
 				evre = 2
 				b.emir_ver(Birlik.Emir.SALDIR if kovalayan else Birlik.Emir.ILERLE)
 				if kovalayan:
 					s._duyur("Sahte ricat! Düşman geri döndü!", 2.5)
-					_sars(12.0, 7.0, b.canli_merkez())
-				_iki_kanat()
+					_sars(12.0, 10.0, b.canli_merkez())
+					_yureklendir(12.0)
+				_iki_kanat(kovalayan)
 
 ## Savaş başındaki duyuru
 func tanit() -> String:
