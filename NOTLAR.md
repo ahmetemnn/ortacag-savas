@@ -1082,3 +1082,9 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 - Eyalet, yerin bugünkü sahibine değil haritadaki eski ülkesine göre belirlenir (`Imparatorluk.ulke`, konuma göre saklanır). Eyalet kurulmadıkça vergi değişmez.
 - Yerleşik istikrarda demir el ile yumuşak elin vergi farkı %10'un altında tutulur (test denetler). İhsan her seferinde %50 pahalanır, istikrar 60'ı geçince sıfırlanır.
 - Özerk ya da istikrarı 45'in altındaki eyalet kaldırılamaz; kaldırılan 30 gün kurulamaz. "Eyalet_isyani" orduları taç düşünce ve krallık yeniden kurulunca silinir.
+
+### 0.89.0 · Zaferler
+- Ticaret zaferine `Maliye`, hikâye zaferine `Hikaye` karar verir; `Zafer` yalnız kaydeder ve kutlar. Eski kayıtta kazanılmış olanlar kutlama açmadan işlenir.
+- Kalıcı ödüller `Kampanya.perk()` toplamına girer. Destan puanı yalnız gösterilir.
+- Haritadaki kutlama ve eyalet elçisi pencereleri olay, kervan ve görev kararlarından önce gelir; o saat olay zarı atılmaz.
+- Şampiyonluk ve evlilik bağı `Kampanya.zafer` içinde kalıcı sayılır; reis değişince kaybolmaz. Fırtına Çağı bitince 35 gün yeniden açılmaz, paktlı saraylar atlanır, vasalken savaş bağlı olunan taca açılır.

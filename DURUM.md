@@ -1,5 +1,13 @@
 # Devam noktası
 
+**0.89.0 · claude/0.89-zafer → geliştirme dalı**
+
+- Altı zafer yolu (`zafer.gd`, `Kampanya.zafer`): fetih, ticaret, barış, hanedan, şöhret, hikâye. Kazanınca kutlama açılır, kalıcı küçük bir ödül gelir, dünya sürer.
+- Zaferden sonra isteğe bağlı Fırtına Çağı: saraylar sırayla savaş açar, ganimet %25 artar; istenince biter. Klan > Üyeler > "Zafer yolları".
+- Test: `zafer_test`. Telefonda denenmedi. Sıradaki: 0.90 alfa (yeni oyundan zafere tam akış) ve web yayını.
+
+## Önceki devam noktası
+
 **0.88.0 · claude/0.88-imparatorluk → geliştirme dalı**
 
 - Kral, bir ülkede üç yer tutunca eyalet kurar (`imparatorluk.gd`, `Kampanya.imparator`): vali, siyaset, istikrar. İstikrar 8 gün 25'in altında kalırsa eyalet talep açar: özerklik, ihsan ya da bastırma; yanıtsız kalırsa surlu bir yer kopar.

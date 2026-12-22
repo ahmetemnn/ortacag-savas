@@ -130,6 +130,7 @@ var demirci := {}  # nadir malzeme ve sıra numarası
 var kamp := {}  # ordu kampı işleri ve günün buyruğu: kamp.gd
 var tarih: Array = []  # dünyanın kalıcı tarihçesi: tarihce.gd
 var denge := {}  # kalesiz ve yıkılmış krallıkların günü: dunya_dengesi.gd
+var zafer := {}  # kazanılan zaferler ve Fırtına Çağı: zafer.gd
 var imparator := {}  # eyaletler, valiler, ferman: imparatorluk.gd
 var kanun := {}  # aranma, sığınak, ödül avcıları, sözleşme: kanun.gd
 var isler := {}  # yapılan yerleşim görevlerinin günü: isler.gd
@@ -652,6 +653,7 @@ func yeni_oyun(bas: String, krallik := -1, hemen_kaydet := true, gecmis_ := "") 
 	isler = {}
 	kanun = {}
 	imparator = {}
+	zafer = {}
 	denge = {}
 	tarih = []
 	kamp = {}
@@ -1198,7 +1200,7 @@ func yenildi(o: Dictionary) -> void:
 # ---------------------------------------------------------------- kayıt
 
 func _kayit_verisi() -> Dictionary:
-	return {"gecmis": gecmis, "aile": aile, "hafiza": hafiza, "hikaye": hikaye, "isler": isler, "kanun": kanun, "imparator": imparator, "denge": denge, "tarih": tarih, "kamp": kamp, "ozel_esya": ozel_esya, "demirci": demirci, "kusatma": kusatma, "savunma": savunma, "sampiyona": sampiyona, "meslek": meslek, "mizac": mizac, "ustalik": ustalik,
+	return {"gecmis": gecmis, "aile": aile, "hafiza": hafiza, "hikaye": hikaye, "isler": isler, "kanun": kanun, "imparator": imparator, "zafer": zafer, "denge": denge, "tarih": tarih, "kamp": kamp, "ozel_esya": ozel_esya, "demirci": demirci, "kusatma": kusatma, "savunma": savunma, "sampiyona": sampiyona, "meslek": meslek, "mizac": mizac, "ustalik": ustalik,
 		"yasa": yasa, "destek": destek, "oylama_gunu": oylama_gunu, "soy": soy, "es": es, "oyuncu_adi": oyuncu_adi, "oyuncu_model": oyuncu_model, "oyuncu_renk": oyuncu_renk, "oyuncu_renk2": oyuncu_renk2, "oyuncu_simge": oyuncu_simge,
 		"oyuncu_gorunus": oyuncu_gorunus, "oyuncu_hikaye": oyuncu_hikaye, "oyuncu_koken": oyuncu_koken, "gorevler": gorevler, "kesif": kesif, "ikmal": ikmal, "sifa": sifa, "ticaret": ticaret, "maliye": maliye, "taht": taht, "soylular": soylular, "diplomasi": diplomasi, "casusluk": casusluk, "icsavas": icsavas,
 		"ozet": {"ad": oyuncu_adi, "gun": gun(), "altin": altin, "asker": toplam(oyuncu()["birlik"]) if not ordular.is_empty() else 0, "baslangic": baslangic, "gecmis": gecmis, "seviye": seviye},
@@ -1407,6 +1409,7 @@ func yukle(y := -1) -> bool:
 	isler = Isler.dogrula(d.get("isler"))
 	kanun = Kanun.dogrula(d.get("kanun"))
 	imparator = Imparatorluk.dogrula(d.get("imparator"))
+	zafer = Zafer.dogrula(d.get("zafer"))
 	kamp = Kamp.dogrula(d.get("kamp"))
 	denge = DunyaDengesi.dogrula(d.get("denge"))
 	aile = Aile.dogrula(d.get("aile"))
@@ -2061,6 +2064,7 @@ func _gun_gecti() -> void:
 		Yoldas.oldu("maassiz", 0.3)
 	Yoldas.gunluk()
 	Maliye.gunluk()
+	Zafer.gunluk()
 	if not ogun[0]:
 		Yoldas.oldu("aclik")
 		haber("Gün %d: Yiyecek bitti! Askerlerin aç." % gun())
@@ -2778,6 +2782,7 @@ const Demirci := preload("res://kod/kampanya/demirci.gd")
 const Kamp := preload("res://kod/kampanya/kamp.gd")
 const Tarihce := preload("res://kod/kampanya/tarihce.gd")
 const DunyaDengesi := preload("res://kod/kampanya/dunya_dengesi.gd")
+const Zafer := preload("res://kod/kampanya/zafer.gd")
 const Imparatorluk := preload("res://kod/kampanya/imparatorluk.gd")
 const Kanun := preload("res://kod/kampanya/kanun.gd")
 const Isler := preload("res://kod/kampanya/isler.gd")
@@ -3388,6 +3393,7 @@ func oyuncu_yendi(d: Dictionary) -> void:
 	Hafiza.yendin(d)
 	Hikaye.yendin(d)
 	Isler.yendin(d)
+	Zafer.yendin(d)
 	Demirci.yendin(d)
 	if d.has("gorev"):
 		d["oyuncu_yendi"] = true
@@ -3794,7 +3800,7 @@ func bekleyen_perk() -> int:
 
 ## Seçilen yetenek ağacı etkilerinin toplamı
 func perk(etki: String) -> float:
-	var t := Esyalar.yadigar_etkisi(etki)
+	var t := Esyalar.yadigar_etkisi(etki) + Zafer.etki(etki)
 	for y in perk_secim:
 		var a: Array = perk_secim[y]
 		for i in a.size():
@@ -4016,7 +4022,7 @@ func esya_sat(y: Dictionary, id: String) -> String:
 ## Savaştan ganimet: yenilen gücüne göre 0-3 eşya. Eşya adlarını döndürür.
 ## Ganimeti artıran her şey; sahnede, otomatik savaşta ve kuşatmada aynıdır.
 func ganimet_carpani() -> float:
-	return (1.0 + perk("ganimet")) * Gecmis.artis("ganimet")
+	return (1.0 + perk("ganimet")) * Gecmis.artis("ganimet") * Zafer.ganimet()
 
 func ganimet_esyasi(d: Dictionary) -> Array:
 	var adlar := []
@@ -4442,6 +4448,7 @@ func evlen(k: int) -> String:
 	var adlar := ["Ayla", "Bora", "Selin", "Alp", "Derya", "Yiğit", "Umay", "Eren"]
 	var varis := "%s %d" % [adlar[(k + soy.size()) % adlar.size()], soy.size() + 2]
 	es = {"ad": t.ad, "gun": gun(), "varis": varis, "krallik": k, "yas": t.yas}
+	Zafer.evlendi(k)
 	Aile._varis_tazele()  # yetişkin çocuk varsa varis odur
 	if Yonetim.kral():
 		Diplomasi.guven_ekle(k, 15.0)
