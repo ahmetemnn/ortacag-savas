@@ -109,7 +109,7 @@ func _harita_kontrolu() -> void:
 	_kesif_kontrol = HBoxContainer.new()
 	_kesif_kontrol.anchor_left = 1.0
 	_kesif_kontrol.anchor_right = 1.0
-	_kesif_kontrol.offset_left = -u * 8.6  # kuşatmada dördüncü düğme de sığar
+	_kesif_kontrol.offset_left = -u * 11.0  # kuşatmada dördüncü düğme de sığar
 	_kesif_kontrol.offset_right = -u * 0.2
 	_kesif_kontrol.offset_top = u * 1.45
 	_kesif_kontrol.alignment = BoxContainer.ALIGNMENT_END
@@ -119,7 +119,7 @@ func _harita_kontrolu() -> void:
 		if not Kampanya.savunma.is_empty():
 			_savunma_penceresi(Kampanya.yerlesim_bul(Kampanya.savunma["yer"]))
 		else:
-			_kusatma_penceresi(Kampanya.Kusatma.yeri())], ["gozcu", "Gözcü", _gozcu], ["kamp", "Kamp", func(): _hal("kamp")], ["pusu", "Pusu", func(): _hal("pusu")]]:
+			_kusatma_penceresi(Kampanya.Kusatma.yeri())], ["dolas", "Kampta dolaş", _kampta_dolas], ["gozcu", "Gözcü", _gozcu], ["kamp", "Kamp", func(): _hal("kamp")], ["pusu", "Pusu", func(): _hal("pusu")]]:
 		var kb := _dugme(_kesif_kontrol, t[1], t[2])
 		kb.custom_minimum_size = Vector2(u * 1.7, u * 0.7)
 		kb.toggle_mode = true
@@ -139,6 +139,11 @@ func _harita_kontrolu() -> void:
 	_ticaret_aciklama.hide()
 	add_child(_ticaret_aciklama)
 
+func _kampta_dolas() -> void:
+	var h: String = KampSahnesi.ac(get_tree())
+	if h != "":
+		kisa_mesaj(h)
+
 func _gozcu() -> void:
 	var h: String = Kampanya.Kesif.gozcu_yolla()
 	kisa_mesaj(h if h != "" else "Gözcüler yola çıktı. %d saat boyunca uzağı göreceksin." % int(Kampanya.Kesif.GOZCU_SURE))
@@ -156,7 +161,7 @@ func _hal(yeni: String) -> void:
 	if is_instance_valid(HaritaSahne.ornek):
 		HaritaSahne.ornek.emri_iptal()
 		HaritaSahne.ornek.zaman_hizi = 3 if yeni == "kamp" else 1
-	kisa_mesaj("Kamp kuruldu: yaralar ve moral toparlanıyor" if yeni == "kamp" else "Pusudasın: yaklaşan düşman dağınık yakalanır")
+	kisa_mesaj("Kamp kuruldu" if yeni == "kamp" else "Pusudasın: yaklaşan düşman dağınık yakalanır")
 
 ## Alt çubuk: solda ordu durumu, ortada tarih ve zaman düğmeleri, sağda altın ve menü simgeleri.
 func _alt_cubuk() -> void:
@@ -371,6 +376,8 @@ func _process(delta: float) -> void:
 		_kesif_dugme["kusatma"].set_pressed_no_signal(false)
 		_kesif_dugme["gozcu"].set_pressed_no_signal(K.Kesif.gozcu_kalan() > 0.0)
 		_kesif_dugme["kamp"].set_pressed_no_signal(K.Kesif.hal() == "kamp")
+		_kesif_dugme["dolas"].visible = K.Kamp.engel() == ""
+		_kesif_dugme["dolas"].set_pressed_no_signal(false)
 		_kesif_dugme["pusu"].set_pressed_no_signal(K.Kesif.hal() == "pusu")
 	_ticaret_aciklama.visible = _harita_kontrol.visible and is_instance_valid(HaritaSahne.ornek) and HaritaSahne.ornek.etiket_filtre == HaritaSahne.EtiketFiltre.TICARET
 	if is_instance_valid(HaritaSahne.ornek):
@@ -4487,9 +4494,10 @@ func _konsey(sonuc := "", tahttan := false) -> void:
 	if not rakip.is_empty():
 		m += "\n%s · %d asker. Vergi geliri yarıya indi. Uzlaşma halk fermanını yürürlüğe koyar." % [rakip.ad, K.toplam(rakip.birlik)]
 		d.append(["Uzlaş (500 altın)", func(): _konsey(K.uzlas(), tahttan)])
-		d.append(["Rakibin üzerine yürü", func():
-			_pencere_kapat()
-			HaritaSahne.ornek.ordu_kovala(rakip)])
+		if HaritaSahne.ornek != null:  # şehirde ve kampta yürüyüş emri verilmez
+			d.append(["Rakibin üzerine yürü", func():
+				_pencere_kapat()
+				HaritaSahne.ornek.ordu_kovala(rakip)])
 	else:
 		m += "\nKonseye sormazsın; çoğunluk karşıysa halk desteği 5 azalır." if K.Yonetim.durum()["bicim"] == "mutlak" else "\nHalk temsilcisi, komutan ve hazinedardan iki oy gerekir."
 		m += "\nHalk · vergi −%15, destek +3\nSefer · maaş −%15, destek −1\nHazine · vergi +%20, destek −3"

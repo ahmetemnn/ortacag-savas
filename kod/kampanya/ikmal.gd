@@ -257,7 +257,7 @@ static func yuru(dt: float, yuruyor: bool, b: String, konakta: bool, kampta: boo
 			Kampanya.yetenek_kazan("atletizm", _yol * 0.12)
 			Kampanya.yetenek_kazan("izcilik", _yol * 0.06)
 			_yol = 0.0
-		y += YORGUN_YURU * Kampanya.Beceri.yorgunluk() * c * dt * (1.0 - 0.4 * float(binekli(Kampanya.oyuncu())) / maxf(1.0, Kampanya.toplam(Kampanya.oyuncu()["birlik"])))
+		y += YORGUN_YURU * Kampanya.Kamp.carpan("yorgun") * Kampanya.Beceri.yorgunluk() * c * dt * (1.0 - 0.4 * float(binekli(Kampanya.oyuncu())) / maxf(1.0, Kampanya.toplam(Kampanya.oyuncu()["birlik"])))
 	else:
 		y -= dt * (8.0 if konakta else (6.0 if kampta else 3.0))
 	d["yorgun"] = clampf(y, 0.0, 100.0)

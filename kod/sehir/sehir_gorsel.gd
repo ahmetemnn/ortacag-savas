@@ -247,6 +247,9 @@ func _bina(p: Dictionary, r: RandomNumberGenerator) -> void:
 		HaritaSahne.silindir(st, _m + Vector3(0, 0.71, 0), 1.25, 0.02, Color(0.2, 0.36, 0.42), 10)
 		carpisma(_m + Vector3(0, 0.8, 0), Vector3(2.8, 1.6, 2.8))
 		return
+	if tur in ["otag", "sifacadir", "cadir", "ates", "araba", "nobetkule"]:
+		_kamp_yapisi(tur, p, en, der, h, r)
+		return
 	if tur == "yapi":  # açık yapıların çarpışması kendi parçalarında
 		_yapi(p, en, der, h, duvar, cati)
 		return
@@ -465,6 +468,55 @@ func _kisla(en: float, der: float) -> void:
 		_k(sa, x, 1.2, f + 1.4, Vector3(1.1, 0.12, 0.12), Color(0.36, 0.25, 0.15))
 		_k(sa, x, 0.8, f + 1.4, Vector3(0.42, 0.8, 0.3), Color(0.68, 0.57, 0.3))
 		_sancak(_nokta(i * 1.9, 3.9, f + 0.25))
+
+## 0.84 ordu kampı: otağ, çadırlar, ateş yeri, arabalar, nöbet kulesi.
+func _kamp_yapisi(tur: String, p: Dictionary, en: float, der: float, h: float, r: RandomNumberGenerator) -> void:
+	var ahsap := Color(0.36, 0.26, 0.17)
+	var bez := Color(0.82, 0.76, 0.62) * r.randf_range(0.92, 1.05)
+	if tur != "ates":
+		carpisma(_m + Vector3(0, h * 0.5, 0), Vector3(p["boyut"].x, h, p["boyut"].y))
+	match tur:
+		"cadir":
+			HaritaSahne.prizma(sk, _m, Vector3(en, h, der), bez, 0.0 if absf(_on.z) > 0.5 else PI / 2)
+			_k(sk, 0, 0, der * 0.5 + 0.02, Vector3(0.9, 1.4, 0.05), Color(0.16, 0.13, 0.1))
+			_k(sk, 0, h - 0.12, 0, Vector3(0.24, 0.16, der + 0.2), renk)
+		"otag", "sifacadir":
+			var govde_rengi := renk.lerp(bez, 0.35) if tur == "otag" else bez.lightened(0.15)
+			_k(sk, 0, 0, 0, Vector3(en, h * 0.6, der), govde_rengi)
+			_piramit(sk, 0, h * 0.6, 0, en + 0.6, h * 0.75, der + 0.6, renk if tur == "otag" else bez)
+			_k(sk, 0, 0, der * 0.5 + 0.03, Vector3(1.5, h * 0.55, 0.06), Color(0.14, 0.11, 0.09))
+			for i in [-1.0, 1.0]:
+				_k(sa, i * en * 0.5, 0, der * 0.5, Vector3(0.14, h * 0.75, 0.14), ahsap)
+				if tur == "otag":
+					_k(sa, i * (en * 0.5 + 0.9), 0, der * 0.5 + 0.8, Vector3(0.1, 3.6, 0.1), ahsap)
+					_sancak(_nokta(i * (en * 0.5 + 0.9), 3.5, der * 0.5 + 0.8) + _on * 0.1)
+			if tur == "sifacadir":
+				_k(sk, 0, h * 0.62, der * 0.5 + 0.1, Vector3(0.7, 0.18, 0.05), Color(0.6, 0.14, 0.12))
+				_k(sk, 0, h * 0.62 - 0.26, der * 0.5 + 0.1, Vector3(0.18, 0.7, 0.05), Color(0.6, 0.14, 0.12))
+		"ates":
+			for i in 9:
+				var a := TAU * i / 9.0
+				HaritaSahne.kutu(st, _m + Vector3(cos(a), 0.12, sin(a)) * Vector3(0.85, 1, 0.85), Vector3(0.36, 0.26, 0.3), b["tas"].darkened(0.2))
+			for i in 3:
+				HaritaSahne.kutu(sa, _m + Vector3(0, 0.16 + i * 0.07, 0), Vector3(1.0, 0.13, 0.14) if i % 2 == 0 else Vector3(0.14, 0.13, 1.0), Color(0.2, 0.14, 0.1))
+			carpisma(_m + Vector3(0, 0.4, 0), Vector3(1.8, 0.8, 1.8))
+			for x in [Vector3(-1.9, 0.2, -1.2), Vector3(1.9, 0.2, -1.2)]:
+				HaritaSahne.kutu(sa, _m + x, Vector3(0.36, 0.36, 1.5), ahsap)
+		"araba":
+			_k(sa, 0, 0.6, 0, Vector3(en, 0.16, der), ahsap.lightened(0.1))
+			for i in [-1.0, 1.0]:
+				_k(sa, i * en * 0.5, 0.76, 0, Vector3(0.1, 0.45, der), ahsap)
+				for j in [-1.0, 1.0]:
+					HaritaSahne.kutu(sa, _nokta(i * (en * 0.5 + 0.08), 0.45, j * der * 0.3), Vector3(0.9, 0.9, 0.12) if absf(_on.x) > 0.5 else Vector3(0.12, 0.9, 0.9), ahsap.darkened(0.25))
+			for i in 3:
+				_k(sk, 0, 0.76, (i - 1) * der * 0.28, Vector3(en * 0.8, 0.5, der * 0.24), bez.darkened(0.12 * i))
+			_esya("varil_hafif", _nokta(en * 0.5 + 0.7, 0, der * 0.5 + 0.5), r.randf() * TAU)
+		"nobetkule":
+			for i in [-1.0, 1.0]:
+				for j in [-1.0, 1.0]:
+					_k(sa, i * en * 0.45, 0, j * der * 0.45, Vector3(0.18, h, 0.18), ahsap)
+			_k(sa, 0, h * 0.62, 0, Vector3(en, 0.14, der), ahsap.lightened(0.08))
+			_piramit(sc, 0, h, 0, en + 0.5, 0.9, der + 0.5, renk)
 
 func _sancak(p: Vector3) -> void:
 	HaritaSahne.kutu(sk, p + Vector3(0, -0.8, 0), Vector3(0.08, 1.7, 0.7) if absf(_on.x) > 0.5 else Vector3(0.7, 1.7, 0.08), renk)

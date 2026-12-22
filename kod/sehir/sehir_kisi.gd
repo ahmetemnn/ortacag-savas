@@ -18,6 +18,9 @@ var agi: Dictionary = {}     # yalnız gezenlerde dolu
 var gorsel: AskerGorsel
 var acik := false
 var konusuyor := false
+var ezgi: Array = []  # talimdeki asker: sırayla oynanan hareketler
+var _ezgi_no := 0
+var _ezgi_sure := 0.0
 var _dugum := -1
 var _sonraki := -1
 var _hedef := Vector2.ZERO
@@ -79,11 +82,11 @@ func model_ac(ac: bool) -> void:
 
 func _model_kur() -> void:
 	# Muhafızlar kültür miğferi ve kalkanıyla, halk kukuletalı sade giysiyle
-	var muhafiz := rol in ["kapi", "kisla", "zindan"]
+	var muhafiz := rol in ["kapi", "kisla", "zindan", "asker", "talimci", "nobetci"]
 	gorsel = AskerGorsel.new()
 	add_child(gorsel)
 	if muhafiz:
-		gorsel.kur("paladin", renk, 0.35, false, "mizrak" if rol == "kapi" else "kilic")
+		gorsel.kur("paladin", renk, 0.35, false, "mizrak" if rol in ["kapi", "nobetci"] else "kilic")
 		gorsel.gorunum_uygula(kultur, 1, renk, renk2)
 	else:
 		gorsel.kur("sovalye", renk.lightened(0.2) if rol == "saray" else GIYSILER[_r.randi() % GIYSILER.size()], 0.75, false)
@@ -91,7 +94,7 @@ func _model_kur() -> void:
 		gorsel.beden_uygula(GorunumProfili.hazir(kultur, 0, _r.randi() % 100000))
 	gorsel.oynatici.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
 	_anim = ""
-	if muhafiz and is_instance_valid(gorsel._kilic_ek) and rol != "kapi":
+	if muhafiz and is_instance_valid(gorsel._kilic_ek) and not rol in ["kapi", "nobetci"] and ezgi.is_empty():
 		gorsel._kilic_ek.visible = false  # kılıç kında, kalkan kolda
 	_oynat("serbest" if muhafiz else BEKLEME[no % BEKLEME.size()])
 	gorsel.oynatici.seek(_r.randf() * 3.0)
@@ -111,6 +114,13 @@ func _oynat(ad: String) -> void:
 		gorsel.oynatici.speed_scale = clampf(YURUME / maxf(0.5, float(Anims.dogal_hiz.get(ad, YURUME))), 0.6, 1.6)
 
 func ilerle(delta: float, oyuncu: Vector3) -> void:
+	if not ezgi.is_empty():
+		_ezgi_sure -= delta
+		if _ezgi_sure <= 0.0 and gorsel != null and delta > 0.0:
+			_ezgi_sure = 1.25
+			_ezgi_no = (_ezgi_no + 1) % ezgi.size()
+			_oynat(ezgi[_ezgi_no])
+		return
 	var uzak := oyuncu - position
 	uzak.y = 0.0
 	if konusuyor or agi.is_empty():

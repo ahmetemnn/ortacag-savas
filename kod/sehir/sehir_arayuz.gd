@@ -10,6 +10,7 @@ var _etkilesim: Button
 var _liste_b: Button
 var _cik_b: Button
 var _ayar_b: Button
+var ortam := "sehir"
 var joy_aktif := false
 var joy_merkez := Vector2.ZERO
 var joy_topuz := Vector2.ZERO
@@ -97,7 +98,7 @@ func joy_yaricap() -> float:
 
 func _pencere_kapat() -> void:
 	super()
-	Ses.ortam_muzik("sehir", "sakin")
+	Ses.ortam_muzik(ortam, "sakin")
 
 ## Haritadaki pencerelerin "Geri" düğmeleri buraya gelir: şehirde pencere kapanır, sokağa dönülür.
 func yerlesim_ac(_y: Dictionary) -> void:

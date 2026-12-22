@@ -65,6 +65,10 @@ static func gir(agac: SceneTree, yer: Dictionary) -> String:
 	agac.change_scene_to_file("res://sahneler/sehir.tscn")
 	return ""
 
+## Kamp gibi alt sahneler kendi koşulunu verir.
+func _uygun() -> String:
+	return engel(y)
+
 func _ready() -> void:
 	var K := Kampanya
 	for a in OS.get_cmdline_user_args():
@@ -72,7 +76,7 @@ func _ready() -> void:
 			K.yeni_oyun("tuccar", 0, false)
 			hedef_sehir = a.get_slice("=", 1)
 	y = K.yerlesim_bul(hedef_sehir)
-	if y.is_empty() or engel(y) != "":
+	if y.is_empty() or _uygun() != "":
 		y = {}
 		_cikiyor = true
 		get_tree().change_scene_to_file.call_deferred(HARITA)
@@ -270,6 +274,8 @@ func _saat_uygula() -> void:
 
 func _tabelalar() -> void:
 	for tur in plan["kapilar"]:
+		if tur == "ates":
+			continue  # ateş kendini belli eder, yazısı otağınkine biniyordu
 		var k: Vector2 = plan["kapilar"][tur]
 		# Kapı noktasından cepheye çekik ve alçak: önünde dururken de okunur
 		var h := 2.95
@@ -424,7 +430,7 @@ func _process(delta: float) -> void:
 	if _sayac <= 0.0:
 		_sayac = 0.25
 		_pencere_izle()
-		if not arayuz.pencere_acik() and engel(y) != "":
+		if not arayuz.pencere_acik() and _uygun() != "":
 			cik()  # saraydaki görüşme savaşla bitti
 			return
 		_modelleri_sec()
@@ -584,7 +590,7 @@ func _kapat() -> void:
 	_durum_denetle()
 
 func _durum_denetle() -> void:
-	if engel(y) != "":
+	if _uygun() != "":
 		cik()
 
 func mekan_listesi() -> void:
@@ -691,7 +697,7 @@ func _hasat() -> void:
 	Kampanya.kaydet()
 	_saat_uygula()
 	_koy_yenile()
-	if engel(y) != "":
+	if _uygun() != "":
 		cik()
 	else:
 		mekan_ac("tarla", h if h != "" else "Ambarlar doldu, eline sağlık! Payına düşen erzağı arabana koyduk.", _gun_ozeti(once) if h == "" else "")
@@ -787,7 +793,7 @@ func _gecele() -> void:
 	_saat_uygula()
 	_koy_yenile()
 	var metin := _gun_ozeti(once)
-	if engel(y) != "":
+	if _uygun() != "":
 		cik()
 	else:
 		mekan_ac("han", "Günaydın.", metin)
