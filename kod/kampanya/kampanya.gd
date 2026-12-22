@@ -1318,6 +1318,10 @@ func yukle(y := -1) -> bool:
 	oyuncu_adi = d.get("oyuncu_adi", "Adsız")
 	soy = d.get("soy", [])
 	es = d.get("es", {})
+	if not es.is_empty() and not es.has("krallik"):  # 0.67 öncesi evlilik: saray, eşin adından bulunur
+		for k in KRALLIKLAR.size():
+			if Evlilik.teklif(k, soy.size() + 1, 0, 0).ad == es.get("ad", ""):
+				es["krallik"] = k
 	var kayit_model = d.get("oyuncu_model", "paladin")
 	oyuncu_model = String(kayit_model) if kayit_model is String and GorunumProfili.MODELLER.has(kayit_model) else "paladin"
 	oyuncu_renk = d.get("oyuncu_renk", Color("41587f"))
@@ -2957,6 +2961,8 @@ func savas_ilan(a: int, b: int) -> void:
 		var destek := muttefik if b == OYUNCU_K else OYUNCU_K
 		if not savasta(a, destek) and not Diplomasi.saldirmaz(a, destek):
 			savaslar.append([a, destek, gun(), 0, 0])
+			if destek == OYUNCU_K:
+				Diplomasi.savas_basladi(a)
 			haber("Gün %d: %s, %s savunmasına katıldı." % [gun(), kr(destek).ad, kr(b).ad])
 
 func baris_yap(a: int, b: int) -> void:

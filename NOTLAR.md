@@ -937,5 +937,5 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 
 ### 0.67.0 · Diplomasi, haraç ve pazarlık masası
 - Güven 50'de başlar ve günde 0,15 oraya döner. Bozulan söz o krallıkta 25, ötekilerde 8 götürür; süresi dolan pakt 10 getirir.
-- Masa: verilen değer x (0,8 + güven/300 + ilişki/500), istenen değeri geçerse kabul. Vaat edilen haraç güven kadar değerlidir. Toprak satışı köy ve kaleyle sınırlı, son dört yer satılmaz.
+- Masa: verilen değer x (0,8 + güven/300 + ilişki/500), istenen değeri geçerse kabul; peşin altın bu çarpanla azalmaz. Haraç sözü güven 30 altında geçmez, peşin altına çevrilmez. Her süren pakt yenisini yarı yarıya pahalandırır. Satılan toprağa 60 gün içinde savaş açmak söz bozmaktır. Toprak satışı köy ve kaleyle sınırlı, son dört yer satılmaz.
 - Nedensiz savaş 8 destek ve 8 meşruiyet götürür. Nedenler 60 gün geçerlidir: toprak, saldırı, söz, müttefik, haraç, uydurma.

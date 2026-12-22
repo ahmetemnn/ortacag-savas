@@ -92,6 +92,40 @@ func _neden() -> void:
 func _harac() -> void:
 	K.diplomasi = {}
 	K.savaslar.clear()
+	# Borçluyken savaş açmak bedelsiz değil
+	D.harac_ekle(3, -100)
+	D.neden_ekle(3, "toprak")
+	D.durum().teklif = {"k": 3, "tur": "tehdit", "gun": K.gun(), "tutar": 50, "ad": ""}
+	denetle("haraç" in D.savas_bedeli(3), "bedel uyarısı")
+	K.savas_ilan_et(3)
+	denetle(D.guven(3) == 25.0 and D.durum().harac.is_empty() and D.durum().teklif.is_empty(), "borçluyken savaş güveni yıkar, teklif düşer")
+	K.savaslar.clear()
+	K.diplomasi = {}
+	# Güvenilmeyen hükümdar sözle bir şey alamaz
+	D.durum().guven[4] = 10.0
+	var gm := D.bos_masa()
+	gm.ver.hafta = 100
+	gm.al.pakt = true
+	denetle(D.masa_engeli(4, gm) != "", "güvensizken söz geçmez")
+	K.savas_ilan(4, ben)
+	gm.al.baris = true
+	gm.ver.hafta = 0
+	gm.ver.altin = 100
+	K.altin = 500
+	denetle("güven" in D.masa_engeli(4, gm).to_lower(), "barış masası güven koşulunu aşmaz")
+	K.savaslar.clear()
+	K.diplomasi = {}
+	# Müttefik için girilen savaşta haraç kesilir
+	D.harac_ekle(5, 60)
+	K.muttefik = 2
+	K.ittifak_sonu = K.gun() + 20
+	K.savas_ilan(5, 2)
+	denetle(K.savasta(5, ben) and D.durum().harac.is_empty(), "savaşta haraç kalmaz")
+	K._ittifak_sil()
+	K.savaslar.clear()
+	K.diplomasi = {}
+	D.durum().istek[1] = K.gun()
+	denetle(D.harac_istenebilir(1) != "", "haraç art arda istenmez")
 	K.altin = 1000
 	D.harac_ekle(4, 50, 2)
 	D.harac_ekle(5, -40, 2)
@@ -126,6 +160,10 @@ func _masa(s: Array) -> void:
 		m.ver.altin = a
 		if D.masa_orani(2, m) >= 1.0:
 			break
+	var ucuz: float = D.istenen_deger(2, m)
+	D.pakt_yap(6)
+	denetle(D.istenen_deger(2, m) > ucuz * 1.4, "her yeni pakt pahalanır")
+	D.durum().pakt.clear()
 	var once: int = K.altin
 	denetle(D.masa_kabul(2, m) == "" and D.pakt_kalan(2) == D.PAKT_GUN and K.altin == once - m.ver.altin and m.ver.altin <= 2000, "altınla saldırmazlık (%d)" % m.ver.altin)
 	# Armağan ilişkiyi artırır, istismar edilemez
@@ -140,7 +178,7 @@ func _masa(s: Array) -> void:
 	m = D.bos_masa()
 	m.al.altin = 100
 	m.ver.hafta = 30
-	denetle(D.masa_orani(2, m) < 1.4, "sözle borç alınamaz (%.2f)" % D.masa_orani(2, m))
+	denetle(D.masa_engeli(2, m) != "", "haraç sözüyle peşin altın alınmaz")
 	# Esir takası
 	var e: Dictionary = K.ordular.filter(func(o): return o.tur == "lord" and o.krallik == 2 and o.get("lord_no", 0) > 0)[0]
 	e.esir = true
@@ -154,7 +192,9 @@ func _masa(s: Array) -> void:
 	denetle(D.masa_engeli(2, m) != "", "başkent satılmaz")
 	m.ver.yer = [s[1].ad]
 	m.al.altin = 2000
-	denetle(D.masa_kabul(2, m) == "" and s[1].krallik == 2 and s[1].sahip != "Sen" and not s[1].has("kent"), "toprak satışı")
+	denetle(D.masa_kabul(2, m) == "" and s[1].krallik == 2 and s[1].sahip != "Sen" and not s[1].has("kent") and K.toplam(s[1].garnizon) > 20, "toprak satışı dolu garnizonla")
+	D.durum().pakt.clear()
+	denetle("satış" in D.savas_bedeli(2), "satılan toprağa savaş söz bozar")
 	var sat: Array = []
 	for k in 8:
 		sat = D.satilik(k)
@@ -226,7 +266,9 @@ func _kayit() -> void:
 	D.neden_ekle(2, "toprak")
 	D.durum().teklif = {"k": 7, "tur": "tehdit", "gun": K.gun(), "tutar": 50, "ad": ""}
 	var once: Dictionary = K.diplomasi.duplicate(true)
+	K.es = {"ad": K.Evlilik.teklif(5, K.soy.size() + 1, 0, 0).ad, "varis": "X", "gun": 1}
 	denetle(K.kaydet() and K.yukle() and K.diplomasi == once, "kayıt")
+	denetle(D.hisim(5) and not D.hisim(4), "eski evliliğin sarayı bulunur")
 	for bozuk in [null, 4, {"guven": {"x": 1, 99: 5, 2: NAN}, "pakt": {1: INF}, "harac": [3, {"k": 50}, {"k": 1, "hafta": 0}], "neden": {1: 5, 2: {"yok": 1}}, "teklif": {"k": 1, "tur": "yok"}}, {"harac": {}}]:
 		var t := D.dogrula(bozuk)
 		denetle(t.harac.is_empty() and t.teklif.is_empty() and t.guven.values().all(func(x): return x >= 0.0 and x <= 100.0) and t.pakt.values().all(func(x): return x is int), "bozuk %s" % [bozuk])
@@ -258,6 +300,7 @@ func _pencere() -> void:
 	var ui := HaritaArayuz.new()
 	add_child(ui)
 	ui._krallik_gorusme(2, {})
+	denetle(ui._pencere.find_children("*", "Button", true, false).any(func(b): return b.text == "Kapat" and not (b.get_parent() is HFlowContainer)), "Kapat hep altta")
 	denetle(_bas(ui, "Pazarlık masası"), "masa açılır")
 	var a: int = K.iliski[2]
 	denetle(_bas(ui, "Artır") and _bas(ui, "Artır") and _bas(ui, "Mühür bas") and K.altin == 8750 and K.iliski[2] > a, "pencereden armağan")

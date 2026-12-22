@@ -10,6 +10,8 @@ const HARAC_HAFTA := 6
 const TEKLIF_ARA := 11
 const TEKLIF_SURE := 6
 const NEDEN_SURE := 60
+const HARAC_ARA := 20       # aynı krallıktan yeniden haraç istemek için
+const SATIS_SURE := 60      # satılan toprağa bu sürede savaş açmak sözden dönmektir
 const UYDURMA_BEDEL := 250
 const UYDURMA_GUN := 10
 const NEDENLER := {
@@ -18,7 +20,7 @@ const NEDENLER := {
 }
 
 static func varsayilan() -> Dictionary:
-	return {"guven": {}, "pakt": {}, "harac": [], "neden": {}, "teklif": {}, "teklif_gun": 0, "uydurma": {}}
+	return {"guven": {}, "pakt": {}, "harac": [], "neden": {}, "teklif": {}, "teklif_gun": 0, "uydurma": {}, "istek": {}, "satis": {}}
 
 static func durum() -> Dictionary:
 	if Kampanya.diplomasi.is_empty():
@@ -37,7 +39,12 @@ static func dogrula(v) -> Dictionary:
 	if not v is Dictionary:
 		return d
 	var g: int = Kampanya.gun()
-	for ad in ["guven", "pakt", "uydurma"]:
+	if v.get("satis") is Dictionary:
+		for y in v["satis"]:
+			var x = v["satis"][y]
+			if y is String and x is Array and x.size() == 2 and _k(x[0]) >= 0:
+				d["satis"][y] = [_k(x[0]), int(_s(x[1], 0, g, 0))]
+	for ad in ["guven", "pakt", "uydurma", "istek"]:
 		if v.get(ad) is Dictionary:
 			for k in v[ad]:
 				if _k(k) >= 0:
@@ -108,6 +115,9 @@ static func saldirmaz(a: int, b: int) -> bool:
 static func hisim(k: int) -> bool:
 	return Kampanya.es.get("krallik", -1) == k
 
+static func pakt_sayisi() -> int:
+	return Kampanya.diplomasi.get("pakt", {}).keys().filter(func(k): return pakt_kalan(k) > 0).size()
+
 static func pakt_yap(k: int, gun := PAKT_GUN) -> void:
 	durum()["pakt"][k] = Kampanya.gun() + gun
 	Kampanya.haber("Gün %d: %s ile %d günlük saldırmazlık anlaşması yapıldı." % [Kampanya.gun(), Kampanya.kr(k)["ad"], gun])
@@ -127,37 +137,57 @@ static func nedenler(k: int) -> Array:
 
 static func savas_bedeli(k: int) -> String:
 	var p: Array[String] = []
-	if pakt_kalan(k) > 0:
-		p.append("saldırmazlık sözünü bozarsın: bütün saraylar güvenini keser")
+	if _bozulan_soz(k) != "":
+		p.append("%s bozarsın: bütün saraylarda güvenin sarsılır" % _bozulan_soz(k))
 	if nedenler(k).is_empty():
 		p.append("haklı nedenin yok: halk desteği 8, meşruiyet 8 azalır")
 	return "" if p.is_empty() else "Savaş açarsan " + "; ".join(p) + "."
+
+## Savaşla çiğnenecek söz ("" yok)
+static func _bozulan_soz(k: int) -> String:
+	if pakt_kalan(k) > 0:
+		return "saldırmazlık sözünü"
+	if Kampanya.diplomasi.get("harac", []).any(func(h): return h["k"] == k and h["tutar"] < 0):
+		return "haraç sözünü"
+	for y in Kampanya.diplomasi.get("satis", {}):
+		var x: Array = Kampanya.diplomasi["satis"][y]
+		if x[0] == k and Kampanya.gun() - int(x[1]) < SATIS_SURE:
+			return "%s satışındaki sözünü" % y
+	return ""
+
+## Savaş başlayınca o krallıkla konuşulan her şey düşer.
+static func savas_basladi(k: int) -> void:
+	if engel(k) != "":
+		return
+	var d := durum()
+	d["harac"] = d["harac"].filter(func(h): return h["k"] != k)
+	d["pakt"].erase(k)
+	if not d["teklif"].is_empty() and d["teklif"]["k"] == k and d["teklif"]["tur"] != "esir":
+		d["teklif"] = {}
 
 ## Kampanya.savas_ilan_et içinden, savaş başlamadan önce.
 static func savas_aciliyor(k: int) -> void:
 	var K := Kampanya
 	if engel(k) != "":
 		return
-	if pakt_kalan(k) > 0:
+	var soz := _bozulan_soz(k)
+	if soz != "":
 		soz_bozdu(k)
-		durum()["pakt"].erase(k)
-		K.haber("Gün %d: Saldırmazlık sözünü bozdun. Öteki saraylar bunu yazdı." % K.gun())
+		K.haber("Gün %d: %s bozdun. Öteki saraylar bunu yazdı." % [K.gun(), soz.left(1).to_upper() + soz.substr(1)])
 	if nedenler(k).is_empty():
 		K.destek = maxi(0, K.destek - 8)
 		if K.taht.get("kuruldu", false):
 			K.taht["mesruiyet"] = maxf(0.0, float(K.taht["mesruiyet"]) - 8.0)
-	durum()["harac"] = durum()["harac"].filter(func(h): return h["k"] != k)
+	savas_basladi(k)
 
 ## Bir krallık sana savaş açtı (Kampanya.savas_ilan içinden).
 static func saldiriya_ugradi(k: int) -> void:
 	if engel(k) != "":
 		return
 	neden_ekle(k, "saldiri")
-	if durum()["pakt"].has(k):
-		if pakt_kalan(k) > 0:
-			neden_ekle(k, "soz")
-		durum()["pakt"].erase(k)
-	durum()["harac"] = durum()["harac"].filter(func(h): return h["k"] != k)
+	if pakt_kalan(k) > 0:
+		neden_ekle(k, "soz")
+	savas_basladi(k)
 
 static func uydur(k: int) -> String:
 	var K := Kampanya
@@ -196,6 +226,9 @@ static func harac_istenebilir(k: int) -> String:
 		return "Aranızda zaten bir haraç anlaşması var."
 	if pakt_kalan(k) > 0 or K._ortak(K.OYUNCU_K, k):
 		return "Anlaşmalı olduğun krallıktan haraç istenmez."
+	var kalan := int(durum()["istek"].get(k, -999)) + HARAC_ARA - K.gun()
+	if kalan > 0:
+		return "Daha yeni istedin. %d gün sonra yeniden sorabilirsin." % kalan
 	if guc_orani(k) > 0.8:
 		return "Haraç vermeleri için senden belirgin biçimde zayıf olmalılar."
 	return ""
@@ -204,16 +237,18 @@ static func harac_tutari(k: int) -> int:
 	return clampi(int((1.2 - guc_orani(k)) * 90.0 / 5.0) * 5, 30, 110)
 
 static func harac_sansi(k: int) -> float:
-	return clampf(0.85 - guc_orani(k) * 0.8 + Kampanya.savas_sayisi(k) * 0.12, 0.05, 0.9)
+	return clampf(0.85 - guc_orani(k) * 0.8 + minf(0.0, float(Kampanya.iliski[k])) * 0.003 + Kampanya.savas_sayisi(k) * 0.12, 0.05, 0.9)
 
 static func harac_iste(k: int) -> String:
 	var K := Kampanya
 	var h := harac_istenebilir(k)
 	if h != "":
 		return h
+	durum()["istek"][k] = K.gun()
+	var sans := harac_sansi(k)
 	K.iliski_degistir(k, -15)
 	guven_ekle(k, -5.0)
-	if randf() < harac_sansi(k):
+	if randf() < sans:
 		harac_ekle(k, harac_tutari(k))
 		K.haber("Gün %d: %s haraç vermeyi kabul etti: %d hafta boyunca haftada %d altın." % [K.gun(), K.kr(k)["ad"], HARAC_HAFTA, harac_tutari(k)])
 		return ""
@@ -228,7 +263,7 @@ static func _harac_gunu() -> void:
 	for h in d["harac"].duplicate():
 		var k: int = h["k"]
 		var t: int = h["tutar"]
-		if not K.yasiyor(k):
+		if not K.yasiyor(k) or K.savasta(K.OYUNCU_K, k):
 			d["harac"].erase(h)
 			continue
 		if t > 0:
@@ -260,6 +295,8 @@ static func _harac_kesildi(h: Dictionary) -> void:
 	durum()["harac"].erase(h)
 	soz_bozdu(h["k"], 18.0)
 	durum()["pakt"].erase(h["k"])
+	if K.muttefik == h["k"]:
+		K._ittifak_sil()
 	K.iliski_degistir(h["k"], -15)
 	K.haber("Gün %d: %s krallığına söz verdiğin haracı ödeyemedin. Anlaşmalar bozuldu." % [K.gun(), K.kr(h["k"])["ad"]])
 
@@ -280,7 +317,7 @@ static func satilik(k: int) -> Array:
 		return []
 	var bizim: Array = K.yerlesimler.filter(func(y): return y["krallik"] == K.OYUNCU_K)
 	var l := onlarin.filter(func(y): return y["tur"] != "sehir" and bizim.any(func(b): return (b["konum"] as Vector2).distance_to(y["konum"]) < 45.0))
-	return l.slice(0, 4)
+	return l.slice(0, mini(4, onlarin.size() - 4))
 
 static func esirleri(k: int) -> Array:
 	return Kampanya.esirler().filter(func(o): return o["krallik"] == k)
@@ -292,9 +329,10 @@ static func al_engeli(k: int, ad: String, hedef := -1) -> String:
 	match ad:
 		"baris": return "" if savas else "Savaşta değilsiniz."
 		"pakt":
+			if guven(k) < GUVEN_AZ: return "Sözüne güvenmiyorlar."
 			if savas: return "Önce barış."
 			if pakt_kalan(k) > 8: return "Anlaşma zaten sürüyor (%d gün)." % pakt_kalan(k)
-			return "Sözüne güvenmiyorlar." if guven(k) < GUVEN_AZ else ""
+			return ""
 		"ittifak":
 			if savas: return "Önce barış."
 			if K.ittifak_kalan() > 0: return "Zaten bir savunma ittifakın var."
@@ -310,7 +348,7 @@ static func al_engeli(k: int, ad: String, hedef := -1) -> String:
 static func verilen_deger(k: int, m: Dictionary) -> float:
 	var K := Kampanya
 	var v: Dictionary = m["ver"]
-	var t := float(v["altin"]) + float(v["hafta"]) * HARAC_HAFTA * (0.5 + guven(k) / 200.0)  # söz, güven kadar değerli
+	var t := float(v["altin"]) + float(v["hafta"]) * HARAC_HAFTA * guven(k) / 100.0  # söz, güven kadar değerli
 	for ad in v["esir"]:
 		for o in esirleri(k):
 			if o["ad"] == ad:
@@ -330,9 +368,9 @@ static func istenen_deger(k: int, m: Dictionary) -> float:
 	if a["baris"]:
 		t += K.baris_harac(k)
 	if a["pakt"]:
-		t += maxf(80.0, 180.0 + (g - 1.0) * 220.0 - il * 3.0)
-	if a["ittifak"]:
-		t += maxf(150.0, 420.0 + (g - 1.0) * 160.0 - il * 4.0)
+		# Her yandan söz toplayan hükümdardan daha çok istenir
+		t += maxf(120.0, 220.0 + (g - 1.0) * 220.0 - il * 3.0) * (1.0 + 0.5 * pakt_sayisi())
+	# İttifak eskisi gibi ilişki ve güven ister, altın istemez
 	if int(a["savas"]) >= 0:
 		t += maxf(300.0, 900.0 + (K.krallik_gucu(a["savas"]) / maxf(1.0, K.krallik_gucu(k)) - 1.0) * 500.0 - il * 4.0)
 	return t
@@ -340,10 +378,11 @@ static func istenen_deger(k: int, m: Dictionary) -> float:
 ## 1 ve üstü: kabul ederler
 static func masa_orani(k: int, m: Dictionary) -> float:
 	var i := istenen_deger(k, m)
-	var v := verilen_deger(k, m) * (0.8 + guven(k) / 300.0 + float(Kampanya.iliski[k]) / 500.0)
 	if i <= 0.0:
 		return 1.0
-	return v / i
+	var c := 0.8 + guven(k) / 300.0 + float(Kampanya.iliski[k]) / 500.0
+	var pesin := float(m["ver"]["altin"])  # sayılmış altın kuşku kaldırmaz
+	return (pesin * maxf(1.0, c) + (verilen_deger(k, m) - pesin) * c) / i
 
 static func masa_engeli(k: int, m: Dictionary) -> String:
 	var K := Kampanya
@@ -367,12 +406,21 @@ static func masa_engeli(k: int, m: Dictionary) -> String:
 		return "Savaştayken önce barış konuşulur."
 	if a["altin"] > 0 and v["altin"] > 0:
 		return "Altın yalnız bir yana konur."
+	if v["hafta"] > 0 and guven(k) < GUVEN_AZ:
+		return "Haraç sözüne güvenmiyorlar."
+	if v["hafta"] > 0 and a["altin"] > 0:
+		return "Haraç sözüne karşılık peşin altın vermezler."
 	if K.altin < int(v["altin"]):
 		return "Kesende bu kadar altın yok."
 	if a["yer"].any(func(x): return not satilik(k).any(func(y): return y["ad"] == x)):
 		return "Bu toprağı satmazlar."
 	if v["yer"].any(func(x): return not K.Soylular.verilebilir().any(func(y): return y["ad"] == x)):
 		return "Bu toprağı veremezsin."
+	for ad in v["yer"]:
+		if durum()["satis"].has(ad) and K.gun() - int(durum()["satis"][ad][1]) < SATIS_SURE:
+			return "%s daha yeni satılmıştı, kimse yeniden almaz." % ad
+		if not (K.yerlesim_bul(ad).get("garnizon_kadro", {}) as Dictionary).is_empty():
+			return "Önce %s garnizonundaki kendi askerlerini çek." % ad
 	if v["esir"].any(func(x): return not esirleri(k).any(func(o): return o["ad"] == x)):
 		return "Bu esir artık elinde değil."
 	if not istek and a["altin"] == 0 and a["yer"].is_empty() and verilen_deger(k, m) <= 0.0:
@@ -401,6 +449,7 @@ static func masa_kabul(k: int, m: Dictionary) -> String:
 			if o["ad"] == ad:
 				K.esir_birak(o)
 	for ad in v["yer"]:
+		durum()["satis"][ad] = [k, K.gun()]
 		_devret(K.yerlesim_bul(ad), k)
 	for ad in a["yer"]:
 		_devret(K.yerlesim_bul(ad), K.OYUNCU_K)
@@ -432,7 +481,10 @@ static func _devret(y: Dictionary, k: int) -> void:
 	for ad in ["vergi", "insaat", "kent", "garnizon_kadro", "garnizon_sayi"]:
 		y.erase(ad)
 	K.Halk.temizle(y)
-	y["garnizon"] = K.krallik_birligi(k, 8) if y["tur"] != "koy" else {"piyade": 0, "okcu": 0, "suvari": 0, "atli_okcu": 0}
+	for o in K.esirler():  # zindandaki esirler ordunla yürür
+		if o.get("zindan", "") == y["ad"]:
+			o.erase("zindan")
+	y["garnizon"] = K.krallik_birligi(k, 10 if k == K.OYUNCU_K else int(K.GARNIZON[y["tur"]])) if y["tur"] != "koy" else {"piyade": 0, "okcu": 0, "suvari": 0, "atli_okcu": 0}
 	K.haber("Gün %d: %s anlaşmayla %s krallığına geçti." % [K.gun(), y["ad"], K.kr(k)["ad"]])
 
 static func _lord_sec(k: int, konum: Vector2) -> String:
@@ -468,7 +520,7 @@ static func _teklif_uret() -> void:
 		if K.savasta(K.OYUNCU_K, k):
 			continue
 		if pakt_kalan(k) == 0 and not K._ortak(K.OYUNCU_K, k):
-			if guven(k) >= GUVEN_AZ and int(K.iliski[k]) >= 0 and K.savas_sayisi(k) >= 1:
+			if pakt_sayisi() < 3 and guven(k) >= GUVEN_AZ and int(K.iliski[k]) >= 0 and K.savas_sayisi(k) >= 1:
 				adaylar.append({"k": k, "tur": "pakt", "ad": "", "tutar": 0})
 			if guc_orani(k) > 1.6 and int(K.iliski[k]) < 15 and not hisim(k) and not d["harac"].any(func(h): return h["k"] == k):
 				adaylar.append({"k": k, "tur": "tehdit", "ad": "", "tutar": clampi(int(guc_orani(k) * 5.0) * 5, 30, 90)})
@@ -502,6 +554,9 @@ static func teklif_yanitla(kabul: bool) -> String:
 					return h
 				guven_ekle(k, 4.0)
 			"tehdit":
+				if K.savasta(K.OYUNCU_K, k) or d["harac"].any(func(h): return h["k"] == k):
+					d["teklif"] = {}
+					return "Bu teklifin hükmü kalmadı."
 				harac_ekle(k, -int(t["tutar"]))
 				pakt_yap(k, HARAC_HAFTA * 7 + 3)
 			"esir":
@@ -553,6 +608,7 @@ static func gunluk() -> void:
 		_harac_gunu()
 	if not d["teklif"].is_empty():
 		if not K.yasiyor(d["teklif"]["k"]) or K.gun() - int(d["teklif"]["gun"]) >= TEKLIF_SURE:
+			K.haber("Gün %d: %s elçisi yanıt alamadan döndü." % [K.gun(), K.kr(d["teklif"]["k"])["ad"]])
 			teklif_yanitla(false)
 	elif K.gun() >= int(d["teklif_gun"]):
 		_teklif_uret()
