@@ -144,6 +144,7 @@ static func sadakat_kalemleri(y: Dictionary) -> Array:
 	var K := Kampanya
 	var k: Array = [["Halkın alışkanlığı", 55.0], ["Vergi", [12.0, 0.0, -14.0][K.vergi_kademesi(y)]], ["Yapılar", etki(y, "sadakat")]]
 	k.append(["Asayiş", clampf((deger(y, "guvenlik") - 50.0) * 0.2, -10.0, 8.0)])
+	k.append(["Başkent gururu", float(K.Yonetim.BASKENT["sadakat"]) if K.Yonetim.baskent_mi(y) else 0.0])
 	k.append(["Zümreler", K.Halk.sadakat_payi(y)])
 	if K.krallik_savasta(y["krallik"]):
 		k.append(["Savaş", -5.0])
@@ -158,7 +159,7 @@ static func sadakat_kalemleri(y: Dictionary) -> Array:
 static func guvenlik_kalemleri(y: Dictionary) -> Array:
 	var K := Kampanya
 	var asker := float(K.toplam(K.garnizon(y))) / maxf(1.0, float(K.GARNIZON["sehir"]))
-	var k: Array = [["Bekçiler", 30.0], ["Garnizon", minf(1.25, asker) * 20.0], ["Yapılar", etki(y, "guvenlik")]]
+	var k: Array = [["Bekçiler", 30.0], ["Garnizon", minf(1.25, asker) * 20.0], ["Yapılar", etki(y, "guvenlik")], ["Adalet kanunu", K.Yonetim.etki("guvenlik")]]
 	if deger(y, "sadakat") < DUSUK:
 		k.append(["Küskün halk", -8.0])
 	if K.krallik_savasta(y["krallik"]):

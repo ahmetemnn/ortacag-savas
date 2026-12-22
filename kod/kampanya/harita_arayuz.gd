@@ -3235,6 +3235,161 @@ func _esya_satiri(ebeveyn: Control, id: String, adet: int, y: Dictionary, kaynak
 				K.esya_sat(y, id)
 				envanter_penceresi(y, kaynak))
 
+var _taht_secim := {}
+
+## Tahtın kuruluşu: ad, başkent, yönetim biçimi
+func _taht_kur(hata := "", kaydirma := 0) -> void:
+	var K := Kampanya
+	var T := K.Yonetim
+	var adaylar: Array = T.baskent_adaylari()
+	if not T.kral() or T.durum()["kuruldu"] or adaylar.is_empty():
+		if adaylar.is_empty():
+			kisa_mesaj("Başkent yapacak toprağın yok. Önce lordlarına vermediğin bir yer edin.")
+		return
+	if _taht_secim.is_empty() or not adaylar.any(func(y): return y["ad"] == _taht_secim["baskent"]):
+		_taht_secim = {"ad": K.oyuncu_krallik_adi, "baskent": adaylar[0]["ad"], "bicim": "feodal"}
+	var p := _kayan_pencere("Tahtını kur", 16.0, kaydirma)
+	var ic: VBoxContainer = p[1]
+	var sc: ScrollContainer = p[2]
+	var giris := LineEdit.new()
+	giris.text = _taht_secim["ad"]
+	giris.max_length = 28
+	giris.custom_minimum_size = Vector2(u * 6.0, u * 0.8)
+	giris.text_changed.connect(func(t): _taht_secim["ad"] = t)
+	var s := _kart_kutusu(ic)
+	_isletme_yazisi(s, "Krallığının adı")
+	s.add_child(giris)
+	s = _kart_kutusu(ic)
+	_isletme_yazisi(s, "Başkent: %s\nVergisi %%15 artar, sadakati 8 yükselir, garnizonuna 8 yer açılır. Düşerse meşruiyetin ağır yara alır." % _taht_secim["baskent"])
+	if adaylar.size() > 1:
+		_dugme(s, "Sıradaki", func():
+			var i := adaylar.find_custom(func(y): return y["ad"] == _taht_secim["baskent"])
+			_taht_secim["baskent"] = adaylar[(i + 1) % adaylar.size()]["ad"]
+			_taht_kur("", sc.scroll_vertical))
+	ic.add_child(Tema.baslik("Yönetim biçimi", u, 0.36))
+	for b in T.BICIMLER:
+		s = _kart_kutusu(ic)
+		_isletme_yazisi(s, "%s\n%s\n%s" % [T.BICIMLER[b]["ad"], T.BICIMLER[b]["ozet"], T.etki_yazisi(T.BICIMLER[b]["etki"])])
+		_dugme(s, "Seçili" if b == _taht_secim["bicim"] else "Seç", func():
+			_taht_secim["bicim"] = b
+			_taht_kur("", sc.scroll_vertical)).disabled = b == _taht_secim["bicim"]
+	_bos_satir(ic, "Yönetimi kırk gün sonra değiştirebilirsin. Bu, meşruiyetini 15, halk desteğini 10 azaltır.")
+	_kaydirilir(ic)
+	giris.mouse_filter = Control.MOUSE_FILTER_STOP
+	_dugme(p[3], "Tahtı kur", func():
+		var h: String = T.kur(_taht_secim["ad"], _taht_secim["baskent"], _taht_secim["bicim"])
+		if h != "":
+			_taht_kur(h, sc.scroll_vertical)
+			return
+		_taht_secim = {}
+		_taht_penceresi()
+		kisa_mesaj("%s kuruldu" % K.oyuncu_krallik_adi, 3.0))
+	_dugme(p[3], "Geri", func(): Klan.ac(self, "krallik"))
+	if hata != "":
+		kisa_mesaj(hata, 3.0)
+
+## Tam sayfa, kayan içerik, altta düğme sırası. Döner: [pencere, içerik, kaydırma, alt sıra]
+func _kayan_pencere(baslik: String, genislik: float, kaydirma: int) -> Array:
+	var v := _pencere_ac(baslik, "", [], genislik, true)
+	var sc := ScrollContainer.new()
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(sc)
+	var ic := VBoxContainer.new()
+	ic.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ic.add_theme_constant_override("separation", int(u * 0.14))
+	sc.add_child(ic)
+	sc.set_deferred("scroll_vertical", kaydirma)
+	var alt := HBoxContainer.new()
+	alt.alignment = BoxContainer.ALIGNMENT_CENTER
+	alt.add_theme_constant_override("separation", int(u * 0.3))
+	v.add_child(alt)
+	return [v, ic, sc, alt]
+
+func _taht_penceresi(kaydirma := 0) -> void:
+	var K := Kampanya
+	var T := K.Yonetim
+	if not T.kral() or not T.durum()["kuruldu"]:
+		_taht_kur()
+		return
+	var d: Dictionary = T.durum()
+	var p := _kayan_pencere(K.oyuncu_krallik_adi, 16.0, kaydirma)
+	var ic: VBoxContainer = p[1]
+	var sc: ScrollContainer = p[2]
+	var tazele := func(hata: String, basari: String):
+		_taht_penceresi(sc.scroll_vertical)
+		kisa_mesaj(hata if hata != "" else basari, 3.0)
+	var g := GridContainer.new()
+	g.columns = 4
+	g.add_theme_constant_override("h_separation", int(u * 0.12))
+	ic.add_child(g)
+	var h: float = T.mesruiyet_hedefi()
+	_kent_karti(g, "Meşruiyet", "%d/100" % roundi(d["mesruiyet"]), "%s, hedef %d" % ["yükseliyor" if h > d["mesruiyet"] else "düşüyor", roundi(h)] if absf(h - d["mesruiyet"]) >= 1.0 else "değişmiyor", Tema.YESIL if d["mesruiyet"] >= 60 else (Tema.KIRMIZI if d["mesruiyet"] < 25 else Tema.YAZI))
+	_kent_karti(g, "Halk desteği", "%d/100" % K.destek, "25'te isyan çıkar", Tema.KIRMIZI if K.destek <= 35 else Tema.YAZI)
+	_kent_karti(g, "Başkent", String(d["baskent"]) if d["baskent"] != "" else "Yok", "vergi %+d%%" % int(T.BASKENT["vergi"]), Tema.ALTIN_ACIK)
+	_kent_karti(g, "Yönetim", T.BICIMLER[d["bicim"]]["ad"], "%d gündür" % (K.gun() - int(d["bicim_gun"])), Tema.ALTIN_ACIK)
+	_bos_satir(ic, "Meşruiyet: %s. 40 üstündeki her puan vergiyi ve lord ikna şansını artırır, altındaki azaltır." % ", ".join(T.mesruiyet_kalemleri().map(func(x): return "%s %+d" % [x[0].to_lower(), roundi(x[1])])))
+	if d["vekil"] != "":
+		_bos_satir(ic, "Başvekil %s hazinenin anahtarını tutuyor: vergi gelecek seçime kadar %%15 az." % d["vekil"])
+	var s := _kart_kutusu(ic)
+	if int(d["tac"]) > 0:
+		_isletme_yazisi(s, "%d. günde %s." % [d["tac"], "mührü kuşandın" if d["bicim"] == "cumhuriyet" else "taç giydin"])
+	else:
+		var te: String = T.tac_engeli()
+		_isletme_yazisi(s, "%s · %d altın\nMeşruiyet +25, halk desteği +10, moral +10, ün +20. %s" % ["Mühür töreni" if d["bicim"] == "cumhuriyet" else "Taç giyme töreni", T.TAC_BEDELI, te])
+		_dugme(s, "Töreni başlat", func(): tazele.call(T.tac_giy(), "Çanlar senin için çalıyor")).disabled = te != ""
+	if T.secim_kalan() >= 0:
+		s = _kart_kutusu(ic)
+		_isletme_yazisi(s, "Seçime %d gün. Rakibin %s.\nGücün %d, onunki %d. Gücün meşruiyet, halk desteği ve verdiğin vaatlerden gelir." % [T.secim_kalan(), T.rakip_adi(), roundi(T.secim_gucu()), roundi(T.rakip_gucu())])
+		_dugme(s, "Vaat ver · %d altın (%d/5)" % [T.VAAT_BEDELI, d["vaat"]], func(): tazele.call(T.vaat_ver(), "Meydanda adın anılıyor"))
+	ic.add_child(Tema.baslik("Kanunlar", u, 0.36))
+	_bos_satir(ic, "Beş günde bir kanun çıkarılabilir. %s" % ("Konseye sormazsın; konseye rağmen çıkan kanun halk desteğini 5 azaltır." if d["bicim"] == "mutlak" else "Halk temsilcisi, komutan ve hazinedardan iki oy gerekir."))
+	for ad in T.KANUNLAR:
+		var kanun: Array = T.KANUNLAR[ad]
+		s = _kart_kutusu(ic)
+		var simdi: int = d["kanun"][ad]
+		_isletme_yazisi(s, "%s: %s\n%s" % [kanun[0], kanun[1][simdi][0], T.etki_yazisi(kanun[1][simdi][1])])
+		for i in 3:
+			if i != simdi:
+				_dugme(s, "%s (%d/3)" % [kanun[1][i][0], T.kanun_oylari(ad, i).count(true)], func(): _kanun_onay(ad, i, sc.scroll_vertical))
+	ic.add_child(Tema.baslik("Yönetimi değiştir", u, 0.36))
+	var be: String = T.bicim_engeli()
+	_bos_satir(ic, be if be != "" else "Meşruiyet 15, halk desteği 10 azalır.")
+	for b in T.BICIMLER:
+		if b == d["bicim"]:
+			continue
+		s = _kart_kutusu(ic)
+		_isletme_yazisi(s, "%s\n%s\n%s" % [T.BICIMLER[b]["ad"], T.BICIMLER[b]["ozet"], T.etki_yazisi(T.BICIMLER[b]["etki"])])
+		_dugme(s, "Geç", func(): tazele.call(T.bicim_degistir(b), "Yeni düzen ilan edildi")).disabled = be != ""
+	var diger: Array = T.baskent_adaylari().filter(func(y): return y["ad"] != d["baskent"])
+	if not diger.is_empty():
+		ic.add_child(Tema.baslik("Başkenti taşı", u, 0.36))
+		_bos_satir(ic, "Taşınmak %d altın tutar, meşruiyeti 8 azaltır." % T.TASIMA_BEDELI)
+		for y in diger.slice(0, 6):
+			s = _kart_kutusu(ic)
+			_isletme_yazisi(s, "%s · refah %d" % [y["ad"], int(K.refah(y))])
+			_dugme(s, "Taşı", func(): tazele.call(T.baskent_tasi(y["ad"]), "Yeni başkent " + y["ad"])).disabled = K.altin < T.TASIMA_BEDELI
+	_kaydirilir(ic)
+	_dugme(p[3], "Konsey", func(): _konsey())
+	_dugme(p[3], "Geri", func(): Klan.ac(self, "krallik"))
+
+func _kanun_onay(ad: String, i: int, kaydirma: int) -> void:
+	var T := Kampanya.Yonetim
+	var k: Array = T.KANUNLAR[ad]
+	var oy: Array = T.kanun_oylari(ad, i)
+	var h: String = T.kanun_engeli(ad, i)
+	var m := "\"%s\"\n%s\n\nHalk temsilcisi %s, komutan %s, hazinedar %s." % ([k[1][i][0], T.etki_yazisi(k[1][i][1])] + oy.map(func(o): return "evet diyor" if o else "karşı"))
+	if h != "":
+		m += "\n" + h
+	var d := []
+	if h == "":
+		d.append(["Yürürlüğe koy", func():
+			var s: String = T.kanun_cikar(ad, i)
+			_taht_penceresi(kaydirma)
+			kisa_mesaj(s if s != "" else "Tellallar yeni kanunu okuyor", 3.0)])
+	d.append(["Geri", func(): _taht_penceresi(kaydirma)])
+	_pencere_ac(k[0], m, d, 12.0)
+
 func _hanedan(k := 0, onay := false, sonuc := "") -> void:
 	var K := Kampanya
 	var d := []

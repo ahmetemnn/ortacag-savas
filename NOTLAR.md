@@ -922,3 +922,9 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 - Banker: yabancı şehirde yatırmada %2 kesinti. Borç sınırı itibar ve günlük gelirle büyür; haftalık faiz %8 - itibar x 0,05, güne bölünerek işler; sekiz taksit. İlk aksama uyarı; sonra her aksamada kese, kasa, hazine ve borcu karşılayan en ucuz işletme haczedilir, artan para oyuncuya kalır.
 - Kral vergiden %0/20/40 hazineye ayırır; lord, garnizon ve aşevi ödenekleri haftalık peşin alınır.
 - Ticaret zaferi: 40.000 ticaret kazancı, 5 işletme, 3 imtiyaz, 3 kervan, 20.000 borçsuz varlık. Ödül 60 ün ve imtiyaz geliri x1,5; oyun sürer.
+
+### 0.65.0 · Taht, yönetim biçimleri ve kanunlar
+- Meşruiyet 40'ta nötr: her puan vergiye %0,12, lord iknasına 0,25 puan. Hedefe günde 0,5 yaklaşır.
+- Başkent: vergi +%15, sadakat +8, garnizon +8. Düşerse meşruiyet -20, destek -10.
+- Seçim 60 günde bir: güç = meşruiyet x 0,35 + destek x 0,45 + vaat x 6. Kaybeden tacını yitirmez, başvekil yüzünden vergi %15 azalır.
+- Kanun beş günde bir ve üç oydan ikisiyle çıkar; mutlak kral konseye rağmen çıkarırsa 5 destek öder.

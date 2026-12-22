@@ -1,5 +1,14 @@
 # Devam noktası
 
+**0.65.0 · claude/0.65-taht → geliştirme dalı**
+
+- `kod/kampanya/yonetim.gd` (kayıt: `taht`): oyuncu kralken ad, başkent, beş yönetim biçimi (mutlak, feodal, seçimli, kabile, tüccar cumhuriyeti), taç giyme, meşruiyet, altı kanun, seçim ve başvekil. Etkiler `Yonetim.etki(ad)` ile tek yerden okunur.
+- Taht kurulmadıkça ve kanunlar orta kademedeyken hiçbir sayı değişmez; eski krallıklar aynı kalır. Taç düşünce `taht` silinir.
+- Cumhuriyet değerlendirildi ve eklendi: seçim düzenini seçimli krallıkla paylaşır, ayrı bir oyun akışı istemez. Telefon yok.
+- Sıradaki: 0.66 konsey ataması, vergi, veraset, soylular ve yasa oylaması (`oylama.gd`, `kanun_oylari` üstüne). 0.62'den kalan: lordlar dolu garnizonlu şehre neredeyse saldırmıyor.
+
+## Önceki devam noktası
+
 **0.64.0 · claude/0.64-maliye → geliştirme dalı**
 
 - `kod/kampanya/maliye.gd` (kayıt: `maliye`): haftalık defter, banker kasası, taksitli borç ve haciz, kralın hazinesi ve üç ödenek, kervan sefer kaydı, ticaret zaferi (beş şart).
