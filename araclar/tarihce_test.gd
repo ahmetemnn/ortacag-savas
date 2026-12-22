@@ -41,6 +41,8 @@ func _sinif() -> void:
 	K.haber("Gün 1: Velmira ile Aldrenor barış yaptı.")
 	denetle(K.tarih.size() == n + 1 and K.tarih[0] == [1, "savas", "Velmira ile Aldrenor barış yaptı."], "yalnız önemli haber tarihe geçer")
 
+	denetle(T.topla(["Gün 3: Yiyecek bitti!", "Gün 3: B", "Gün 2: Yiyecek bitti!", "Gün 1: Yiyecek bitti!"]) == ["Gün 3: Yiyecek bitti! (×3)", "Gün 3: B"], "yinelenenler toplanır")
+
 func _baglar() -> void:
 	var l := T.adlar()
 	var y: Dictionary = K.yerlesimler[0]

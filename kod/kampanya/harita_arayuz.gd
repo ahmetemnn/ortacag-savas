@@ -3759,7 +3759,7 @@ func gunluk_penceresi(sekme := "olay") -> void:
 	if secilen.is_empty():
 		_bos_satir(liste, "Bu türden haber yok.")
 	var adlar: Array = T.adlar()
-	for metin: String in secilen.slice(0, 60):
+	for metin: String in T.topla(secilen).slice(0, 60):
 		_haber_satiri(liste, metin, _olay_simgesi(metin), adlar)
 	var tum := _dugme(liste, "Dünyanın tarihçesi", func(): Ansiklopedi.git(self, "tarih", null))
 	tum.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -3767,7 +3767,7 @@ func gunluk_penceresi(sekme := "olay") -> void:
 
 var _haber_turu := ""
 
-## Haber metni ve içinde geçen adların bağlantıları: ad ansiklopediyi, hedef simgesi haritayı açar.
+## Haber metni ve içinde geçen adların bağlantıları: ad ansiklopediyi, "Harita" yerini açar.
 func _haber_satiri(liste: Control, metin: String, simge: String, adlar: Array) -> void:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", int(u * 0.14))
@@ -3794,10 +3794,11 @@ func _haber_satiri(liste: Control, metin: String, simge: String, adlar: Array) -
 			yer = Kampanya.Tarihce.konum(b[2], b[3])
 	if yer != Vector2.INF:
 		var hd := Button.new()
-		hd.icon = Ikon.doku("hedef")
-		hd.expand_icon = true
+		hd.text = "Harita"
+		hd.add_theme_font_override("font", Tema.govde_fontu())
+		hd.add_theme_font_size_override("font_size", int(u * 0.22))
 		hd.focus_mode = Control.FOCUS_NONE
-		hd.custom_minimum_size = Vector2(u * 0.6, u * 0.55)
+		hd.custom_minimum_size = Vector2(0, u * 0.55)
 		hd.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		hd.pressed.connect(func(): haritada_goster(yer))
 		h.add_child(hd)

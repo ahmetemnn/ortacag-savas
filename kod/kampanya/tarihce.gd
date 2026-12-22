@@ -30,6 +30,22 @@ static func gun(metin: String) -> int:
 static func govde(metin: String) -> String:
 	return metin.substr(metin.find(":") + 1).strip_edges() if metin.begins_with("Gün ") and metin.contains(":") else metin
 
+## Her gün yinelenen haberler (açlık, moral) tek satırda toplanır; en yenisi görünür.
+static func topla(l: Array) -> Array:
+	var sonuc: Array = []
+	var yer := {}
+	var sayi := {}
+	for m in l:
+		var g := govde(m)
+		if yer.has(g) and sonuc.size() - int(yer[g]) <= 4:
+			sayi[g] += 1
+			sonuc[yer[g]] = sonuc[yer[g]].get_slice(" (×", 0) + " (×%d)" % sayi[g]
+			continue
+		yer[g] = sonuc.size()
+		sayi[g] = 1
+		sonuc.append(m)
+	return sonuc
+
 static func yaz(metin: String) -> void:
 	var s := sinif(metin)
 	if not s[1]:
