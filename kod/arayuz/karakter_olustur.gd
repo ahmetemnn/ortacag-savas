@@ -952,7 +952,8 @@ func _ad_adimi() -> void:
 	var satir := HBoxContainer.new()
 	satir.add_theme_constant_override("separation", int(_u * 0.12))
 	_icerik.add_child(satir)
-	var giris := LineEdit.new()
+	var giris := AdGiris.new()
+	giris.soru = "Karakterinin adı"
 	giris.text = _ad
 	giris.max_length = 24
 	giris.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -971,7 +972,8 @@ func _ad_adimi() -> void:
 	var ks := HBoxContainer.new()
 	ks.add_theme_constant_override("separation", int(_u * 0.12))
 	_icerik.add_child(ks)
-	var kg := LineEdit.new()
+	var kg := AdGiris.new()
+	kg.soru = "Klanının adı"
 	kg.text = _klan()
 	kg.max_length = 20
 	kg.size_flags_horizontal = Control.SIZE_EXPAND_FILL

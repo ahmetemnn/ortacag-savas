@@ -40,6 +40,7 @@ func _ready() -> void:
 	_kayit()
 	_pencere()
 	_dusus()
+	await _dokunus()
 	K.kayit_sil(YUVA)
 	print("TAHT · %d denetim · %d hata" % [sayac, hata])
 	get_tree().quit(1 if hata else 0)
@@ -116,6 +117,24 @@ func _kanunlar() -> void:
 	d.kanun.soz = 1
 	K.destek = 60
 	d.mesruiyet = 40.0
+	d.kanun.adalet = 2
+	K.destek = 30
+	d.kanun_gun = -999
+	denetle(T.kanun_engeli("adalet", 1) == "", "kötü kanundan dönüş kilitlenmez")
+	d.kanun.adalet = 1
+	K.destek = 60
+	var onceki := -1
+	for ds in [30, 45, 60, 75, 90]:
+		K.destek = ds
+		var n := 0
+		for ad in T.KANUNLAR:
+			for i in [0, 2]:
+				n += int(T.kanun_engeli(ad, i) == "")
+		print("KANUN destek ", ds, " geçen ", n)
+		denetle(n >= onceki and n < 12, "destek arttıkça konsey yumuşar (%d: %d)" % [ds, n])
+		onceki = n
+	denetle(onceki >= 6, "sevilen hükümdar çoğunu geçirir")
+	K.destek = 60
 	d.kanun.asker = 2
 	denetle(T.etki("ordu") == 14.0, "kanun etkisi")
 	d.kanun.asker = 1
@@ -209,19 +228,42 @@ func _pencere() -> void:
 	Klan.ac(ui, "krallik")
 	denetle(_bas(ui, "Tahtını kur"), "klandan açılır")
 	var l: Array = ui._pencere.find_children("*", "LineEdit", true, false)
-	l[0].text = "Deneme Ülkesi"
-	l[0].text_changed.emit("Deneme Ülkesi")
+	l[0].yaz("  Deneme Ülkesi\n")
 	denetle(_bas(ui, "Seç") and _bas(ui, "Tahtı kur") and T.durum().kuruldu and K.oyuncu_krallik_adi == "Deneme Ülkesi", "pencereden kuruluş")
 	T.durum().bicim = "cumhuriyet"
 	T.durum().secim = K.gun() + 9
 	ui._taht_penceresi()
 	denetle(_bas(ui, "Vaat ver") and T.durum().vaat == 1, "pencereden vaat")
 	T.durum().bicim = "mutlak"
+	T.durum().bicim_gun = -99
 	ui._taht_penceresi()
+	denetle(_bas(ui, "Geç") and T.durum().bicim == "mutlak" and _bas(ui, "Vazgeç"), "yönetim değişimi onay ister")
+	denetle(K.lord_yap(0, K.yerlesim_bul(T.durum().baskent)) != "" if not K.yoldaslar.is_empty() else true, "başkent verilmez")
 	denetle(_bas(ui, "Yollar serbest") and _bas(ui, "Yürürlüğe koy") and T.durum().kanun.ticaret == 0, "pencereden kanun")
 	Klan.ac(ui, "krallik")
 	ui._konsey()
 	ui.free()
+
+func _dokunus() -> void:
+	var g := AdGiris.new()
+	g.position = Vector2(100, 100)
+	g.size = Vector2(300, 60)
+	g.max_length = 12
+	add_child(g)
+	await get_tree().process_frame
+	for basili in [true, false]:
+		var o := InputEventScreenTouch.new()
+		o.position = Vector2(200, 130)
+		o.pressed = basili
+		get_viewport().push_input(o, true)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	denetle(g.has_focus() and g.is_editing(), "ad kutusu dokunuşla açılır")
+	g.yaz("Çok uzun bir krallık adı")
+	denetle(g.text.length() == 12, "uzunluk sınırı")
+	g.yaz("   ")
+	denetle(g.text.length() == 12, "boş ad yazılmaz")
+	g.free()
 
 func _dusus() -> void:
 	K.statu = "bagimsiz"

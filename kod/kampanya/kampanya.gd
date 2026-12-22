@@ -1723,7 +1723,7 @@ func bina_seviye(y: Dictionary, tur: String) -> int:
 func vergi_geliri(y: Dictionary, kademe := -1) -> int:
 	var taban: int = GELIR[y.tur]
 	if y.tur != "sehir":
-		return taban
+		return roundi(taban * (1.0 + Yonetim.BASKENT["vergi"] / 100.0)) if Yonetim.baskent_mi(y) else taban
 	var oran := vergi_kademesi(y) if kademe < 0 else clampi(kademe, 0, 2)
 	var guc := clampf(refah(y) / 4000.0, 0.4, 1.6)
 	return roundi(taban * guc * VERGI_CARPAN[oran] * (1.0 + Yapi.etki(y, "vergi") / 100.0) * Yapi.vergi_carpani(y) * (1.0 + Yonetim.BASKENT["vergi"] / 100.0 if Yonetim.baskent_mi(y) else 1.0))
@@ -3115,6 +3115,10 @@ func krallik_kur(ad: String) -> void:
 	oyuncu_krallik = OYUNCU_K
 	oyuncu_krallik_adi = ad
 	taht = {}
+	# Eski krallıktan kalan iddiacı ve küskünlük yeni tahta taşınmaz
+	ordular = ordular.filter(func(o): return not o.get("taht", false))
+	destek = maxi(destek, 60)
+	yasa = ""
 	kisisel_dusman.clear()
 	if baslangic == "haydut":
 		# Eski haydut: bütün krallıklar düşman olarak başlar
@@ -3237,6 +3241,8 @@ func lord_yap(i: int, y: Dictionary) -> String:
 		return "Lord atamak için kendi krallığın olmalı."
 	if y.is_empty() or y["sahip"] != "Sen" or y["krallik"] != OYUNCU_K:
 		return "Verecek bir toprağın yok."
+	if Yonetim.baskent_mi(y):
+		return "Başkent lorda verilmez. Önce başkenti taşı."
 	if Halk.isyanda(y):
 		return "Ayaklanmış şehri kimse kabul etmez. Önce ayaklanmayı çöz."
 	var yd: Dictionary = yoldaslar[i]
@@ -4142,6 +4148,8 @@ func miras_devret() -> String:
 	oyuncu_adi = es.varis
 	if statu == "kral":
 		destek = maxi(0, destek - 15)
+		if not taht.is_empty():
+			taht["tac"] = 0  # varis kendi törenini yapar
 		_taht_kontrol()
 	un -= ceili(un * 0.2)
 	es = {}
@@ -4169,7 +4177,10 @@ func konsey_gunu() -> void:
 	for y in yerlesimler:
 		if y.tur == "sehir" and y.sahip == "Sen":
 			vergiler += 1 - vergi_kademesi(y)
+	var once := destek
 	destek = clampi(destek + degisim + clampi(vergiler, -3, 3) + int(Yonetim.etki("destek")), 0, 100)
+	if once > 35 and destek <= 35:
+		haber("Gün %d: Halk desteği %d kaldı, 25 olunca taht iddiacısı çıkar. Halk sofrası, düşük vergi ya da halktan yana kanunlar yardım eder." % [gun(), destek])
 	_taht_kontrol()
 
 func _taht_kontrol() -> void:
@@ -4213,7 +4224,10 @@ func yasa_sec(tur: String) -> String:
 		return "Konsey şu anda bu kararı alamaz."
 	if tur == yasa or gun() < oylama_gunu + 5:
 		return "Bu yasa şu anda oylanamaz."
-	if konsey_oylari(tur).count(true) < 2 and Yonetim.durum()["bicim"] != "mutlak":
+	var cogunluk := konsey_oylari(tur).count(true) >= 2
+	if not cogunluk and Yonetim.durum()["bicim"] == "mutlak":
+		destek = maxi(0, destek - 5)
+	elif not cogunluk:
 		return "Çoğunluk sağlanamadı. Düşük vergiyle halk desteğini artırabilirsin."
 	yasa = tur
 	oylama_gunu = gun()

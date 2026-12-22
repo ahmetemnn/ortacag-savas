@@ -292,6 +292,12 @@ static func _gelir(a, sayfa: VBoxContainer) -> void:
 		gelir.append(["%s imtiyazı" % ad, K.Ticaret.imtiyaz_geliri(ad)])
 	if K.statu == "parali":
 		gelir.append(["Paralı asker ücreti", K.parali_ucret()])
+	# Yönetim, yasa, isyan ve hazinedarın toplam gelire etkisi
+	var fark: int = K.gunluk_gelir()
+	for g in gelir:
+		fark -= int(g[1])
+	if absi(fark) > 1:
+		(gelir if fark > 0 else isletme_gideri).append(["Yönetim, yasa ve hazinedar", absi(fark)])
 	for y in K.yerlesimler:
 		if y.has("atolye") and not K.atolye_kapali(y):
 			# Kârı mal olarak alınan işletmenin altını yoktur; eksiye düşen gider sayılır
@@ -319,7 +325,7 @@ static func _gelir(a, sayfa: VBoxContainer) -> void:
 	var tg := 0
 	for g in gelir:
 		tg += int(g[1])
-	var tm: int = K.gunluk_maas() + pay
+	var tm: int = K.gunluk_maas() + pay - mini(0, fark if absi(fark) > 1 else 0)
 	var en := 1
 	for g in gelir + gider:
 		en = maxi(en, absi(int(g[1])))

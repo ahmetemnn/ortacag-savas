@@ -926,5 +926,6 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 ### 0.65.0 · Taht, yönetim biçimleri ve kanunlar
 - Meşruiyet 40'ta nötr: her puan vergiye %0,12, lord iknasına 0,25 puan. Hedefe günde 0,5 yaklaşır.
 - Başkent: vergi +%15, sadakat +8, garnizon +8. Düşerse meşruiyet -20, destek -10.
-- Seçim 60 günde bir: güç = meşruiyet x 0,35 + destek x 0,45 + vaat x 6. Kaybeden tacını yitirmez, başvekil yüzünden vergi %15 azalır.
-- Kanun beş günde bir ve üç oydan ikisiyle çıkar; mutlak kral konseye rağmen çıkarırsa 5 destek öder.
+- Seçim 60 günde bir: güç = meşruiyet x 0,35 + destek x 0,45 + vaat x 6; rakip her üst üste zaferde 6 güçlenir. Kaybeden tacını yitirmez, başvekil yüzünden vergi %15 azalır.
+- Kanun beş günde bir ve üç oydan ikisiyle çıkar; üyelerin sabit çekinceleri destek ve meşruiyetle aşılır. Orta kademeye dönüş oy istemez. Mutlak kral konseye rağmen çıkarırsa 5 destek öder.
+- Ad kutuları `AdGiris` olmalı: düz LineEdit telefonda dokunuşla odak almaz, web'de tarayıcının sorusu açılır.

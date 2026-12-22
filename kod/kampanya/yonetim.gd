@@ -11,7 +11,7 @@ const BICIMLER := {
 	"feodal": {"ad": "Feodal krallık", "ozet": "Toprağı lordlarınla paylaşırsın. Onlar daha çok asker besler, sana daha kolay katılır, hazine ise zayıf kalır.",
 		"etki": {"vergi": -10, "lord_asker": 12, "ikna": 10, "soylu": 8, "halk": -4}},
 	"secimli": {"ad": "Seçimli krallık", "ozet": "Tacı her altmış günde bir yeniden hak edersin. Halk sana güvenir, seçimi kaybedersen yanına bir başvekil dikilir.",
-		"etki": {"destek": 1, "halk": 8, "isci": 4, "mesruiyet": 10}},
+		"etki": {"destek": 1, "halk": 8, "vergi": -7, "soylu": -5, "mesruiyet": 5}},
 	"kabile": {"ad": "Kabile birliği", "ozet": "Çadır kapısı herkese açık. Savaşçın çok, maaşı az, vergisi seyrektir.",
 		"etki": {"maas": -12, "ordu": 12, "moral": 6, "vergi": -15, "soylu": -4}},
 	"cumhuriyet": {"ad": "Tüccar cumhuriyeti", "ozet": "Taç yerine mühür taşırsın. Meclisi loncalar kurar, para bol, kılıç nazlıdır. Altmış günde bir seçim vardır.",
@@ -39,7 +39,7 @@ static func varsayilan() -> Dictionary:
 	for ad in KANUNLAR:
 		k[ad] = 1
 	return {"bicim": "", "bicim_gun": -999, "baskent": "", "tac": 0, "mesruiyet": 40.0, "kanun": k, "kanun_gun": -999,
-		"secim": 0, "vaat": 0, "vekil": "", "kuruldu": false}
+		"secim": 0, "vaat": 0, "vekil": "", "zafer": 0, "kuruldu": false}
 
 static func durum() -> Dictionary:
 	if Kampanya.taht.is_empty():
@@ -58,12 +58,13 @@ static func dogrula(v) -> Dictionary:
 	for ad in ["baskent", "vekil"]:
 		if v.get(ad) is String:
 			d[ad] = v[ad]
-	for ad in ["bicim_gun", "kanun_gun", "tac", "secim", "vaat"]:
+	for ad in ["bicim_gun", "kanun_gun", "tac", "secim", "vaat", "zafer"]:
 		var x = v.get(ad)
 		if (x is int or x is float) and is_finite(float(x)):
 			d[ad] = clampi(int(clampf(x, -999, 1e9)), -999, Kampanya.gun() + SECIM_ARA)
 	d["vaat"] = clampi(d["vaat"], 0, 5)
 	d["tac"] = maxi(0, d["tac"])
+	d["zafer"] = clampi(d["zafer"], 0, 9)
 	var m = v.get("mesruiyet")
 	if (m is int or m is float) and is_finite(float(m)):
 		d["mesruiyet"] = clampf(float(m), 0.0, 100.0)
@@ -71,7 +72,7 @@ static func dogrula(v) -> Dictionary:
 		for ad in KANUNLAR:
 			if v["kanun"].get(ad) is int:
 				d["kanun"][ad] = clampi(v["kanun"][ad], 0, 2)
-	d["kuruldu"] = v.get("kuruldu") is bool and v["kuruldu"]
+	d["kuruldu"] = v.get("kuruldu") is bool and v["kuruldu"] and d["bicim"] != ""
 	return d
 
 # ---------------------------------------------------------------- etkiler
@@ -175,6 +176,7 @@ static func bicim_degistir(b: String) -> String:
 	d["secim"] = K.gun() + SECIM_ARA if b in SECIMLI else 0
 	d["vaat"] = 0
 	d["vekil"] = ""
+	d["zafer"] = 0
 	K.haber("Gün %d: Yönetim değişti: %s. Eski düzene alışanlar homurdanıyor." % [K.gun(), BICIMLER[b]["ad"].to_lower()])
 	return ""
 
@@ -198,13 +200,16 @@ static func tac_engeli() -> String:
 	var d := durum()
 	if not kral() or not d["kuruldu"]:
 		return "Önce tahtını kur."
+	var muhur: bool = d["bicim"] == "cumhuriyet"
+	if String(d["baskent"]) == "":
+		return "Önce bir başkentin olmalı. Kendine ait bir yer edin."
 	if int(d["tac"]) > 0:
-		return "Tacını zaten giydin."
+		return "Mührü zaten kuşandın." if muhur else "Tacını zaten giydin."
 	if not K.isyanci().is_empty():
-		return "Taht mücadelesi sürerken taç giyilmez."
+		return "Taht mücadelesi sürerken tören yapılmaz."
 	var b: Dictionary = K.yerlesim_bul(d["baskent"])
 	if b.is_empty() or (b["konum"] as Vector2).distance_to(K.oyuncu()["konum"]) > 8.0:
-		return "Taç başkentte giyilir. %s yanına git." % d["baskent"]
+		return ("Mühür başkentte kuşanılır" if muhur else "Taç başkentte giyilir") + ". %s yanına git." % d["baskent"]
 	if K.altin < TAC_BEDELI:
 		return "Tören için %d altın gerekli." % TAC_BEDELI
 	return ""
@@ -234,11 +239,16 @@ static func kanun_oylari(ad: String, kademe: int) -> Array:
 	var e: Dictionary = KANUNLAR[ad][1][kademe][1]
 	var eski: Dictionary = KANUNLAR[ad][1][int(durum()["kanun"][ad])][1]
 	var fark := func(k: String) -> float: return float(e.get(k, 0)) - float(eski.get(k, 0))
-	var taban := (Kampanya.destek - 50) * 0.12 + (float(durum()["mesruiyet"]) - 40.0) * 0.12
+	# Üye kendi işine bakar; hükümdarın gücü onu yumuşatır. İlgisiz üye ancak sevilen hükümdara evet der.
+	var taban: float = (Kampanya.destek - 50) * 0.1 + (float(durum()["mesruiyet"]) - 40.0) * 0.1
 	var halk: float = taban + fark.call("halk") + fark.call("isci") * 0.5 + fark.call("destek") * 4.0
 	var komutan: float = taban + fark.call("ordu") * 0.6 + fark.call("moral") + fark.call("lord_asker") + fark.call("guvenlik") * 0.5 + fark.call("soylu") * 0.3
 	var hazinedar: float = taban + fark.call("vergi") * 1.2 + fark.call("imtiyaz") * 0.4 + fark.call("isletme") * 0.5
-	return [halk >= 0.0, komutan >= 0.0, hazinedar >= 0.0]
+	return [halk >= _oy_esigi(ad, kademe, 0), komutan >= _oy_esigi(ad, kademe, 1), hazinedar >= _oy_esigi(ad, kademe, 2)]
+
+## Her üyenin her kanuna karşı sabit bir çekincesi vardır (-1..5): konsey bir anda değil, kademeyle ikna olur.
+static func _oy_esigi(ad: String, kademe: int, uye: int) -> float:
+	return absi(hash("oy:%s:%d:%d" % [ad, kademe, uye])) % 61 / 10.0 - 1.0
 
 static func kanun_engeli(ad: String, kademe: int) -> String:
 	var K := Kampanya
@@ -252,7 +262,8 @@ static func kanun_engeli(ad: String, kademe: int) -> String:
 	var kalan := int(d["kanun_gun"]) + KANUN_ARA - K.gun()
 	if kalan > 0:
 		return "Yeni kanun için %d gün bekle." % kalan
-	if d["bicim"] != "mutlak" and kanun_oylari(ad, kademe).count(true) < 2:
+	# Eski düzene dönmek için çoğunluk aranmaz: kötü kanun krallığı kilitlemesin
+	if d["bicim"] != "mutlak" and kademe != 1 and kanun_oylari(ad, kademe).count(true) < 2:
 		return "Konseyde çoğunluk yok."
 	return ""
 
@@ -262,7 +273,7 @@ static func kanun_cikar(ad: String, kademe: int) -> String:
 		return h
 	var K := Kampanya
 	var d := durum()
-	if d["bicim"] == "mutlak" and kanun_oylari(ad, kademe).count(true) < 2:
+	if d["bicim"] == "mutlak" and kademe != 1 and kanun_oylari(ad, kademe).count(true) < 2:
 		K.destek = maxi(0, K.destek - 5)  # konseye rağmen
 	d["kanun"][ad] = kademe
 	d["kanun_gun"] = K.gun()
@@ -280,12 +291,12 @@ static func secim_kalan() -> int:
 static func secim_gucu() -> float:
 	return float(durum()["mesruiyet"]) * 0.35 + Kampanya.destek * 0.45 + int(durum()["vaat"]) * 6.0
 
-## Rakibin gücü: lordlarının sayısı ve savaş yorgunluğuyla artar; seçim gününe bağlı, önceden bilinir.
+## Rakibin gücü: lordlarının sayısı, savaş ve üst üste kazandığın seçimlerle artar; seçim gününe bağlı, önceden bilinir.
 static func rakip_gucu() -> float:
 	var K := Kampanya
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([int(durum()["secim"]), K.oyuncu_krallik_adi])
-	return 32.0 + r.randf_range(0.0, 14.0) + minf(10.0, K.lordlarim().size() * 1.5) + (6.0 if K.krallik_savasta(K.OYUNCU_K) else 0.0)
+	return 34.0 + r.randf_range(0.0, 14.0) + minf(24.0, int(durum().get("zafer", 0)) * 6.0) + minf(10.0, K.lordlarim().size() * 1.5) + (6.0 if K.krallik_savasta(K.OYUNCU_K) else 0.0)
 
 static func rakip_adi() -> String:
 	var l: Array = Kampanya.lordlarim()
@@ -319,11 +330,13 @@ static func _secim_gunu() -> void:
 	if secim_gucu() >= rakip_gucu():
 		d["mesruiyet"] = minf(100.0, float(d["mesruiyet"]) + 10.0)
 		d["vekil"] = ""
+		d["zafer"] = int(d["zafer"]) + 1
 		K.un += 10
 		K.haber("Gün %d: Seçimi kazandın! Halk seni omuzlarda taşıdı." % K.gun())
 	else:
 		d["mesruiyet"] = maxf(0.0, float(d["mesruiyet"]) - 12.0)
-		K.destek = maxi(26, K.destek - 8)
+		d["zafer"] = 0
+		K.destek = mini(K.destek, maxi(26, K.destek - 8))
 		d["vekil"] = rakip_adi()
 		K.haber("Gün %d: Seçimi %s kazandı. %s sende, ama hazinenin anahtarı artık başvekilde: gelecek seçime kadar vergi %%15 az." % [K.gun(), d["vekil"], "Mühür" if d["bicim"] == "cumhuriyet" else "Taç"])
 	d["vaat"] = 0
@@ -335,7 +348,7 @@ static func _secim_gunu() -> void:
 static func mesruiyet_kalemleri() -> Array:
 	var K := Kampanya
 	var d := durum()
-	var k: Array = [["Taban", 35.0], ["Taç", 20.0 if int(d["tac"]) > 0 else 0.0], ["Başkent", 5.0 if String(d["baskent"]) != "" else -15.0],
+	var k: Array = [["Taban", 35.0], ["Mühür" if d["bicim"] == "cumhuriyet" else "Taç", 20.0 if int(d["tac"]) > 0 else 0.0], ["Başkent", 5.0 if String(d["baskent"]) != "" else -15.0],
 		["Halk desteği", clampf((K.destek - 50) * 0.3, -15.0, 15.0)], ["Lordların", minf(12.0, K.lordlarim().size() * 2.0)],
 		["Evlilik bağı", 6.0 if not K.es.is_empty() else 0.0], ["Kuşaklar", minf(9.0, K.soy.size() * 3.0)], ["Yönetim ve kanunlar", etki("mesruiyet")]]
 	return k.filter(func(x): return x[1] != 0.0)
@@ -363,7 +376,10 @@ static func _baskent_denetle(d: Dictionary) -> void:
 	if String(d["baskent"]) != "":
 		var y: Dictionary = K.yerlesim_bul(d["baskent"])
 		if not y.is_empty() and y["krallik"] == K.OYUNCU_K:
-			return
+			if y["sahip"] == "Sen":
+				return
+			d["baskent"] = ""  # lorda geçmiş: cezasız taşınır
+	if String(d["baskent"]) != "":
 		d["mesruiyet"] = maxf(0.0, float(d["mesruiyet"]) - 20.0)
 		K.destek = maxi(0, K.destek - 10)
 		K.haber("Gün %d: Başkentin %s düştü! Taht yurtsuz kaldı, meşruiyetin sarsıldı." % [K.gun(), d["baskent"]])

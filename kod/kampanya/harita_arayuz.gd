@@ -1986,7 +1986,7 @@ func _lordlar_penceresi() -> void:
 		metin = "Lord atamak için kendi krallığın olmalı. Şimdilik yoldaşların seninle yolculuk ediyor."
 	var pencere := _pencere_ac("Lordlar ve yoldaşlar", metin, [], 14.0, true)
 	var v := _sutun(pencere, "Yoldaşlar (%d/%d)" % [K.yoldaslar.size(), K.Yoldas.azami()])
-	var bos: Array = K.yerlesimler.filter(func(y): return y["sahip"] == "Sen" and y["krallik"] == K.OYUNCU_K)
+	var bos: Array = K.yerlesimler.filter(func(y): return y["sahip"] == "Sen" and y["krallik"] == K.OYUNCU_K and not K.Yonetim.baskent_mi(y))
 	if K.yoldaslar.is_empty():
 		var l := Label.new()
 		l.text = "Yoldaşın yok. Şehir tavernalarında bulabilirsin."
@@ -2773,6 +2773,8 @@ func ipucu_goster(ad: String, kutu: Control) -> void:
 			if K.Ticaret.gunluk_gelir() > 0: satirlar.append(["Ticaret imtiyazları", "+%d" % K.Ticaret.gunluk_gelir(), Tema.YESIL])
 			var hz: float = K.Yoldas.etki("hazinedar")
 			if hz > 0.0: satirlar.append(["Hazinedar", "+%d" % roundi(K.gunluk_gelir() * hz / (100.0 + hz)), Tema.YESIL])
+			var fark: int = K.gunluk_gelir() - toprak - harac - (K.parali_ucret() if K.statu == "parali" else 0) - K.Ticaret.gunluk_gelir() - (roundi(K.gunluk_gelir() * hz / (100.0 + hz)) if hz > 0.0 else 0)
+			if absi(fark) > 1: satirlar.append(["Yönetim, yasa ve isyan", "%+d" % fark, Tema.YESIL if fark > 0 else Tema.KIRMIZI])
 			satirlar.append(["Asker maaşları", "-%d" % K.gunluk_maas(), Tema.KIRMIZI])
 			if K.atolye_sayisi() > 0: satirlar.append(["İşletmeler (%d)" % K.atolye_sayisi(), "günlük değişir", Tema.SOLUK])
 			satirlar.append(["Günlük toplam", "%+d" % K.Maliye.gunluk_net(), Tema.ALTIN_ACIK])
@@ -3251,7 +3253,8 @@ func _taht_kur(hata := "", kaydirma := 0) -> void:
 	var p := _kayan_pencere("Tahtını kur", 16.0, kaydirma)
 	var ic: VBoxContainer = p[1]
 	var sc: ScrollContainer = p[2]
-	var giris := LineEdit.new()
+	var giris := AdGiris.new()
+	giris.soru = "Krallığının adı"
 	giris.text = _taht_secim["ad"]
 	giris.max_length = 28
 	giris.custom_minimum_size = Vector2(u * 6.0, u * 0.8)
@@ -3259,8 +3262,12 @@ func _taht_kur(hata := "", kaydirma := 0) -> void:
 	var s := _kart_kutusu(ic)
 	_isletme_yazisi(s, "Krallığının adı")
 	s.add_child(giris)
+	_dugme(s, "Başka ad", func():
+		var kok: String = K.klan_adi() if K.klan_adi() != "" and randf() < 0.4 else ["Gökova", "Demirtaç", "Akhisar", "Yelkıran", "Kızılırmak", "Taşkale", "Aydüşü", "Karaçam", "Altınova", "Kuzgun", _taht_secim["baskent"]][randi() % 11]
+		_taht_secim["ad"] = "%s %s" % [kok, ["Krallığı", "Tahtı", "Birliği", "Beyliği"][randi() % 4]]
+		_taht_kur("", sc.scroll_vertical))
 	s = _kart_kutusu(ic)
-	_isletme_yazisi(s, "Başkent: %s\nVergisi %%15 artar, sadakati 8 yükselir, garnizonuna 8 yer açılır. Düşerse meşruiyetin ağır yara alır." % _taht_secim["baskent"])
+	_isletme_yazisi(s, "Başkent: %s\nVergisi %%15 artar%s, garnizonuna 8 yer açılır. Düşerse meşruiyetin ağır yara alır." % [_taht_secim["baskent"], ", sadakati 8 yükselir" if K.yerlesim_bul(_taht_secim["baskent"])["tur"] == "sehir" else ""])
 	if adaylar.size() > 1:
 		_dugme(s, "Sıradaki", func():
 			var i := adaylar.find_custom(func(y): return y["ad"] == _taht_secim["baskent"])
@@ -3326,7 +3333,7 @@ func _taht_penceresi(kaydirma := 0) -> void:
 	var h: float = T.mesruiyet_hedefi()
 	_kent_karti(g, "Meşruiyet", "%d/100" % roundi(d["mesruiyet"]), "%s, hedef %d" % ["yükseliyor" if h > d["mesruiyet"] else "düşüyor", roundi(h)] if absf(h - d["mesruiyet"]) >= 1.0 else "değişmiyor", Tema.YESIL if d["mesruiyet"] >= 60 else (Tema.KIRMIZI if d["mesruiyet"] < 25 else Tema.YAZI))
 	_kent_karti(g, "Halk desteği", "%d/100" % K.destek, "25'te isyan çıkar", Tema.KIRMIZI if K.destek <= 35 else Tema.YAZI)
-	_kent_karti(g, "Başkent", String(d["baskent"]) if d["baskent"] != "" else "Yok", "vergi %+d%%" % int(T.BASKENT["vergi"]), Tema.ALTIN_ACIK)
+	_kent_karti(g, "Başkent", String(d["baskent"]) if d["baskent"] != "" else "Yok", "vergisi %+d%%" % int(T.BASKENT["vergi"]) if d["baskent"] != "" else "meşruiyet hedefi -15", Tema.ALTIN_ACIK)
 	_kent_karti(g, "Yönetim", T.BICIMLER[d["bicim"]]["ad"], "%d gündür" % (K.gun() - int(d["bicim_gun"])), Tema.ALTIN_ACIK)
 	_bos_satir(ic, "Meşruiyet: %s. 40 üstündeki her puan vergiyi ve lord ikna şansını artırır, altındaki azaltır." % ", ".join(T.mesruiyet_kalemleri().map(func(x): return "%s %+d" % [x[0].to_lower(), roundi(x[1])])))
 	if d["vekil"] != "":
@@ -3360,7 +3367,7 @@ func _taht_penceresi(kaydirma := 0) -> void:
 			continue
 		s = _kart_kutusu(ic)
 		_isletme_yazisi(s, "%s\n%s\n%s" % [T.BICIMLER[b]["ad"], T.BICIMLER[b]["ozet"], T.etki_yazisi(T.BICIMLER[b]["etki"])])
-		_dugme(s, "Geç", func(): tazele.call(T.bicim_degistir(b), "Yeni düzen ilan edildi")).disabled = be != ""
+		_dugme(s, "Geç", func(): _taht_onay(T.BICIMLER[b]["ad"], "%s\n\nMeşruiyet 15, halk desteği 10 azalır. Kırk gün geri dönemezsin." % T.etki_yazisi(T.BICIMLER[b]["etki"]), func(): return T.bicim_degistir(b), "Yeni düzen ilan edildi", sc.scroll_vertical)).disabled = be != ""
 	var diger: Array = T.baskent_adaylari().filter(func(y): return y["ad"] != d["baskent"])
 	if not diger.is_empty():
 		ic.add_child(Tema.baslik("Başkenti taşı", u, 0.36))
@@ -3368,10 +3375,18 @@ func _taht_penceresi(kaydirma := 0) -> void:
 		for y in diger.slice(0, 6):
 			s = _kart_kutusu(ic)
 			_isletme_yazisi(s, "%s · refah %d" % [y["ad"], int(K.refah(y))])
-			_dugme(s, "Taşı", func(): tazele.call(T.baskent_tasi(y["ad"]), "Yeni başkent " + y["ad"])).disabled = K.altin < T.TASIMA_BEDELI
+			_dugme(s, "Taşı", func(): _taht_onay("Başkenti taşı", "Yeni başkent %s olacak. %d altın öder, 8 meşruiyet kaybedersin." % [y["ad"], T.TASIMA_BEDELI], func(): return T.baskent_tasi(y["ad"]), "Yeni başkent " + y["ad"], sc.scroll_vertical)).disabled = K.altin < T.TASIMA_BEDELI
 	_kaydirilir(ic)
-	_dugme(p[3], "Konsey", func(): _konsey())
+	_dugme(p[3], "Konsey", func(): _konsey("", true))
 	_dugme(p[3], "Geri", func(): Klan.ac(self, "krallik"))
+
+func _taht_onay(baslik: String, metin: String, is_: Callable, basari: String, kaydirma: int) -> void:
+	_pencere_ac(baslik, metin, [
+		["Onayla", func():
+			var h: String = is_.call()
+			_taht_penceresi(kaydirma)
+			kisa_mesaj(h if h != "" else basari, 3.0)],
+		["Vazgeç", func(): _taht_penceresi(kaydirma)]], 12.0)
 
 func _kanun_onay(ad: String, i: int, kaydirma: int) -> void:
 	var T := Kampanya.Yonetim
@@ -3427,23 +3442,23 @@ func _hanedan(k := 0, onay := false, sonuc := "") -> void:
 	d.append(["Klana dön", func(): Klan.ac(self, "uyeler")])
 	_pencere_ac("Hanedan", m, d)
 
-func _konsey(sonuc := "") -> void:
+func _konsey(sonuc := "", tahttan := false) -> void:
 	var K := Kampanya
 	var m := "Halk desteği %d/100 · %s\n25 ve altında isyan çıkar. Devir desteği 15 azaltır." % [K.destek, K.YASALAR.get(K.yasa, "Yasa yok")]
 	var d := []
 	var rakip := K.isyanci()
 	if not rakip.is_empty():
 		m += "\n%s · %d asker. Vergi geliri yarıya indi. Uzlaşma halk fermanını yürürlüğe koyar." % [rakip.ad, K.toplam(rakip.birlik)]
-		d.append(["Uzlaş (500 altın)", func(): _konsey(K.uzlas())])
+		d.append(["Uzlaş (500 altın)", func(): _konsey(K.uzlas(), tahttan)])
 		d.append(["Rakibin üzerine yürü", func():
 			_pencere_kapat()
 			HaritaSahne.ornek.ordu_kovala(rakip)])
 	else:
-		m += "\nHalk temsilcisi, komutan ve hazinedardan iki oy gerekir."
+		m += "\nKonseye sormazsın; çoğunluk karşıysa halk desteği 5 azalır." if K.Yonetim.durum()["bicim"] == "mutlak" else "\nHalk temsilcisi, komutan ve hazinedardan iki oy gerekir."
 		m += "\nHalk · vergi −%15, destek +3\nSefer · maaş −%15, destek −1\nHazine · vergi +%20, destek −3"
 		m += "\nDestek günlük değişir. Yüksek şehir vergileri desteği azaltır."
 		if K.destek < 100:
-			d.append(["Halk sofrası (250 altın, +10 destek)", func(): _konsey(K.sofra_kur())])
+			d.append(["Halk sofrası (250 altın, +10 destek)", func(): _konsey(K.sofra_kur(), tahttan)])
 		var kalan := K.oylama_gunu + 5 - K.gun()
 		if kalan > 0:
 			m += "\nSonraki oylamaya %d gün var." % kalan
@@ -3452,10 +3467,10 @@ func _konsey(sonuc := "") -> void:
 				if t == K.yasa:
 					continue
 				var ad: String = t
-				d.append(["%s (%d/3)" % [K.YASALAR[t], K.konsey_oylari(t).count(true)], func(): _konsey(K.yasa_sec(ad))])
+				d.append(["%s (%d/3)" % [K.YASALAR[t], K.konsey_oylari(t).count(true)], func(): _konsey(K.yasa_sec(ad), tahttan)])
 	if sonuc != "":
 		m += "\n" + sonuc
-	d.append(["Hanedana dön", func(): _hanedan()])
+	d.append(["Tahta dön", func(): _taht_penceresi()] if tahttan else ["Hanedana dön", func(): _hanedan()])
 	_pencere_ac("Krallık konseyi", m, d, 13.0)
 
 func _kimlik(i := 0, j := 0) -> void:
