@@ -69,6 +69,12 @@ static var gedik := false
 const IC_Z := -46.0
 const IC_KAPI_AZAMI := 260.0
 static var ic_duzen := false
+## 0.78: oyuncu surların içinde. Saldıran takım 1 olur.
+static var savunma := false
+
+static func saldiran() -> int:
+	return 1 if savunma else 0
+
 static var gedikler: Array = []   # açılan gediklerin x'leri
 static var yikilan_kule := 0
 static var eski_gedik := 0        # önceki hücumdan açık başlayanlar
@@ -1144,6 +1150,20 @@ func _surlar() -> void:
 		for i in 10:
 			var t := (i + 0.5) / 10.0
 			HaritaSahne.kutu(st, Vector3(lx, SUR_H * t + 0.08, on_yuz + MERDIVEN_L * (1.0 - t)), Vector3(1.4, 0.08, 0.16), tahta)
+	# Savunmada içeriden sura çıkan iki rampa
+	if savunma:
+		for lx: float in [-10.0, 10.0]:
+			var orta := Vector3(lx, SUR_H * 0.5, SUR_Z - 2.0 - MERDIVEN_L * 0.5)
+			var rampa := CollisionShape3D.new()
+			var bs := BoxShape3D.new()
+			bs.size = Vector3(2.4, 0.2, boy)
+			rampa.shape = bs
+			rampa.position = orta
+			rampa.rotation.x = -egim
+			govde.add_child(rampa)
+			for i in 12:
+				var t := (i + 0.5) / 12.0
+				HaritaSahne.kutu(st, Vector3(lx, SUR_H * t * 0.5 + 0.04, SUR_Z - 2.0 - MERDIVEN_L * (1.0 - t)), Vector3(2.4, SUR_H * t + 0.08, MERDIVEN_L / 12.0), tas * 0.9)
 	# Kapı: koçbaşı kırana kadar kapalı
 	kapi_can = KAPI_AZAMI
 	koc_ekibi = 0
@@ -1367,6 +1387,9 @@ func sur_yik(x: float) -> void:
 	if is_instance_valid(pr):
 		pr.queue_free()
 	gedikler.append(x)
+	for a in KusatmaAraci.hepsi.duplicate():
+		if a.tur == "sur" and absf(a.position.x - x) < 2.5:
+			a.cok()  # üstündeki balista da düşer
 	gedik = true
 	_moloz(Vector3(x, 0, SUR_Z), 1.9, Color(0.66, 0.63, 0.57))
 
@@ -1453,7 +1476,7 @@ func _araclari_kur() -> void:
 	for i in mini(2, int(araclar.get("balista", 0))):
 		KusatmaAraci.kur(self, "balista", Vector3(-19.0 if i == 0 else 24.0, 0, 3.0))
 	for i in mini(2, int(araclar.get("sur", 0))):
-		KusatmaAraci.kur(self, "sur", Vector3(-24.0 if i == 0 else 24.0, SUR_H + 4.0, SUR_Z + 2.3)).rotation.y = PI
+		KusatmaAraci.kur(self, "sur", Vector3(-24.0 if i == 0 else 24.0, SUR_H + 4.0, SUR_Z + 2.3) if not savunma else Vector3(17.2 if i == 0 else -17.2, SUR_H, SUR_Z + 0.6)).rotation.y = PI
 
 ## Kule yanaşmadan bu noktadan sura çıkılmaz.
 static func cikis_acik(lx: float) -> bool:
@@ -1529,7 +1552,35 @@ static func sur_merdiveni(x: float) -> float:
 static func sur_gecisi(p: Vector3, hedef: Vector3) -> bool:
 	return taraf(hedef) == 1 and p.y > 0.4 and (sur_merdiveni(p.x) != sur_merdiveni(hedef.x) or p.z > SUR_Z + 1.0)
 
+const IC_RAMPA := 10.0
+
+## Savunmada içerideki taş merdivenler: sokaktan sura çıkış. Merdivende değilse ve
+## gerek yoksa Vector3.INF döner.
+static func _ic_rampa_yolu(p: Vector3, hedef: Vector3) -> Vector3:
+	var ust := SUR_Z - 2.0
+	var ayak := ust - MERDIVEN_L
+	var rx := IC_RAMPA * signf(p.x if absf(p.x) > 1.0 else (hedef.x if hedef.x != 0.0 else 1.0))
+	var dx := absf(p.x - rx)
+	var cikar := taraf(hedef) == 1
+	if p.y > 0.35 and p.z < ust and p.z > ayak - 0.5 and dx < 1.7:  # merdivenin üstünde
+		return Vector3(clampf((rx - p.x) * 2.0, -0.4, 0.4), 0, 1.0 if cikar else -1.0).normalized()
+	if not cikar or taraf(p) != 2:
+		return Vector3.INF
+	if dx < 1.0 and p.z < ayak + 0.6 and p.z > ayak - 1.6:
+		return Vector3(clampf((rx - p.x) * 2.0, -0.4, 0.4), 0, 1.0).normalized()
+	if p.z > ayak - 0.4 and dx < 1.8:  # merdivenin altında ya da dibinde: önce yana
+		return Vector3(1.0 if p.x >= rx else -1.0, 0, -0.3).normalized()
+	if p.z > ayak - 0.4:
+		return Vector3(0, 0, -1)
+	var a := Vector3(rx, 0, ayak - 0.9) - p
+	a.y = 0
+	return a.normalized() if a.length() > 0.1 else Vector3(0, 0, 1)
+
 static func kusatma_yolu(p: Vector3, hedef: Vector3) -> Vector3:
+	if savunma:
+		var ry := _ic_rampa_yolu(p, hedef)
+		if ry.is_finite():
+			return ry
 	var on_yuz := SUR_Z + 2.0
 	var tp := taraf(p)
 	var th := taraf(hedef)

@@ -1,12 +1,18 @@
 # Devam noktası
 
+**0.78.0 · claude/0.78-savunma → geliştirme dalı**
+
+- Kuşatılan dost şehir ya da kalenin içindeyken "Savunmaya katıl": sektörlere asker dağıtma, ulakla dost lord çağırma, halkı tahliye, huruç (kayıt: `savunma`, yerleşimde `tahliye` ve `dost_halk`).
+- Düşman hücuma kalkınca oyuncu surların üstünde savaşır (`Dunya.savunma`, `Savas._savunma_kur`): sol sur, sağ sur, kapı ve yedek bölükleri, kızgın yağ, iki sur balistası. Kaybedilen yeri yirmi gün içinde geri almak daha kolaydır.
+- Test: `savunma_test` 53 denetim, 0 hata. Telefon yok. Sıradaki: 0.79 takviye ve kayıp hesabıyla 500'e 500, etkin asker bütçeleri.
+
+## Önceki devam noktası
+
 **0.77.0 · claude/0.77-surlar → geliştirme dalı**
 
 - Kampanya kuşatmasında (`Dunya.ic_duzen`) iki sur parçası ve iki köşe kulesi yıkılabilir, surun ardında evler ve ana sokak, sonunda iç sur ve iç kapı var. Garnizonun beşte biri iç avluda son savunmayı yapar.
 - Sur hasarı yerleşimde kalır (`sur_hasar`): sur payını düşürür, sonraki hücum açık gedikle başlar. Oyuncu kendi şehrinde ve kalesinde ustalara onartır.
 - Test: `sur_test` 34 denetim, 0 hata. Telefon yok. Sıradaki: 0.78 savunma mevzisi, sektör, yedek, yardım, tahliye ve geri alma.
-
-## Önceki devam noktası
 
 **0.76.0 · claude/0.76-araclar → geliştirme dalı**
 

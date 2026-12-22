@@ -129,6 +129,8 @@ func _physics_process(delta: float) -> void:
 		# Emirle yer değiştir: atışı bırak, yuvaya git.
 		_evre(Evre.HAZIR)
 		yon = yuvadan.normalized()
+		if Dunya.savunma and birlik.sur_hatti and (Dunya.taraf(global_position) == 2 or global_position.z < Dunya.SUR_Z - 2.05):
+			yon = Dunya.kusatma_yolu(global_position, Vector3(yuva_k.x, Dunya.SUR_H, yuva_k.z))
 	elif yakin < kacis_mesafesi():
 		# Kılıçlı düşman yaklaştı: atışı bırak, geri kaç (yüzü düşmana dönük).
 		_evre(Evre.HAZIR)

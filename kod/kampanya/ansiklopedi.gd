@@ -20,7 +20,7 @@ const SILAH := {"topuz": ["Topuz ve kalkan", "Kısa menzilli. Zırhın bölgesel
 	"balta": ["Balta", "Kalkan ve blok kırar, ağır vurur."],
 	"iki_elli": ["İki elli kılıç", "Kalkansız ama en sert vuran silah."]}
 const YER_TUR := {"sehir": "Şehir", "kale": "Kale", "koy": "Köy"}
-const DURUM := {"gez": "Dolaşıyor", "bekle": "Bekliyor", "kovala": "Birini kovalıyor", "kac": "Kaçıyor", "kusat": "Kuşatma yapıyor", "yardim": "Kuşatılan yere yardıma gidiyor", "yenik": "Yenildi, toparlanıyor"}
+const DURUM := {"gez": "Dolaşıyor", "bekle": "Bekliyor", "kovala": "Birini kovalıyor", "kac": "Kaçıyor", "kusat": "Kuşatma yapıyor", "yardim": "Kuşatılan yere yardıma gidiyor", "kurtar": "Kuşatmayı kırmaya gidiyor", "yenik": "Yenildi, toparlanıyor"}
 
 static func git(a, s: String, anahtar: Variant) -> void:
 	if s != sekme:

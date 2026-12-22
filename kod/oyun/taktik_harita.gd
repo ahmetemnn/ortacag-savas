@@ -54,6 +54,8 @@ func bas(s: Savas, i: int, p: Vector2) -> void:
 			secim = b if tasinabilir(s, b) else null
 			if secim == null:
 				uyari = "Bu birlik yer değiştiremez."
+				if Dunya.savunma:
+					uyari = "%s yerini bırakmaz." % (str(b.get_meta("ad")) if b.has_meta("ad") else "Surdaki okçular")
 			return
 	if not harita.has_point(p):
 		return
@@ -84,10 +86,11 @@ func bitir(s: Savas, i: int, p: Vector2, iptal: bool) -> bool:
 		uyari = "Açık ve savaş alanı içinde bir mevzi seç."
 		return false
 	secim.emir_ver(Birlik.Emir.TUT)
+	secim.set_meta("elle", true)
 	secim.merkez = Vector3(hedef.x, 0, hedef.y)
 	secim.ek_emir = 12
 	s.grup_sec(Savas.GRUPLAR.find(secim.tur))
-	s._duyur(Birlik.tur_adi(secim.tur) + " yeni mevziye ilerliyor.", 1.6)
+	s._duyur((str(secim.get_meta("ad")) if secim.has_meta("ad") else Birlik.tur_adi(secim.tur)) + " yeni mevziye ilerliyor.", 1.6)
 	return true
 
 func hedef_gecerli(b: Birlik, p: Vector2) -> bool:
@@ -150,6 +153,9 @@ func ciz(h: Hud, s: Savas) -> void:
 		if Dunya.kapi_kirik:
 			bosluk.append([0.0, Dunya.KAPI])
 		_duvar(h, Dunya.SUR_Z, bosluk)
+		if Dunya.savunma:  # oyuncu güneye bakar: solu haritanın sağında
+			yaz(h, "Sağ sur", Rect2(nokta(Vector2(-40, Dunya.SUR_Z + 2.0)), Vector2(20, 5) * u), MAVI, 3.0)
+			yaz(h, "Sol sur", Rect2(nokta(Vector2(20, Dunya.SUR_Z + 2.0)), Vector2(20, 5) * u), MAVI, 3.0)
 		if Dunya.ic_duzen:
 			_duvar(h, Dunya.IC_Z, [[0.0, Dunya.KAPI]] if Dunya.ic_kapi_kirik else [])
 			for yan in [-1.0, 1.0]:
@@ -187,7 +193,7 @@ func ciz(h: Hud, s: Savas) -> void:
 		var b := s.muttefik_birlikleri[i]
 		var r := dugme(i)
 		h._kutu(r, "secili" if b == secim else ("normal" if tasinabilir(s, b) else "soluk"), u * 10)
-		yaz(h, "%s · %d" % [Birlik.tur_adi(b.tur), b._canli_sayisi()], r, Color.WHITE, 3.0)
+		yaz(h, "%s · %d" % [b.get_meta("ad") if b.has_meta("ad") else Birlik.tur_adi(b.tur), b._canli_sayisi()], r, Color.WHITE, 3.0)
 	h._kutu(yavas_alani(), "secili" if Ayarlar.taktik_yavas else "normal", u * 10)
 	yaz(h, "Hız: %s (Y)" % ("Yavaş" if Ayarlar.taktik_yavas else "Normal"), yavas_alani(), Color.WHITE)
 	h._kutu(kapat_alani(), "normal", u * 10)

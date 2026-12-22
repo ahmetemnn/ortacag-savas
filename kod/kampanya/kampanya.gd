@@ -123,6 +123,7 @@ var taht := {}  # yönetim biçimi, başkent, meşruiyet, kanunlar: yonetim.gd
 var soylular := {}  # lordların bağlılığı, saray koltukları, istekler, veraset: soylular.gd
 var diplomasi := {}  # güven, saldırmazlık, haraç, savaş nedeni, teklifler: diplomasi.gd
 var sampiyona := {}  # arena sıralaması, sezon ve davet: turnuva.gd
+var savunma := {}  # oyuncunun içinde olduğu kuşatılmış yer: kusatma.gd
 var kusatma := {}  # oyuncunun süren kuşatması: kusatma.gd
 var hafiza := {}  # lordların oyuncu hakkındaki anıları ve sözler: hafiza.gd
 var aile := {}  # yaş, çocuklar, soy ağacı: aile.gd
@@ -637,6 +638,7 @@ func yeni_oyun(bas: String, krallik := -1, hemen_kaydet := true, gecmis_ := "") 
 	icsavas = {}
 	hafiza = {}
 	kusatma = {}
+	savunma = {}
 	sampiyona = {}
 	Aile.baslat()
 	taht = {}
@@ -1175,7 +1177,7 @@ func yenildi(o: Dictionary) -> void:
 # ---------------------------------------------------------------- kayıt
 
 func _kayit_verisi() -> Dictionary:
-	return {"gecmis": gecmis, "aile": aile, "hafiza": hafiza, "kusatma": kusatma, "sampiyona": sampiyona, "meslek": meslek, "mizac": mizac, "ustalik": ustalik,
+	return {"gecmis": gecmis, "aile": aile, "hafiza": hafiza, "kusatma": kusatma, "savunma": savunma, "sampiyona": sampiyona, "meslek": meslek, "mizac": mizac, "ustalik": ustalik,
 		"yasa": yasa, "destek": destek, "oylama_gunu": oylama_gunu, "soy": soy, "es": es, "oyuncu_adi": oyuncu_adi, "oyuncu_model": oyuncu_model, "oyuncu_renk": oyuncu_renk, "oyuncu_renk2": oyuncu_renk2, "oyuncu_simge": oyuncu_simge,
 		"oyuncu_gorunus": oyuncu_gorunus, "oyuncu_hikaye": oyuncu_hikaye, "oyuncu_koken": oyuncu_koken, "gorevler": gorevler, "kesif": kesif, "ikmal": ikmal, "sifa": sifa, "ticaret": ticaret, "maliye": maliye, "taht": taht, "soylular": soylular, "diplomasi": diplomasi, "casusluk": casusluk, "icsavas": icsavas,
 		"ozet": {"ad": oyuncu_adi, "gun": gun(), "altin": altin, "asker": toplam(oyuncu()["birlik"]) if not ordular.is_empty() else 0, "baslangic": baslangic, "gecmis": gecmis, "seviye": seviye},
@@ -1397,6 +1399,7 @@ func yukle(y := -1) -> bool:
 			yer["garnizon_kadro"] = Birlikler.dogrula(yer["garnizon_kadro"])
 	Halk.sahipsizleri_sil()
 	kusatma = Kusatma.dogrula(d.get("kusatma"))
+	savunma = Kusatma.savunma_dogrula(d.get("savunma"))
 	sonraki_id = d["sonraki_id"]
 	olaylar = d["olaylar"]
 	gunluk = d.get("gunluk", olaylar.duplicate())
@@ -1518,6 +1521,18 @@ func savas_sonucu(kazandi: bool, m_oran: float, d_oran: float) -> void:
 	var o := oyuncu()
 	_savas_once = Sifa.cek(o)
 	Ikmal.savas_bitti(o, toplam((bekleyen_savas.get("kurulum", {}) as Dictionary).get("dusman", {})), kazandi)
+	if bekleyen_savas.has("savunma_yeri"):
+		var sy := yerlesim_bul(bekleyen_savas["savunma_yeri"])
+		var sd := ordu_bul(int(bekleyen_savas.get("dusman_id", -1)))
+		bekleyen_savas = {}
+		if sy.is_empty() or sd.is_empty():
+			set_meta("sonuc", "Savaş bitti.")
+		else:
+			Kusatma.hasar_ver(sy, Dunya.sur_hasari())
+			set_meta("sonuc", Kusatma.savunma_sonucu(sd, sy, kazandi, m_oran, d_oran))
+		o["kacis"] = saat + 2.5
+		kaydet()
+		return
 	if bekleyen_savas.has("yerlesim"):
 		var y := yerlesim_bul(bekleyen_savas["yerlesim"])
 		if (bekleyen_savas.get("kurulum", {}) as Dictionary).has("araclar"):
@@ -2166,6 +2181,7 @@ func kusatma_kazanildi(y: Dictionary, teslim := false) -> String:
 ## Yapay zekâ lordu bir yerleşimi ele geçirdi
 func yz_ele_gecir(lord: Dictionary, y: Dictionary) -> void:
 	var eski_sahip: String = y["sahip"]
+	var giden := float(y.get("tahliye", 0.0))  # tahliye edilen halka yağma dokunmaz
 	Kusatma.bitti(y)
 	yorgunluk_ekle(y["krallik"], 4)
 	y["krallik"] = lord["krallik"]
@@ -2176,8 +2192,9 @@ func yz_ele_gecir(lord: Dictionary, y: Dictionary) -> void:
 	Halk.temizle(y)
 	y["garnizon"] = krallik_birligi(lord["krallik"], 10)
 	y.erase("garnizon_kadro")
-	y["refah"] = refah(y) * 0.8
+	y["refah"] = refah(y) * 0.8 + giden
 	if eski_sahip == "Sen":
+		y["dost_halk"] = gun()
 		Diplomasi.neden_ekle(int(lord["krallik"]), "toprak")
 		haber("Gün %d: %s senin %s'ini ele geçirdi!" % [gun(), lord["ad"], y["ad"]])
 	else:

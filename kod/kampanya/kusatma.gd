@@ -53,6 +53,9 @@ static func abluka_tut(y: Dictionary) -> Dictionary:
 ## Bir günlük tüketim. Ambar boşsa garnizon erir; eksilen asker sayısını döndürür.
 static func abluka_gunu(y: Dictionary, sikilik: float) -> int:
 	var a := abluka_tut(y)
+	sikilik *= 0.6 if y.has("tahliye") else 1.0
+	if savunmada(y):  # içerideki oyuncu ordusu da ambardan yer
+		sikilik *= 1.0 + minf(1.0, Kampanya.toplam(Kampanya.oyuncu()["birlik"]) / 80.0)
 	if int(a["gun"]) == Kampanya.gun():
 		return 0
 	a["gun"] = Kampanya.gun()
@@ -161,6 +164,7 @@ static func kaldir(neden := "") -> void:
 static func bitti(y: Dictionary) -> void:
 	y.erase("abluka")
 	y.erase("sur_onarim")
+	y.erase("tahliye")
 	if burada(y):
 		kaldir()
 
@@ -248,6 +252,10 @@ static func _yz_kusatiyor(y: Dictionary) -> bool:
 static func gunluk() -> void:
 	var K := Kampanya
 	onarim_gunu()
+	savunma_denetle()
+	for y in K.yerlesimler:
+		if y.has("tahliye") and abluka(y).is_empty():
+			_halk_don(y)
 	# Oyuncu beklerken harita akmaz: yapay zekâ kuşatmaları da gün sayar
 	for o in K.ordular:
 		if o["tur"] == "lord" and o.get("durum", "") == "kusat":
@@ -324,7 +332,7 @@ static func hucum_engeli(y: Dictionary) -> String:
 static func hucum_carpani(y: Dictionary, aracli := true) -> float:
 	if y.is_empty() or not burada(y):
 		return 1.0
-	return lerpf(1.15, 0.85, ilerleme("merdiven") / 100.0) * aclik_carpani(y) * (1.0 - (arac_payi() if aracli else 0.0))
+	return (0.85 if dost_halk(y) > 0 else 1.0) * lerpf(1.15, 0.85, ilerleme("merdiven") / 100.0) * aclik_carpani(y) * (1.0 - (arac_payi() if aracli else 0.0))
 
 ## Karşıdaki ordunun payı: siperden savaşırız; surları kuşatan düşman iki ateş arasında kalır.
 static func savas_carpani(d: Dictionary) -> float:
@@ -371,6 +379,7 @@ static func irade(y: Dictionary) -> float:
 		i += 14.0 if not K.kusatma["yardim"].is_empty() else 0.0
 		i -= minf(36.0, 18.0 * int(K.kusatma["kirilan"]))
 	var x: Dictionary = K.Hafiza.bak(y["sahip"])
+	i -= 14.0 if dost_halk(y) > 0 else 0.0
 	return i - float(x["korku"]) * 0.15 - float(x["saygi"]) * 0.08
 
 static func irade_metni(y: Dictionary) -> String:
@@ -597,13 +606,268 @@ static func yz_gunu(d: Dictionary, y: Dictionary) -> String:
 	var a := abluka(y)
 	var g: float = K.guc(d)
 	var s: float = K.guc(K.garnizon_ordusu(y))
+	var icerde := savunmada(y)
+	if icerde:
+		s += K.guc(K.oyuncu())
+	if y["sahip"] == "Sen" and K.saat - float(a["basla"]) < 47.0:
+		return "bekle"  # oyuncuya yetişecek zaman: merdivenler iki günde hazır olur
 	if g >= s * K.Yapi.sur_carpani(y) * aclik_carpani(y) * 1.1:
 		return "saldir"
 	if int(a["ac"]) >= 3 and randf() < 0.35:
-		return "teslim"
+		return "teslim" if not icerde else "saldir"  # sen içerideyken kapı açılmaz, düşman zayıflığı koklar
+	if icerde and g > s * 0.8 and K.saat - float(a["basla"]) > 5.0 * 24.0 and randf() < 0.4:
+		return "saldir"
 	if g < s * 0.9 or (int(a["ac"]) == 0 and K.saat - float(a["basla"]) > YZ_AZAMI_GUN * 24.0):
 		return "kalk"
 	return "bekle"
+
+# ---------------------------------------------------------------- savunma (0.78)
+
+const SEKTORLER := {"sol": "Sol sur", "sag": "Sağ sur", "kapi": "Kapı", "yedek": "Yedek"}
+const SEKTOR_ILK := {"sol": 0.2, "sag": 0.2, "kapi": 0.3, "yedek": 0.3}
+const DOST_HALK_GUN := 20
+const CAGRI_YARDIM_ARA := 4
+
+## Yeri kuşatan lord; yoksa {}.
+static func kusatan(y: Dictionary) -> Dictionary:
+	for o in Kampanya.ordular:
+		if o["tur"] == "lord" and o.get("durum", "") == "kusat" and o.get("hedef_yer", "") == y["ad"] and (y["konum"] as Vector2).distance_to(o["konum"]) < 6.0:
+			return o
+	return {}
+
+static func savunulabilir(y: Dictionary) -> bool:
+	var K := Kampanya
+	return y["tur"] != "koy" and not abluka(y).is_empty() and not K.kusatilabilir(y) and (y["konum"] as Vector2).distance_to(K.oyuncu()["konum"]) < 4.5 and not kusatan(y).is_empty() and K.dusman_mi(K.oyuncu(), kusatan(y))
+
+static func savunmada(y: Dictionary) -> bool:
+	return Kampanya.savunma.get("yer", "") == y["ad"] and savunulabilir(y)
+
+static func savunmaya_katil(y: Dictionary) -> String:
+	if not savunulabilir(y):
+		return "Burası kuşatma altında değil."
+	if savunmada(y):
+		return ""
+	Kampanya.savunma = {"yer": y["ad"], "sektor": SEKTOR_ILK.duplicate(), "cagri": -99, "hucum": false}
+	Kampanya.haber("Gün %d: %s surlarının içindesin, savunmayı sen yönetiyorsun." % [Kampanya.gun(), y["ad"]])
+	return ""
+
+## Bir sektöre yüzde on ekler (yedekten) ya da oradan yedeğe alır.
+static func sektor_kaydir(ne: String, artir: bool) -> bool:
+	var s: Dictionary = Kampanya.savunma.get("sektor", {})
+	if not s.has(ne) or ne == "yedek":
+		return false
+	var veren := "yedek" if artir else ne
+	var alan := ne if artir else "yedek"
+	if float(s[veren]) < 0.09:
+		return false
+	s[veren] = snappedf(float(s[veren]) - 0.1, 0.01)
+	s[alan] = snappedf(float(s[alan]) + 0.1, 0.01)
+	return true
+
+static func tahliye_bedeli(y: Dictionary) -> int:
+	return 120 if y["tur"] == "sehir" else 60
+
+## Halk gizli geçitten çıkar: ambar yavaş boşalır, kent düşerse yağma halka dokunmaz.
+static func tahliye(y: Dictionary) -> String:
+	var K := Kampanya
+	if y.has("tahliye"):
+		return "Halk zaten güvende."
+	if K.altin < tahliye_bedeli(y):
+		return "Yeterli altının yok."
+	K.Maliye.kalem = "savas"
+	K.altin -= tahliye_bedeli(y)
+	y["tahliye"] = K.refah(y) * 0.2
+	y["refah"] = K.refah(y) * 0.8
+	K.Hafiza._etki(y["sahip"], 4.0, 0.0, 6.0)
+	K.haber("Gün %d: %s halkı gece gizli geçitten çıkarıldı." % [K.gun(), y["ad"]])
+	return ""
+
+## Kuşatma bitince tahliye edilen halk evine döner.
+static func _halk_don(y: Dictionary) -> void:
+	if y.has("tahliye"):
+		y["refah"] = Kampanya.refah(y) + float(y["tahliye"])
+		y.erase("tahliye")
+
+static func cagri_engeli_dost(y: Dictionary) -> String:
+	if not savunmada(y):
+		return "Önce savunmaya katıl."
+	var k := CAGRI_YARDIM_ARA - (Kampanya.gun() - int(Kampanya.savunma["cagri"]))
+	return "" if k <= 0 else "Yeni ulak %d gün sonra çıkabilir." % k
+
+## Yakındaki dost lordlara ulak: gelenler kampın uzağında toplanır, birlikte vurur.
+static func yardim_cagir(y: Dictionary) -> String:
+	var K := Kampanya
+	var e := cagri_engeli_dost(y)
+	if e != "":
+		return e
+	K.savunma["cagri"] = K.gun()
+	var d := kusatan(y)
+	var k: int = K.yer_krallik(y)
+	var gelen: Array = K.ordular.filter(func(o): return _uygun_lord(o, k) and o.get("durum", "") != "kusat" and K.toplam(o["birlik"]) >= 10 and (o["konum"] as Vector2).distance_to(y["konum"]) < 80.0 and randf() < (0.9 if k == K.OYUNCU_K else 0.65))
+	gelen.sort_custom(func(a, b): return (a["konum"] as Vector2).distance_squared_to(y["konum"]) < (b["konum"] as Vector2).distance_squared_to(y["konum"]))
+	gelen = gelen.slice(0, 4)
+	if not gelen.is_empty() and gelen.reduce(func(t, o): return t + K.guc(o), 0.0) < K.guc(d) * 0.85:
+		return "Ulak döndü: %s gelmek istiyor ama güçleri yetmiyor. Biraz daha dayan." % gelen[0]["ad"]
+	for o in gelen:
+		o["durum"] = "kurtar"
+		o["hedef_yer"] = y["ad"]
+		o["yol"] = PackedVector2Array()
+	if gelen.is_empty():
+		return "Ulak döndü: yakında yardıma gelebilecek lord yok."
+	return "%s yardıma geliyor." % ", ".join(gelen.map(func(o): return o["ad"]))
+
+## Kurtarmaya giden lordun hedefi; Vector2.INF: kuşatma bitti.
+static func kurtar_hedefi(d: Dictionary) -> Vector2:
+	var y: Dictionary = Kampanya.yerlesim_bul(d.get("hedef_yer", ""))
+	var k := kusatan(y) if not y.is_empty() else {}
+	return toplanma_yeri(y) if not k.is_empty() and Kampanya.dusman_mi(d, k) else Vector2.INF
+
+static func toplanma_yeri(y: Dictionary) -> Vector2:
+	var p: Vector2 = y["konum"]
+	for i in 8:
+		var q := p + Vector2(0, -13).rotated(i * TAU / 8.0)
+		if Kampanya.gecilir_mi(q) and not Kampanya.yol_bul(p, q).is_empty():
+			return q
+	return p + Vector2(0, -13)
+
+## Kurtarma ordusu toplandıysa kuşatana tek ordu olarak vurur. Dönen metin boşsa savaş olmadı.
+static func kurtarma(y: Dictionary) -> String:
+	var K := Kampanya
+	var gelen: Array = K.ordular.filter(func(o): return o.get("durum", "") == "kurtar" and o.get("hedef_yer", "") == y["ad"])
+	if gelen.is_empty():
+		return ""
+	var yer := toplanma_yeri(y)
+	var hazir := gelen.filter(func(o): return (o["konum"] as Vector2).distance_to(yer) < 4.0)
+	var d := kusatan(y)
+	if d.is_empty() or hazir.size() < gelen.size():
+		return ""
+	var tek := {"tur": "lord", "ad": hazir[0]["ad"], "krallik": hazir[0]["krallik"], "konum": yer, "birlik": {"piyade": 0, "okcu": 0, "suvari": 0, "atli_okcu": 0}}
+	for o in hazir:
+		for t in tek["birlik"]:
+			tek["birlik"][t] += int(o["birlik"].get(t, 0))
+	var once: int = K.toplam(tek["birlik"])
+	var kazandi: bool = K.otomatik_coz(tek, d, 0.85)  # garnizon arkadan vurur
+	var oran := 1.0 - float(K.toplam(tek["birlik"])) / maxf(1.0, once)
+	for o in hazir:
+		K.oranla_kayip(o, oran)
+		o["durum"] = "bekle"
+		o["yol"] = PackedVector2Array()
+		o["bekle"] = 2.0
+		o["kacis"] = K.saat + 6.0
+	var m := "%s önderliğindeki yardım ordusu %s kuşatmasını kırdı!" if kazandi else "%s önderliğindeki yardım ordusu %s önünde geri püskürtüldü."
+	m = m % [hazir[0]["ad"], y["ad"]]
+	K.haber("Gün %d: %s" % [K.gun(), m])
+	if kazandi:
+		K.yenildi(d)
+		if kusatan(y).is_empty():
+			y.erase("abluka")
+			_halk_don(y)
+	return m
+
+static func _yaya(b: Dictionary) -> Dictionary:
+	return {"piyade": int(b["piyade"]) + int(b["suvari"]), "okcu": int(b["okcu"]) + int(b["atli_okcu"]), "suvari": 0, "atli_okcu": 0}
+
+static func savunma_kurulumu(d: Dictionary, y: Dictionary) -> Dictionary:
+	var K := Kampanya
+	var o: Dictionary = K.oyuncu()
+	var g := _yaya(K.garnizon(y))
+	var m := _yaya(o["birlik"])
+	var kadro: Dictionary = K.Birlikler.savas_sirasi(o)
+	for cift in [["piyade", "suvari"], ["okcu", "atli_okcu"]]:
+		kadro[cift[0]] += kadro[cift[1]]
+		kadro[cift[1]] = []
+		for i in int(g[cift[0]]):
+			kadro[cift[0]].append(["", false])
+		kadro[cift[0]].shuffle()
+	for t in m:
+		m[t] += int(g[t])
+	var gunu := (K.saat - float(abluka(y).get("basla", K.saat))) / 24.0
+	return {"savunma": true, "kusatma": true, "sur_turu": y["tur"], "muttefik": m, "dusman": _yaya(d["birlik"]), "sektor": (K.savunma.get("sektor", SEKTOR_ILK) as Dictionary).duplicate(),
+		"araclar": {"koc": 1, "sur": 2 if y["tur"] == "sehir" else 1, "hasar": sur_hasar(y), "mancinik": 1 if gunu >= 3.0 else 0, "kule": 1 if gunu >= 4.0 else 0, "agir": 1 if gunu >= 6.0 else 0},
+		"m_ok": maxf(0.6, K.Ikmal.ok_orani(o)), "m_yorgun": K.Ikmal.yorgunluk_etkisi(), "m_dal": K.Yoldas.savas_dallari(), "m_kadro": kadro, "m_komutan": K.Birlikler.etkin_komutan(o),
+		"m_renk": K.renk(o), "d_renk": K.renk(d), "m_renk2": K.renk2(o), "d_renk2": K.renk2(d), "m_model": K.model(o), "d_model": K.model(d), "m_boluk": K._boluk(o), "d_boluk": K._boluk(d),
+		"m_kultur": K.kultur(o), "d_kultur": K.kultur(d), "m_kademe": K.ortalama_kademe(o), "d_kademe": K.ortalama_kademe(d),
+		"m_beceri": 0.36 + K.ortalama_kademe(o) * 0.17, "d_beceri": float(K.kr(d["krallik"])["beceri"]) if d["krallik"] >= 0 else 0.5,
+		"m_moral": K.moral - minf(20.0, 4.0 * int(abluka(y).get("ac", 0))), "m_can": K.can_yuzde, "biyom": K.biyom(y["konum"].x, y["konum"].y), "dusman_adi": d["ad"]}
+
+## Savunma savaşı bitti: kayıplar oyuncu ile garnizon arasında oranla paylaşılır.
+static func savunma_sonucu(d: Dictionary, y: Dictionary, kazandi: bool, m_oran: float, d_oran: float) -> String:
+	var K := Kampanya
+	var o: Dictionary = K.oyuncu()
+	var once_s: Dictionary = K.Sifa.cek(o)
+	var once: int = K.toplam(o["birlik"])
+	K.oranla_kayip(o, m_oran * K.hekim_carpani())
+	var g: Dictionary = K.garnizon_ordusu(y)
+	K.oranla_kayip(g, m_oran)
+	K.savunma = {}
+	K._savas_once = {} if kazandi else once_s
+	if kazandi:
+		var kayip: int = once - K.toplam(o["birlik"])
+		var yarali: int = K.Sifa.yarali_ayir(o, once_s, true)
+		var dusen: Dictionary = d["birlik"].duplicate()
+		K.tecrube_ver(o, K.guc(d))
+		K.yetenek_kazan("liderlik", K.toplam(d["birlik"]) * 0.8)
+		var pay: int = K.Sifa.paylas(int((60 + K.toplam(d["birlik"]) * 5) * K.ganimet_carpani()))
+		K.Maliye.kalem = "savas"
+		K.altin += pay
+		K.un += 10
+		K.moral = minf(100.0, K.moral + 10.0)
+		var sahip: String = y["sahip"]
+		if sahip != "Sen":
+			K.Hafiza._etki(sahip, 10.0, 0.0, 12.0)
+		K.oyuncu_yendi(d)
+		K.yenildi(d)
+		K.esir_al(d)
+		if kusatan(y).is_empty():
+			y.erase("abluka")
+			_halk_don(y)
+		K.haber("Gün %d: %s surlarında %s ordusunu püskürttün!" % [K.gun(), y["ad"], d["ad"]])
+		return "ZAFER! %s düşmedi.\nKaybın: %d ölü, %d yaralı · Garnizonda %d asker kaldı.\nGanimet: %d altın · +10 ün%s" % [y["ad"], kayip - yarali, yarali, K.toplam(K.garnizon(y)), pay, K.Sifa.saha(d["krallik"], dusen)]
+	K.oranla_kayip(d, d_oran)
+	K.yz_ele_gecir(d, y)
+	return "%s düştü.\n%s" % [y["ad"], K.yenilgi_uygula(d)]
+
+## Otomatik savunma: oyuncu ile garnizon tek ordu sayılır.
+static func savunma_otomatik(d: Dictionary, y: Dictionary) -> String:
+	var K := Kampanya
+	var o: Dictionary = K.oyuncu()
+	var a: Dictionary = {"tur": "lord", "krallik": d["krallik"], "birlik": d["birlik"].duplicate()}
+	var hepsi := {}
+	var gb: Dictionary = K.garnizon(y)
+	for t in o["birlik"]:
+		hepsi[t] = int(o["birlik"][t]) + int(gb.get(t, 0))
+	var b := {"tur": "garnizon", "krallik": y["krallik"], "birlik": hepsi}
+	var n_a: int = K.toplam(a["birlik"])
+	var n_b: int = K.toplam(hepsi)
+	# Rütbe, birlik ve yetenek gücü sayıya indirgenmesin
+	var gercek: float = (K.guc(o) + K.guc(K.garnizon_ordusu(y))) / maxf(1.0, K.guc(b))
+	var dustu: bool = K.otomatik_coz(a, b, gercek * K.Yapi.sur_carpani(y) * aclik_carpani(y))
+	hasar_ver(y, 0.15)
+	return savunma_sonucu(d, y, not dustu, 1.0 - float(K.toplam(b["birlik"])) / maxf(1.0, n_b), 1.0 - float(K.toplam(a["birlik"])) / maxf(1.0, n_a))
+
+## Oyuncu surlardan ayrıldıysa savunma kaydı kapanır.
+static func savunma_denetle() -> void:
+	if Kampanya.savunma.is_empty():
+		return
+	var y: Dictionary = Kampanya.yerlesim_bul(Kampanya.savunma["yer"])
+	if y.is_empty() or not savunmada(y):
+		Kampanya.savunma = {}
+
+## Yeni kaybedilen yerin halkı bir süre eski sahibini bekler.
+static func dost_halk(y: Dictionary) -> int:
+	return maxi(0, DOST_HALK_GUN - (Kampanya.gun() - int(y.get("dost_halk", -99))))
+
+static func savunma_dogrula(v) -> Dictionary:
+	if not v is Dictionary or not v.get("yer") is String or not v.get("sektor") is Dictionary or Kampanya.yerlesim_bul(v["yer"]).is_empty():
+		return {}
+	var s := {}
+	var t := 0.0
+	for a in SEKTORLER:
+		s[a] = _f(v["sektor"].get(a), 0.0, 1.0, 0.0)
+		t += s[a]
+	if absf(t - 1.0) > 0.02:
+		s = SEKTOR_ILK.duplicate()
+	return {"yer": v["yer"], "sektor": s, "cagri": int(_f(v.get("cagri"), -99, Kampanya.gun(), -99)), "hucum": v.get("hucum") is bool and v["hucum"]}
 
 # ---------------------------------------------------------------- kayıt
 
@@ -615,6 +879,10 @@ static func abluka_dogrula(y: Dictionary) -> void:
 		y["sur_hasar"] = _f(y["sur_hasar"], 0.0, 0.9, 0.0)
 	if y.has("sur_onarim") and not y["sur_onarim"] is bool:
 		y.erase("sur_onarim")
+	if y.has("tahliye"):
+		y["tahliye"] = _f(y["tahliye"], 0.0, 5000.0, 0.0)
+	if y.has("dost_halk") and not y["dost_halk"] is int:
+		y.erase("dost_halk")
 	if y.has("azik_gun") and not y["azik_gun"] is int:
 		y.erase("azik_gun")
 	if not y.has("abluka"):
