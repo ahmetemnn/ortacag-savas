@@ -1,5 +1,13 @@
 # Devam noktası
 
+**0.87.0 · claude/0.87-kanun → geliştirme dalı**
+
+- Suç ve aranma (`kanun.gd`, `Kampanya.kanun`): köyden haraç, yağma, pusuda kervan baskını. Aranana şehir kapısı kapanır (ceza ya da rüşvet), azılıya ülkenin orduları düşman olur, ödül avcıları çıkar.
+- Sığınak (kasa, adam, aracı, bekçi baskını), kefaret, haydut reisine genel af, şehirlerde kelle ilanı, 30 günlük paralı asker sözleşmesi (peşinat, prim, itibar).
+- Pencereler `kanun_arayuz.gd`; Klan > Üyeler > "Kanun ve namın". Test: `kanun_test`. Telefonda denenmedi. Sıradaki: 0.88 imparatorluk, valiler, eyalet ve istikrar.
+
+## Önceki devam noktası
+
 **0.86.0 · claude/0.86-esyalar → geliştirme dalı**
 
 - Katalog 250 eşyaya çıktı (`esya_katalogu.gd`), sekiz kültürün kendi işi var. Altı nitelik: kimliğin sonundaki "#n" eki. Dükkân ve ganimette yörenin işi öne çıkar.

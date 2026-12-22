@@ -3,6 +3,7 @@ extends Control
 ## Kampanya haritasının ekran arayüzü: üst bilgi çubuğu, düğmeler, haber akışı
 ## ve pencereler (başlangıç seçimi, karşılaşma, yerleşim, sonuç).
 
+const KanunArayuz := preload("res://kod/kampanya/kanun_arayuz.gd")
 var u := 72.0
 var _ust: Label
 var _durum: Dictionary = {}
@@ -698,6 +699,15 @@ func yerlesim_ac(y: Dictionary) -> void:
 		dugmeler.push_front(["Savunma" if K.Kusatma.savunmada(y) else "Savunmaya katıl", func():
 			var hs: String = K.Kusatma.savunmaya_katil(y)
 			_savunma_penceresi(y) if hs == "" else kisa_mesaj(hs), "kale"])
+	var kapi: String = K.Kanun.kapi_engeli(y) if not dusman else ""
+	if kapi != "":
+		metin += "\n\n" + kapi
+		dugmeler.append_array(KanunArayuz.kapi(self, y))
+		dugmeler.append(["Ayrıl", _pencere_kapat, "kapi"])
+		_oyun_menusu(y, metin, dugmeler)
+		return
+	if y["tur"] == "koy" and y["sahip"] != "Sen" and not (K.oyuncu_krallik >= 0 and K.yer_krallik(y) == K.oyuncu_krallik):
+		dugmeler.append(["Köyü sıkıştır", func(): KanunArayuz.koy(self, y), "kilic"])
 	var koyde_haydut: bool = K.statu == "haydut" and y["tur"] == "koy"
 	if dusman and not koyde_haydut:
 		metin += "\n\nBurası düşman toprağı. Burada asker ya da yiyecek bulamazsın."
@@ -724,7 +734,7 @@ func yerlesim_ac(y: Dictionary) -> void:
 				metin += "\nBir dilekçe yanıtını bekliyor: %s." % K.Halk.Dilekce.LISTE[K.Halk.deger(y, "dilekce")]["ad"]
 			dugmeler.append(["Şehir yönetimi", func(): _sehir_yonet(y), "kale"])
 		dugmeler.append(["İş ilanları", func(): load("res://kod/kampanya/isler_arayuz.gd").ac(self, y), "haber"])
-		if K.pazar_var(y) and K.baslangic != "haydut":
+		if K.pazar_var(y) and K.statu != "haydut":
 			dugmeler.append(["Pazar", func(): _pazar_penceresi(y), "pazar"])
 		if K.Maliye.banker_engeli(y) == "":
 			dugmeler.append(["Banker", func(): _banker_penceresi(y), "altin"])
@@ -741,10 +751,12 @@ func yerlesim_ac(y: Dictionary) -> void:
 			dugmeler.append(["Taverna", func(): _taverna_penceresi(y), "taverna"])
 			dugmeler.append(["Silahçı (eşya al-sat)", func(): envanter_penceresi(y, "dukkan"), "demirci"])
 			dugmeler.append(["Demirci ocağı (silah döv)", func(): load("res://kod/kampanya/demirci_arayuz.gd").ac(self, y, func(): yerlesim_ac(y)), "demirci"])
+		if not K.Kanun.kelle_ilani(y).is_empty():
+			dugmeler.append(["Kelle ilanı", func(): KanunArayuz.kelle(self, y), "hedef"])
 		if K.turnuva_var_mi(y):
 			metin += "\n\nŞehirde turnuva var! (%d. güne kadar)" % K.Turnuva.bitis(y)
 			dugmeler.append(["Turnuva", func(): _turnuva_penceresi(y), "kupa"])
-		if y["tur"] == "sehir" and K.baslangic != "haydut":
+		if y["tur"] == "sehir" and K.statu != "haydut":
 			dugmeler.append(["İşletme", func(): _atolye_penceresi(y), "atolye"])
 			dugmeler.append(["Kervan kur (%d altın)" % K.KERVAN_FIYATI, func():
 				var hata: String = K.kervan_kur(y)
@@ -758,7 +770,7 @@ func yerlesim_ac(y: Dictionary) -> void:
 			var hata: String = K.yiyecek_al(y, 5)
 			kisa_mesaj(hata if hata != "" else "5 günlük yiyecek alındı")
 			yerlesim_ac(y), "yiyecek"])
-		if K.baslangic == "haydut":  # pazara giremeyen haydut köylüyle el altından alışveriş eder
+		if K.statu == "haydut":  # pazara giremeyen haydut köylüyle el altından alışveriş eder
 			dugmeler.append(["Katır, araba, at ve ok", func(): _agirlik_penceresi(y, func(): yerlesim_ac(y)), "kervan"])
 		if K.Ikmal.durum()["us"] != y["ad"]:
 			dugmeler.append(["İkmal üssü yap", func():
@@ -2615,7 +2627,8 @@ func _krallik_gorusme(k: int, lord: Dictionary) -> void:
 		_krallik_gorusme(k, lord)
 	match K.statu:
 		"haydut":
-			metin += "\n\n\"Haydutlarla konuşacak sözümüz yok.\" Önce bir yer ele geçirip kendi krallığını kurmalısın."
+			metin += "\n\n\"Haydutlarla konuşacak sözümüz yok.\" Bir yer ele geçirip kendi krallığını kur ya da kan parasını ödeyip genel af al."
+			dugmeler.append(["Genel af · %d altın" % K.Kanun.af_bedeli(), func(): islem.call(K.Kanun.genel_af(k), "Affedildin. Artık bağımsızsın.")])
 		"bagimsiz":
 			if savasta:
 				var h: int = K.baris_harac(k)
@@ -2623,7 +2636,7 @@ func _krallik_gorusme(k: int, lord: Dictionary) -> void:
 			else:
 				var ucret: int = K.parali_ucret()
 				var b1: String = K.parali_olabilir(k)
-				dugmeler.append(["Paralı asker ol (%d altın/gün)" % ucret, func(): islem.call(K.parali_ol(k), "Artık %s için savaşıyorsun." % kd["ad"])])
+				dugmeler.append(["Paralı asker ol (%d altın/gün, peşin %d)" % [ucret, K.Kanun.pesinat()], func(): islem.call(K.parali_ol(k), "Artık %s için savaşıyorsun." % kd["ad"])])
 				var b2: String = K.vasal_olabilir(k)
 				dugmeler.append(["Biat et (vasal ol)", func(): islem.call(K.vasal_ol(k), "Artık %s lordusun!" % kd["ad"])])
 				dugmeler.append(["Savaş aç", func(): islem.call(K.savas_ilan_et(k), "Savaş açtın!")])
@@ -2631,6 +2644,8 @@ func _krallik_gorusme(k: int, lord: Dictionary) -> void:
 		"parali":
 			if k == K.oyuncu_krallik:
 				metin += "\n\nOnlar için paralı asker olarak savaşıyorsun (%d altın/gün)." % K.parali_ucret()
+				var sz: Dictionary = K.Kanun.sozlesme()
+				metin += "\nSözleşmenin bitmesine %d gün var. Erken bozarsan peşinatı (%d altın) geri verirsin, ilişkin 12 düşer ve 15 gün iş bulamazsın." % [maxi(0, int(sz["bitis"]) - K.gun()), int(sz["pesin"])]
 				var b2: String = K.vasal_olabilir(k)
 				metin += "\nBiat: %s" % ("uygun" if b2 == "" else b2)
 				dugmeler.append(["Biat et (vasal ol)", func(): islem.call(K.vasal_ol(k), "Artık %s lordusun!" % kd["ad"])])

@@ -4,7 +4,7 @@ extends Node3D
 ## Otomatik test: `godot -- --otomatik=klasor` ile çalıştırılırsa oyuncu kendi kendine
 ## dövüşür ve belirli anlarda ekran görüntüsü kaydedilir.
 
-const SURUM := "0.86.0"
+const SURUM := "0.87.0"
 ## Ana menüden nasıl gelindi: "" (doğrudan), "hizli", "ozel"
 static var mod := ""
 static var ozel_kurulum := {}

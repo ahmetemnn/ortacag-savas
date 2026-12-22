@@ -1069,3 +1069,8 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 - Eritme kazancı liste fiyatının %40'ıyla sınırlı (bütün indirimler birikse de kâr çıkmaz). Ocaktaki nadir mızrak, yay ve kalkan değerleri yeni kataloğa göre yükseldi.
 - Test aracı: çalışan testlerin geçici kayıt klasörünü silmek "kayda geçer" hataları üretir; `XDG_DATA_HOME` klasörünü yalnız o koşu silmeli.
 - 10.000 günlük iki dünya koşusu sürüyor; 3650. günde ikisinde de tutarlılık hatası yok, en büyük krallık 80 surlu yerin 21'ini tutuyor.
+
+### 0.87.0 · Kanun
+- Haydut yasakları artık kökene (`baslangic`) değil duruma (`statu`) bakar: affedilen ya da tahta çıkan haydut ticaret yapabilir. Görünüş (`kultur`, `_boluk`) kökene bağlı kaldı.
+- Soygunda savunan ordu "soygun" anahtarı taşır; kaçınca, yenilince ya da gün dönünce haritadan silinir. "avci", "kelle" ve "siginak_baskini" ordularına lordlar karışmaz.
+- `Kanun.azili(k)` yalnız bağımsız oyuncuda geçerlidir ve `oyuncuya_dusman` içinden okunur.

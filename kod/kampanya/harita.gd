@@ -1114,6 +1114,7 @@ var _nokta_imza := -1
 const KesifArayuz := preload("res://kod/kampanya/kesif_arayuz.gd")
 const IslerArayuz := preload("res://kod/kampanya/isler_arayuz.gd")
 const HikayeArayuz := preload("res://kod/kampanya/hikaye_arayuz.gd")
+const KanunArayuz := preload("res://kod/kampanya/kanun_arayuz.gd")
 
 ## Keşif: yürüdükçe sis açılır, saat başı iz ve olay denetlenir, kampta dinlenilir.
 func _kesif_adimi(o: Dictionary, dt_h: float) -> void:
@@ -1151,6 +1152,7 @@ func _kesif_adimi(o: Dictionary, dt_h: float) -> void:
 			var hikaye: String = K.Hikaye.denetle()
 			var is_karari: Dictionary = K.Isler.karar_bekleyen()
 			var e: Dictionary = Kesif.olay_denetle(not o["yol"].is_empty()) if hikaye == "" and is_karari.is_empty() else {}
+			var tuccar: Dictionary = K.Kanun.kervan_gecti() if e.is_empty() and hikaye == "" and is_karari.is_empty() else {}
 			if not is_karari.is_empty() and hikaye in ["", "adim"]:
 				zaman_hizi = 0
 				IslerArayuz.karar(_arayuz, is_karari)
@@ -1161,6 +1163,9 @@ func _kesif_adimi(o: Dictionary, dt_h: float) -> void:
 			elif not e.is_empty():
 				zaman_hizi = 0  # yürüyüş emri durur ama silinmez: olaydan sonra kaldığı yerden sürer
 				KesifArayuz.olay_ac(_arayuz, e)
+			elif not tuccar.is_empty():
+				zaman_hizi = 0
+				KanunArayuz.kervan(_arayuz, tuccar)
 			else:
 				var sira: Dictionary = K.Yoldas.oyku_sirasi()
 				if not sira.is_empty() and randf() < 0.12:
@@ -1172,6 +1177,8 @@ func _kesif_adimi(o: Dictionary, dt_h: float) -> void:
 		zaman_hizi = 0
 		if h.has("nokta"):
 			KesifArayuz.nokta_ac(_arayuz, h["nokta"])
+		elif h.has("siginak"):
+			KanunArayuz.siginak_ac(_arayuz)
 		elif K.Kesif.kamp_yasiyor(h["kamp"]["no"]):
 			KesifArayuz.kamp_ac(_arayuz, h["kamp"])
 
@@ -1215,7 +1222,8 @@ func _noktalari_ciz() -> void:
 	for y in K.yerlesimler:
 		if y.has("abluka") and not K.Kusatma.abluka(y).is_empty() and K.Kesif.biliniyor(y["konum"]):
 			ku.append(y)
-	var imza := hash([ku.map(func(y): return y["ad"]), nl.map(func(n): return [n["no"], K.Kesif.nokta_secildi(n)]), kl.map(func(k): return k["no"])])
+	var sg: Dictionary = K.Kanun.siginak()
+	var imza := hash([sg.get("konum"), sg.get("seviye"), ku.map(func(y): return y["ad"]), nl.map(func(n): return [n["no"], K.Kesif.nokta_secildi(n)]), kl.map(func(k): return k["no"])])
 	if imza == _nokta_imza:
 		return
 	_nokta_imza = imza
@@ -1223,7 +1231,7 @@ func _noktalari_ciz() -> void:
 		_nokta_mi = MeshInstance3D.new()
 		_nokta_mi.material_override = renkli_malzeme()
 		add_child(_nokta_mi)
-	if nl.is_empty() and kl.is_empty() and ku.is_empty():
+	if nl.is_empty() and kl.is_empty() and ku.is_empty() and sg.is_empty():
 		_nokta_mi.mesh = null
 		return
 	var st := SurfaceTool.new()
@@ -1261,6 +1269,18 @@ func _noktalari_ciz() -> void:
 			var a := i * TAU / 3.0
 			koni(st, m + Vector3(cos(a), 0, sin(a)) * 2.0, 1.2, 1.8, Color(0.3, 0.24, 0.2), 6)
 		koni(st, m, 0.4, 0.8, Color(1.0, 0.5, 0.15), 5)
+	if not sg.is_empty():  # oyuncunun sığınağı: koyu yeşil çadırlar, büyüdükçe kütük çit ve gözcü direği
+		var m := _v3(sg["konum"])
+		for i in 2 + int(sg["seviye"]):
+			var a := i * TAU / (2.0 + int(sg["seviye"]))
+			koni(st, m + Vector3(cos(a), 0, sin(a)) * 1.9, 1.1, 1.7, Color(0.16, 0.26, 0.15), 6)
+		koni(st, m, 0.4, 0.8, Color(1.0, 0.5, 0.15), 5)
+		if int(sg["seviye"]) >= 2:
+			for i in 10:
+				var a := i * TAU / 10.0
+				silindir(st, m + Vector3(cos(a), 0, sin(a)) * 3.4, 0.22, 1.5, tahta, 5)
+		if int(sg["seviye"]) >= 3:
+			silindir(st, m + Vector3(2.6, 0, 0), 0.5, 4.2, tahta, 6)
 	for y in ku:  # kuşatma kampı: surların çevresinde çadırlar ve ateş
 		for i in 9:
 			var a := i * TAU / 9.0 + 0.2
@@ -1600,7 +1620,7 @@ func _carpismalar() -> void:
 				K.yenildi(kazanan)
 			return
 	# Haydutlar azaldıysa yenileri çıkar
-	if K.ordular.filter(func(x): return x["tur"] == "haydut" and not x.has("kamp_koyu") and not x.has("himaye_avi") and not x.has("gizli_kamp") and not x.has("taht") and not x.has("ayaklanma") and not x.has("sabit")).size() < K.Kesif.cete_hedefi() and randf() < 0.02:
+	if K.ordular.filter(func(x): return x["tur"] == "haydut" and not x.has("kamp_koyu") and not x.has("himaye_avi") and not x.has("gizli_kamp") and not x.has("taht") and not x.has("ayaklanma") and not x.has("sabit") and not x.has("avci")).size() < K.Kesif.cete_hedefi() and randf() < 0.02:
 		K._haydut_cikar()
 
 ## Yürüyüş emrini bütün hedefleriyle iptal eder. Yalnız yolu silmek "vardı" sayılır ve
@@ -1912,7 +1932,7 @@ func _dokun(ekran: Vector2) -> void:
 	# Kalıntı ve kamplar yerleşimlerle yarışır: dokunuşa en yakın olan seçilir
 	var nokta := {}
 	en_d = minf(en_d, u * 0.7)
-	for cift in [["nokta", K.Kesif.bilinen_noktalar()], ["kamp", K.Kesif.bilinen_kamplar()]]:
+	for cift in [["nokta", K.Kesif.bilinen_noktalar()], ["kamp", K.Kesif.bilinen_kamplar()], ["siginak", [] if K.Kanun.siginak().is_empty() else [K.Kanun.siginak()]]]:
 		for n in cift[1]:
 			var p := _v3(n["konum"]) + Vector3(0, 1.5, 0)
 			if kamera.is_position_behind(p):

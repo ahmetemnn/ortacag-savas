@@ -74,7 +74,7 @@ static func mevsim_gunu(gun: int) -> int:
 
 static func gunluk() -> void:
 	var K := Kampanya
-	var ceteler := K.ordular.filter(func(o): return o["tur"] == "haydut" and not o.has("himaye_avi") and not o.has("ayaklanma") and not o.has("sabit") and not o.has("gorev") and not o.has("kamp_koyu") and not o.get("taht", false) and K.toplam(o["birlik"]) > 0)
+	var ceteler := K.ordular.filter(func(o): return o["tur"] == "haydut" and not o.has("himaye_avi") and not o.has("ayaklanma") and not o.has("sabit") and not o.has("avci") and not o.has("gorev") and not o.has("kamp_koyu") and not o.get("taht", false) and K.toplam(o["birlik"]) > 0)
 	var g := mevsim_gunu(K.gun())
 	var bicen: Array = []
 	for y in K.yerlesimler:
@@ -258,8 +258,8 @@ static func koyun_fiyati(y: Dictionary) -> int:
 
 static func nakliye_engeli(y: Dictionary) -> String:
 	var K := Kampanya
-	if K.baslangic == "haydut":
-		return "Köylü malını eski bir haydutla yollamaz."
+	if K.statu == "haydut":
+		return "Köylü malını bir haydutla yollamaz."
 	if not K.gorev("nakliye").is_empty():
 		return "Zaten bir nakliye işin var."
 	if guven(y) < 15.0:

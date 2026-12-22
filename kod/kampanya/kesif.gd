@@ -158,7 +158,7 @@ static func gorunen_ordular() -> Dictionary:
 	var sonuc := {}
 	for o in K.ordular:
 		var p: Vector2 = o["konum"]
-		if o["tur"] in ["oyuncu", "kervan"] or o.has("himaye_avi") or o.has("ayaklanma") or o.has("sabit") or o.has("kamp_koyu") or o.get("taht", false):  # yeri sana bildirilenler
+		if o["tur"] in ["oyuncu", "kervan"] or o.has("himaye_avi") or o.has("ayaklanma") or o.has("sabit") or o.has("avci") or o.has("kamp_koyu") or o.get("taht", false):  # yeri sana bildirilenler
 			sonuc[o["id"]] = true
 			continue
 		if o["tur"] == "lord" and K.Casusluk.raporlu(o["krallik"]):  # casusun haberi
@@ -371,6 +371,7 @@ static func kamp_ordusu(k: Dictionary) -> Dictionary:
 
 ## Kaçış ya da yenilgiden sonra savunucular çadırlarına döner; haritada artık ordu kalmaz.
 static func kampa_don(d: Dictionary) -> void:
+	Kampanya.Kanun.dagit(d)
 	if d.has("gizli_kamp"):
 		Kampanya.ordular.erase(d)
 

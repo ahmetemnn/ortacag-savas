@@ -54,7 +54,7 @@ static func engel(yer: Dictionary) -> String:
 		return "Yalnız şehir ve köyler gezilebilir."
 	if Kampanya.statu == "haydut" or Kampanya.oyuncuya_dusman(Kampanya.yer_krallik(yer)):
 		return "Burası sana düşman, kapılar kapalı."
-	return ""
+	return Kampanya.Kanun.kapi_engeli(yer)
 
 static func gir(agac: SceneTree, yer: Dictionary) -> String:
 	var h := engel(yer)
@@ -629,10 +629,10 @@ func mekan_ac(tur: String, soz := "", ek := "") -> void:
 	if ek != "":
 		metin += "\n\n" + ek
 	var d: Array = []
-	# Haritadaki kural: haydut kökenli oyuncu ticaret yapamaz
-	var ticaret: bool = K.baslangic != "haydut"
+	# Haritadaki kural: haydut reisi ticaret yapamaz
+	var ticaret: bool = K.statu != "haydut"
 	if not ticaret and tur in ["pazar", "demirci", "ahir"]:
-		metin += "\n\nEski bir haydutla ticaret yapmıyorlar."
+		metin += "\n\nBir haydutla ticaret yapmıyorlar."
 	if tur == "pazar" and not ng.is_empty() and ng["hedef"] == y["ad"]:
 		d.append(["Köyün yükünü teslim et (+%d altın)" % int(ng["ucret"]), _sonuc.bind(tur, KoyYasami.nakliye_teslim.bind(y), "Yük teslim edildi.")])
 	if plan["koy"]:
