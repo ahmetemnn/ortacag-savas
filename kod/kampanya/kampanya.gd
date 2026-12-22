@@ -516,6 +516,8 @@ func kara_mi(p: Vector2) -> bool:
 
 ## Yürünemez: deniz ve karlı zirveler.
 func gecilir_mi(p: Vector2) -> bool:
+	if absf(p.x) > YARI.x - 1.0 or absf(p.y) > YARI.y - 1.0:
+		return false  # arazi haritanın dışında da sürüyor, ordular çıkmasın
 	var h := yukseklik(p.x, p.y)
 	return (h > 0.15 and h < 13.0) or nehirde(p)
 
