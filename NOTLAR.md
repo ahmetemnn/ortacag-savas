@@ -973,4 +973,6 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 ### 0.74.0 · Turnuvalar ve şampiyona
 - Çeşit, şehir adı ve bitiş gününden türetilir. Birincilik: meydan 600, düello 450, atlı 550, okçuluk 400, şampiyona 2000 altın; seyirci ilgisi ödülü en çok %40 artırır.
 - Sezon puanı 10/6/3/3. Oyuncunun katılmadığı turnuvalarda puanı müdavimler paylaşır.
-- Okçuluk: on ok, seksen saniye; halkalar 10/7/4, uzaklığa göre 1, 1,2 ve 1,4 kat.
+- Okçuluk: on ok, seksen saniye; halkalar 10/7/4, uzaklığa göre 1, 1,5 ve 2 kat. Atış çizgisi geçilmez, yere düşen ok geri alınmaz.
+- Tur sonucu düğmeye basılmadan, savaş biter bitmez işlenir ve kaydedilir (`Savas._turnuva_isle`). İlk turlarda elenen puan almaz (`[9, 2, 1]`, meydanda `[9, 9, 2, 1]`).
+- Davet edilen şehirde olağan turnuva olmayabilir: son gün her yerde `Turnuva.bitis(y)` ile okunur.

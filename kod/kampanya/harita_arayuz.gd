@@ -706,7 +706,7 @@ func yerlesim_ac(y: Dictionary) -> void:
 			dugmeler.append(["Taverna", func(): _taverna_penceresi(y), "taverna"])
 			dugmeler.append(["Silahçı (eşya al-sat)", func(): envanter_penceresi(y, "dukkan"), "demirci"])
 		if K.turnuva_var_mi(y):
-			metin += "\n\nŞehirde turnuva var! (%d. güne kadar)" % int(K.turnuvalar[y["ad"]])
+			metin += "\n\nŞehirde turnuva var! (%d. güne kadar)" % K.Turnuva.bitis(y)
 			dugmeler.append(["Turnuva", func(): _turnuva_penceresi(y), "kupa"])
 		if y["tur"] == "sehir" and K.baslangic != "haydut":
 			dugmeler.append(["İşletme", func(): _atolye_penceresi(y), "atolye"])
@@ -3216,7 +3216,7 @@ const TURNUVA_ANLATI := {
 	"meydan": "On altı savaşçı, dört tur. Takım dövüşüyle başlar, bire bir finalle biter. Finale kadar son iki takım tur atlar; yere düşsen bile takımın seni taşıyabilir. Herkese aynı silah verilir.",
 	"duello": "Sekiz savaşçı, bire bir üç tur. Her turda iki tarafa da aynı silah verilir. Yere düşen elenir.",
 	"atli": "Sekiz atlı, geniş arenada bire bir üç tur. Mızrakla ve atla başlarsın. Dörtnala vuran daha ağır vurur, attan düşen yaya sürdürür.",
-	"okculuk": "Üç hedef, on ok, seksen saniye. Ortadaki halka 10, kırmızı 7, dış halka 4 puan; uzak ve sallanan hedefler daha değerli. İlk üç ödül alır.",
+	"okculuk": "Üç hedef, on ok, seksen saniye. Ortadaki halka 10, kırmızı 7, dış halka 4 puan; ikinci hedef bir buçuk, uzakta sallanan hedef iki kat sayılır. İlk üç ödül alır.",
 }
 
 func _turnuva_penceresi(y: Dictionary) -> void:
@@ -3433,7 +3433,7 @@ func bilgi_karti(nesne: Dictionary, yerlesim: bool, ekran: Vector2) -> void:
 		if K.oyuncuya_dusman(K.yer_krallik(y)):
 			satir.call("", "Sana karşı", "Düşman", Tema.KIRMIZI)
 		if K.turnuva_var_mi(y):
-			satir.call("kupa", "Turnuva", "%d. güne kadar" % int(K.turnuvalar[y["ad"]]), Tema.ALTIN_ACIK)
+			satir.call("kupa", "Turnuva", "%d. güne kadar" % K.Turnuva.bitis(y), Tema.ALTIN_ACIK)
 	else:
 		var d := nesne
 		var oy: bool = d["tur"] == "oyuncu"

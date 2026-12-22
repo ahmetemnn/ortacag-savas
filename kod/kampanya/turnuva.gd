@@ -149,6 +149,16 @@ static func davetli(y: Dictionary) -> bool:
 	var d: Dictionary = Kampanya.sampiyona.get("davet", {})
 	return d.get("yer", "") == y["ad"] and int(d["bitis"]) >= Kampanya.gun() and not Kampanya.oyuncuya_dusman(Kampanya.yer_krallik(y))
 
+## Şehirdeki turnuvanın son günü (yalnız şampiyona varsa davetin son günü)
+static func bitis(y: Dictionary) -> int:
+	return maxi(int(Kampanya.turnuvalar.get(y["ad"], 0)), int(Kampanya.sampiyona["davet"]["bitis"]) if davetli(y) else 0)
+
+## Reis değişince eski unvanlar ölenin adıyla kalır.
+static func devral(eski: String) -> void:
+	for u in Kampanya.sampiyona.get("unvan", []):
+		if u[0] == "Sen":
+			u[0] = eski
+
 static func _sampiyon(ad: String) -> void:
 	var d := durum()
 	d["unvan"].append([ad, Kampanya.gun()])

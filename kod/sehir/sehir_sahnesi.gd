@@ -726,7 +726,7 @@ func _sehir_secenekleri(tur: String, metin: String, d: Array, ticaret: bool) -> 
 				d.append(["Kervan kur (%d altın)" % K.KERVAN_FIYATI, _sonuc.bind(tur, K.kervan_kur.bind(y), "Kervanın yola çıktı.")])
 		"arena":
 			if K.turnuva_var_mi(y):
-				metin += "\n\nTurnuva %d. güne kadar sürüyor." % int(K.turnuvalar[y["ad"]])
+				metin += "\n\nTurnuva %d. güne kadar sürüyor." % K.Turnuva.bitis(y)
 				d.append(["Turnuva", func(): arayuz._turnuva_penceresi(y)])
 			else:
 				metin += "\n\nŞu an turnuva yok."

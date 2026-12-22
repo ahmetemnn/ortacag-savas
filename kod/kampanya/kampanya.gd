@@ -4104,10 +4104,10 @@ func turnuva_sonucu(kazandi: bool, gecen: Array = [], seyirci := 0, ok_puani := 
 		if buyuk:
 			Turnuva._baskasi_sampiyon()
 		else:
-			Turnuva.bitti([3, 2, 1][tur] if tek else [9, 3, 2, 1][tur], t["katilimci"])
+			Turnuva.bitti([9, 2, 1][tur] if tek else [9, 9, 2, 1][tur], t["katilimci"])
 		# Geçilen turların ünü zaten işlendi.
 		haber("Gün %d: %s turnuvasında elendin (%s)." % [gun(), t.yer, bicim.ad])
-		return "TURNUVA: %s aşamasında takımın yenildi ve elendin.\n%s" % [bicim["ad"],
+		return "TURNUVA: %s aşamasında %s ve elendin.\n%s" % [bicim["ad"], "yenildin" if tek else "takımın yenildi",
 			("Bahsini (%d altın) kaybettin." % t["bahis"]) if t["bahis"] > 0 else "Bir dahaki sefere!"]
 	# Eksik/tekrarlı sonuçta bir sonraki turu boş takımlarla başlatma.
 	var gerekli := 1 if tek or tur == TURNUVA_TURLARI.size() - 1 else 2
@@ -4178,7 +4178,8 @@ func _okculuk_sonucu(t: Dictionary, puan: int, seyirci: int) -> String:
 	Maliye.kalem = "sozlesme"
 	altin += pay
 	haber("Gün %d: %s okçuluk turnuvasında %d. oldun." % [gun(), t["yer"], sira + 1])
-	return "OKÇULUK: %d. oldun, %d puan topladın.%s\n%s" % [sira + 1, puan, "\nÖdül: %d altın" % pay if pay > 0 else "", liste]
+	return "OKÇULUK: %d. oldun, %d puan topladın.%s%s\n%s" % [sira + 1, puan, "\nÖdül: %d altın" % pay if pay > 0 else "",
+		"\nBahsini (%d altın) kaybettin." % t["bahis"] if t["bahis"] > 0 else "", liste]
 
 # ---------------------------------------------------------------- görevler (karakter hikâyesinin yola çıkış olayı)
 
@@ -4352,6 +4353,7 @@ func _miras_uygula(ad: String, son: String) -> void:
 	if not es.is_empty():
 		ad = es.varis  # meclis düzeninde son sözü lordlar söyler
 	Aile.devral(ad, son)
+	Turnuva.devral(oyuncu_adi)
 	oyuncu_adi = ad
 	if statu == "kral":
 		if not taht.is_empty():

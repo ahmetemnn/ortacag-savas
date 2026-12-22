@@ -61,6 +61,17 @@ func _tekler() -> void:
 	K.turnuva_sonucu(true, [0], 0)
 	K.turnuva_sonucu(false, [1], 90)
 	denetle(K.turnuva.is_empty() and T.durum().puan.Sen == 3, "yarı finalde elenen üç puan alır")
+	K.sampiyona = {}
+	K.turnuva_basla(y, 0, "duello")
+	var em: String = K.turnuva_sonucu(false, [1], 0)
+	denetle(not T.durum().puan.has("Sen") and "yenildin" in em and not "takım" in em, "ilk turda elenen puan almaz")
+	for tur in 4:
+		K.sampiyona = {}
+		K.turnuva_basla(y, 0)
+		for i in tur:
+			K.turnuva_sonucu(true, [0, 1])
+		K.turnuva_sonucu(false, [1])
+		denetle(int(T.durum().puan.get("Sen", 0)) == [0, 0, 3, 6][tur], "meydanda elenme puanı %d" % tur)
 	# Eski biçimli (çeşitsiz) süren turnuva
 	K.turnuva_basla(y, 0)
 	K.turnuva.erase("cesit")
@@ -80,7 +91,10 @@ func _okculuk() -> void:
 		var p: int = K.altin
 		var r: String = K.turnuva_sonucu(x[1] == 0, [], 30, x[0])
 		denetle(r != "" and K.turnuva.is_empty() and (K.altin > p) == (x[1] == 0), "okçuluk sonucu %d" % x[0])
-	denetle(Savas.halka_puani(0.1, 1.0) == 10 and Savas.halka_puani(0.4, 1.0) == 7 and Savas.halka_puani(0.7, 1.4) == 6 and Savas.halka_puani(1.0, 1.4) == 0, "halkalar")
+	denetle(Savas.halka_puani(0.1, 1.0) == 10 and Savas.halka_puani(0.4, 1.0) == 7 and Savas.halka_puani(0.1, 2.0) == 20 and Savas.halka_puani(0.7, 1.5) == 6 and Savas.halka_puani(1.0, 2.0) == 0, "halkalar")
+
+	K.turnuva_basla(y, 300, "okculuk")
+	denetle("Bahsini (300 altın) kaybettin" in K.turnuva_sonucu(false, [], 0, 0), "kaybedilen bahis yazılır")
 
 func _sezon() -> void:
 	_yeni()
@@ -105,6 +119,8 @@ func _sezon() -> void:
 	for tur in 3:
 		K.turnuva_sonucu(true, [0], 0)
 	denetle(K.altin == p - 100 + T.SAMPIYON_ODULU and K.un == u + 44 and T.durum().unvan[-1][0] == "Sen" and T.durum().puan.is_empty(), "büyük şampiyon")
+	T.devral("Eski Reis")
+	denetle(T.durum().unvan[-1][0] == "Eski Reis", "unvan eski reiste kalır")
 	# Davete gitmeyen
 	T.puan_ver("Sen", 30)
 	K.saat += 24.0 * (T.SEZON + 1)
@@ -145,6 +161,10 @@ func _pencere() -> void:
 	T.durum().davet = {"yer": y.ad, "bitis": K.gun() + 3}
 	ui._turnuva_penceresi(y)
 	denetle(ui._pencere.find_children("*", "Button", true, false).filter(func(b): return b.text == "Katıl").size() == 2, "şampiyona ve şehir turnuvası birlikte")
+	K.turnuvalar.erase(y.ad)
+	denetle(T.bitis(y) == K.gun() + 3, "davetin son günü")
+	ui.yerlesim_ac(y)
+	denetle(ui._pencere != null and is_instance_valid(ui._pencere) and ui._pencere.find_children("*", "Label", true, false).any(func(l): return "turnuva var" in l.text), "yalnız davetli şehrin penceresi açılır")
 	ui._siralama_penceresi(func(): pass)
 	denetle(ui._pencere.find_children("*", "Label", true, false).any(func(l): return "(sen)" in l.text), "sıralama penceresi")
 	ui.free()
@@ -174,12 +194,23 @@ func _sahne(c: String) -> void:
 		for i in 40:
 			await get_tree().physics_frame
 		denetle(s.ok_puani >= 4 and s.seyirci > 0.0, "ok hedefe değdi (%d)" % s.ok_puani)
+		var sapli: Array = h.get_children().filter(func(x): return x is Ok)
+		denetle(sapli.size() == 1, "ok tahtaya saplı kalır")
+		# Çizgi geçilemez, yerdeki ok geri alınmaz
+		s.oyuncu.global_position = h.global_position
+		s.oyuncu.ok_sayisi = 5
+		Ok.at(s.oyuncu.get_parent(), Dunya.ARENA_MERKEZ + Vector3(0, 1.0, Dunya.arena_r - 4.0), Vector3(0, -20.0, 0), s.oyuncu.savasci, 10.0, s.oyuncu.menzil_turu)
+		for i in 60:
+			await get_tree().physics_frame
+		denetle(s.oyuncu.global_position.z >= Dunya.ARENA_MERKEZ.z + Dunya.arena_r - 4.3, "atış çizgisi geçilmez")
+		denetle(get_tree().get_nodes_in_group(&"yerdeki_ok").size() == 1 and s.oyuncu.ok_sayisi == 5, "yerdeki ok toplanmaz")
 		s.oyuncu.ok_sayisi = 0
 		for i in 300:
 			await get_tree().physics_frame
 			if s.bitti():
 				break
 		denetle(s.bitti(), "oklar bitince yarış biter")
+		denetle(K.turnuva.is_empty() and K.bekleyen_savas.is_empty() and s.turnuva_metni != "" and s.ok_sonucu.size() == 8 and s.ok_sirasi() >= 0, "sonuç düğme beklemeden işlenir")
 	else:
 		var rakip: Savasci = Savasci.hepsi.filter(func(x): return x.takim == 1)[0]
 		denetle(Savasci.hepsi.size() == 2, "iki savaşçı (%d)" % Savasci.hepsi.size())
@@ -201,6 +232,7 @@ func _sahne(c: String) -> void:
 			for i in 30:
 				await get_tree().physics_frame
 			denetle(s.bitti() and s.kazandi, "rakip düşünce kazanılır " + c)
+			denetle(int(K.turnuva.tur) == 1 and s.turnuva_metni == "" and int(K.bekleyen_savas.kurulum.t_takimlar.size()) == 2, "tur ilerledi ve kaydedildi " + c)
 	sahne.free()
 	K.turnuva = {}
 	K.bekleyen_savas = {}

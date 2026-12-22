@@ -95,17 +95,8 @@ func _input(e: InputEvent) -> void:
 		_yeniden_alani = Rect2()
 		_skor_acik = false
 		if s.kurulum.get("turnuva", false):
-			Kampanya.savas_kazanimi(s.oyuncu.kazanim)
-			var tm: String = Kampanya.turnuva_sonucu(s.kazandi, s.turnuva_gecen, int(s.seyirci), s.ok_puani)
-			if tm == "":
-				Kampanya.bekleyen_savas = {"turnuva": true, "kurulum": Kampanya.turnuva_kurulumu()}
-				Kampanya.kaydet()
-				get_tree().change_scene_to_file("res://sahneler/ana.tscn")
-			else:
-				Kampanya.bekleyen_savas = {}
-				Kampanya.set_meta("sonuc", tm)
-				Kampanya.kaydet()
-				get_tree().change_scene_to_file("res://sahneler/harita.tscn")
+			# Sonuç Savas._turnuva_isle içinde işlendi ve kaydedildi.
+			get_tree().change_scene_to_file("res://sahneler/%s.tscn" % ("harita" if Kampanya.bekleyen_savas.is_empty() else "ana"))
 		elif not s.kurulum.is_empty() and not s.kurulum.get("ozel", false):
 			Kampanya.savas_kazanimi(s.oyuncu.kazanim)
 			var o: Array = s.kayip_oranlari()
@@ -287,13 +278,13 @@ func _draw() -> void:
 		_yazi(durum, alan.position + Vector2(0, u * 0.23), int(u * 0.15), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, cw)
 	elif not s.bitti():
 		_yazi("Skor için dokun" if g.dokunmatik_mi() else "Skor: Tab", Vector2(cr.position.x, cr.end.y + u * 0.27), int(u * 0.14), Color(1, 1, 1, 0.55), HORIZONTAL_ALIGNMENT_CENTER, cr.size.x)
-	var sayac := ("Eleme %d" if s.kurulum.has("t_takimlar") else "Etkisiz %d") % s.oldurulen
+	var sayac := "" if s.kurulum.get("t_cesit", "") == "okculuk" else ("Eleme %d" if s.kurulum.has("t_takimlar") else "Etkisiz %d") % s.oldurulen
 	if Ayarlar.fps_goster:
 		sayac += "   %d fps" % roundi(_fps)
 	_yazi(sayac, Vector2(b.x - u * 2.6, u * 0.55), int(u * 0.17))
 
 	# Öldürme listesi (sağ üst, ayarlar düğmesinin solunda): öldüren ⚔ ölen
-	var ky := u * 1.2
+	var ky := u * (1.65 if s.kurulum.get("turnuva", false) else 1.2)  # turnuvada seyirci çubuğunun altı
 	var fs := int(u * 0.15)
 	var font := ThemeDB.fallback_font
 	for k in s.olumler:
@@ -433,7 +424,14 @@ func _draw() -> void:
 		if s.kurulum.get("egitim", false):
 			ipucu = "Önce yürü ve blok yap. Rakibin ilk saldırıdan sonra harekete geçer."
 		elif s.kurulum.has("t_takimlar"):
-			ipucu = "Mavi takımdasın. " + ("Son iki takım tur atlar." if s.kurulum.t_gecen == 2 else "Finalde son ayakta kalan kazanır.")
+			if s.kurulum.get("t_cesit", "meydan") == "meydan":
+				ipucu = "Mavi takımdasın. " + ("Son iki takım tur atlar." if s.kurulum.t_gecen == 2 else "Finalde son ayakta kalan kazanır.")
+			elif s.kurulum.get("t_son", false):
+				ipucu = "Final. Rakibini deviren şampiyon olur."
+			else:
+				ipucu = "Bire bir. Kazanan tur atlar."
+		elif s.kurulum.get("t_cesit", "") == "okculuk":
+			ipucu = "%s, nişan al ve bırak. Çizgiyi geçemezsin. %d ok, %d saniye." % ["ÇEK / AT'a basılı tut" if Dokunmatik.ornek != null and Dokunmatik.ornek.dokunmatik_mi() else "Sol tuşu basılı tut", Kampanya.Turnuva.OK_HAKKI, int(Kampanya.Turnuva.OK_SURE)]
 		_yazi(ipucu,
 			Vector2(0, b.y * 0.4 + u * 0.6), int(u * 0.17), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, b.x)
 
@@ -441,17 +439,27 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, b), Color(0, 0, 0, 0.55))
 		var pr := Rect2(b.x * 0.5 - u * 4.6, u * 0.3, u * 9.2, b.y - u * 0.6)
 		_kutu(pr, "panel", u)
+		var son_tur: bool = s.kurulum.get("t_son", s.kurulum.get("t_gecen", 1) == 1)
+		var okculuk: bool = s.kurulum.get("t_cesit", "") == "okculuk"
 		var baslik := "Zafer" if s.kazandi else "Yenilgi"
 		if s.kurulum.has("t_takimlar"):
-			baslik = ("Şampiyonsun" if s.kurulum.t_gecen == 1 else "Tur atladın") if s.kazandi else "Elendin"
-		_baslik_yazi(baslik, Vector2(0, pr.position.y + u * 0.95), int(u * 0.7), Tema.ALTIN_ACIK if s.kazandi else Color(0.95, 0.45, 0.38), b.x)
+			baslik = ("Şampiyonsun" if son_tur else "Tur atladın") if s.kazandi else "Elendin"
+		elif okculuk:
+			baslik = "Şampiyonsun" if s.kazandi else "%d. oldun" % (s.ok_sirasi() + 1)
+		_baslik_yazi(baslik, Vector2(0, pr.position.y + u * 0.95), int(u * 0.7), Tema.ALTIN_ACIK if s.kazandi or s.ok_sirasi() in [0, 1, 2] else Color(0.95, 0.45, 0.38), b.x)
 		var alt_m := "Öldürdüğün düşman: %d" % s.oldurulen
 		if s.kurulum.get("egitim", false):
 			alt_m = "Tamamlanan adım %d/4 · Kampanya kaydı değişmedi" % s.ders
 		if s.kurulum.has("t_takimlar"):
 			alt_m = "%s  ·  %s  ·  %d rakip eledin" % [s.kurulum.tur_adi, s.kurulum.t_set_adi, s.oldurulen]
 			if s.kazandi:
-				alt_m += "  ·  +15 ün" if s.kurulum.t_gecen == 1 else "  ·  +2 ün"
+				alt_m += "  ·  +%d ün" % ((40 if s.kurulum.get("t_buyuk", false) else 15) if son_tur else 2)
+		if okculuk:
+			alt_m = "%d puan" % s.ok_puani
+			if s.kazandi:
+				alt_m += "  ·  +%d ün" % (40 if s.kurulum.get("t_buyuk", false) else 15)
+		if s.kurulum.get("turnuva", false) and s.turnuva_kazanci > 0:
+			alt_m += "  ·  Ödül %d altın" % s.turnuva_kazanci
 		if s.kazandi and s.dusman_kacan > 0:
 			alt_m += "  ·  Düşman bozguna uğradı, %d asker kaçtı" % s.dusman_kacan
 		_yazi(alt_m, Vector2(0, pr.position.y + u * 1.4), int(u * 0.22), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, b.x)
@@ -638,7 +646,7 @@ func _skor_tablosu(s: Savas, r: Rect2, u: float) -> float:
 		return _turnuva_tablosu(s, r, u)
 	if s.kurulum.get("t_cesit", "") == "okculuk":
 		var sy := r.position.y + u * 0.3
-		var sl: Array = Kampanya.Turnuva.ok_siralamasi(Kampanya.turnuva, s.ok_puani) if s.bitti() and not Kampanya.turnuva.is_empty() else [["Sen", s.ok_puani]]
+		var sl: Array = s.ok_sonucu if not s.ok_sonucu.is_empty() else [["Sen", s.ok_puani]]
 		for i in sl.size():
 			_yazi("%d. %s" % [i + 1, sl[i][0]], Vector2(r.position.x + u * 0.2, sy), int(u * 0.2), Tema.ALTIN_ACIK if sl[i][0] == "Sen" else Color.WHITE)
 			_yazi("%d puan" % sl[i][1], Vector2(r.position.x, sy), int(u * 0.2), Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - u * 0.2)
@@ -836,8 +844,8 @@ func _turnuva_tablosu(s: Savas, r: Rect2, u: float) -> float:
 	var adet := _arena_sayilari(s)
 	var y := r.position.y + u * 0.27
 	var takimlar: Array = s.kurulum.t_takimlar
-	var final_turu: bool = s.kurulum.t_gecen == 1
-	var bilgi := "Final  ·  Tek kazanan" if final_turu else "Son iki takım tur atlar"
+	var final_turu: bool = s.kurulum.get("t_son", s.kurulum.t_gecen == 1)
+	var bilgi := "Final  ·  Tek kazanan" if final_turu else ("Kazanan tur atlar" if s.kurulum.t_gecen == 1 else "Son iki takım tur atlar")
 	if s.bitti() and not s.kazandi and s.turnuva_gecen.size() > s.kurulum.t_gecen:
 		bilgi = "Takımın elendi. Diğer takımların maçı sürüyor."
 	_yazi(bilgi, Vector2(r.position.x, y), int(u * 0.21), Tema.ALTIN_ACIK, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)

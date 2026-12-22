@@ -4,7 +4,7 @@
 
 - `kod/kampanya/turnuva.gd` (kayıt: `sampiyona`): meydan, düello, atlı dövüş ve okçuluk; arena müdavimlerinin sıralaması, altmış günlük sezon, ilk sekize büyük şampiyona daveti.
 - Sahne: atlı dövüş ve okçuluk geniş arenada (`Dunya.arena_r`), okçulukta üç hedef tahtası (`Savas.hedef_vuruldu`), seyirci ilgisi çubuğu ödülü büyütür. Süren eski turnuva kayıtları (çeşit alanı yok) meydan sayılır.
-- Test: `turnuva_test` (PT=115 ile). Telefon yok. Sıradaki: 0.75 kuşatma süresi, kamp, kaynak, ikmal, teslim ve yardım ordusu.
+- Test: `turnuva_test` 99 denetim, 0 hata (PT=115 ile). Telefon yok. Sıradaki: 0.75 kuşatma süresi, kamp, kaynak, ikmal, teslim ve yardım ordusu.
 
 ## Önceki devam noktası
 

@@ -442,8 +442,18 @@ func _hedefleri_kur() -> void:
 	oyuncu.ok_sayisi = Kampanya.Turnuva.OK_HAKKI
 	oyuncu.ok_azami = Kampanya.Turnuva.OK_HAKKI
 	oyuncu.yay_kus(true)
+	var cizgi := MeshInstance3D.new()  # atış çizgisi
+	var cz := BoxMesh.new()
+	cz.size = Vector3(7.0, 0.04, 0.12)
+	cizgi.mesh = cz
+	var cb := StandardMaterial3D.new()
+	cb.albedo_color = Color("e8dcc0")
+	cizgi.material_override = cb
+	cizgi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_kok.add_child(cizgi)
+	cizgi.global_position = C + Vector3(0, 0.03, Dunya.arena_r - 4.6)
 	var halkalar := [[0.75, Color("e8dcc0")], [0.5, Color("7a2c25")], [0.24, Color("d6a83a")]]
-	for h in [[-5.0, 12.0, 0.0, 1.0], [0.0, 22.0, 0.0, 1.2], [5.0, 30.0, 2.2, 1.4]]:
+	for h in [[-5.0, 12.0, 0.0, 1.0], [0.0, 22.0, 0.0, 1.5], [5.0, 30.0, 2.2, 2.0]]:
 		var g := StaticBody3D.new()
 		g.name = "HedefTahtasi"
 		g.set_meta("hedef_tahtasi", true)
@@ -500,6 +510,10 @@ func hedef_vuruldu(govde: Node3D, nokta: Vector3) -> void:
 			return
 
 func _okculuk_tik(delta: float) -> void:
+	# Kimse atış çizgisini geçemez.
+	var op := oyuncu.global_position - Dunya.ARENA_MERKEZ
+	oyuncu.global_position.x = Dunya.ARENA_MERKEZ.x + clampf(op.x, -3.0, 3.0)
+	oyuncu.global_position.z = Dunya.ARENA_MERKEZ.z + maxf(op.z, Dunya.arena_r - 4.0)
 	for h in ok_hedefleri:
 		if h[2] > 0.0:
 			h[0].global_position.x = h[1] + sin(evre_suresi * 0.9) * h[2]
@@ -1461,6 +1475,29 @@ func _process(delta: float) -> void:
 			else:
 				_oyuncu_olum = -1.0
 
+## Biten turnuva turu, düğme beklenmeden bir kez işlenir ve kaydedilir.
+var turnuva_metni := ""    # boş: sonraki tur var
+var turnuva_kazanci := 0   # bu turda kasaya giren altın
+var ok_sonucu: Array = []  # okçuluk sıralaması [[ad, puan]]
+
+func _turnuva_isle() -> void:
+	var K := Kampanya
+	if not kurulum.get("turnuva", false) or K.turnuva.is_empty():
+		return
+	if kurulum.get("t_cesit", "") == "okculuk":
+		ok_sonucu = K.Turnuva.ok_siralamasi(K.turnuva, ok_puani)
+	K.savas_kazanimi(oyuncu.kazanim)
+	var once: int = K.altin
+	turnuva_metni = K.turnuva_sonucu(kazandi, turnuva_gecen, int(seyirci), ok_puani)
+	turnuva_kazanci = K.altin - once
+	K.bekleyen_savas = {"turnuva": true, "kurulum": K.turnuva_kurulumu()} if turnuva_metni == "" else {}
+	if turnuva_metni != "":
+		K.set_meta("sonuc", turnuva_metni)
+	K.kaydet()
+
+func ok_sirasi() -> int:
+	return ok_sonucu.find_custom(func(x): return x[0] == "Sen")
+
 func _bitir(k: bool) -> void:
 	if is_instance_valid(Dokunmatik.ornek):
 		Dokunmatik.ornek.harita_kapat()
@@ -1473,7 +1510,8 @@ func _bitir(k: bool) -> void:
 	evre_suresi = 0.0
 	Ses.savas_ugultusu(false)
 	Ses.ortam_muzik("", "sakin")
-	Ses.cal_2d("zafer" if k else "yenilgi")
+	_turnuva_isle()
+	Ses.cal_2d("zafer" if k or ok_sirasi() in [0, 1, 2] else "yenilgi")
 
 ## Kampanya için kayıp oranları [müttefik, düşman]: ölenler / sahaya çıkanlar.
 func kayip_oranlari() -> Array:

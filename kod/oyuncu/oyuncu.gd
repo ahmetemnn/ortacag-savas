@@ -472,7 +472,7 @@ func _nisan_yardimi(delta: float) -> float:
 
 ## Yalnız yaya ve aynı savaş kökünde. Gövde, kalkan ve duvar okları toplanamaz.
 func _ok_topla() -> void:
-	if atta or ok_sayisi >= ok_azami or not savasci.canli():
+	if atta or ok_sayisi >= ok_azami or not savasci.canli() or (Savas.ornek != null and Savas.ornek.kurulum.get("t_cesit", "") == "okculuk"):
 		return
 	for ok: Ok in get_tree().get_nodes_in_group(&"yerdeki_ok"):
 		if ok.get_parent() != get_parent() or ok.is_queued_for_deletion() or ok.muhimmat != Ok.cephane_turu(menzil_turu):
