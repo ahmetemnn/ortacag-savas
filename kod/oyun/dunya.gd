@@ -39,6 +39,9 @@ const Susler := preload("res://kod/oyun/arazi_susleri.gd")
 static var arazi_tohumu := 7
 static var akarsu_aktif := false
 static var patika_aktif := false
+## Kampanya savaşının tepeleri; ana sahne kurmadan önce yazar, başka sahnelerde boştur.
+static var tepeler: Array[Vector3] = []
+var _tepeler: Array[Vector3] = []
 var _sus_plani: Array[Dictionary] = []
 var _arazi_tohumu := 7
 var _akarsu_aktif := false
@@ -82,6 +85,35 @@ var _cimen_mat: ShaderMaterial
 var _yaprak_mat: ShaderMaterial
 
 ## Konumu engellerin dışına it (yarıçap: gövde). Değişmediyse aynısını döndürür.
+## Tepe uzaktan seçilsin: doruğunda taş yığını ve eski bir işaret direği. Çarpışması yoktur.
+func _tepe_isareti(t: Vector3) -> void:
+	var y := yukseklik(t.x, t.y)
+	var direk := CylinderMesh.new()
+	direk.top_radius = 0.06
+	direk.bottom_radius = 0.09
+	direk.height = 4.2
+	direk.radial_segments = 6
+	var bez := BoxMesh.new()
+	bez.size = Vector3(1.3, 0.8, 0.03)
+	var tas := SphereMesh.new()
+	tas.radius = 0.55
+	tas.height = 0.75
+	tas.radial_segments = 7
+	tas.rings = 4
+	for k in [[direk, Color(0.33, 0.24, 0.15), Vector3(0, 2.1, 0)], [bez, Color(0.72, 0.64, 0.42), Vector3(0.68, 3.7, 0)],
+			[tas, Color(0.5, 0.49, 0.46), Vector3(0.3, 0.1, 0.2)], [tas, Color(0.46, 0.45, 0.43), Vector3(-0.5, 0.0, 0.1)], [tas, Color(0.53, 0.52, 0.49), Vector3(0.0, 0.0, -0.5)]]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = k[0]
+		mi.material_override = _m(k[1])
+		mi.position = Vector3(t.x, y, t.y) + k[2]
+		add_child(mi)
+
+## Tepenin altında doğan ya da yamaca ışınlanan gövde zeminden düşmesin: en az zemin yüksekliği.
+static func zemine(p: Vector3, pay := 0.1) -> Vector3:
+	if not tepeler.is_empty():
+		p.y = maxf(p.y, Arazi.tepe_yuksekligi(tepeler, p.x, p.z) + pay)
+	return p
+
 static func engelden_cik(p: Vector3, r: float) -> Vector3:
 	for e in engeller:
 		var c: Vector2 = e[0]
@@ -109,6 +141,10 @@ func kur(tohum: int) -> void:
 	_arazi_tohumu = tohum
 	_akarsu_aktif = Arazi.akarsu_var(biyom, kusatma != "", arena, _vitrin)
 	_patika_aktif = not arena and not _vitrin and kusatma == ""
+	_tepeler.clear()
+	if not arena and not _vitrin and kusatma == "":
+		_tepeler.assign(tepeler)
+	tepeler = _tepeler.duplicate()
 	arazi_tohumu = _arazi_tohumu
 	akarsu_aktif = _akarsu_aktif
 	patika_aktif = _patika_aktif
@@ -130,6 +166,8 @@ func kur(tohum: int) -> void:
 	_cimen()
 	_orman()
 	_kayalar()
+	for t in _tepeler:
+		_tepe_isareti(t)
 	if not _sus_plani.is_empty():
 		var kok := Node3D.new()
 		kok.name = "AraziSusleri"
@@ -185,7 +223,7 @@ func yukseklik(x: float, z: float) -> float:
 	var t := smoothstep(1.0, 1.9, d)
 	var yatak := Arazi.yatak(_arazi_tohumu, x, z) if _akarsu_aktif else 0.0
 	if t <= 0.0:
-		return yatak
+		return yatak + (Arazi.tepe_yuksekligi(_tepeler, x, z) if not _tepeler.is_empty() else 0.0)
 	var n := _yuk.get_noise_2d(x, z) * 0.5 + 0.5
 	return yatak + t * (3.0 + n * 16.0 + smoothstep(1.9, 4.0, d) * 22.0)
 

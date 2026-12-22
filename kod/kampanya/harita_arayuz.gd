@@ -568,7 +568,7 @@ func karsilasma_ac(d: Dictionary) -> void:
 	var metin := "%s\n%d asker: %s\n\nSenin ordun: %d asker\n%s\n\nSavaş alanı: %s" % [
 		kim, Kampanya.toplam(d["birlik"]), birlik_metni(d["birlik"]), Kampanya.toplam(o["birlik"]),
 		_guc_metni(o, d), _biyom_adi(K.biyom(o["konum"].x, o["konum"].y))]
-	metin += K.Ikmal.uyari(o)
+	metin += K.Kesif.komutan_bilgisi(d) + K.Ikmal.uyari(o)
 	var h := HaritaSahne.ornek
 	var pusu: bool = K.Kesif.pusuya_dustu(d)
 	if pusu:
@@ -591,7 +591,7 @@ func ordu_bilgisi(d: Dictionary) -> void:
 	if d["tur"] == "kervan":
 		var hedef: String = d.get("hedef_yer", "?")
 		_pencere_ac(d["ad"], "Senin kervanın · %d koruma\nSermaye: %d altın · Yük değeri: ~%d altın\nŞimdiye kadar getirdiği kâr: %d altın\nHedef: %s\nÇıkış fiyatlarıyla tahmini brüt kâr: %d altın" % [
-			Kampanya.toplam(d["birlik"]), int(d["sermaye"]), K.yuk_degeri(d), int(d.get("kar", 0)), hedef, int(d.get("tahmin", 0))], [["Tamam", _pencere_kapat]])
+			Kampanya.toplam(d["birlik"]), int(d["sermaye"]), K.yuk_degeri(d), int(d.get("kar", 0)), hedef, int(d.get("tahmin", 0))], [["Rota ver", _kervan_rotasi.bind(d, _pencere_kapat)], ["Tamam", _pencere_kapat]])
 		return
 	var dugmeler := [["Tamam", _pencere_kapat]]
 	var ek := ""
@@ -672,7 +672,7 @@ func yerlesim_ac(y: Dictionary) -> void:
 		if y["tur"] != "koy":
 			metin += "\nGarnizon: %d asker" % Kampanya.toplam(K.garnizon(y))
 		if y.has("atolye"):
-			metin += "\nAtölyen: %s%s" % [K.ATOLYELER[y["atolye"]][0], " (savaş yüzünden kapalı)" if K.atolye_kapali(y) else ""]
+			metin += "\nAtölyen: %s%s" % [K.ATOLYELER[y["atolye"]][0], " (%s yüzünden kapalı)" % K.atolye_kapali_nedeni(y) if K.atolye_kapali(y) else ""]
 		metin += "\n\nGönüllüler: %s" % birlik_metni(y["gonullu"])
 		if K.sehir_yonetilir(y):
 			dugmeler.append(["Şehir yönetimi", func(): _sehir_yonet(y), "kale"])
@@ -783,6 +783,9 @@ func _pazar_penceresi(y: Dictionary, kaydirma := 0) -> void:
 	var K = Kampanya
 	var o: Dictionary = K.oyuncu()
 	K.pazar_hazirla(y)
+	if K.Ticaret.pazar_engeli(y) != "":
+		_ambargo_penceresi(y)
+		return
 	var sehir: bool = K.satilabilir(y)
 	var bilgi := "Altın: %d  ·  Yük: %d/%d  ·  Katır: %d" % [K.altin, K.yuk_agirligi(o), K.kapasite(o), int(o.get("katir", 0))]
 	if not sehir:
@@ -808,19 +811,42 @@ func _pazar_penceresi(y: Dictionary, kaydirma := 0) -> void:
 		var alinir: bool = K.alinabilir(y, m)
 		if not sehir and not y["uretim"].has(m) and sende == 0:
 			continue
+		# Simge ve ad birlikte dokunulur: telefonda yalnız simge küçük kalıyordu
+		var hucre := MarginContainer.new()
+		hucre.custom_minimum_size = Vector2(u * 4.6, u * 0.8)
+		g.add_child(hucre)
+		var bak := Button.new()
+		bak.flat = true
+		bak.focus_mode = Control.FOCUS_NONE
+		bak.mouse_filter = Control.MOUSE_FILTER_PASS
+		var secilen: String = m
+		bak.pressed.connect(func(): _mal_penceresi(y, secilen, sc.scroll_vertical))
+		hucre.add_child(bak)
 		var satir := HBoxContainer.new()
+		satir.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		satir.add_theme_constant_override("separation", int(u * 0.15))
-		g.add_child(satir)
+		hucre.add_child(satir)
 		var cerceve := PanelContainer.new()
 		var cz := StyleBoxFlat.new()
 		cz.bg_color = Color(0, 0, 0, 0.35)
 		cz.set_corner_radius_all(int(u * 0.12))
 		cz.set_content_margin_all(u * 0.05)
 		cerceve.add_theme_stylebox_override("panel", cz)
-		cerceve.add_child(Ikon.kutu(m, u * 0.62))
+		cerceve.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var resim: Control = Ikon.kutu(m, u * 0.62)
+		resim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cerceve.add_child(resim)
 		satir.add_child(cerceve)
 		var ad := Label.new()
-		ad.text = K.MALLAR[m][0] + (" ★" if y["uretim"].has(m) else "")
+		ad.text = K.MALLAR[m][0] + (" (yerli)" if y["uretim"].has(m) else "")
+		var yon: float = K.Ticaret.egilim(y, m) if sehir else 1.0
+		if yon > 1.1:
+			ad.text += " ▲"
+		elif yon < 0.9:
+			ad.text += " ▼"
+		if K.Ticaret.talep_carpani(y, m) > 1.0:
+			ad.text += " · aranıyor"
+			ad.modulate = Tema.ALTIN_ACIK
 		ad.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		satir.add_child(ad)
 		var s := Label.new()
@@ -853,15 +879,116 @@ func _pazar_penceresi(y: Dictionary, kaydirma := 0) -> void:
 	alt.alignment = BoxContainer.ALIGNMENT_CENTER
 	alt.add_theme_constant_override("separation", int(u * 0.3))
 	v.add_child(alt)
+	if sehir:
+		_dugme(alt, "Rotalar", func(): _rota_penceresi(y, sc.scroll_vertical))
 	_dugme(alt, "Katır, araba, at ve ok", func():
 		var yer := sc.scroll_vertical
 		_agirlik_penceresi(y, func(): _pazar_penceresi(y, yer)))
 	_dugme(alt, "Geri", func(): yerlesim_ac(y))
 	var not_ := Label.new()
-	not_.text = "★ burada üretilir (ucuz). Yeşil fiyat ucuz, kırmızı pahalı. Çok alırsan fiyat yükselir, çok satarsan düşer."
+	not_.text = "Yerli mal burada üretilir. " + ("▲ pahalılaşıyor, ▼ ucuzluyor. Fiyat geçmişi için malın adına dokun. " if sehir else "") + "Çok alırsan fiyat yükselir, çok satarsan düşer."
 	not_.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	not_.add_theme_font_size_override("font_size", int(u * 0.27))
 	v.add_child(not_)
+
+func _ambargo_penceresi(y: Dictionary) -> void:
+	var K := Kampanya
+	var k: int = K.yer_krallik(y)
+	_pencere_ac("%s — Pazar kapalı" % y["ad"], K.Ticaret.pazar_engeli(y), [
+		["Kefaret öde · %d" % K.Ticaret.kefaret(k), func():
+			var h: String = K.Ticaret.kefaret_ode(k)
+			kisa_mesaj(h if h != "" else "%s pazarlarını açtı" % K.kr(k)["ad"])
+			_pazar_penceresi(y) if h == "" else yerlesim_ac(y)],
+		["Geri", func(): yerlesim_ac(y)]], 12.0)
+
+## Bir malın bu şehirdeki fiyat geçmişi, talebi ve imtiyazı
+func _mal_penceresi(y: Dictionary, m: String, kaydirma: int) -> void:
+	var K := Kampanya
+	var T := K.Ticaret
+	var v := _pencere_ac("%s · %s" % [K.MALLAR[m][0], y["ad"]], "", [], 13.0, true)
+	var c := FiyatCizgisi.new()
+	c.u = u
+	c.degerler = T.gecmis(y, m)
+	c.simdi = K.fiyat(y, m)
+	c.taban = float(K.MALLAR[m][1])
+	c.renk = Ikon.renk(m)
+	c.son_ara = K.gun() % T.ORNEK_ARA
+	c.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	if y["tur"] == "sehir":
+		v.add_child(c)
+	else:
+		c.free()
+	var l := Label.new()
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_size_override("font_size", int(u * 0.28))
+	l.text = "Bugün %d altın · olağan fiyatı %d · stok %d" % [int(K.fiyat(y, m)), int(K.MALLAR[m][1]), int(K._stok(y, m))]
+	if y["tur"] != "sehir":
+		l.text += "\nKöyde fiyat defteri tutulmaz."
+	if y["uretim"].has(m):
+		l.text += " · burada üretilir"
+	if T.talep_carpani(y, m) > 1.0:
+		l.text += "\nŞehir bu malı arıyor: fiyat %%%d yüksek, %d gün daha sürer." % [int(round((T.talep_carpani(y, m) - 1.0) * 100.0)), int(T.durum()["talep"][y["ad"]]["bitis"]) - K.gun()]
+	v.add_child(l)
+	var h := HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_theme_constant_override("separation", int(u * 0.3))
+	v.add_child(h)
+	if y["tur"] == "sehir":
+		var t = T.durum()["imtiyaz"].get(y["ad"])
+		if t != null:
+			l.text += "\n%s imtiyazın var: günde %d altın, %d gün kaldı%s." % [K.MALLAR[t["mal"]][0], T.imtiyaz_geliri(y["ad"]), int(t["bitis"]) - K.gun(), ", tekel kurdun" if T.tekel_derecesi(t["mal"]) >= T.TEKEL_SEHIR else ""]
+		else:
+			l.text += "\nİmtiyaz alırsan %d gün boyunca şehirdeki satışından pay gelir: bugünkü pazarla günde yaklaşık %d, toplam %d altın. Kendi satışın da %%6 fazla eder. Aynı malda üç şehir tekeldir: pay yarı yarıya artar ama krallıklar hoşlanmaz." % [T.IMTIYAZ_GUN, T.imtiyaz_tahmini(y, m), T.imtiyaz_tahmini(y, m) * T.IMTIYAZ_GUN]
+			_dugme(h, "İmtiyaz al · %d" % T.imtiyaz_bedeli(y, m), func():
+				var e: String = T.imtiyaz_al(y, m)
+				_mal_penceresi(y, m, kaydirma)
+				kisa_mesaj(e if e != "" else "İmtiyaz senin", 3.0))
+	_dugme(h, "Geri", func(): _pazar_penceresi(y, kaydirma))
+
+func _rota_penceresi(y: Dictionary, kaydirma: int) -> void:
+	var K := Kampanya
+	var v := _pencere_ac("%s — Rotalar" % y["ad"], "", [], 14.0, true)
+	var ic := _sutun(v, "Buradan alıp tanıdığın şehirlerde satmak")
+	var l: Array = K.Ticaret.rotalar(y, 8)
+	if l.is_empty():
+		_bos_satir(ic, "Şimdilik kârlı bir iş görünmüyor. Daha çok şehir gezdikçe rotalar artar.")
+	for r in l:
+		var h := _kart_kutusu(ic)
+		h.add_child(Ikon.kutu(r["mal"], u * 0.5))
+		var a := Label.new()
+		a.text = "%s → %s\nBurada %d altın · birim başına yaklaşık +%d · %d günlük yol" % [K.MALLAR[r["mal"]][0], r["yer"], r["al"], r["kar"], r["gun"]]
+		a.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		a.add_theme_font_size_override("font_size", int(u * 0.26))
+		h.add_child(a)
+	_bos_satir(ic, "Uzak şehrin fiyatı son duyduğundur; sen varana kadar değişebilir, çok satarsan düşer.")
+	_dugme(v, "Geri", func(): _pazar_penceresi(y, kaydirma))
+
+## Kervana iki şehirlik rota ver ya da serbest bırak
+func _kervan_rotasi(k: Dictionary, geri: Callable, ilk := "") -> void:
+	var K := Kampanya
+	var v := _pencere_ac("%s · Rota" % k["ad"], "", [], 13.0, true)
+	var r = k.get("rota")
+	var ic := _sutun(v, "Önce iki uçtan birini seç" if ilk == "" else "%s ile hangi şehir arasında" % ilk)
+	_bos_satir(ic, "Şu an: %s" % ("%s ile %s arasında" % [r[0], r[1]] if r is Array else "en kârlı pazarı kendi seçiyor"))
+	if r is Array and not K.Ticaret.rota_acik(k):
+		_bos_satir(ic, "Hat şimdilik kapalı (savaş ya da ambargo), kervan serbest çalışıyor.")
+	if ilk == "" and r is Array:
+		_dugme(ic, "Serbest bırak", func():
+			k.erase("rota")
+			_kervan_rotasi(k, geri))
+	var ref: Vector2 = k["konum"] if ilk == "" else K.yerlesim_bul(ilk)["konum"]
+	var l: Array = K.yerlesimler.filter(func(y): return y["tur"] == "sehir" and y["ad"] != ilk and not K.oyuncuya_dusman(K.yer_krallik(y)) and K.Ticaret.pazar_engeli(y) == "" and (y["konum"] as Vector2).distance_to(ref) <= 140.0)
+	l.sort_custom(func(a, b): return (a["konum"] as Vector2).distance_to(ref) < (b["konum"] as Vector2).distance_to(ref))
+	for y in l:
+		var ad: String = y["ad"]
+		_dugme(ic, "%s · %s" % [ad, K.kr(y["krallik"])["ad"]], func():
+			if ilk == "":
+				_kervan_rotasi(k, geri, ad)
+				return
+			var h: String = K.Ticaret.rota_ver(k, ilk, ad)
+			_kervan_rotasi(k, geri)
+			kisa_mesaj(h if h != "" else "Kervan bu hatta çalışacak", 3.0))
+	_dugme(v, "Geri", geri if ilk == "" else _kervan_rotasi.bind(k, geri))
 
 func _atolye_penceresi(y: Dictionary) -> void:
 	var K = Kampanya
@@ -873,7 +1000,7 @@ func _atolye_penceresi(y: Dictionary) -> void:
 		var adet: int = K.atolye_adet(y, tur)
 		var durum := "Günlük üretim %d/%d · Tahmini kâr %d altın" % [adet, K.ATOLYE_URETIM, K.atolye_kar(y, tur)]
 		if K.atolye_kapali(y):
-			durum = "Savaş yüzünden kapalı."
+			durum = "Savaş yüzünden kapalı." if K.atolye_kapali_nedeni(y) == "savaş" else K.Ticaret.pazar_engeli(y)
 		elif adet == 0:
 			durum = "Pazarda yeterli malzeme yok. Üretim durdu."
 		_pencere_ac("%s — %s" % [y["ad"], a[0]], "%s üretir%s.\n%s\n\nSatarsan %d altın alırsın." % [
@@ -1269,7 +1396,7 @@ func _birlik_karti(ebeveyn: Control, id: String, o: Dictionary, y: Dictionary, b
 	orta.add_theme_constant_override("separation", 0)
 	h.add_child(orta)
 	var ad := Label.new()
-	ad.text = "%s  %s" % [B.ad(id), "★" if B.komutan_mi(id) else "◆".repeat(kd + 1)]
+	ad.text = "%s  %s" % [B.ad(id), "Komutan" if B.komutan_mi(id) else "◆".repeat(kd + 1)]
 	ad.add_theme_font_override("font", Tema.kalin_font())
 	ad.add_theme_font_size_override("font_size", int(u * 0.28))
 	ad.add_theme_color_override("font_color", K.kr(B.kultur(id))["renk"].lightened(0.55))
@@ -1776,7 +1903,7 @@ func _krallik_penceresi() -> void:
 	for k in K.krallik_sayisi():
 		var kd: Dictionary = K.kr(k)
 		var ad := Label.new()
-		ad.text = kd["ad"] + (" (yıkıldı)" if not K.yasiyor(k) else "") + (" ★" if k == K.oyuncu_krallik else "")
+		ad.text = kd["ad"] + (" (yıkıldı)" if not K.yasiyor(k) else "") + (" (seninki)" if k == K.oyuncu_krallik else "")
 		ad.modulate = (kd["renk"] as Color).lerp(Color.WHITE, 0.45)
 		g.add_child(ad)
 		var toprak := Label.new()
@@ -1822,6 +1949,22 @@ func _krallik_gorusme(k: int, lord: Dictionary) -> void:
 		metin += "\nŞu an onlarla SAVAŞTASIN."
 	var dugmeler := []
 	var geri := func(): _krallik_gorusme(k, lord)
+	var T := Kampanya.Ticaret
+	if T.durum()["yasak"].has(k):
+		metin += "\nSana ambargo uyguluyorlar, pazarları kapalı."
+		if not Kampanya.oyuncuya_dusman(k): dugmeler.append(["Kefaret öde · %d" % T.kefaret(k), func():
+			var h: String = T.kefaret_ode(k)
+			geri.call()
+			kisa_mesaj(h if h != "" else "Ambargo kalktı")])
+	if K.statu == "kral" and k < 8:
+		var var_mi: bool = T.durum()["ambargo"].has(k)
+		if var_mi:
+			metin += "\nSen onlara ambargo uyguluyorsun: uzman malları tükeniyor, senin şehirlerinle ticaretleri kesik."
+		dugmeler.append(["Ambargoyu kaldır" if var_mi else "Ambargo koy (ilişki −10)", func():
+			var h: String = T.ambargo_degistir(k)
+			geri.call()
+			if h != "":
+				kisa_mesaj(h)])
 	var islem := func(sonuc: String, basari: String):
 		kisa_mesaj(sonuc if sonuc != "" else basari)
 		if is_instance_valid(HaritaSahne.ornek):
@@ -2271,6 +2414,7 @@ func ipucu_goster(ad: String, kutu: Control) -> void:
 			if toprak > 0: satirlar.append(["Topraklarının vergisi", "+%d" % toprak, Tema.YESIL])
 			if harac > 0: satirlar.append(["Himaye haracı", "+%d" % harac, Tema.YESIL])
 			if K.statu == "parali": satirlar.append(["Paralı asker ücreti", "+%d" % K.parali_ucret(), Tema.YESIL])
+			if K.Ticaret.gunluk_gelir() > 0: satirlar.append(["Ticaret imtiyazları", "+%d" % K.Ticaret.gunluk_gelir(), Tema.YESIL])
 			var hz: float = K.Yoldas.etki("hazinedar")
 			if hz > 0.0: satirlar.append(["Hazinedar", "+%d" % roundi(K.gunluk_gelir() * hz / (100.0 + hz)), Tema.YESIL])
 			satirlar.append(["Asker maaşları", "-%d" % K.gunluk_maas(), Tema.KIRMIZI])

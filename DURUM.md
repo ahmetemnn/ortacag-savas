@@ -1,5 +1,24 @@
 # Devam noktası
 
+**0.60.0 · claude/0.60-ticaret → geliştirme dalı, web yayını**
+
+- `kod/kampanya/ticaret.gd` (durum `Kampanya.ticaret`): 30 mal, üç günde bir fiyat defteri, talep dalgaları, rota önerileri, kervana iki uçlu hat, ambargo ve kefaret, imtiyaz ve üç şehirde tekel. Eski pazarlar yüklenince 30 mala genişler.
+- Talep primi stok doldukça söner (yığıp geri alma kazandırmaz). Hattının ucu kapanan kervan durmaz, serbest çalışır.
+- Gerçek 0.48 koduyla yazılmış kayıt 0.60'ta açıldı, 40 gün oynatıldı, yeniden kaydedildi. Godot 4.8 başsız testler hatasız. Telefon yok.
+- Bilinen denge notu: on yeni mal elle ticaret gelirini 0.59'a göre yaklaşık %80 artırdı (bot ölçümü); gerçek oyunda izlenecek.
+- Kullanıcı 0.60 bitince durulmasını istedi. 0.61'e kullanıcı söyleyince geçilir. PR #1 (eski ekonomi) hâlâ açık, incelenmedi.
+
+## Önceki devam noktası
+
+**0.59.0 · claude/0.59-komutanlar → geliştirme dalı**
+
+- `kod/oyun/komutan_zekasi.gd`: altı komutan huyu (atılgan, temkinli, kurnaz, kanatçı, nişancı, yedekçi); yedek, orman pususu ve sahte ricat. Pusudaki bölük ortaya çıkana dek haritalarda ve sancakta görünmez.
+- `AraziProfili.tepeler`: tek tepe ya da iki tepe arası geçit; yükseklik hasar farkı verir. Huyu gözcü, izci ya da önceki zafer gösterir ve hatırlanır.
+- İncelemede doğrulanan bulgular giderildi. Godot 4.8 başsız kişilik testi ve regresyonlar hatasız. Telefon yok.
+- Sıradaki: 0.60 otuz mal, fiyat geçmişi, rota, ambargo ve tekel; ardından web yayını.
+
+## Önceki devam noktası
+
 **0.58.0 · claude/0.58-yoldaslar → geliştirme dalı**
 
 - `kod/kampanya/yoldas.gd`, `yoldas_oykuleri.gd`: 25 yoldaş, on görev, sevdiği ve sevmediği işlere göre sadakat, yemin ve ayrılma, kişi başına iki bölüm öykü (50 karar). Görev 3 günde bir değişir; ayrılan 40 gün dönmez, döndüğünde öyküsü kaldığı yerdedir.

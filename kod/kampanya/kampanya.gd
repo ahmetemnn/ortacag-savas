@@ -18,6 +18,7 @@ var oyuncu_simge := 0
 var oyuncu_gorunus := {}  # yas (0 genç,1 orta,2 yaşlı), boy, irilik, ten (0-3), sac (0-4), bolum (0-4), renk3
 var oyuncu_hikaye := ""
 var oyuncu_koken := 7
+var ticaret: Dictionary = {}  # fiyat geçmişi, talep, ambargo, imtiyaz (Ticaret)
 var sifa: Dictionary = {}  # yaralılar, sargı, hekim, esir askerler (Sifa)
 var _savas_once: Dictionary = {}
 var ikmal: Dictionary = {}  # yorgunluk, ok, araba, yedek at, üs, sofra (Ikmal)
@@ -613,6 +614,7 @@ func yeni_oyun(bas: String, krallik := -1, hemen_kaydet := true) -> void:
 	kesif = {}
 	ikmal = {}
 	sifa = {}
+	ticaret = {}
 	altin = BASLANGICLAR[bas]["altin"]
 	saat = 8.0
 	_akis_yollari.clear()
@@ -1140,7 +1142,7 @@ func yenildi(o: Dictionary) -> void:
 func _kayit_verisi() -> Dictionary:
 	return {"meslek": meslek, "mizac": mizac, "ustalik": ustalik,
 		"yasa": yasa, "destek": destek, "oylama_gunu": oylama_gunu, "soy": soy, "es": es, "oyuncu_adi": oyuncu_adi, "oyuncu_model": oyuncu_model, "oyuncu_renk": oyuncu_renk, "oyuncu_renk2": oyuncu_renk2, "oyuncu_simge": oyuncu_simge,
-		"oyuncu_gorunus": oyuncu_gorunus, "oyuncu_hikaye": oyuncu_hikaye, "oyuncu_koken": oyuncu_koken, "gorevler": gorevler, "kesif": kesif, "ikmal": ikmal, "sifa": sifa,
+		"oyuncu_gorunus": oyuncu_gorunus, "oyuncu_hikaye": oyuncu_hikaye, "oyuncu_koken": oyuncu_koken, "gorevler": gorevler, "kesif": kesif, "ikmal": ikmal, "sifa": sifa, "ticaret": ticaret,
 		"ozet": {"ad": oyuncu_adi, "gun": gun(), "altin": altin, "asker": toplam(oyuncu()["birlik"]) if not ordular.is_empty() else 0, "baslangic": baslangic, "seviye": seviye},
 		"elci_gunleri": elci_gunleri, "muttefik": muttefik, "ittifak_sonu": ittifak_sonu,
 		"savaslar": savaslar, "iliski": iliski, "statu": statu, "kisisel_dusman": kisisel_dusman, "yikik": yikik, "oyuncu_krallik_adi": oyuncu_krallik_adi, "yoldaslar": yoldaslar,
@@ -1316,6 +1318,7 @@ func yukle(y := -1) -> bool:
 	kesif = _kesif_dogrula(d.get("kesif", {}))
 	ikmal = Ikmal.dogrula(d.get("ikmal", {}))
 	sifa = Sifa.dogrula(d.get("sifa", {}))
+	ticaret = Ticaret.dogrula(d.get("ticaret", {}))
 	Kesif.izler = []  # izler kayda yazılmaz: önceki yuvadan kalmasın
 	Kesif._iz_haber = {}
 	yiyecek = d["yiyecek"]
@@ -1426,7 +1429,7 @@ func savas_kurulumu(d: Dictionary) -> Dictionary:
 	var pusu := Kesif.pusuya_dustu(d)
 	if pusu:
 		db = maxf(0.2, db - 0.12)
-	return {"m_dal": Yoldas.savas_dallari(), "m_ok": Ikmal.ok_orani(o), "m_yorgun": Ikmal.yorgunluk_etkisi(), "pusu": pusu, "muttefik": o["birlik"].duplicate(), "dusman": d["birlik"].duplicate(),
+	return {"d_komutan": Komutan.kisilik(d), "m_dal": Yoldas.savas_dallari(), "m_ok": Ikmal.ok_orani(o), "m_yorgun": Ikmal.yorgunluk_etkisi(), "pusu": pusu, "muttefik": o["birlik"].duplicate(), "dusman": d["birlik"].duplicate(),
 		"uzman": {"suvari": Birlikler.karma(o, "suvari", 2), "atli_okcu": Birlikler.karma(o, "atli_okcu", 2)},
 		"m_kadro": Birlikler.savas_sirasi(o), "m_komutan": Birlikler.etkin_komutan(o),
 		"m_renk": renk(o), "d_renk": renk(d), "m_model": model(o), "d_model": model(d),
@@ -1710,6 +1713,7 @@ func gunluk_gelir() -> int:
 			g = floori(g * 0.5)
 	if statu == "parali":
 		g += parali_ucret()
+	g += Ticaret.gunluk_gelir()
 	return roundi(g * (1.0 + Yoldas.etki("hazinedar") / 100.0))
 
 func yiyecek_gunu() -> int:
@@ -2060,17 +2064,23 @@ const MALLAR := {
 	"yun": ["Yün", 30, 1], "kumas": ["Kumaş", 95, 1], "deri": ["Deri", 45, 1], "kurk": ["Kürk", 120, 1],
 	"kereste": ["Kereste", 25, 2], "comlek": ["Çömlek", 38, 1], "demir": ["Demir", 60, 2], "alet": ["Alet", 115, 1],
 	"silah": ["Silah", 240, 1], "zirh": ["Zırh", 330, 2], "baharat": ["Baharat", 210, 1], "ipek": ["İpek", 260, 1],
+	"komur": ["Kömür", 22, 2], "tas": ["Kesme taş", 34, 2], "ot": ["Şifalı ot", 65, 1], "mum": ["Balmumu", 58, 1], "kenevir": ["Kenevir", 26, 1],
+	"gumus": ["Gümüş", 190, 1], "yag": ["Zeytinyağı", 48, 1], "boya": ["Boya", 130, 1], "cam": ["Cam", 105, 1], "taki": ["Mücevher", 380, 1],
 }
 ## Arazinin ham ürünleri (köyler bunları üretir)
 const BIYOM_URUN := {
-	"ova": ["tahil", "uzum", "yun", "comlek"], "orman": ["kereste", "bal", "kurk", "deri"],
-	"dag": ["demir", "kurk", "peynir"], "kar": ["kurk", "demir", "peynir"], "col": ["baharat", "tuz", "uzum"],
-	"bozkir": ["deri", "yun", "peynir"], "kiyi": ["balik", "tuz", "kereste"], "volkan": ["demir", "tuz"],
+	"ova": ["tahil", "uzum", "yun", "comlek", "kenevir"], "orman": ["kereste", "bal", "kurk", "deri", "ot", "mum"],
+	"dag": ["demir", "kurk", "peynir", "tas", "gumus"], "kar": ["kurk", "demir", "peynir", "gumus"], "col": ["baharat", "tuz", "uzum", "yag", "boya"],
+	"bozkir": ["deri", "yun", "peynir", "ot"], "kiyi": ["balik", "tuz", "kereste", "yag"], "volkan": ["demir", "tuz", "komur", "tas"],
 }
 ## Krallık şehirlerinin işlenmiş ürünleri
 const SEHIR_URUN := [
 	["zirh", "sarap", "alet"], ["silah", "alet", "bira"], ["ipek", "baharat", "comlek"], ["kumas", "deri"],
 	["bira", "bal", "kumas"], ["silah", "balik"], ["silah", "zirh"], ["kumas", "sarap", "comlek"],
+]
+## 0.60 ile gelen şehir ürünleri (aynı sırayla); eski kayıtlara da eklenir.
+const SEHIR_URUN_EK := [
+	["mum"], ["gumus"], ["boya", "cam"], ["ot"], ["mum", "ot"], ["kenevir", "cam"], ["komur", "tas"], ["taki", "cam"],
 ]
 ## Atölyeler: ad, girdi (boş = yok), çıktı, kuruluş fiyatı
 const ATOLYELER := {
@@ -2094,6 +2104,8 @@ func _denge(y: Dictionary) -> float:
 ## Yerleşimin pazarını (ilk kez açılınca) kurar.
 func pazar_hazirla(y: Dictionary) -> void:
 	if y.has("stok") and y["stok"] is Dictionary and y.get("uretim") is Array:
+		if not y["stok"].has("komur"):
+			_pazar_genislet(y)
 		return
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(y["ad"])
@@ -2108,6 +2120,7 @@ func pazar_hazirla(y: Dictionary) -> void:
 	else:
 		# Oyuncunun kurduğu krallık (8) ya da sahipsiz şehir için dizin taşmasın
 		uretim.append_array(SEHIR_URUN[posmod(int(y["krallik"]), SEHIR_URUN.size())])
+		uretim.append_array(SEHIR_URUN_EK[posmod(int(y["krallik"]), SEHIR_URUN_EK.size())])
 		uretim.append(ham[r.randi() % ham.size()])
 	y["uretim"] = uretim
 	if y.get("stok") is Dictionary:
@@ -2116,6 +2129,22 @@ func pazar_hazirla(y: Dictionary) -> void:
 	for m in MALLAR:
 		stok[m] = _stok_hedefi(y, m) * r.randf_range(0.7, 1.3)
 	y["stok"] = stok
+
+## 0.59 ve öncesinin yirmi mallı pazarı otuz mala çıkar: eski stok ve üretim aynen kalır.
+func _pazar_genislet(y: Dictionary) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([y["ad"], "otuz"])
+	var yeni := MALLAR.keys().filter(func(m): return not y["stok"].has(m))
+	if y["tur"] == "sehir":
+		for m in SEHIR_URUN_EK[posmod(int(y["krallik"]), SEHIR_URUN_EK.size())]:
+			if not y["uretim"].has(m):
+				y["uretim"].append(m)
+	elif r.randf() < 0.45:
+		var ham: Array = BIYOM_URUN.get(biyom(y["konum"].x, y["konum"].y), []).filter(func(m): return yeni.has(m))
+		if not ham.is_empty():
+			y["uretim"].append(ham[r.randi() % ham.size()])
+	for m in yeni:
+		y["stok"][m] = _stok_hedefi(y, m) * r.randf_range(0.7, 1.3)
 
 func _stok_hedefi(y: Dictionary, m: String) -> float:
 	var d := _denge(y)
@@ -2140,7 +2169,11 @@ func _stok(y: Dictionary, m: String) -> float:
 
 func _stok_fiyati(y: Dictionary, m: String, s: float) -> float:
 	var d := _denge(y)
-	return float(MALLAR[m][1]) * clampf(pow((d + 4.0) / (maxf(s, 0.0) + 4.0), 0.45), FIYAT_ALT, FIYAT_UST)
+	# Talep primi stok doldukça söner: yığıp ertesi gün ucuza geri almak kazandırmaz.
+	var prim: float = Ticaret.talep_carpani(y, m)
+	if prim > 1.0:
+		prim = lerpf(prim, 1.0, clampf((maxf(s, 0.0) - d * 0.4) / d, 0.0, 1.0))
+	return float(MALLAR[m][1]) * clampf(pow((d + 4.0) / (maxf(s, 0.0) + 4.0), 0.45), FIYAT_ALT, FIYAT_UST) * prim
 
 func fiyat(y: Dictionary, m: String) -> float:
 	pazar_hazirla(y)
@@ -2163,17 +2196,19 @@ func alis_fiyati(y: Dictionary, m: String) -> int:
 ## Böylece al ve hemen geri sat her zaman zarar ettirir.
 func satis_fiyati(y: Dictionary, m: String) -> int:
 	pazar_hazirla(y)
-	return maxi(1, floori(_stok_fiyati(y, m, _stok(y, m) + 1.0) * satis_carpani()))
+	return maxi(1, floori(_stok_fiyati(y, m, _stok(y, m) + 1.0) * satis_carpani() * Ticaret.satis_payi(y, m)))
 
 ## Köylerde yalnız yerel ürünler alınır; şehirde her şey alınır ve satılır.
 func alinabilir(y: Dictionary, m: String) -> bool:
+	if Ticaret.pazar_engeli(y) != "":
+		return false
 	pazar_hazirla(y)
 	if y["tur"] == "koy" and not y["uretim"].has(m):
 		return false
 	return _stok(y, m) >= 1.0
 
 func satilabilir(y: Dictionary) -> bool:
-	return y["tur"] == "sehir"
+	return y["tur"] == "sehir" and Ticaret.pazar_engeli(y) == ""
 
 func yuk(o: Dictionary) -> Dictionary:
 	if not o.has("yuk"):
@@ -2259,21 +2294,30 @@ func yuk_kaybet(o: Dictionary, oran: float) -> int:
 ## Günlük pazar: üretim/tüketimle stoklar dengeye döner, sonra mal komşu pazarlara akar.
 const HavaProfili := preload("res://kod/oyun/hava.gd")
 
+var _yer_biyomu := {}
+
 func _pazar_gunu() -> void:
+	var iklimler := {}
 	_kultur_doygunluk = PackedFloat32Array()  # yeni günün stoklarıyla tembel yeniden hesap
 	for y in yerlesimler:
 		if not pazar_var(y) or not y.has("stok"):
 			continue
 		pazar_hazirla(y)
-		var konum: Vector2 = y["konum"]
-		var iklim := HavaProfili.durum(saat, biyom(konum.x, konum.y))
+		if not _yer_biyomu.has(y["ad"]):
+			_yer_biyomu[y["ad"]] = biyom(y["konum"].x, y["konum"].y)  # arazi değişmez
+		var b: String = _yer_biyomu[y["ad"]]
+		if not iklimler.has(b):
+			iklimler[b] = float(HavaProfili.durum(saat, b).uretim)
+		var stok: Dictionary = y["stok"]
+		var uretim: Array = y["uretim"]
+		var d := _denge(y)
+		var bol: float = d * 2.0 * iklimler[b]
+		var az := 0.0 if y["tur"] == "koy" else d * 0.4
 		for m in MALLAR:
-			var h := _stok_hedefi(y, m)
-			if y["uretim"].has(m):
-				h *= float(iklim.uretim)
 			var s := _stok(y, m)
-			y["stok"][m] = maxf(0.0, s + (h - s) * 0.12)
+			stok[m] = maxf(0.0, s + ((bol if m in uretim else az) - s) * 0.12)
 	ticaret_akisi()
+	Ticaret.gunluk()
 
 # ---- şehirler arası ticaret akışı
 # Köyler ham ürününü en yakın şehre gönderir; yakın şehirler arasında mal ucuzdan pahalıya
@@ -2434,52 +2478,79 @@ func _himaye_gunu() -> void:
 func akis_acik(a: Dictionary, b: Dictionary) -> bool:
 	var ka := yer_krallik(a)
 	var kb := yer_krallik(b)
-	return ka < 0 or kb < 0 or ka == kb or not savasta(ka, kb)
+	return ka < 0 or kb < 0 or ka == kb or (not savasta(ka, kb) and not Ticaret.yol_kapali(ka, kb))
 
 ## Bir gün boyunca komşu pazarlar arasında mal taşır. Toplam stok korunur.
 func ticaret_akisi() -> void:
 	var birim := 0.0
 	var kapali := 0
-	# Aynı kaynaktan çıkan tüm yollar günlük kotayı paylaşır.
-	var kalan: Dictionary = {}
 	var yollar := akis_yollari()
+	var mallar: Array = MALLAR.keys()
+	var n_mal := mallar.size()
+	# Fiyat oranı (taban = 1) ve günlük kota diziye alınır; üs alma yalnız stok değişince yinelenir.
+	var oran: Dictionary = {}
+	var kalan: Dictionary = {}  # aynı kaynaktan çıkan bütün yollar günlük kotayı paylaşır
+	var uretir: Dictionary = {}
 	for i in yerlesimler.size():
 		var y: Dictionary = yerlesimler[i]
 		if not pazar_var(y):
 			continue
 		pazar_hazirla(y)
-		kalan[i] = {}
-		for m in MALLAR:
-			kalan[i][m] = _stok(y, m) * AKIS_PAY
+		var o := PackedFloat32Array()
+		var k := PackedFloat32Array()
+		var u := PackedByteArray()
+		o.resize(n_mal)
+		k.resize(n_mal)
+		u.resize(n_mal)
+		var d := _denge(y) + 4.0
+		for m in n_mal:
+			var s := _stok(y, mallar[m])
+			o[m] = clampf(pow(d / (s + 4.0), 0.45), FIYAT_ALT, FIYAT_UST)
+			k[m] = s * AKIS_PAY
+		var t = Ticaret.durum()["talep"].get(y["ad"])
+		if t != null:
+			o[mallar.find(t["mal"])] *= float(t["carpan"])
+		for m in y["uretim"]:
+			u[mallar.find(m)] = 1
+		oran[i] = o
+		kalan[i] = k
+		uretir[i] = u
 	for yol in yollar:
-		var a: Dictionary = yerlesimler[yol[0]]
-		var b: Dictionary = yerlesimler[yol[1]]
+		var ai: int = yol[0]
+		var bi: int = yol[1]
+		var a: Dictionary = yerlesimler[ai]
+		var b: Dictionary = yerlesimler[bi]
 		if not akis_acik(a, b):
 			kapali += 1
 			continue
-		for m in MALLAR:
-			if yol[2] and not a["uretim"].has(m):
+		var oa: PackedFloat32Array = oran[ai]
+		var ob: PackedFloat32Array = oran[bi]
+		var tek: bool = yol[2]
+		var ua: PackedByteArray = uretir[ai]
+		var degisti := false
+		for m in n_mal:
+			var fark := ob[m] - oa[m]
+			if absf(fark) < AKIS_ESIK or (tek and (fark < 0.0 or ua[m] == 0)):
 				continue
-			var taban := float(MALLAR[m][1])
-			var fark := (_stok_fiyati(b, m, _stok(b, m)) - _stok_fiyati(a, m, _stok(a, m))) / taban
-			var kaynak := a
-			var hedef := b
-			if fark < 0.0:
-				if yol[2]:
-					continue
-				fark = -fark
-				kaynak = b
-				hedef = a
-			if fark < AKIS_ESIK:
-				continue
-			var ki: int = yol[0] if is_same(kaynak, a) else yol[1]
+			var ki := ai if fark > 0.0 else bi
+			fark = absf(fark)
 			var n := minf(minf((fark - AKIS_ESIK) * AKIS_KAT + 0.25, AKIS_AZAMI), kalan[ki][m])
 			if n < 0.05:
 				continue
+			var mal: String = mallar[m]
+			var taban := float(MALLAR[mal][1])
 			kalan[ki][m] -= n
-			kaynak["stok"][m] = _stok(kaynak, m) - n
-			hedef["stok"][m] = _stok(hedef, m) + n
+			var kaynak := a if ki == ai else b
+			var hedef := b if ki == ai else a
+			kaynak["stok"][mal] = _stok(kaynak, mal) - n
+			hedef["stok"][mal] = _stok(hedef, mal) + n
+			oa[m] = _stok_fiyati(a, mal, _stok(a, mal)) / taban
+			ob[m] = _stok_fiyati(b, mal, _stok(b, mal)) / taban
+			degisti = true
 			birim += n
+		if degisti:
+			oran[ai] = oa
+			oran[bi] = ob
 	son_akis = {"birim": birim, "kapali": kapali, "yol": yollar.size()}
 
 # ---- atölye
@@ -2517,7 +2588,13 @@ func atolye_kar(y: Dictionary, tur: String) -> int:
 	return roundi(tam * adet / ATOLYE_URETIM * (1.0 + perk("atolye_kar")))
 
 func atolye_kapali(y: Dictionary) -> bool:
-	return oyuncuya_dusman(yer_krallik(y))
+	return atolye_kapali_nedeni(y) != ""
+
+## "" açık, yoksa kısa neden
+func atolye_kapali_nedeni(y: Dictionary) -> String:
+	if oyuncuya_dusman(yer_krallik(y)):
+		return "savaş"
+	return "ambargo" if Ticaret.pazar_engeli(y) != "" else ""
 
 func atolye_kur(y: Dictionary, tur: String) -> String:
 	if y.has("atolye"):
@@ -2591,7 +2668,9 @@ func kervan_ticaret(k: Dictionary) -> void:
 		if s["tur"] == "sehir" and dd < en_d:
 			en_d = dd
 			y = s
-	if not y.is_empty():
+	# Ambargolu şehirde kervan yükünü indiremez, mal da alamaz
+	var kapali := not y.is_empty() and Ticaret.pazar_engeli(y) != ""
+	if not y.is_empty() and not kapali:
 		pazar_hazirla(y)
 		var yk := yuk(k)
 		for m in yk.keys():
@@ -2613,15 +2692,17 @@ func kervan_ticaret(k: Dictionary) -> void:
 	# Her ek birim kaynakta fiyatı artırır, hedefte düşürür.
 	var secenekler := []
 	var bos := kapasite(k) - yuk_agirligi(k)
+	var rotada := Ticaret.rota_denetle(k)
+	var uca_don: bool = rotada and not (y.get("ad", "") in k["rota"])  # hattından uzak kalan kervan uca yürür
 	for s in yerlesimler:
-		if s.tur != "sehir" or s == y or oyuncuya_dusman(s.krallik):
+		if s.tur != "sehir" or s == y or oyuncuya_dusman(s.krallik) or Ticaret.pazar_engeli(s) != "" or (rotada and not s.ad in k["rota"]):
 			continue
 		var uzaklik := (s.konum as Vector2).distance_to(k.konum)
-		if uzaklik > 140.0:
+		if uzaklik > 140.0 and not uca_don:
 			continue
 		pazar_hazirla(s)
 		var plan := {"adet": 0, "kar": 0, "maliyet": 0, "mal": ""}
-		if not y.is_empty() and not oyuncuya_dusman(y.krallik):
+		if not y.is_empty() and not kapali and not oyuncuya_dusman(y.krallik) and yuk(k).is_empty():
 			for m in MALLAR:
 				if _stok(y, m) < 2.0:
 					continue
@@ -3044,6 +3125,7 @@ func baris_teklif(k: int, harac_ode: bool) -> String:
 ## Oyuncu bir orduyu yendi: ilişkiler ve savaş yorgunluğu değişir.
 func oyuncu_yendi(d: Dictionary) -> void:
 	Yoldas.oldu("zafer", 1.0 if d["tur"] == "lord" else 0.4)
+	Kesif.komutan_tanindi(d)
 	if d.has("gorev"):
 		d["oyuncu_yendi"] = true
 		gorev_tamamla(d["gorev"])
@@ -3180,7 +3262,9 @@ const Kesif := preload("res://kod/kampanya/kesif.gd")
 const Birlikler := preload("res://kod/kampanya/birlikler.gd")
 const Ikmal := preload("res://kod/kampanya/ikmal.gd")
 const Sifa := preload("res://kod/kampanya/sifa.gd")
+const Ticaret := preload("res://kod/kampanya/ticaret.gd")
 const Yoldas := preload("res://kod/kampanya/yoldas.gd")
+const Komutan := preload("res://kod/oyun/komutan_zekasi.gd")
 
 ## Başka krallığın lordunu ikna et: toprağı az, krallığı yorgun olan daha kolay kabul eder.
 func ikna_sansi(d: Dictionary) -> float:

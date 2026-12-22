@@ -251,6 +251,9 @@ func baslat() -> void:
 		dao.emir = Birlik.Emir.SALDIR
 	_birlik_ekle(dusman_birlikleri, dao)
 	_plan_sec()
+	zeka = null
+	if _acik_arazi() and Zeka.KISILIK.has(kurulum.get("d_komutan", "")):
+		zeka = Zeka.new(self, kurulum["d_komutan"])
 	if kurulum.get("egitim", false):
 		ders = 0
 		ders_baslangic = oyuncu.global_position
@@ -522,7 +525,7 @@ func _piyade(takim: int, sayi: int, merkez: Vector3, yon: float, model: String, 
 		liste.append(a)
 	b.kur(liste, merkez, yon)
 	for a in liste:
-		a.global_position = b.yuva_konumu(a.yuva) + Vector3(randf_range(-0.2, 0.2), 0.1, randf_range(-0.2, 0.2))
+		a.global_position = Dunya.zemine(b.yuva_konumu(a.yuva) + Vector3(randf_range(-0.2, 0.2), 0.1, randf_range(-0.2, 0.2)))
 		a.rotation.y = yon
 	return b
 
@@ -559,7 +562,7 @@ func _atlilar(takim: int, sayi: int, merkez: Vector3, yon: float, model: String,
 		liste.append(a)
 	b.kur(liste, merkez, yon)
 	for a in liste:
-		a.global_position = b.yuva_konumu(a.yuva) + Vector3(0, 0.1, 0)
+		a.global_position = Dunya.zemine(b.yuva_konumu(a.yuva) + Vector3(0, 0.1, 0), 0.2)
 		a.rotation.y = yon
 	return b
 
@@ -585,7 +588,7 @@ func _okcular(takim: int, sayi: int, merkez: Vector3, yon: float, renk: Color, a
 		liste.append(o)
 	b.kur(liste, merkez, yon)
 	for o in liste:
-		o.global_position = b.yuva_konumu(o.yuva) + Vector3(randf_range(-0.3, 0.3), 0.1, randf_range(-0.3, 0.3))
+		o.global_position = Dunya.zemine(b.yuva_konumu(o.yuva) + Vector3(randf_range(-0.3, 0.3), 0.1, randf_range(-0.3, 0.3)))
 		o.rotation.y = yon
 	return b
 
@@ -593,6 +596,9 @@ func _okcular(takim: int, sayi: int, merkez: Vector3, yon: float, renk: Color, a
 
 ## Düşmanın savaş planı: 0 hücum, 1 savunma (kalkan duvarında bekler), 2 kanat (süvari bekler, sonra dolanır).
 var dusman_plani := 0
+const Zeka := preload("res://kod/oyun/komutan_zekasi.gd")
+## Kampanyadaki düşman komutanının kişiliği; yoksa null ve genel komutan çalışır.
+var zeka: Zeka = null
 var _komuta_sayac := 0.0
 
 ## Açık arazi komutanı: aynı türden iki karar arasında beklenen süre (sn).
@@ -645,14 +651,17 @@ func _canli_birlik(liste: Array, t: String) -> Birlik:
 
 ## Okçular tehdit altındaysa en kalabalık piyade önlerinde kalkan duvarı kurar;
 ## tehdit uzaklaşınca yeniden ilerler. Kararlar arasında bekleme süresi vardır.
-func _okculari_koru() -> void:
+func _okculari_koru(yakin := INF) -> void:
 	var okcular := _canli_birlik(dusman_birlikleri, "okcu")
-	var piyade := _canli_birlik(dusman_birlikleri, "piyade")
-	if okcular == null or piyade == null:
+	# Yedek kol çağrılmaz; mevzi tutan komutanın safı yerinden ayrılmaz (okçular zaten arkasındadır)
+	var piyade := _canli_birlik(dusman_birlikleri.filter(func(b): return not b.has_meta("yedek")), "piyade")
+	if okcular == null or piyade == null or (zeka != null and zeka.mevzide(piyade)):
 		return
 	var t := komutan_tehdidi(okcular.canli_merkez())
 	var tehdit: bool = t.kanat or t.atli < KORUMA_ATLI * float(zorluk_profili.get("tehdit", 1.0)) or t.yaya < KORUMA_YAYA * float(zorluk_profili.get("tehdit", 1.0))
 	if piyade.korunan == null:
+		if zeka != null and yakin < 7.0:
+			return  # göğüs göğüse gelmiş saf arkasını dönüp çekilmez
 		if tehdit and karar_hazir("koru"):
 			_karar_ver("koru")
 			piyade.okcu_koru(okcular)
@@ -718,6 +727,10 @@ func kanat_hedefi(suvari: Vector3) -> Vector3:
 		taraf = 1.0
 	return hedef + yan * taraf * 16.0 - ileri * 2.0
 
+## Oyuncuya gösterilebilen düşman birlikleri: pusudaki kol ortaya çıkana kadar yoktur.
+func gorunen_dusman() -> Array:
+	return dusman_birlikleri.filter(func(b): return not b.has_meta("gizli"))
+
 func _dusman_grubu(t: String) -> Array:
 	return dusman_birlikleri.filter(func(b): return b.tur == t)
 
@@ -751,6 +764,8 @@ func _plan_sec() -> void:
 		b.emir = Birlik.Emir.TUT if dusman_plani != 0 else Birlik.Emir.SALDIR
 
 func plan_adi() -> String:
+	if zeka != null:
+		return zeka.tanit()
 	if kurulum.has("t_takimlar"):
 		return "%s: %s · %s" % [kurulum.get("tur_adi", "Turnuva"), kurulum["t_aciklama"], kurulum["t_set_adi"]]
 	if kurulum.get("turnuva", false):
@@ -773,11 +788,14 @@ func _dusman_komutani() -> void:
 			yakin = minf(yakin, s.govde.global_position.distance_to(b.merkez))
 	var acik := _acik_arazi()
 	if acik:
-		_okculari_koru()
+		_okculari_koru(yakin)
+	if acik and zeka != null and zeka.adim(yakin):
+		_suvari_karari(yakin)
+		return
 	var kusatma: bool = dusman_plani == 3 and kurulum.get("kusatma", false)
 	var tehdit := kusatma_tehdidi() if kusatma else []
 	for b in piyadeler:
-		if b.korunan != null:
+		if b.korunan != null or b.has_meta("yedek"):
 			continue  # okçu koruması kendi manevrasını yürütür
 		if dusman_plani == 1 and b.emir == Birlik.Emir.TUT and (yakin < 9.0 or evre_suresi > 30.0):
 			b.emir = Birlik.Emir.ILERLE  # beklemekten vazgeç / üstüne gelene karşı çık
@@ -1184,6 +1202,12 @@ func _say() -> void:
 
 ## Her saniye: kayıp oranına göre moral; kaçanları savaş alanından çıkar.
 func _moral_tik() -> void:
+	# Güvenlik ağı: yamaçta sıkışıp zeminin altına geçen gövdeyi yüzeye çıkar
+	for x in Savasci.hepsi:
+		if x.canli() and x.govde.global_position.y < -4.0:
+			x.govde.global_position = Dunya.zemine(Vector3(clampf(x.govde.global_position.x, -40.0, 40.0), 0.5, clampf(x.govde.global_position.z, -38.0, 38.0)), 0.5)
+			if x.govde is CharacterBody3D:
+				x.govde.velocity = Vector3.ZERO
 	if kurulum.get("turnuva", false):
 		return  # turnuvada kimse kaçmaz
 	var canli := [muttefik_canli, dusman_canli]

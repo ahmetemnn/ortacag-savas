@@ -124,13 +124,16 @@ func ciz(h: Hud, s: Savas) -> void:
 		var a := clampf(p.x - AraziProfili.KOPRU_YARI.x, -42.0, 42.0)
 		var b := clampf(p.x + AraziProfili.KOPRU_YARI.x, -42.0, 42.0)
 		h.draw_line(nokta(Vector2(a, p.y)), nokta(Vector2(b, p.y)), Color("c2a071"), u * 4.0)
+	for t in Dunya.tepeler:
+		for i in 3:
+			h.draw_circle(nokta(Vector2(t.x, t.y)), t.z * (1.0 - i * 0.28) * u, Color(0.62, 0.56, 0.38, 0.28))
 	for e in Dunya.engeller:
 		if ALAN.has_point(e[0]):
 			h.draw_circle(nokta(e[0]), e[1] * u, Color("967451"))
 	if Dunya.kusatma != "":
 		h.draw_line(nokta(Vector2(-42, Dunya.SUR_Z)), nokta(Vector2(42, Dunya.SUR_Z)), Color("b5a898"), u * 2)
 	h.draw_rect(harita, ALTIN.darkened(0.45), false, 1.5)
-	for b in s.muttefik_birlikleri + s.dusman_birlikleri:
+	for b in s.muttefik_birlikleri + s.gorunen_dusman():
 		var dost := s.muttefik_birlikleri.has(b)
 		var renk := (ALTIN if b == secim else MAVI) if dost else KIZIL
 		for a in b.uyeler:

@@ -206,7 +206,7 @@ static func _ordular(a, sayfa: VBoxContainer) -> void:
 				mal += int(yk[m])
 			var ne: String = {"gez": "Yolda", "bekle": "Pazarda", "kac": "Kaçıyor"}.get(k.get("durum", ""), "Yolda")
 			var vv := _kart(a, _hucre(g3), Ikon.kutu("kervan", u * 0.7), k["ad"], "%s · %s yakınlarında" % [ne, Ansiklopedi._yakin_yer(k["konum"])],
-				[["Haritada göster", _goster(a, k["konum"])]])
+				[["Haritada göster", _goster(a, k["konum"])], ["Rota", a._kervan_rotasi.bind(k, func(): ac(a, "ordular"))]])
 			_kucuk(a, vv, "Sermaye %d altın · Yük %d / %d · Koruma %d asker" % [int(k.get("sermaye", 0)), mal, K.kapasite(k), Kampanya.toplam(k["birlik"])])
 			_kucuk(a, vv, "Sana getirdiği toplam kâr: %d altın" % int(k.get("kar", 0)), Tema.YESIL)
 
@@ -252,7 +252,7 @@ static func _topraklar(a, sayfa: VBoxContainer) -> void:
 			var girdi: String = K.MALLAR[ab[1]][0] if ab[1] != "" else "girdi yok"
 			_kucuk(a, vv, "%s → %s" % [girdi, K.MALLAR[ab[2]][0]])
 			if kapali:
-				_kucuk(a, vv, "Kapalı: bu krallık sana düşman", Tema.KIRMIZI)
+				_kucuk(a, vv, "Kapalı: bu krallık sana %s" % ("düşman" if K.atolye_kapali_nedeni(y) == "savaş" else "ambargo koydu"), Tema.KIRMIZI)
 			else:
 				var kar := int(y.get("atolye_son", 0))
 				_kucuk(a, vv, "Dünkü kâr: %d altın" % kar, Tema.YESIL if kar > 0 else Tema.SOLUK)
@@ -267,6 +267,8 @@ static func _gelir(a, sayfa: VBoxContainer) -> void:
 			gelir.append(["%s vergisi" % y["ad"], int(K.vergi_geliri(y))])
 		elif K.himayede(y):
 			gelir.append(["%s haracı" % y["ad"], int(K.himaye_geliri(y))])
+	for ad in K.Ticaret.durum()["imtiyaz"]:
+		gelir.append(["%s imtiyazı" % ad, K.Ticaret.imtiyaz_geliri(ad)])
 	if K.statu == "parali":
 		gelir.append(["Paralı asker ücreti", K.parali_ucret()])
 	for y in K.yerlesimler:

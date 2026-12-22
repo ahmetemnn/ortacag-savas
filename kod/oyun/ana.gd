@@ -4,7 +4,7 @@ extends Node3D
 ## Otomatik test: `godot -- --otomatik=klasor` ile çalıştırılırsa oyuncu kendi kendine
 ## dövüşür ve belirli anlarda ekran görüntüsü kaydedilir.
 
-const SURUM := "0.58.0"
+const SURUM := "0.60.0"
 ## Ana menüden nasıl gelindi: "" (doğrudan), "hizli", "ozel"
 static var mod := ""
 static var ozel_kurulum := {}
@@ -89,6 +89,9 @@ func _ready() -> void:
 	if kampanya_savasi and Kampanya.aktif and not Dunya.arena and Dunya.kusatma == "":
 		var konum: Vector2 = Kampanya.oyuncu().get("konum", Vector2.ZERO)
 		tohum = AraziProfili.sefer_tohumu(konum, Dunya.biyom)
+	Dunya.tepeler.clear()
+	if tohum != 7:
+		Dunya.tepeler.assign(AraziProfili.tepeler(tohum, Dunya.biyom))
 	dunya.kur(tohum)
 	if kampanya_savasi:
 		dunya.kampanya_isigi(Kampanya.saat)

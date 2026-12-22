@@ -7,3 +7,4 @@
 5. Kodla beraber notları geliştirme dalına kaydet. GitHub dal ucunu ve değişen dosyaları doğrula. Eşzamanlı değişiklikleri ezme. Yeni dal açıldıysa kullanıcıya dal adını bildir.
 6. Türkçe ve kısa rapor ver. Değişikliği, test sonucunu, kalan riski ve GitHub bağlantısını paylaş. Derleme, GitHub kaydı ve canlı yayın durumlarını ayrı belirt.
 7. Projeyi tek başına Claude yürütür. Geliştirme `claude/` dallarında yapılır, testten sonra PR ile `codex/0.50-dunya-haritasi` geliştirme dalına birleştirilir. `main`, yayın, iş akışları ve sırlar yalnız kullanıcının açık isteğiyle değişir.
+8. Kullanıcı iPhone'da web sürümünü oynar. APK çıkarma. Her onuncu sürümde (0.60, 0.70, 0.80…) testten sonra web sürümünü `ahmetemnn/ortacag-savas-oyna` deposuna yayımla. Diğer sürümlerde yayın yapma.

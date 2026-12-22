@@ -565,7 +565,7 @@ func _goster() -> void:
 	_kaydir.scroll_vertical = 0
 	var noktalar := ""
 	for i in ADIMLAR.size():
-		noktalar += "● " if i <= _adim else "○ "
+		noktalar += "◆ " if i <= _adim else "· "
 	_adim_etiket.text = "Adım %d / %d · %s      %s" % [_adim + 1, ADIMLAR.size(), ADIMLAR[_adim], noktalar]
 	_ileri.text = "Maceraya başla" if _adim == ADIMLAR.size() - 1 else "İleri"
 	_geri.text = "Ana menü" if _adim == 0 else "Geri"
