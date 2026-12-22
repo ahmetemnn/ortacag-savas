@@ -1,5 +1,13 @@
 # Devam noktası
 
+**0.71.0 · claude/0.71-beceri-yetenek → geliştirme dalı**
+
+- `kod/kampanya/beceri.gd`: dokuz yeni beceri (savunma, atletizm, levazım, gizlilik, izcilik, kuşatma, söz ustalığı, idare, zanaat) ve 48 yeni yetenek; toplam 18 beceri, 120 yetenek, özellik başına üç beceri.
+- Yeni beceriler sıfırdan başlar, sıfırken hiçbir hesabı değiştirmez. Gelişim ekranı her becerinin o anki etkisini ve nasıl geliştiğini yazar.
+- 0.70 web'de yayımlandı (f51f2a8). Telefon yok. Sıradaki: 0.72 evlilik, çocuk, soy ağacı, yaşlanma ve miras.
+
+## Önceki devam noktası
+
 **0.70.0 · claude/0.70-kultur-gecmis → geliştirme dalı, web yayını**
 
 - `kod/kampanya/gecmis.gd`: on geçmiş (köylü, avcı, tüccar, paralı asker, haydut, demirci, soylu, sürgün prens, yoksul şövalye, göçebe) ve sekiz kültür özelliği. `Kampanya.gecmis` boşsa (eski kayıt) hiçbir etkisi yoktur; `bas` alanı eski dört başlangıç türüne bağlar.

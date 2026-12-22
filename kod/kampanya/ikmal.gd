@@ -250,7 +250,8 @@ static func yuru(dt: float, yuruyor: bool, b: String, konakta: bool, kampta: boo
 		var c := 1.5 if s < 5.0 or s > 21.0 else 1.0
 		if b in ["orman", "dag", "kar", "col", "volkan"]:
 			c *= 1.2
-		y += YORGUN_YURU * c * dt * (1.0 - 0.4 * float(binekli(Kampanya.oyuncu())) / maxf(1.0, Kampanya.toplam(Kampanya.oyuncu()["birlik"])))
+		Kampanya.yetenek_kazan("atletizm", dt * 0.12)
+		y += YORGUN_YURU * Kampanya.Beceri.yorgunluk() * c * dt * (1.0 - 0.4 * float(binekli(Kampanya.oyuncu())) / maxf(1.0, Kampanya.toplam(Kampanya.oyuncu()["birlik"])))
 	else:
 		y -= dt * (8.0 if konakta else (6.0 if kampta else 3.0))
 	d["yorgun"] = clampf(y, 0.0, 100.0)

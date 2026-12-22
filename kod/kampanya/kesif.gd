@@ -103,7 +103,7 @@ static func gorus() -> float:
 	var K := Kampanya
 	var p: Vector2 = K.oyuncu()["konum"]
 	var h := float(K.HavaProfili.durum(K.saat, K.biyom(p.x, p.y)).gorus)
-	return GORUS * lerpf(0.75, 1.0, h) * (1.0 + K.Yoldas.etki("izci") / 100.0)
+	return GORUS * lerpf(0.75, 1.0, h) * (1.0 + K.Yoldas.etki("izci") / 100.0) * K.Beceri.gorus()
 
 ## Oyuncu yürüdükçe: sis açılır, görüşe giren kalıntı ve kamplar bulunur. Bulunanların adlarını döndürür.
 static func guncelle() -> Array:
@@ -129,6 +129,7 @@ static func guncelle() -> Array:
 			K.haber("Gün %d: Gizli bir haydut kampı bulundu." % K.gun())
 	if not bulunan.is_empty():
 		K.Yoldas.oldu("kesif", minf(1.0, 0.4 * bulunan.size()))
+		K.yetenek_kazan("izcilik", 3.0 * bulunan.size())
 	return bulunan
 
 static func _goz_onunde(p: Vector2, oran: float, r: float) -> bool:

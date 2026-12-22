@@ -1556,7 +1556,10 @@ func savas_sec(d: Dictionary, nasil: String) -> void:
 			var once_o: Dictionary = {"birlik": o["birlik"].duplicate()}
 			var d_once: Dictionary = d["birlik"].duplicate()
 			K._savas_once = K.Sifa.cek(o)
-			var kazandi: bool = K.otomatik_coz(o, d, 0.72 if K.Kesif.pusuya_dustu(d) else 1.0)
+			var pusu: bool = K.Kesif.pusuya_dustu(d)
+			var kazandi: bool = K.otomatik_coz(o, d, 0.72 if pusu else 1.0)
+			if pusu and kazandi:
+				K.yetenek_kazan("gizlilik", 12.0)
 			K.Ikmal.savas_bitti(once_o, once_d, kazandi)
 			K.yetenek_kazan("taktik", 6.0 + once_d * 0.4)
 			var metin := ""

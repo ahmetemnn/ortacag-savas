@@ -3019,7 +3019,9 @@ func _model_kutusu(ebeveyn: Control, boyut: Vector2) -> void:
 	tw.tween_property(doner, "rotation:y", 0.5 + TAU, 14.0).from(0.5)
 
 const YETENEK_SIMGE := {"tek_el": "kilic", "iki_el": "ikiel", "mizrak": "mizrak", "okculuk": "yay", "binicilik": "atli",
-	"liderlik": "moral", "ticaret": "altin", "taktik": "taktik", "hekimlik": "hekim"}
+	"liderlik": "moral", "ticaret": "altin", "taktik": "taktik", "hekimlik": "hekim",
+	"savunma": "kalkan", "atletizm": "e_cizme", "levazim": "yiyecek", "gizlilik": "e_pelerin", "izcilik": "harita",
+	"kusatma": "kale", "soz": "el", "idare": "sehir", "zanaat": "demirci"}
 
 func _yetenek_penceresi() -> void:
 	Gelisim.ac(self)
