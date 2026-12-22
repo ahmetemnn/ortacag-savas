@@ -3627,7 +3627,7 @@ func yetenek_kazan(ad: String, xp: float) -> void:
 	if xp <= 0.0:
 		return
 	var l := yetenek_al(ad)
-	var x: float = float(yetenek_xp.get(ad, 0.0)) + xp * ogrenme_hizi(ad)
+	var x: float = float(yetenek_xp.get(ad, 0.0)) + xp * ogrenme_hizi(ad) * (1.0 + perk("ogrenme"))
 	var gerek := 8.0 + l * 0.6
 	while x >= gerek and l < YETENEK_SINIRI:
 		x -= gerek
@@ -3775,7 +3775,7 @@ func bekleyen_perk() -> int:
 
 ## Seçilen yetenek ağacı etkilerinin toplamı
 func perk(etki: String) -> float:
-	var t := 0.0
+	var t := Esyalar.yadigar_etkisi(etki)
 	for y in perk_secim:
 		var a: Array = perk_secim[y]
 		for i in a.size():
@@ -3949,8 +3949,8 @@ func dukkan(y: Dictionary) -> Dictionary:
 		var st := {}
 		var zengin := refah(y) / 4000.0
 		var ust := clampi(1 + int(zengin * 2.6), 2, 4)
-		for i in randi_range(9, 13):
-			var id := Esyalar.rastgele(1, ust)
+		for i in randi_range(12, 17):
+			var id := Esyalar.rastgele(1, ust, [], bolge(y["konum"].x, y["konum"].y), clampf(zengin - 0.6, -0.5, 0.5))
 			if id != "":
 				st[id] = int(st.get(id, 0)) + 1
 		y["dukkan"] = st
@@ -3982,6 +3982,8 @@ func esya_satin_al(y: Dictionary, id: String) -> String:
 	return ""
 
 func esya_sat(y: Dictionary, id: String) -> String:
+	if Esyalar.yadigar_mi(id):
+		return "Yadigâr satılmaz"
 	if not esya_eksilt(id):
 		return "Envanterde yok"
 	var f := esya_satis_fiyati(id)
@@ -4003,10 +4005,14 @@ func ganimet_esyasi(d: Dictionary) -> Array:
 	var adet := clampi(int(n / 8.0 + randf() * 1.5), 0, 3)
 	var ust := 2 if d["tur"] == "haydut" else (3 if d["tur"] != "lord" or n < 40 else 4)
 	for i in adet:
-		var id := Esyalar.rastgele(1, ust)
+		var id := Esyalar.rastgele(1, ust, [], int(d.get("krallik", -1)), 0.5 if d["tur"] == "lord" else -0.3)
 		if id != "":
 			esya_ekle(id)
-			adlar.append(Esyalar.ad(id))
+			adlar.append(Esyalar.tam_ad(id))
+	if d["tur"] == "lord":
+		var y := Esyalar.yadigar_bul(0.02)
+		if y != "":
+			haber("Gün %d: %s" % [gun(), y])
 	return adlar
 
 # ---------------------------------------------------------------- ekipman
@@ -4249,10 +4255,13 @@ func _turnuva_kazanildi(t: Dictionary, taban: int) -> String:
 	var metin := "%s %s turnuvasını kazandın.\nÖdül: %d altın%s · +%d ün" % ["BÜYÜK ŞAMPİYON!" if buyuk else "TURNUVA ŞAMPİYONU!", t["yer"], odul, (" (bahsin 4 katı dahil)" if t["bahis"] > 0 else ""), unu]
 	if atilan > 0:
 		metin += "\nSeyirci ilgisi %%%d: arenaya %d altın attılar." % [ilgi, atilan]
-	var armagan := Esyalar.rastgele(3, 4)
+	var armagan := Esyalar.rastgele(3, 4, [], -1, 1.0)
 	if armagan != "":
 		esya_ekle(armagan)
-		metin += "\nArmağan: %s (envanterine eklendi)" % Esyalar.ad(armagan)
+		metin += "\nArmağan: %s (envanterine eklendi)" % Esyalar.tam_ad(armagan)
+	var yadigar := Esyalar.yadigar_bul(1.0) if buyuk else ""
+	if yadigar != "":
+		metin += "\n" + yadigar
 	haber("Gün %d: %s turnuvasını kazandın!" % [gun(), t["yer"]])
 	return metin
 

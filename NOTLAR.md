@@ -1061,3 +1061,11 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 - Satış fiyatı malzeme ve işçilikten türer (`_masraf`): özel eşyanın satışına ticaret payı eklenmez. Zanaat ve ticaret 150 iken en iyi satış/gider oranı 1,05 ölçüldü.
 - Nadir malzeme lord yenince %12, gizli kamp yakınca %30, kalıntıda iyi seçimle %22 olasılıkla bulunur.
 - Kuşanırken dolu silah yuvalarında aynı türün yerine geçilir; eskiden yeni yay ilk yuvadaki kılıcı indiriyordu.
+
+### 0.86.0 · Eşya kataloğu
+- Eşya kimliği "kilic#4": kök + nitelik (0 kaba … 5 şaheser). Eki olmayan eşya "İyi"dir, eski kayıtlar böyle okunur. At, ok ve yadigârın niteliği yoktur.
+- `Esyalar.LISTE` ve `Katalog.LISTE` kimlikleri kayıtlarda durur: satır silinmez, kimlik değişmez. Bütün kimlikler `Esyalar.hepsi()`.
+- `rastgele()` türlerin eski paylarını korur; yoksa at, ok ve pelerin dükkânda yarıya iniyordu.
+- Eritme kazancı liste fiyatının %40'ıyla sınırlı (bütün indirimler birikse de kâr çıkmaz). Ocaktaki nadir mızrak, yay ve kalkan değerleri yeni kataloğa göre yükseldi.
+- Test aracı: çalışan testlerin geçici kayıt klasörünü silmek "kayda geçer" hataları üretir; `XDG_DATA_HOME` klasörünü yalnız o koşu silmeli.
+- 10.000 günlük iki dünya koşusu sürüyor; 3650. günde ikisinde de tutarlılık hatası yok, en büyük krallık 80 surlu yerin 21'ini tutuyor.

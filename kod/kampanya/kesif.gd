@@ -386,6 +386,9 @@ static func kamp_yikildi(no: int) -> void:
 	var nadir: String = K.Demirci.bul(0.3)
 	if nadir != "":
 		K.haber("Gün %d: %s" % [K.gun(), nadir])
+	var yadigar := Esyalar.yadigar_bul(0.04)
+	if yadigar != "":
+		K.haber("Gün %d: %s" % [K.gun(), yadigar])
 
 # ---------------------------------------------------------------- kalıntı seçimleri
 
@@ -433,6 +436,9 @@ static func nokta_sec(n: Dictionary, i: int) -> String:
 	var iyi := s.size() < 6 or randi() % 100 < int(s[3])
 	var etki: Dictionary = s[2] if iyi else s[5]
 	var nadir: String = Kampanya.Demirci.bul(0.22) if iyi else ""
+	var yadigar := Esyalar.yadigar_bul(0.08) if iyi else ""
+	if yadigar != "":
+		nadir += ("\n" if nadir != "" else "") + yadigar
 	return String(s[1] if iyi else s[4]) + etki_uygula(etki, n["konum"]) + ("\n" + nadir if nadir != "" else "")
 
 ## Onarılan kervansaraylar kervan kârını kalıcı artırır (her biri %5, en çok %20).

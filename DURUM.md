@@ -1,5 +1,14 @@
 # Devam noktası
 
+**0.86.0 · claude/0.86-esyalar → geliştirme dalı**
+
+- Katalog 250 eşyaya çıktı (`esya_katalogu.gd`), sekiz kültürün kendi işi var. Altı nitelik: kimliğin sonundaki "#n" eki. Dükkân ve ganimette yörenin işi öne çıkar.
+- On yadigâr ve yeni "Yadigâr" yuvası: kalıntıda, haydut kampında, lord yenince ve büyük şampiyonada bulunur; satılmaz, etkisi `Kampanya.perk()` toplamına girer.
+- Silahçı penceresinde Al düğmesi 16:9 ekranda dışarı taşıyordu, düzeldi.
+- Test: `esya_test` 6375 denetim, 0 hata. Telefonda denenmedi. Sıradaki: 0.87 haydutluk, aranma, sığınak, ödül, paralı askerlik ve af.
+
+## Önceki devam noktası
+
 **0.85.0 · claude/0.85-demircilik → geliştirme dalı**
 
 - Şehirlerde demirci ocağı: dokuz tür, demir, çelik ve beş nadir malzeme, denge, süs; altı nitelik zanaat becerisine göre çıkar. Eşyaya ad verilir, zaferle nam kazanır, metal eşya eritilir.

@@ -3,16 +3,25 @@ class_name Esyalar
 ## Değer türe göre: zırh parçalarında zırh puanı, silahlarda hasar çarpanı, kalkanda
 ## dayanıklılık, okta ok sayısı, atta hız çarpanı, eyerde at zırhı.
 
-const YUVALAR := ["bas", "govde", "eldiven", "bacak", "pelerin", "silah1", "silah2", "silah3", "silah4", "at", "eyer"]
+const YUVALAR := ["bas", "govde", "eldiven", "bacak", "pelerin", "silah1", "silah2", "silah3", "silah4", "at", "eyer", "yadigar"]
 const YUVA_ADI := {"bas": "Baş", "govde": "Gövde", "eldiven": "Eldiven", "bacak": "Bacak", "pelerin": "Pelerin",
-	"silah1": "Silah 1", "silah2": "Silah 2", "silah3": "Silah 3", "silah4": "Silah 4", "at": "At", "eyer": "Eyer"}
+	"silah1": "Silah 1", "silah2": "Silah 2", "silah3": "Silah 3", "silah4": "Silah 4", "at": "At", "eyer": "Eyer", "yadigar": "Yadigâr"}
 const YUVA_SIMGE := {"bas": "e_migfer", "govde": "e_govde", "eldiven": "e_eldiven", "bacak": "e_bacak", "pelerin": "e_pelerin",
-	"silah1": "e_kilic", "silah2": "e_kalkan", "silah3": "e_yay", "silah4": "e_ok", "at": "e_at", "eyer": "e_eyer"}
+	"silah1": "e_kilic", "silah2": "e_kalkan", "silah3": "e_yay", "silah4": "e_ok", "at": "e_at", "eyer": "e_eyer", "yadigar": "taki"}
 const SILAH_TURLERI := ["tek_el", "iki_el", "mizrak", "kalkan", "yay", "ok"]
 const TUR_ADI := {"bas": "Miğfer", "govde": "Gövde zırhı", "eldiven": "Eldiven", "bacak": "Bacak zırhı", "pelerin": "Pelerin",
 	"tek_el": "Tek elli silah", "iki_el": "İki elli silah", "mizrak": "Mızrak", "kalkan": "Kalkan", "yay": "Yay", "ok": "Ok",
-	"at": "At", "eyer": "Eyer"}
+	"at": "At", "eyer": "Eyer", "yadigar": "Yadigâr"}
 const KADEME_RENK := [Color(0.75, 0.72, 0.66), Color(0.55, 0.85, 0.5), Color(0.45, 0.7, 1.0), Color(0.85, 0.55, 1.0), Color(1.0, 0.72, 0.3)]
+
+## 0.86: genişletilmiş katalog ve nitelikler. Nitelik kimliğin sonunda durur ("kilic#4"); eki olmayan eşya "İyi"dir.
+const Katalog := preload("res://kod/kampanya/esya_katalogu.gd")
+const Demirci := preload("res://kod/kampanya/demirci.gd")
+const IYI := 2
+const NITELIKSIZ := ["at", "ok", "yadigar"]
+## Rastgele çıkan eşyanın nitelik ağırlıkları
+const NITELIK_AGIRLIK := [16.0, 28.0, 34.0, 14.0, 6.5, 1.5]
+const KADEME_YAZI := ["", "I", "II", "III", "IV"]
 
 ## id -> [ad, tür, kademe, fiyat, ağırlık, değer, simge]
 const LISTE := {
@@ -66,10 +75,59 @@ const LISTE := {
 
 ## Katalog satırı; oyuncunun dövdüğü eşyalar (0.85) aynı biçimde okunur.
 static func _satir(id: String) -> Array:
-	return LISTE[id] if LISTE.has(id) else Kampanya.Demirci.satir(id)
+	if LISTE.has(id):
+		return LISTE[id]
+	if id.begins_with("ozel:"):
+		return Demirci.satir(id)
+	if _nitelikli.has(id):
+		return _nitelikli[id]
+	var t := _taban(kok(id)).duplicate()
+	var n := nitelik(id)
+	if n != IYI:
+		var d := float(t[5])
+		# Hasarda 1'in üstündeki pay, zırhta bütün değer ölçeklenir; küçük sabit pay ucuz silahta da fark yaratır.
+		t[5] = snappedf(d + (maxf(d - 1.0, 0.0) + 0.12) * (Demirci.HASAR_PAYI[n] - 1.0), 0.01) if d < 2.0 else snappedf(d * Demirci.ZIRH_PAYI[n], 0.1)
+		t[3] = roundi(t[3] * Demirci.FIYAT_PAYI[n])
+	_nitelikli[id] = t
+	return t
+
+static var _nitelikli := {}
+
+static func _taban(k: String) -> Array:
+	if LISTE.has(k):
+		return LISTE[k]
+	if Katalog.LISTE.has(k):
+		return Katalog.LISTE[k]
+	var y: Array = Katalog.YADIGAR[k]
+	return [y[0], "yadigar", 4, 0, 0.1, 0.0, "taki"]
+
+## Nitelik eki atılmış katalog kimliği
+static func kok(id: String) -> String:
+	return id.get_slice("#", 0)
+
+static func nitelik(id: String) -> int:
+	if id.begins_with("ozel:"):
+		return int(Demirci.kayit(id)["nitelik"])
+	return int(id.get_slice("#", 1)) if "#" in id else IYI
+
+static func nitelikli(k: String, n: int) -> String:
+	return k if n == IYI or tur(k) in NITELIKSIZ else "%s#%d" % [k, n]
+
+static func yadigar_mi(id: String) -> bool:
+	return Katalog.YADIGAR.has(id)
+
+## Haberlerde: "Ay eğrisi (Seçkin)"
+static func tam_ad(id: String) -> String:
+	return ad(id) + (" (%s)" % Demirci.NITELIK[nitelik(id)].to_lower() if "#" in id else "")
 
 static func var_mi(id: String) -> bool:
-	return LISTE.has(id) or Kampanya.Demirci.ozel_mi(id)
+	if LISTE.has(id) or Katalog.LISTE.has(id) or Katalog.YADIGAR.has(id):
+		return true
+	if "#" in id:
+		var k := kok(id)
+		var n := id.get_slice("#", 1)
+		return (LISTE.has(k) or Katalog.LISTE.has(k)) and n in ["0", "1", "3", "4", "5"] and id.count("#") == 1 and not _taban(k)[1] in NITELIKSIZ
+	return Demirci.ozel_mi(id)
 
 static func ad(id: String) -> String:
 	return _satir(id)[0]
@@ -93,8 +151,8 @@ static func simge(id: String) -> String:
 	return _satir(id)[6]
 
 static func renk(id: String) -> Color:
-	if Kampanya.Demirci.ozel_mi(id):
-		return Kampanya.Demirci.NITELIK_RENK[Kampanya.Demirci.kayit(id)["nitelik"]]
+	if not tur(id) in NITELIKSIZ:
+		return Demirci.NITELIK_RENK[nitelik(id)]
 	return KADEME_RENK[clampi(kademe(id), 0, 4)]
 
 ## Eşya bu yuvaya takılabilir mi?
@@ -106,30 +164,100 @@ static func yuvaya_uyar(id: String, yuva: String) -> bool:
 
 ## Kısa değer açıklaması
 static func aciklama(id: String) -> String:
-	return _deger_yazisi(id) + (" · " + Kampanya.Demirci.aciklama(id) if Kampanya.Demirci.ozel_mi(id) else "")
+	if yadigar_mi(id):
+		return Katalog.YADIGAR[id][3]
+	if Demirci.ozel_mi(id):
+		return _deger_yazisi(id) + " · " + Demirci.aciklama(id)
+	return "%s · %s%s" % [_deger_yazisi(id), Demirci.NITELIK[nitelik(id)] + ", " if not tur(id) in NITELIKSIZ else "", KADEME_YAZI[kademe(id)] + ". kademe"]
 
 static func _deger_yazisi(id: String) -> String:
 	var t := tur(id)
 	var d := deger(id)
 	match t:
-		"bas", "govde", "eldiven", "bacak", "pelerin": return "Zırh %d" % int(d)
+		"bas", "govde", "eldiven", "bacak", "pelerin": return "Zırh " + _sayi(d)
 		"tek_el", "iki_el", "mizrak": return "Hasar ×%.2f" % d
-		"kalkan": return "Dayanıklılık %d" % int(d)
+		"kalkan": return "Dayanıklılık " + _sayi(d)
 		"yay": return "Ok hasarı ×%.2f" % d
 		"ok": return "%d ok" % int(d)
 		"at": return "Hız ×%.2f, can %d" % [d, int(at_cani(kademe(id)))]
-		"eyer": return "At zırhı %d (−%%%d hasar)" % [int(d), int(clampf(d * 0.015, 0.0, 0.4) * 100.0)]
+		"eyer": return "At zırhı %s (−%%%d hasar)" % [_sayi(d), int(clampf(d * 0.015, 0.0, 0.4) * 100.0)]
 	return ""
+
+static func _sayi(d: float) -> String:
+	return "%d" % int(d) if is_equal_approx(d, roundf(d)) else ("%.1f" % d).replace(".", ",")
 
 ## Atın savaştaki canı (kademe 0 = atsız / yedek at)
 static func at_cani(k: int) -> float:
 	return 120.0 + 30.0 * k
 
-## Rastgele bir eşya (kademe aralığında, isteğe bağlı tür süzgeci)
-static func rastgele(en_az: int, en_cok: int, turler: Array = []) -> String:
+## Bütün katalog kimlikleri (nitelik eki ve yadigârlar hariç)
+static func hepsi() -> Array:
+	return LISTE.keys() + Katalog.LISTE.keys()
+
+## Eşyanın geldiği kültür; -1: her yerde yapılır
+static func kultur(id: String) -> int:
+	return Katalog.LISTE[kok(id)][7] if Katalog.LISTE.has(kok(id)) else -1
+
+## Rastgele bir eşya (kademe aralığında, isteğe bağlı tür süzgeci). kul >= 0 ise o kültürün işi öne çıkar,
+## yabancı işi seyrek gelir. nit: niteliğe kayma (0 olağan, 1 belirgin daha iyi).
+static func rastgele(en_az: int, en_cok: int, turler: Array = [], kul := -1, nit := 0.0) -> String:
 	var adaylar := []
-	for id in LISTE:
-		var k: int = LISTE[id][2]
-		if k >= en_az and k <= en_cok and (turler.is_empty() or LISTE[id][1] in turler):
+	var agirliklar := PackedFloat32Array()
+	for id in hepsi():
+		var r := _taban(id)
+		if r[2] >= en_az and r[2] <= en_cok and (turler.is_empty() or r[1] in turler):
 			adaylar.append(id)
-	return adaylar[randi() % adaylar.size()] if not adaylar.is_empty() else ""
+			var k := kultur(id)
+			# Türün payı sabit kalır: çeşidi çok olan tür atı, oku, pelerini boğmasın
+			agirliklar.append(_tur_payi(r[1]) * (1.0 if kul < 0 or k < 0 else (2.5 if k == kul else 0.25)))
+	if adaylar.is_empty():
+		return ""
+	return nitelikli(adaylar[_agirlikli(agirliklar)], nitelik_sec(nit))
+
+static var _tur_paylari := {}
+
+## Türün temel katalogdaki sayısı / bütün katalogdaki sayısı
+static func _tur_payi(t: String) -> float:
+	if _tur_paylari.is_empty():
+		var hep := {}
+		for id in hepsi():
+			hep[_taban(id)[1]] = float(hep.get(_taban(id)[1], 0.0)) + 1.0
+		for id in LISTE:
+			_tur_paylari[LISTE[id][1]] = float(_tur_paylari.get(LISTE[id][1], 0.0)) + 1.0 / hep[LISTE[id][1]]
+	return _tur_paylari[t]
+
+static func nitelik_sec(kayma := 0.0) -> int:
+	var l := PackedFloat32Array()
+	for i in 6:
+		l.append(NITELIK_AGIRLIK[i] * pow(1.7, kayma * (i - IYI)))
+	return _agirlikli(l)
+
+static func _agirlikli(l: PackedFloat32Array) -> int:
+	var t := 0.0
+	for x in l:
+		t += x
+	var r := randf() * t
+	for i in l.size():
+		r -= l[i]
+		if r <= 0.0:
+			return i
+	return l.size() - 1
+
+## Yadigârlar tektir ve satılmaz: yalnız henüz sende olmayan biri bulunur. Döner: haber satırı ya da "".
+static func yadigar_bul(sans: float) -> String:
+	if randf() >= sans:
+		return ""
+	var K := Kampanya
+	var kalan := Katalog.YADIGAR.keys().filter(func(y): return not K.envanter.has(y) and K.kusanilan.get("yadigar", "") != y)
+	if kalan.is_empty():
+		return ""
+	var id: String = kalan[randi() % kalan.size()]
+	K.esya_ekle(id)
+	return "Yadigâr buldun: %s. Envanterinden kuşanabilirsin." % ad(id)
+
+## Kuşanılan yadigârın verdiği etki; Kampanya.perk() toplamına girer.
+static func yadigar_etkisi(etki: String) -> float:
+	var y: Array = Katalog.YADIGAR.get(Kampanya.kusanilan.get("yadigar", ""), [])
+	if y.is_empty():
+		return 0.0
+	return float(y[2]) if y[1] == etki or (y[1] == "yakin" and etki in ["tek_el_hasar", "iki_el_hasar", "mizrak_hasar"]) else 0.0

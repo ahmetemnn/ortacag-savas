@@ -57,11 +57,11 @@ static func ac(a: HaritaArayuz, y: Dictionary, geri: Callable, kaydirma := 0) ->
 		ic.add_child(Tema.baslik("Eritilecekler", a.u, 0.32))
 	for id: String in metal:
 		var k: HBoxContainer = a._kart_kutusu(ic)
-		a._isletme_yazisi(k, "%s%s · %d demir çıkar" % [Esyalar.ad(id), " ×%d" % int(K.envanter[id]) if int(K.envanter[id]) > 1 else "", D.erit_kazanci(id)])
+		a._isletme_yazisi(k, "%s%s · %d demir çıkar" % [Esyalar.tam_ad(id), " ×%d" % int(K.envanter[id]) if int(K.envanter[id]) > 1 else "", D.erit_kazanci(id)])
 		a._dugme(k, "Erit", func():
-			if D.ozel_mi(id):
+			if D.ozel_mi(id) or Esyalar.nitelik(id) > Esyalar.IYI or Esyalar.kademe(id) >= 3:
 				var yer := sc.scroll_vertical
-				a._pencere_ac("Eritilsin mi?", "%s bir daha geri gelmez." % Esyalar.ad(id), [["Erit", func(): _erit(a, y, geri, id, yer)], ["Vazgeç", func(): ac(a, y, geri, yer)]], 10.0)
+				a._pencere_ac("Eritilsin mi?", "%s bir daha geri gelmez." % Esyalar.tam_ad(id), [["Erit", func(): _erit(a, y, geri, id, yer)], ["Vazgeç", func(): ac(a, y, geri, yer)]], 10.0)
 			else:
 				_erit(a, y, geri, id, sc.scroll_vertical))
 	a._dugme(p[3], "Geri", geri)
