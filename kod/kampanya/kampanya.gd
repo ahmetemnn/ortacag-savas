@@ -1340,6 +1340,7 @@ func yukle(y := -1) -> bool:
 			x["kadro"] = Birlikler.dogrula(x["kadro"])
 	for yer in yerlesimler:
 		Isletme.dogrula(yer)
+		Yapi.dogrula(yer)
 		if yer.has("garnizon_kadro"):
 			yer["garnizon_kadro"] = Birlikler.dogrula(yer["garnizon_kadro"])
 	sonraki_id = d["sonraki_id"]
@@ -1651,6 +1652,8 @@ func insaat_baslat(y: Dictionary, tur: String) -> String:
 	var t := Insaat.teklif(y, tur)
 	if t.hata != "":
 		return t.hata
+	if Yapi.engel(y, tur) != "":
+		return Yapi.engel(y, tur)
 	if altin < t.altin:
 		return "%d altın daha gerekiyor." % (t.altin - altin)
 	altin -= int(t.altin)
@@ -1696,10 +1699,10 @@ func vergi_geliri(y: Dictionary, kademe := -1) -> int:
 		return taban
 	var oran := vergi_kademesi(y) if kademe < 0 else clampi(kademe, 0, 2)
 	var guc := clampf(refah(y) / 4000.0, 0.4, 1.6)
-	return roundi(taban * guc * VERGI_CARPAN[oran] * (1.0 + 0.1 * bina_seviye(y, "pazar")))
+	return roundi(taban * guc * VERGI_CARPAN[oran] * (1.0 + Yapi.etki(y, "vergi") / 100.0) * Yapi.vergi_carpani(y))
 
 func garnizon_siniri(y: Dictionary) -> int:
-	return int(GARNIZON[y.tur]) + (4 * bina_seviye(y, "kisla") if y.tur == "sehir" else 0)
+	return int(GARNIZON[y.tur]) + int(Yapi.etki(y, "garnizon"))
 
 func gunluk_gelir() -> int:
 	var g := 0
@@ -1791,6 +1794,8 @@ func _gonullu_yenile(y: Dictionary, ilk := false) -> void:
 					t = turler[j]
 					break
 		g[t] += 1
+	if not ilk and Yapi.yonetilen(y) and int(g["suvari"]) < 4:
+		g["suvari"] += int(Yapi.etki(y, "suvari"))
 
 func gonullu_kademe(y: Dictionary) -> int:
 	return 1 if y["tur"] == "kale" else 0
@@ -1849,6 +1854,7 @@ func _gun_gecti() -> void:
 	_gorev_gunu()
 	_insaat_gunu()
 	_refah_gunu()
+	Yapi.gunluk()
 	KoyYasami.gunluk()
 	konsey_gunu()
 	_pazar_gunu()
@@ -1923,8 +1929,8 @@ const GARNIZON := {"sehir": 32, "kale": 22, "koy": 0}
 const SUR_CARPANI := 1.6
 
 ## Oyuncunun kuşatmasında surların payı: mühendis yoldaş azaltır.
-func sur_carpani() -> float:
-	return 1.0 + (SUR_CARPANI - 1.0) * (1.0 - Yoldas.etki("muhendis") / 100.0)
+func sur_carpani(y := {}) -> float:
+	return 1.0 + (Yapi.sur_carpani(y) - 1.0) * (1.0 - Yoldas.etki("muhendis") / 100.0)
 
 func yerlesim_bul(ad: String) -> Dictionary:
 	for y in yerlesimler:
@@ -1963,7 +1969,7 @@ func _refah_gunu() -> void:
 		if y.get("kamp_var", false):
 			deg -= 0.006
 		if y.tur == "sehir":
-			deg += VERGI_REFAH[vergi_kademesi(y)] + 0.001 * bina_seviye(y, "ambar")
+			deg += VERGI_REFAH[vergi_kademesi(y)] + 0.01 * Yapi.etki(y, "refah")
 		y["refah"] = clampf(refah(y) * (1.0 + deg), taban * 0.3, taban * 1.6)
 
 func garnizon(y: Dictionary) -> Dictionary:
@@ -2030,6 +2036,7 @@ func kusatma_kazanildi(y: Dictionary) -> String:
 		y["garnizon"] = krallik_birligi(oyuncu_krallik, 8)
 		y.erase("garnizon_kadro")
 		y["refah"] = refah(y) * 0.8
+		Yapi.fethedildi(y)
 		haber("Gün %d: %s'i ele geçirdin! Artık %s krallığının." % [gun(), y["ad"], kr(oyuncu_krallik)["ad"]])
 		return "ZAFER! %s artık senin (%s → %s).\nGanimet: %d altın. Her gün gelir getirecek." % [y["ad"], eski, kr(oyuncu_krallik)["ad"], ganimet]
 	y["garnizon"] = krallik_birligi(y["krallik"], 4)
@@ -2047,6 +2054,7 @@ func yz_ele_gecir(lord: Dictionary, y: Dictionary) -> void:
 	y["sahip"] = lord["ad"]
 	y.erase("vergi")
 	y.erase("insaat")
+	y.erase("kent")
 	y["garnizon"] = krallik_birligi(lord["krallik"], 10)
 	y.erase("garnizon_kadro")
 	y["refah"] = refah(y) * 0.8
@@ -2565,6 +2573,7 @@ func atolye_sayisi() -> int:
 
 const Uretim := preload("res://kod/kampanya/uretim.gd")
 
+const Yapi := preload("res://kod/kampanya/yapi.gd")
 const Isletme := preload("res://kod/kampanya/isletme.gd")
 
 func atolye_adet(y: Dictionary, tur: String) -> int:
@@ -3166,6 +3175,7 @@ func lord_yap(i: int, y: Dictionary) -> String:
 	y["sahip"] = yd["ad"]
 	y.erase("vergi")
 	y.erase("insaat")
+	y.erase("kent")
 	var o := _ordu("lord", yd["ad"], OYUNCU_K, y["konum"] + Vector2(3, -3), krallik_birligi(OYUNCU_K, 16))
 	o["oyuncu_lordu"] = true
 	o["emir"] = "serbest"
@@ -3440,7 +3450,7 @@ func ogrenme_siniri(y: String) -> int:
 
 func ogrenme_hizi(y: String) -> float:
 	var h := 0.55 + ozellik_al(yetenek_ozelligi(y)) * 0.12 + odak_al(y) * 0.35
-	h *= Meslek.carpan(meslek, y, yetenek_al(y))
+	h *= Meslek.carpan(meslek, y, yetenek_al(y)) * (1.0 + Yapi.ogrenme() / 100.0)
 	if yetenek_al(y) >= ogrenme_siniri(y):
 		h *= 0.1
 	return h

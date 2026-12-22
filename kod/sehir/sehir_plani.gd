@@ -76,6 +76,26 @@ static func kur(ad: String, kiyi := 0) -> Dictionary:
 	return {"binalar": binalar, "kapilar": kapilar, "tezgahlar": tezgahlar, "kiyi": kiyi, "koy": false,
 		"mekanlar": MEKANLAR, "yari": YARI, "giris": GIRIS, "bakis": {"kapi": Vector2(0, -1), "pazar": Vector2(1, 0)}}
 
+## 0.62: oyuncunun yapıları meydana en yakın evlerin arsasına kurulur. Her türün arsası sabittir;
+## ölçü, sokak ve kapılar değişmez. Pazar, kışla, kervansaray (han) ve liman zaten şehirde: yükselirler.
+const ARSALI := ["ibadethane", "meydan", "mahkeme", "hazine", "lonca", "hamam", "medrese", "sifahane", "karakol",
+	"firin", "kuyu", "ambar", "gozetleme", "hara", "degirmen"]
+const EV_YAPISI := ["kisla", "han", "liman"]
+
+static func yapilari_isle(plan: Dictionary, seviyeler: Dictionary, insaat: Dictionary) -> void:
+	var evler: Array = plan["binalar"].filter(func(b): return b["tur"] == "ev")
+	evler.sort_custom(func(a, c): return (a["merkez"] as Vector2).length_squared() < (c["merkez"] as Vector2).length_squared())
+	plan["sur_sv"] = int(seviyeler.get("sur", 0))
+	for i in mini(ARSALI.size(), evler.size()):
+		var tur: String = ARSALI[i]
+		var sv := int(seviyeler.get(tur, 0))
+		var suren: bool = insaat.get("tur", "") == tur
+		if sv > 0 or suren:
+			evler[i].merge({"tur": "yapi", "yapi": tur, "seviye": sv, "insaat": suren, "h": 2.4 + 0.9 * maxi(1, sv)}, true)
+	for b in plan["binalar"]:
+		if b["tur"] in EV_YAPISI:
+			b["h"] += 0.7 * int(seviyeler.get(b["tur"], 0))
+
 static func _orta(satir: int) -> float:
 	return (HUCRE[satir].x + HUCRE[satir].y) * 0.5
 

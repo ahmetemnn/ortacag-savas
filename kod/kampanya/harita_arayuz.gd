@@ -721,49 +721,179 @@ func yerlesim_ac(y: Dictionary) -> void:
 	dugmeler.append(["Ayrıl", _pencere_kapat, "kapi"])
 	_oyun_menusu(y, metin, dugmeler)
 
-func _sehir_yonet(y: Dictionary, klandan := false) -> void:
+func _sehir_yonet(y: Dictionary, klandan := false, kaydirma := 0) -> void:
 	var K := Kampanya
 	if not K.sehir_yonetilir(y):
 		_pencere_kapat()
 		return
-	var metin := "Refah %d · Garnizon %d/%d · Hazine %d altın" % [int(K.refah(y)), K.toplam(K.garnizon(y)), K.garnizon_siniri(y), K.altin]
-	metin += "\n%s vergi · Bugünkü gelir %d altın" % [K.VERGI_AD[K.vergi_kademesi(y)], K.vergi_geliri(y)]
-	metin += "\nDüşük vergi refah artışına günlük 0,5 puan ekler. Yüksek vergi 1 puan düşürür."
-	var secimler := []
+	var Y := K.Yapi
+	var v := _pencere_ac(y.ad + " · Şehir yönetimi", "", [], 16.0, true)
+	var sc := ScrollContainer.new()
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(sc)
+	var ic := VBoxContainer.new()
+	ic.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ic.add_theme_constant_override("separation", int(u * 0.14))
+	sc.add_child(ic)
+	sc.set_deferred("scroll_vertical", kaydirma)
+	var tazele := func(hata: String, basari := ""):
+		_sehir_yonet(y, klandan, sc.scroll_vertical)
+		if hata != "" or basari != "":
+			kisa_mesaj(hata if hata != "" else basari, 3.0)
+	# Kentin hali
+	var hal := GridContainer.new()
+	hal.columns = 4
+	hal.add_theme_constant_override("h_separation", int(u * 0.12))
+	ic.add_child(hal)
+	_kent_karti(hal, "Nüfus", "%d kişi" % Y.nufus(y), "refah %d" % int(K.refah(y)), Tema.YAZI)
+	for ad in [["sadakat", "Sadakat"], ["guvenlik", "Güvenlik"]]:
+		var d: float = Y.deger(y, ad[0])
+		var h: float = Y.hedef(y, ad[0])
+		_kent_karti(hal, ad[1], "%d · %s" % [roundi(d), Y.hal(d)], "%s, hedef %d" % ["yükseliyor" if h > d else "düşüyor", roundi(h)] if absf(h - d) >= 1.0 else "değişmiyor", Tema.KIRMIZI if d < Y.DUSUK else (Tema.YESIL if d > Y.YUKSEK else Tema.YAZI))
+	_kent_karti(hal, "Vergi geliri", "günde %d altın" % K.vergi_geliri(y), "hazinende %d" % K.altin, Tema.ALTIN_ACIK)
+	for ad in [["Sadakat", Y.sadakat_kalemleri(y)], ["Güvenlik", Y.guvenlik_kalemleri(y)]]:
+		_bos_satir(ic, "%s: %s" % [ad[0], ", ".join(ad[1].map(func(x): return "%s %+d" % [x[0].to_lower(), roundi(x[1])]))])
+	_bos_satir(ic, "Garnizon %d/%d. Sadakat ya da güvenlik 40'ın altına inerse vergi azalır, sadakat 75'i aşarsa artar ve halk surları savunur." % [K.toplam(K.garnizon(y)), K.garnizon_siniri(y)])
+	# Vergi ve buyruklar
+	var s := _kart_kutusu(ic)
+	_isletme_yazisi(s, "Vergi: %s" % K.VERGI_AD[K.vergi_kademesi(y)].to_lower())
 	for i in 3:
 		var kademe := i
-		secimler.append(["%s · %d altın" % [K.VERGI_AD[i], K.vergi_geliri(y, i)], func():
-			var hata := K.vergi_sec(y, kademe)
-			if hata != "":
-				kisa_mesaj(hata)
-			_sehir_yonet(y, klandan)])
+		_dugme(s, "%s · %d altın" % [K.VERGI_AD[i], K.vergi_geliri(y, i)], func(): tazele.call(K.vergi_sec(y, kademe))).disabled = i == K.vergi_kademesi(y)
+	s = _kart_kutusu(ic)
+	_isletme_yazisi(s, "Şenlik sadakati hemen 8 puan artırır, 8 gün hoşnut tutar. Ek devriye 10 gün güvenliği yükseltir.")
+	_dugme(s, "Şenlik · %d altın" % Y.senlik_bedeli(y), func(): tazele.call(Y.senlik(y), "Meydanda davullar çalıyor"))
+	_dugme(s, "Devriye · %d altın" % Y.devriye_bedeli(y), func(): tazele.call(Y.devriye(y), "Devriyeler sokağa çıktı"))
+	# Yapılar
 	var proje := K.Insaat._proje(y, K.Insaat._binalar(y))
-	var etkiler := {"pazar": "+%10 vergi geliri", "ambar": "+0,1 puan günlük refah", "kisla": "+4 garnizon kapasitesi"}
-	for tur in K.Insaat.TURLER:
-		var t := K.Insaat.teklif(y, tur)
-		var seviye := K.bina_seviye(y, tur)
-		metin += "\n%s %d/3 · Seviye başına %s" % [t.ad, seviye, etkiler[tur]]
-		if t.hata == "":
-			secimler.append(["%s %d · %d altın · %d gün" % [t.ad, seviye + 1, t.altin, t.gun], func():
-				var hata := K.insaat_baslat(y, tur)
-				if hata != "":
-					kisa_mesaj(hata)
-				_sehir_yonet(y, klandan)])
+	var baslik := "Yapılar · %d/%d seviye" % [Y.toplam_seviye(y), Y.sinir(y)]
 	if not proje.is_empty():
-		metin += "\nİnşaat sürüyor · %s · %d gün kaldı" % [K.Insaat.BINALAR[proje.tur][0], proje.kalan]
+		baslik += " · %s yapılıyor, %d gün kaldı" % [K.Insaat.BINALAR[proje.tur][0], proje.kalan]
+	ic.add_child(Tema.baslik(baslik, u, 0.36))
+	_bos_satir(ic, "Nüfus her 800 kişide bir yapı seviyesi daha kaldırır. Hepsine yer yok, şehrine bir yol seç.")
+	var g := GridContainer.new()
+	g.columns = 5
+	g.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	g.add_theme_constant_override("h_separation", int(u * 0.14))
+	g.add_theme_constant_override("v_separation", int(u * 0.14))
+	ic.add_child(g)
+	for tur in K.Insaat.TURLER:
+		if tur == "liman" and Y.kiyi(y["konum"]) == 0 and K.bina_seviye(y, tur) == 0:
+			continue
+		var b := Button.new()
+		b.name = "Yapi_" + tur
+		b.custom_minimum_size = Vector2(u * 2.9, u * 2.25)
+		b.focus_mode = Control.FOCUS_NONE
+		b.mouse_filter = Control.MOUSE_FILTER_PASS
+		b.pressed.connect(func(): _yapi_penceresi(y, tur, klandan, sc.scroll_vertical))
+		g.add_child(b)
+		var r := _yapi_resmi(y, tur, K.bina_seviye(y, tur), proje.get("tur", "") == tur)
+		r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, int(u * 0.12))
+		r.offset_bottom = -u * 0.72
+		b.add_child(r)
+		var l := Label.new()
+		l.text = "%s\n%s" % [K.Insaat.BINALAR[tur][0], "yapılıyor" if proje.get("tur", "") == tur else ("seviye %d" % K.bina_seviye(y, tur) if K.bina_seviye(y, tur) > 0 else "kurulmadı")]
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		l.add_theme_font_size_override("font_size", int(u * 0.23))
+		l.add_theme_constant_override("line_spacing", 0)
+		l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		l.offset_top = u * 1.53
+		l.offset_bottom = -u * 0.06
+		b.add_child(l)
+	var alt := HBoxContainer.new()
+	alt.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(alt)
 	if klandan:
-		secimler.append(["Topraklara dön", func(): Klan.ac(self, "topraklar")])
+		_dugme(alt, "Topraklara dön", func(): Klan.ac(self, "topraklar"))
 	else:
-		secimler.append(["Geri", func(): yerlesim_ac(y)])
-	_pencere_ac(y.ad + " · Şehir yönetimi", metin, secimler, 13.0)
-	Ses.ortam_muzik("sehir" if y["tur"] == "sehir" else "", "sakin")
+		_dugme(alt, "Geri", func(): yerlesim_ac(y))
+	Ses.ortam_muzik("sehir", "sakin")
+
+func _yapi_resmi(y: Dictionary, tur: String, seviye: int, suren := false) -> YapiResmi:
+	var r := YapiResmi.new()
+	r.tur = tur
+	r.seviye = seviye
+	r.insaat = suren
+	r.renk = Kampanya.kr(y["krallik"])["renk"]
+	return r
+
+func _kent_karti(h: Control, ad: String, deger: String, alt: String, c: Color) -> void:
+	var k := _kart_kutusu(h)
+	(k.get_parent() as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 0)
+	k.add_child(v)
+	for i in 3:
+		var l := Label.new()
+		l.text = [ad, deger, alt][i]
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.add_theme_font_size_override("font_size", int(u * [0.24, 0.32, 0.22][i]))
+		l.add_theme_color_override("font_color", c if i == 1 else Tema.SOLUK)
+		v.add_child(l)
+
+## Bir yapının üç aşaması, etkisi ve yükseltmesi
+func _yapi_penceresi(y: Dictionary, tur: String, klandan := false, kaydirma := 0) -> void:
+	var K := Kampanya
+	var Y := K.Yapi
+	if not K.sehir_yonetilir(y):
+		_pencere_kapat()
+		return
+	var don := func(): _sehir_yonet(y, klandan, kaydirma)
+	var sv := K.bina_seviye(y, tur)
+	var t := K.Insaat.teklif(y, tur)
+	var suren: bool = K.Insaat._proje(y, K.Insaat._binalar(y)).get("tur", "") == tur
+	var v := _pencere_ac("%s · %s" % [K.Insaat.BINALAR[tur][0], y.ad], Y.ACIKLAMA[tur], [], 13.0)
+	var sira := HBoxContainer.new()
+	sira.alignment = BoxContainer.ALIGNMENT_CENTER
+	sira.add_theme_constant_override("separation", int(u * 0.2))
+	v.add_child(sira)
+	for i in range(1, 4):
+		var k := VBoxContainer.new()
+		sira.add_child(k)
+		var r := _yapi_resmi(y, tur, i)
+		r.custom_minimum_size = Vector2(u * 3.8, u * 2.5)
+		r.modulate = Color.WHITE if i <= sv else Color(0.55, 0.55, 0.6)
+		k.add_child(r)
+		var l := Label.new()
+		l.text = "Seviye %d%s\n%s" % [i, " · kurulu" if i == sv else (" · yapılıyor" if suren and i == sv + 1 else ""), Y.etki_yazisi(tur, i)]
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = u * 3.8
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.add_theme_font_size_override("font_size", int(u * 0.25))
+		l.add_theme_color_override("font_color", Tema.ALTIN_ACIK if i == sv else Tema.SOLUK)
+		k.add_child(l)
+	var neden: String = t.hata if t.hata != "" else Y.engel(y, tur)
+	if neden != "":
+		_bos_satir(v, neden)
+	var alt := HBoxContainer.new()
+	alt.alignment = BoxContainer.ALIGNMENT_CENTER
+	alt.add_theme_constant_override("separation", int(u * 0.3))
+	v.add_child(alt)
+	if neden == "":
+		_dugme(alt, "%s · %d altın · %d gün" % ["Kur" if sv == 0 else "Yükselt", t.altin, t.gun], func():
+			var hata := K.insaat_baslat(y, tur)
+			if hata == "":
+				don.call()
+			kisa_mesaj(hata if hata != "" else "İnşaat başladı"))
+	if sv > 0 and not suren:
+		_dugme(alt, "Bir seviye yık", func():
+			_pencere_ac("Yapıyı yık", "%s bir seviye küçülür. Ödediğin altın geri gelmez, yerine başka yapı kurabilirsin." % K.Insaat.BINALAR[tur][0], [
+				["Yık", func():
+					Y.yik(y, tur)
+					_yapi_penceresi(y, tur, klandan, kaydirma)],
+				["Vazgeç", func(): _yapi_penceresi(y, tur, klandan, kaydirma)]], 10.0))
+	_dugme(alt, "Geri", don)
 
 func _kusatma_penceresi(y: Dictionary) -> void:
 	var K = Kampanya
 	var o: Dictionary = K.oyuncu()
 	var g: Dictionary = K.garnizon_ordusu(y)
 	var metin := "Ordun surların önünde kamp kurdu. Merdivenler ve koçbaşı bir günde hazır olur.\n\nGarnizon: %d asker: %s\nSenin ordun: %d asker\n%s\n(Surlar savunmaya büyük üstünlük sağlar.)" % [
-		Kampanya.toplam(g["birlik"]), birlik_metni(g["birlik"]), Kampanya.toplam(o["birlik"]), _guc_metni(o, {"birlik": g["birlik"], "tur": "garnizon", "krallik": g["krallik"]}, K.sur_carpani())]
+		Kampanya.toplam(g["birlik"]), birlik_metni(g["birlik"]), Kampanya.toplam(o["birlik"]), _guc_metni(o, {"birlik": g["birlik"], "tur": "garnizon", "krallik": g["krallik"]}, K.sur_carpani(y))]
 	metin += K.Ikmal.uyari(o)
 	var h := HaritaSahne.ornek
 	_pencere_ac("%s kuşatması" % y["ad"], metin, [

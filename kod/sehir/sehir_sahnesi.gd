@@ -80,7 +80,7 @@ func _ready() -> void:
 	Ayarlar.vitrin(false)
 	var p: Vector2 = y["konum"]
 	var kultur := K.bolge(p.x, p.y)
-	plan = _koy_plani() if y["tur"] == "koy" else Plan.kur(y["ad"], kiyi_yonu(p))
+	plan = _koy_plani() if y["tur"] == "koy" else _sehir_plani()
 	var kd: Dictionary = K.kr(y["krallik"])
 	_ortam(p, kd)
 	_gorsel_kur()
@@ -108,6 +108,13 @@ func _gorsel_kur() -> void:
 	_yapi = g.kok
 	_yapi_imza = _koy_imzasi()
 
+## Şehir planına oyuncunun yapıları eklenir.
+func _sehir_plani() -> Dictionary:
+	var pl := Plan.kur(y["ad"], kiyi_yonu(y["konum"]))
+	var b := Kampanya.Insaat._binalar(y)
+	Plan.yapilari_isle(pl, b, Kampanya.Insaat._proje(y, b))
+	return pl
+
 func _koy_imzasi() -> int:
 	return hash([roundi(float(plan.get("ekin", 0.0)) * 20.0), plan.get("suru", 0), plan["binalar"].filter(func(b): return b.get("harap", false)).size()])
 
@@ -134,14 +141,7 @@ func _koy_plani() -> Dictionary:
 
 ## Haritada şehrin doğusunda ya da batısında yakın deniz varsa liman o yana kurulur.
 static func kiyi_yonu(p: Vector2) -> int:
-	var K := Kampanya
-	for d in [6.0, 9.0, 12.0, 15.0]:
-		for s in [1, -1]:
-			for z in [-3.0, 0.0, 3.0]:
-				var q := p + Vector2(s * d, z)
-				if K.yukseklik(q.x, q.y) < 0.0 and not K.nehirde(q):
-					return s
-	return 0
+	return Kampanya.Yapi.kiyi(p)
 
 func _ortam(p: Vector2, kd: Dictionary) -> void:
 	var we := WorldEnvironment.new()
@@ -248,6 +248,20 @@ func _saat_uygula() -> void:
 	_isik.uygula(Kampanya.saat, Hava.durum(Kampanya.saat, Kampanya.biyom(p.x, p.y)), Ayarlar.golgeler)
 
 func _tabelalar() -> void:
+	for b in plan["binalar"]:
+		if b["tur"] == "yapi":
+			var l := Label3D.new()
+			l.text = Kampanya.Insaat.BINALAR[b["yapi"]][0] + (" (yapılıyor)" if b["insaat"] else "")
+			l.font = Tema.baslik_fontu()
+			l.font_size = 48
+			l.outline_size = 14
+			l.pixel_size = 0.0068
+			l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			l.modulate = Tema.ALTIN_ACIK
+			var on: Vector2 = b["merkez"] + b["yon"] * (absf((b["boyut"] as Vector2).dot(b["yon"])) * 0.5 + 0.7)
+			l.position = Vector3(on.x, 2.9, on.y)
+			l.visibility_range_end = 26.0
+			add_child(l)
 	for tur in plan["kapilar"]:
 		var k: Vector2 = plan["kapilar"][tur]
 		# Kapı noktasından cepheye çekik ve alçak: önünde dururken de okunur

@@ -71,7 +71,7 @@ static func sec(d: Dictionary) -> Dictionary:
 		var mesafe := (y["konum"] as Vector2).distance_to(konum)
 		if mesafe > MENZIL:
 			continue
-		var garnizon: float = K.guc(K.garnizon_ordusu(y.duplicate())) * K.SUR_CARPANI
+		var garnizon: float = K.guc(K.garnizon_ordusu(y.duplicate())) * K.Yapi.sur_carpani(y)
 		if garnizon * GUVENLIK >= g:
 			continue
 		var savunma := garnizon

@@ -1327,7 +1327,7 @@ func _yz_kusatma(d: Dictionary, dt_h: float) -> void:
 	d["kusat_sure"] = 0.0
 	d["durum"] = "bekle"
 	var g: Dictionary = K.garnizon_ordusu(y)
-	if K.otomatik_coz(d, g, K.SUR_CARPANI):
+	if K.otomatik_coz(d, g, K.Yapi.sur_carpani(y)):
 		K.yz_ele_gecir(d, y)
 		_yerlesim_yenile(y)
 	else:
@@ -1520,7 +1520,7 @@ func kusatma_sec(y: Dictionary, nasil: String) -> void:
 			var g_once: Dictionary = g["birlik"].duplicate()
 			var g_k: int = K.yer_krallik(y)
 			K._savas_once = K.Sifa.cek(o)
-			var aldi: bool = K.otomatik_coz(o, g, K.sur_carpani())
+			var aldi: bool = K.otomatik_coz(o, g, K.sur_carpani(y))
 			K.Ikmal.savas_bitti(once_o, once_g_say, aldi)
 			if aldi:
 				var kayip: int = once - Kampanya.toplam(o["birlik"])

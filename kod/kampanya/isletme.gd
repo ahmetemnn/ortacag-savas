@@ -170,6 +170,8 @@ static func hesap(y: Dictionary, tur: String) -> Dictionary:
 	s["zincir"] = zincir(y, tur)
 	for h in s["zincir"]:
 		carpan += float(h["pay"])
+	if K.Yapi.yonetilen(y):
+		carpan += K.Yapi.etki(y, "isletme") / 100.0
 	if tur in MADEN and e["derin"]:
 		carpan += 0.35
 	var k: float = tam * is_gucu / TABAN_ISCI * carpan * (1.0 + K.perk("atolye_kar"))

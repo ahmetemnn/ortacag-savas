@@ -54,7 +54,7 @@ func kur(ebeveyn: Node3D, plan: Dictionary, kultur: int, r1: Color, r2: Color, t
 	if plan["koy"]:
 		_koy_cevresi(plan, r)
 	else:
-		_surlar(plan["kiyi"])
+		_surlar(plan["kiyi"], int(plan.get("sur_sv", 0)))
 	for bina in plan["binalar"]:
 		# Her binanın kendi tohumu: ekin ya da sürü değişince evler değişmez
 		r.seed = hash([tohum, bina["merkez"]])
@@ -251,6 +251,9 @@ func _bina(p: Dictionary, r: RandomNumberGenerator) -> void:
 	if p.get("harap", false):
 		_harabe(en, der, h, r)
 		return
+	if tur == "yapi":
+		_yapi(p, en, der, h, duvar, cati)
+		return
 	if tur == "degirmen":
 		_degirmen(h)
 		return
@@ -299,6 +302,106 @@ func _bina(p: Dictionary, r: RandomNumberGenerator) -> void:
 		"ahir": _ahir(en, der)
 		"kisla": _kisla(en, der)
 		"liman": _liman(der)
+
+## 0.62 oyuncunun yapıları: birinci seviye sıva ve ahşap, ikinci taş, üçüncü sancaklı ve süslü.
+func _yapi(p: Dictionary, en: float, der: float, h: float, duvar: Color, cati: Color) -> void:
+	var tur: String = p["yapi"]
+	var s: int = p["seviye"]
+	var tas: Color = b["tas"].lightened(0.06 * maxi(0, s - 1))
+	var ahsap := Color(0.36, 0.26, 0.16)
+	if p["insaat"]:
+		# İskele: direkler, iki kat kalas
+		var ih := h + 0.8
+		for i in [-1.0, 1.0]:
+			for j in [-1.0, 0.0, 1.0]:
+				_k(sa, i * (en * 0.5 + 0.35), 0, j * (der * 0.5 + 0.3), Vector3(0.14, ih, 0.14), ahsap)
+			for kat in 2:
+				_k(sa, i * (en * 0.5 + 0.3), 1.5 + kat * 1.4, 0, Vector3(0.6, 0.1, der + 0.6), ahsap.lightened(0.15))
+		_k(sa, 0, ih - 0.5, der * 0.5 + 0.32, Vector3(en + 0.8, 0.1, 0.5), ahsap.lightened(0.15))
+		_k(st, -en * 0.28, 0, der * 0.5 + 0.7, Vector3(1.1, 0.5, 0.6), tas)
+	if s == 0:
+		for i in [-1.0, 1.0]:
+			_k(st, i * (en * 0.5 - 0.2), 0, 0, Vector3(0.4, 1.5, der), tas)
+			_k(st, 0, 0, i * (der * 0.5 - 0.2), Vector3(en, 0.9, 0.4), tas)
+		return
+	var f := der * 0.5
+	match tur:
+		"kuyu":
+			for i in s:
+				var yan := (i - (s - 1) * 0.5) * 1.8
+				HaritaSahne.silindir(st, _nokta(yan, 0, 0.6), 0.75, 0.9, tas, 10)
+				HaritaSahne.silindir(st, _nokta(yan, 0.91, 0.6), 0.6, 0.02, Color(0.16, 0.28, 0.33), 10)
+				for j in [-1.0, 1.0]:
+					_k(sa, yan + j * 0.75, 0, 0.6, Vector3(0.14, 2.2, 0.14), ahsap)
+				_besik(yan, 2.2, 0.6, 1.8, 0.6, 1.5, cati)
+			_k(st, 0, 0, -f + 0.3, Vector3(en, 1.2 + s * 0.5, 0.5), tas)
+			return
+		"meydan":
+			_k(st, 0, 0, 0, Vector3(en, 0.3, der), tas.lightened(0.08))
+			HaritaSahne.silindir(st, _m + Vector3(0, 0.3, 0), 1.3, 0.5, tas, 8)
+			HaritaSahne.silindir(st, _m + Vector3(0, 0.8, 0), 0.4, 1.2 + s * 0.8, tas.lightened(0.1), 8)
+			HaritaSahne.kure(st, _m + Vector3(0, 2.2 + s * 0.8, 0), 0.5, renk2)
+			for i in s + 1:
+				var yan := (i - s * 0.5) * en / (s + 1.0)
+				_k(sa, yan, 0, f - 0.3, Vector3(0.1, 3.4, 0.1), ahsap)
+				_sancak(_nokta(yan, 3.4, f - 0.25))
+			return
+		"degirmen":
+			_degirmen(h + 1.6)
+			return
+		"gozetleme":
+			_k(st if s > 1 else sa, 0, 0, 0, Vector3(en, h * 0.7, der), tas if s > 1 else ahsap)
+			_kule(_nokta(0, h * 0.7, 0), h * 0.6 + 2.0 + s, minf(en, der) * 0.34)
+			_cephe(en, der, h * 0.7, true)
+			return
+	var tasli: bool = s >= 2 or tur in ["hazine", "karakol", "mahkeme"]
+	_k(st, 0, 0, 0, Vector3(en + 0.2, 0.5, der + 0.2), tas.darkened(0.15))
+	_k(st if tasli else sv, 0, 0, 0, Vector3(en, h, der), tas if tasli else duvar)
+	_cephe(en, der, h, tur in ["ambar", "hara", "ibadethane", "lonca"])
+	if s >= 2:
+		_k(st, 0, h - 0.3, 0, Vector3(en + 0.3, 0.3, der + 0.3), tas.lightened(0.12))
+	if s >= 3:
+		for i in [-1.0, 1.0]:
+			_sancak(_nokta(i * en * 0.36, h - 0.2, f + 0.12))
+	match tur:
+		"hazine", "karakol":
+			for i in 5:
+				for j in [-1.0, 1.0]:
+					_k(st, (i - 2.0) * en / 4.6, h, j * (f - 0.25), Vector3(0.7, 0.7, 0.5), tas.darkened(0.08))
+			if tur == "karakol":
+				_sancak(_nokta(0, h + 0.2, f + 0.12))
+			return
+		"hamam":
+			var yr := minf(en, der) * 0.36
+			HaritaSahne.kure(st, _nokta(0, h - 0.2, 0), yr, tas.lightened(0.15))
+			for i in s - 1:
+				HaritaSahne.kure(st, _nokta((i * 2 - 1) * en * 0.34, h - 0.1, f * 0.55), yr * 0.42, tas.lightened(0.1))
+			return
+	_cati(0, h, 0, en, der, renk.lerp(cati, 0.5) if s >= 3 else cati)
+	match tur:
+		"ibadethane":
+			_k(st, -en * 0.5 + 0.8, h, f - 0.9, Vector3(1.5, 1.6 + s, 1.5), tas)
+			_piramit(sc, -en * 0.5 + 0.8, h + 1.6 + s, f - 0.9, 1.9, 1.4 + s * 0.4, 1.9, cati)
+		"medrese", "mahkeme":
+			for i in 4:
+				_k(st, (i - 1.5) * en / 3.6, 0, f + 0.55, Vector3(0.32, 2.7, 0.32), tas.lightened(0.15))
+			_k(st, 0, 2.7, f + 0.45, Vector3(en, 0.3, 0.8), tas.lightened(0.08))
+		"sifahane":
+			_k(sk, en * 0.32, 1.7, f + 0.08, Vector3(0.9, 1.3, 0.06), Color(0.88, 0.86, 0.8))
+			_k(sk, en * 0.32, 1.95, f + 0.12, Vector3(0.22, 0.8, 0.05), Color(0.3, 0.5, 0.3))
+			_k(sk, en * 0.32, 2.24, f + 0.12, Vector3(0.65, 0.22, 0.05), Color(0.3, 0.5, 0.3))
+		"firin":
+			HaritaSahne.kure(st, _nokta(en * 0.3, 0.2, f + 0.1), 0.85, Color(0.55, 0.35, 0.25))
+			_k(st, en * 0.3, h * 0.5, -f * 0.2, Vector3(0.8, h * 0.5 + 1.6 + s * 0.4, 0.8), tas.darkened(0.2))
+		"ambar":
+			for i in s + 1:
+				_esya("varil_hafif", _nokta(-en * 0.42 + i * 0.75, 0, f + 0.6))
+		"lonca":
+			_sancak(_nokta(-en * 0.32, h - 0.1, f + 0.12))
+			_sancak(_nokta(en * 0.32, h - 0.1, f + 0.12))
+		"hara":
+			for i in 2:
+				_k(sa, 0, 0.55 + i * 0.5, f + 0.5, Vector3(en, 0.1, 0.1), ahsap)
 
 ## Dükkân önü sundurması ve sergi
 func _sundurma(en: float, der: float, silah: bool) -> void:
@@ -604,9 +707,9 @@ func _tezgah(p: Dictionary, r: RandomNumberGenerator) -> void:
 		_k(sa, -1.3 + i * 0.52, 0.95, 0.35, Vector3(0.42, r.randf_range(0.12, 0.3), 0.55), mal)
 	carpisma(_m + Vector3(0, 1.1, 0), Vector3(3.4, 2.2, 2.2))
 
-func _surlar(kiyi: int) -> void:
+func _surlar(kiyi: int, sv_sur := 0) -> void:
 	var Y := Plan.YARI
-	var h: float = 3.4 + float(b["sur_h"]) * 1.6
+	var h: float = 3.4 + float(b["sur_h"]) * 1.6 + sv_sur * 0.6
 	var tas: Color = b["tas"]
 	var ahsap: bool = b["ev"] == "uzun"
 	for kenar in 4:
