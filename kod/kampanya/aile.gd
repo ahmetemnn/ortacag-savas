@@ -8,6 +8,9 @@ const YETISKIN := 15
 const EGITIM_YASI := 5
 const COCUK_AZAMI := 4
 const EGITIM_BEDEL := 80
+const CEYIZ := 150
+const DUGUN_ARA := 30         # aynı sarayla iki düğün arası
+const DEVIR_ARA := 14
 const YASLI := 50
 const OLUM_YASI := 60
 const DUSME_OLUMU := 0.05      # kalıcı ölüm açıkken yenilgide
@@ -25,7 +28,7 @@ const EGITIMLER := {
 }
 
 static func varsayilan() -> Dictionary:
-	return {"yas": 30.0, "yaslan": false, "olum": false, "cocuklar": [], "agac": [], "dogum": 0, "nasihat": 0}
+	return {"yas": 30.0, "yaslan": false, "olum": false, "cocuklar": [], "agac": [], "dogum": 0, "nasihat": 0, "devir": -99, "dugun": {}}
 
 static func durum() -> Dictionary:
 	if Kampanya.aile.is_empty():
@@ -51,15 +54,23 @@ static func dogrula(v) -> Dictionary:
 	d["olum"] = (v.get("olum") is bool and v["olum"])
 	d["dogum"] = int(_s(v.get("dogum"), 0, g + 200, 0))
 	d["nasihat"] = int(_s(v.get("nasihat"), 0, g + 60, 0))
+	d["devir"] = int(_s(v.get("devir"), -99, g, -99))
+	if v.get("dugun") is Dictionary:
+		for k in v["dugun"]:
+			if k is int and k >= 0 and k < 8:
+				d["dugun"][k] = int(_s(v["dugun"][k], 0, g, 0))
+	if v.get("duyuru") is String and v["duyuru"] != "":
+		d["duyuru"] = v["duyuru"].left(300)
 	if v.get("cocuklar") is Array:
-		for c in v["cocuklar"].slice(0, COCUK_AZAMI):
+		for c in v["cocuklar"].slice(0, COCUK_AZAMI * 2):
 			if c is Dictionary and c.get("ad") is String:
 				var b := {}
 				if c.get("bilgi") is Dictionary:
 					for e in c["bilgi"]:
 						if EGITIMLER.has(e):
 							b[e] = _s(c["bilgi"][e], 0, 100, 0)
-				d["cocuklar"].append({"ad": c["ad"].left(24), "yas": _s(c.get("yas"), 0, 120, 0), "egitim": c["egitim"] if c.get("egitim") is String and EGITIMLER.has(c["egitim"]) else "", "bilgi": b})
+				d["cocuklar"].append({"ad": c["ad"].left(24), "yas": _s(c.get("yas"), 0, 120, 0), "egitim": c["egitim"] if c.get("egitim") is String and EGITIMLER.has(c["egitim"]) else "", "bilgi": b,
+					"kardes": c.get("kardes") is bool and c["kardes"], "huy": c["huy"] if Kampanya.Soylular.VARIS_HUYU.has(c.get("huy")) else _huy_sec(c["ad"])})
 	if v.get("agac") is Array:
 		for a in v["agac"].slice(-24):
 			if a is Dictionary and a.get("ad") is String:
@@ -95,8 +106,19 @@ static func yetiskin(c: Dictionary) -> bool:
 
 static func yetiskinler() -> Array:
 	var l: Array = Kampanya.aile.get("cocuklar", []).filter(yetiskin)
-	l.sort_custom(func(a, b): return float(a["yas"]) > float(b["yas"]))
+	# Önce kendi çocukların, sonra kardeşlerin; ikisi de yaş sırasıyla
+	l.sort_custom(func(a, b): return float(a["yas"]) > float(b["yas"]) if a["kardes"] == b["kardes"] else not a["kardes"])
 	return l
+
+static func ozler() -> Array:
+	return Kampanya.aile.get("cocuklar", []).filter(func(c): return not c["kardes"])
+
+static func kardesler() -> Array:
+	return Kampanya.aile.get("cocuklar", []).filter(func(c): return c["kardes"])
+
+## Yeni aile üyesi; huyu doğuştandır, ad değişince değişmez.
+static func uye(ad: String, y := 0.0, bilgi := {}) -> Dictionary:
+	return {"ad": ad, "yas": y, "egitim": "", "bilgi": bilgi, "kardes": false, "huy": _huy_sec(ad)}
 
 static func bul(ad: String) -> Dictionary:
 	for c in Kampanya.aile.get("cocuklar", []):
@@ -105,6 +127,10 @@ static func bul(ad: String) -> Dictionary:
 	return {}
 
 static func huy(ad: String) -> String:
+	var c := bul(ad)
+	return c["huy"] if not c.is_empty() else _huy_sec(ad)
+
+static func _huy_sec(ad: String) -> String:
 	var h: Array = Kampanya.Soylular.VARIS_HUYU.keys()
 	return h[absi(hash("varis:" + ad)) % h.size()]
 
@@ -112,15 +138,24 @@ static func _yeni_ad() -> String:
 	var bos: Array = ADLAR.filter(func(a): return bul(a).is_empty() and Kampanya.oyuncu_adi.get_slice(" ", 0) != a)
 	return bos[randi() % bos.size()]
 
+static func es_yasi() -> float:
+	return float(Kampanya.es.get("yas", 30)) + (Kampanya.gun() - int(Kampanya.es.get("gun", 0))) / float(YAS_GUN)
+
+## 0.72 öncesi evlilikte eşin yaşı yazılı değildir: bugün otuz sayılır.
+static func es_onar() -> void:
+	var e: Dictionary = Kampanya.es
+	if not e.is_empty() and not (e.get("yas") is int or e.get("yas") is float):
+		e["yas"] = 30.0 - (Kampanya.gun() - int(e.get("gun", 0))) / float(YAS_GUN)
+
 static func _dogum_gunu() -> void:
 	var K := Kampanya
 	var d := durum()
-	if K.es.is_empty() or d["cocuklar"].size() >= COCUK_AZAMI or K.gun() < maxi(int(d["dogum"]), int(K.es.get("gun", 0)) + 12):
+	if K.es.is_empty() or ozler().size() >= COCUK_AZAMI or K.gun() < maxi(int(d["dogum"]), int(K.es.get("gun", 0)) + 12):
 		return
-	if float(K.es.get("yas", 30)) + (K.gun() - int(K.es.get("gun", 0))) / float(YAS_GUN) > 48.0 or randf() > 0.05:
+	if es_yasi() > 48.0 or randf() > 0.05:
 		return
 	var ad := _yeni_ad()
-	d["cocuklar"].append({"ad": ad, "yas": 0.0, "egitim": "", "bilgi": {}})
+	d["cocuklar"].append(uye(ad))
 	d["dogum"] = K.gun() + 30
 	K.moral = minf(100.0, K.moral + 5.0)
 	K.haber("Gün %d: Bir çocuğun oldu! Adını %s koydun. Aile sayfasından değiştirebilirsin." % [K.gun(), ad])
@@ -130,7 +165,8 @@ static func ad_ver(eski: String, yeni: String) -> String:
 	var a := Kampanya.Yonetim.ad_temizle(yeni)
 	if c.is_empty():
 		return "Böyle bir çocuğun yok."
-	if a == "" or (a != eski and not bul(a).is_empty()):
+	var kullanilan: Array = Kampanya.Soylular.varisler().map(func(x): return x[0]) + [Kampanya.es.get("varis", ""), Kampanya.es.get("ilk_varis", ""), Kampanya.oyuncu_adi]
+	if a == "" or (a != eski and (not bul(a).is_empty() or kullanilan.has(a))):
 		return "Bu ad kullanılamaz."
 	if Kampanya.es.get("varis", "") == eski:
 		Kampanya.es["varis"] = a
@@ -166,7 +202,7 @@ static func mirasi(c: Dictionary) -> Dictionary:
 	var t := {}
 	for e in c.get("bilgi", {}):
 		for b in EGITIMLER[e][2]:
-			t[b] = int(t.get(b, 0)) + int(float(c["bilgi"][e]) * 0.12)
+			t[b] = int(t.get(b, 0)) + int(float(c["bilgi"][e]) * (0.06 if c["kardes"] else 0.12))  # kardeşin öğrendiği klana yarı yansır
 	return t
 
 static func evlendir_engeli(c: Dictionary, k: int) -> String:
@@ -177,6 +213,11 @@ static func evlendir_engeli(c: Dictionary, k: int) -> String:
 		return "Bu sarayla düğün yapılamaz."
 	if int(K.iliski[k]) < -20:
 		return "Seninle konuşmuyorlar."
+	var kalan: int = int(durum()["dugun"].get(k, -99)) + DUGUN_ARA - K.gun()
+	if kalan > 0:
+		return "Bu sarayla %d gün sonra yeniden düğün yapılabilir." % kalan
+	if K.altin < CEYIZ:
+		return "Çeyiz için %d altın gerekli." % CEYIZ
 	return ""
 
 ## Yetişkin çocuk başka saraya gelin ya da damat gider: ilişki artar, mirastan çıkar.
@@ -186,6 +227,8 @@ static func evlendir(ad: String, k: int) -> String:
 	var h := evlendir_engeli(c, k)
 	if h != "":
 		return h
+	K.Maliye.isle("diplomasi", -CEYIZ)
+	durum()["dugun"][k] = K.gun()
 	durum()["cocuklar"].erase(c)
 	if K.es.get("varis", "") == ad:
 		_varis_tazele()
@@ -213,9 +256,13 @@ static func _buyut(gun: float) -> void:
 			c["bilgi"][c["egitim"]] = minf(100.0, float(c["bilgi"].get(c["egitim"], 0.0)) + gun * 1.3)
 		if not once and yetiskin(c):
 			c["egitim"] = ""
-			K.haber("Gün %d: %s yetişkin oldu." % [K.gun(), c["ad"]])
-			if not K.es.is_empty() and bul(K.es["varis"]).is_empty():
+			var degisti := false
+			# Hükümdarın elle seçtiği varise dokunulmaz
+			var elle: bool = K.Yonetim.kral() and K.Soylular.durum()["veraset"] == "secilen" and K.es.get("elle", false)
+			if not K.es.is_empty() and not elle and (bul(K.es["varis"]).is_empty() or bul(K.es["varis"])["kardes"]):
 				_varis_tazele()
+				degisti = K.es["varis"] == c["ad"]
+			K.haber("Gün %d: %s yetişkin oldu%s." % [K.gun(), c["ad"], ", artık varisin" if degisti else ""])
 
 # ---------------------------------------------------------------- devir ve ölüm
 
@@ -224,7 +271,9 @@ static func devral(ad: String, son: String) -> void:
 	var K := Kampanya
 	var d := durum()
 	var c := bul(ad)
-	d["agac"].append({"ad": K.oyuncu_adi, "es": K.es.get("ad", ""), "yas": yas(), "son": son, "gun": K.gun(), "un": K.un, "cocuk": d["cocuklar"].size()})
+	if not c.is_empty() and not yetiskin(c):
+		c = {}
+	d["agac"].append({"ad": K.oyuncu_adi, "es": K.es.get("ad", ""), "yas": yas(), "son": son, "gun": K.gun(), "un": K.un, "cocuk": ozler().size()})
 	while d["agac"].size() > 24:
 		d["agac"].pop_front()
 	if c.is_empty():
@@ -235,6 +284,11 @@ static func devral(ad: String, son: String) -> void:
 		for b in m:
 			K.yetenek[b] = mini(K.YETENEK_SINIRI, K.yetenek_al(b) + int(m[b]))
 		d["cocuklar"].erase(c)
+	# Eski reisin çocukları yeni reisin kardeşi (ya da akrabası) olur; onun kardeşleri klandan ayrılır
+	d["cocuklar"] = ozler()
+	for x in d["cocuklar"]:
+		x["kardes"] = true
+	d["devir"] = K.gun()
 	d["dogum"] = 0
 	d["nasihat"] = K.gun() + 40 if son == "emekli" else 0
 	if not K.oyuncu_gorunus.is_empty():

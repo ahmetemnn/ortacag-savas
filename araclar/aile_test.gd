@@ -22,6 +22,7 @@ func _ready() -> void:
 	_miras()
 	_olum()
 	_kayit()
+	_inceleme()
 	_uzun()
 	await _pencere()
 	K.kayit_sil(YUVA)
@@ -68,7 +69,7 @@ func _cocuk() -> void:
 		F._dogum_gunu()
 	denetle(F.durum().cocuklar.size() in range(1, F.COCUK_AZAMI + 1), "çocuklar (%d)" % F.durum().cocuklar.size())
 	F.durum().cocuklar.clear()
-	F.durum().cocuklar.append({"ad": "Umay", "yas": 0.0, "egitim": "", "bilgi": {}})
+	F.durum().cocuklar.append(F.uye("Umay"))
 	var u := F.bul("Umay")
 	denetle(F.egit("Umay", "kilic") != "", "bebek eğitilmez")
 	u.yas = 5.0
@@ -91,7 +92,7 @@ func _cocuklu() -> void:
 	_yeni()
 	_evlen()
 	for x in [["Tuna", 20.0, {"kilic": 100.0}], ["Nil", 16.0, {}], ["Alp", 4.0, {}]]:
-		F.durum().cocuklar.append({"ad": x[0], "yas": x[1], "egitim": "", "bilgi": x[2]})
+		F.durum().cocuklar.append(F.uye(x[0], x[1], x[2]))
 	F._varis_tazele()
 
 func _miras() -> void:
@@ -104,6 +105,8 @@ func _miras() -> void:
 	denetle(K.miras_devret() == "" and K.oyuncu_adi == "Tuna" and F.yas() == 20 and K.yetenek_al("tek_el") == t + 12 and K.altin == para, "çocuk başa geçer")
 	denetle(F.durum().cocuklar.size() == 2 and K.es.is_empty() and F.durum().agac.size() == 1 and F.durum().agac[0].ad == "Aren" and F.durum().agac[0].son == "emekli", "soy ağacı")
 	denetle(F.ogrenme() > 1.0, "nasihat")
+	denetle(F.ozler().is_empty() and F.kardesler().size() == 2 and K.miras_engeli() != "", "kardeşler çocuk sayılmaz, devirler arasında beklenir")
+	K.saat += 24.0 * 14
 	# Bekâr reis yetişkin kardeşine devredebilir
 	denetle(K.miras_engeli() == "" and K.miras_devret() == "" and K.oyuncu_adi == "Nil", "evlenmeden akrabaya devir")
 	denetle(K.miras_devret() != "", "yetişkin yoksa devir yok")
@@ -152,6 +155,56 @@ func _kayit() -> void:
 		var t := F.dogrula(bozuk)
 		denetle(t.is_empty() or (t.yas == 30.0 and not t.olum and t.agac.is_empty() and t.cocuklar.all(func(c): return c.egitim == "" and is_finite(c.yas))), "bozuk %s" % [bozuk])
 
+## İncelemede bulunan hatalar
+func _inceleme() -> void:
+	# Meclis: üçten çok aday, her huydan lord
+	_cocuklu()
+	for x in ["Sera", "Aral"]:
+		F.durum().cocuklar.append(F.uye(x, 18.0))
+	K.krallik_kur("Hisar")
+	var s: Dictionary = K.yerlesimler.filter(func(y): return y.tur == "sehir")[0]
+	s.sahip = "Sen"
+	s.krallik = K.OYUNCU_K
+	K.Yonetim.kur("Hisar", s.ad, "feodal")
+	for o in K.ordular.filter(func(q): return q.tur == "lord" and q.lord_no > 2).slice(0, 12):
+		o.krallik = K.OYUNCU_K
+	var hepsi := {}
+	for h in K.Soylular.VARIS_HUYU:
+		for c in F.durum().cocuklar:
+			c.huy = "tutumlu"
+		F.durum().cocuklar[-1].huy = h
+		K.es.varis = "?"
+		denetle(K.Soylular.veraset_sec("meclis") == "" and K.Soylular.varisler().any(func(v): return v[0] == K.es.varis), "meclis seçer " + h)
+		hepsi[K.es.varis] = true
+	# Elle seçilen varis, çocuk büyüyünce değişmez
+	K.Soylular.veraset_sec("secilen")
+	var l: Array = K.Soylular.varisler()
+	denetle(K.Soylular.varis_sec(l.size() - 1) == "", "kuzen seçimi")
+	var sec: String = K.es.varis
+	F.bul("Alp").yas = 14.95
+	F._buyut(1.0)
+	denetle(F.yetiskin(F.bul("Alp")) and K.es.varis == sec, "elle seçim korunur")
+	# Eski evlilikte eşin yaşı
+	_yeni()
+	K.saat += 24.0 * 300
+	K.es = {"ad": "Ay", "gun": 10, "varis": "Alp 2"}
+	denetle(K.kaydet() and K.yukle() and absf(F.es_yasi() - 30.0) < 0.2, "eski eş otuz yaşında (%.1f)" % F.es_yasi())
+	for g in 400:
+		F._dogum_gunu()
+	denetle(F.ozler().size() == 1, "eski evlilikte çocuk")
+	# Ad çakışması ve değişmeyen huy
+	var c0: Dictionary = F.ozler()[0]
+	var h0: String = F.huy(c0.ad)
+	denetle(F.ad_ver(c0.ad, "Alp 2") != "" and F.ad_ver(c0.ad, "Yepyeni") == "" and F.huy("Yepyeni") == h0, "ad çakışmaz, huy değişmez")
+	# Düğün aralığı ve çeyiz
+	_cocuklu()
+	var p: int = K.altin
+	denetle(F.evlendir("Tuna", 5) == "" and K.altin == p - F.CEYIZ and F.evlendir("Nil", 5) != "" and F.evlendir("Nil", 6) == "", "düğün aralığı")
+	# Ölüm duyurusu kayıtta kalır
+	F.ol("denendi")
+	denetle(K.kaydet() and K.yukle() and K.aile.has("duyuru"), "duyuru kaydı")
+	K.aile.erase("duyuru")
+
 func _uzun() -> void:
 	_yeni()
 	F.ayar("olum")
@@ -165,7 +218,7 @@ func _uzun() -> void:
 			K.altin = 5000
 			K.evlen(3)
 		devir = K.soy.size()
-	denetle(devir >= 1 and devir < 8 and F.durum().agac.size() == mini(24, devir) and F.durum().cocuklar.size() <= F.COCUK_AZAMI, "dokuz yüz günde %d kuşak" % devir)
+	denetle(devir >= 1 and devir < 8 and F.durum().agac.size() == mini(24, devir) and F.ozler().size() <= F.COCUK_AZAMI, "dokuz yüz günde %d kuşak" % devir)
 	print("dokuz yüz günde kuşak: ", devir + 1)
 
 func _bas(ui: HaritaArayuz, ara: String) -> bool:
@@ -190,7 +243,9 @@ func _pencere() -> void:
 	denetle(_bas(ui, "Evlendir"), "evlendir penceresi")
 	await get_tree().process_frame
 	var n: int = F.durum().cocuklar.size()
-	denetle(_bas(ui, "Evlendir") and F.durum().cocuklar.size() == n - 1, "pencereden düğün")
+	_bas(ui, "Evlendir")
+	await get_tree().process_frame
+	denetle(F.durum().cocuklar.size() == n and _bas(ui, "Evlendir") and F.durum().cocuklar.size() == n - 1, "onayla düğün")
 	await get_tree().process_frame
 	denetle(_bas(ui, "Adı"), "ad penceresi")
 	await get_tree().process_frame
@@ -201,4 +256,10 @@ func _pencere() -> void:
 	F.ol("denendi")
 	ui._aile_penceresi()
 	denetle(ui._pencere.find_children("*", "Label", true, false).any(func(l): return "Aren" in l.text), "soy ağacı görünür")
+	# Bekâr reisin yetişkin kardeşine devir düğmesi
+	F.kardesler()[0].yas = 17.0
+	F.durum().devir = -99
+	K.es = {}
+	ui._hanedan()
+	denetle(_bas(ui, "Mirası devret"), "bekâr reise devir düğmesi")
 	ui.free()

@@ -543,6 +543,7 @@ static func varis_sec(i: int) -> String:
 	if not K.es.has("ilk_varis"):
 		K.es["ilk_varis"] = K.es["varis"]
 	K.es["varis"] = l[i][0]
+	K.es["elle"] = true
 	return ""
 
 ## Meclis düzeninde gösterilen varis, bugün seçilecek kişi olsun.
@@ -556,11 +557,14 @@ static func _meclis_secimi() -> void:
 	var l := varisler()
 	if not K.es.has("ilk_varis"):
 		K.es["ilk_varis"] = K.es["varis"]
-	var oy := [0.5, 0.0, 0.0]
+	var oy := []
+	oy.resize(l.size())
+	oy.fill(0.0)
+	oy[0] = 0.5
 	for o in lordlar():
 		var sevilen: String = {"savasci": "savasci", "acgozlu": "comert", "barisci": "alim", "hirsli": "sevilen", "gururlu": "sevilen", "sadik": "alim"}[huy(o["ad"])]
 		var i: int = l.find_custom(func(x): return x[1] == sevilen)
-		oy[i if i >= 0 else absi(hash(o["ad"])) % 3] += 1.0
+		oy[i if i >= 0 else absi(hash(o["ad"])) % l.size()] += 1.0
 	K.es["varis"] = l[oy.find(oy.max())][0]
 
 ## miras_devret içinden, es silinmeden önce. Döner: haber eki.

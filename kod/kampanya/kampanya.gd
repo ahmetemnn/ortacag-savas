@@ -1373,6 +1373,7 @@ func yukle(y := -1) -> bool:
 	casusluk = Casusluk.dogrula(d["casusluk"]) if d.get("casusluk") is Dictionary and not d["casusluk"].is_empty() else {}
 	icsavas = IcSavas.dogrula(d.get("icsavas"))
 	aile = Aile.dogrula(d.get("aile"))
+	Aile.es_onar()
 	yerlesimler = d["yerlesimler"]
 	_kultur_doygunluk = PackedFloat32Array()
 	ordular = d["ordular"]
@@ -4250,7 +4251,7 @@ func miras_engeli() -> String:
 		return "Önce bir evlilik bağı kur."
 	if not bekleyen_savas.is_empty() or not turnuva.is_empty():
 		return "Önce savaşı veya turnuvayı bitir."
-	var kalan := 0 if es.is_empty() else int(es.gun) + 14 - gun()
+	var kalan := maxi(int(Aile.durum()["devir"]) + Aile.DEVIR_ARA - gun(), 0 if es.is_empty() else int(es.gun) + 14 - gun())
 	return "Devir için %d gün kaldı." % kalan if kalan > 0 else ""
 
 func miras_devret() -> String:

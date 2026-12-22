@@ -335,7 +335,7 @@ func _process(delta: float) -> void:
 	if _pencere == null and K.aile.has("duyuru"):  # klanın başındaki kişi öldü
 		var duyuru: String = K.aile["duyuru"]
 		K.aile.erase("duyuru")
-		_pencere_ac("Klanın yeni reisi", duyuru + "\nMülklerin, ordun ve becerilerin yerinde kaldı; ünün beşte biri azaldı.", [["Aile sayfası", func(): _aile_penceresi()], ["Devam", _pencere_kapat]], 12.0)
+		_pencere_ac("Klanın yeni reisi", duyuru + "\nMülklerin, ordun ve becerilerin yerinde kaldı. Ünün beşte biri, ordunun morali 15%s azaldı." % (", halk desteği 15" if K.statu == "kral" else ""), [["Aile sayfası", func(): _aile_penceresi()], ["Devam", _pencere_kapat]], 12.0)
 	if K.aktif and not K.ordular.is_empty():
 		var o: Dictionary = K.oyuncu()
 		var b: Dictionary = o["birlik"]
@@ -3992,7 +3992,10 @@ func _hanedan(k := 0, onay := false, sonuc := "") -> void:
 		d.append(["Önceki saray", func(): _hanedan(posmod(k - 1, K.OYUNCU_K))])
 		d.append(["Sonraki saray", func(): _hanedan((k + 1) % K.OYUNCU_K)])
 	else:
-		m += "\nEşin %s · Varisin %s%s." % [K.es.ad, K.es.varis, ", çocuğun" if not K.Aile.bul(K.es.varis).is_empty() else ", kuzenin"]
+		m += "\nEşin %s." % K.es.ad
+	if K.Aile.varis_adi() != "":  # bekâr reis de yetişkin akrabasına devredebilir
+		var vr: Dictionary = K.Aile.bul(K.Aile.varis_adi())
+		m += "\nVarisin %s, %s." % [K.Aile.varis_adi(), "kuzenin" if vr.is_empty() else ("kardeşin" if vr["kardes"] else "çocuğun")]
 		var engel := K.miras_engeli()
 		if engel != "":
 			m += "\n" + engel
@@ -4027,14 +4030,18 @@ func _aile_penceresi(kaydirma := 0) -> void:
 		etki = "\nYaşın yüzünden savaşta %d can eksik, lordları ikna şansın %s puan fazla." % [int(-F.can()), ("%.1f" % F.ikna()).replace(".", ",")]
 	_isletme_yazisi(s, "%s · %d yaşında · %d. kuşak%s" % [K.oyuncu_adi, F.yas(), K.soy.size() + 1, etki])
 	if K.es.is_empty():
-		_bos_satir(ic, "Evli değilsin. Hanedan sayfasından bir sarayla evlilik bağı kurabilirsin; çocuklar evlilikten sonra gelir.")
+		_bos_satir(ic, "Evli değilsin. Hanedan sayfasından bir sarayla evlilik bağı kurabilirsin; çocuklar evlilikten sonra gelir." + (" Varisin %s." % F.varis_adi() if F.varis_adi() != "" else ""))
 	else:
-		_bos_satir(ic, "Eşin %s. Varisin %s." % [K.es["ad"], K.es["varis"]])
-	ic.add_child(Tema.baslik("Çocuklar (%d/%d)" % [d["cocuklar"].size(), F.COCUK_AZAMI], u, 0.36))
-	if d["cocuklar"].is_empty():
+		_bos_satir(ic, "Eşin %s, %d yaşında. Varisin %s.%s" % [K.es["ad"], int(F.es_yasi()), K.es["varis"], " Artık çocuk beklemiyorsunuz." if F.es_yasi() > 48.0 else ""])
+	var kardes_basligi := false
+	ic.add_child(Tema.baslik("Çocuklar (%d/%d)" % [F.ozler().size(), F.COCUK_AZAMI], u, 0.36))
+	if F.ozler().is_empty():
 		_bos_satir(ic, "Henüz çocuğun yok. Aile takviminde sekiz gün bir yaş sayılır; %d yaşına gelen çocuk varisin olabilir." % F.YETISKIN)
-	for c in d["cocuklar"]:
+	for c in F.ozler() + F.kardesler():
 		var ad: String = c["ad"]
+		if c["kardes"] and not kardes_basligi:
+			kardes_basligi = true
+			ic.add_child(Tema.baslik("Kardeşler ve akrabalar", u, 0.36))
 		var k := _kart_kutusu(ic)
 		var m: Dictionary = F.mirasi(c)
 		var ne: Array = []
@@ -4104,15 +4111,16 @@ func _cocuk_evlendir(ad: String) -> void:
 	var F := K.Aile
 	var c: Dictionary = F.bul(ad)
 	var p := _kayan_pencere("%s için düğün" % ad, 15.0, 0)
-	_bos_satir(p[1], "Çocuğun o sarayda yaşamaya gider ve mirastan çıkar. İlişki 18, sana güvenleri 12 artar.")
+	_bos_satir(p[1], "%s o sarayda yaşamaya gider ve mirastan çıkar. Çeyiz %d altın. İlişki 18, sana güvenleri 12 artar.%s" % [ad, F.CEYIZ, " Şu anki varisin o." if F.varis_adi() == ad else ""])
 	for k in K.KRALLIKLAR.size():
 		var e: String = F.evlendir_engeli(c, k)
 		var s := _kart_kutusu(p[1])
 		_isletme_yazisi(s, "%s · ilişki %d%s" % [K.kr(k)["ad"], int(K.iliski[k]), "\n" + e if e != "" else ""])
 		_dugme(s, "Evlendir", func():
-			var h: String = F.evlendir(ad, k)
-			_aile_penceresi(0)
-			kisa_mesaj(h if h != "" else "Düğün üç gün sürdü")).disabled = e != ""
+			_pencere_ac("Düğün", "%s, %s sarayına gider ve mirastan çıkar. Bu karar kalıcı.%s" % [ad, K.kr(k)["ad"], "\nŞu anki varisin o." if F.varis_adi() == ad else ""], [["Evlendir", func():
+				var h: String = F.evlendir(ad, k)
+				_aile_penceresi(0)
+				kisa_mesaj(h if h != "" else "Düğün üç gün sürdü")], ["Vazgeç", func(): _cocuk_evlendir(ad)]], 11.0)).disabled = e != ""
 	_kaydirilir(p[1])
 	_dugme(p[3], "Geri", func(): _aile_penceresi(0))
 
