@@ -1,5 +1,13 @@
 # Devam noktası
 
+**0.83.0 · claude/0.83-tarihce → geliştirme dalı**
+
+- Günlük'te haber süzgeci; haberde geçen yer, lord ve krallık adları ansiklopediyi, "Harita" düğmesi yeri açar. Yinelenen haberler tek satırda toplanır.
+- Kalıcı dünya tarihçesi (`tarihce.gd`, `Kampanya.tarih`): Ansiklopedi > Tarihçe'de yıl ve mevsime göre; krallık, lord ve yerleşim sayfalarında kendi geçmişi. Ansiklopedide "Geri" düğmesi.
+- Test: `tarihce_test` 45 denetim, 0 hata. Sıradaki: 0.84 gezilebilir kamp, talim, tedavi ve konsey.
+
+## Önceki devam noktası
+
 **0.82.0 · claude/0.82-simulasyon → geliştirme dalı**
 
 - Oyuncusuz dünya simülasyonu: `araclar/dunya_sim.tscn -- gun=3650 t=1`. Kontrol günlerinde özet ve tutarlılık hataları yazar.

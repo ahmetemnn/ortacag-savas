@@ -3739,17 +3739,76 @@ func gunluk_penceresi(sekme := "olay") -> void:
 		l.text = "Henüz kayda değer bir olay yok."
 		l.add_theme_color_override("font_color", Tema.SOLUK)
 		liste.add_child(l)
-	for metin: String in K.gunluk:
-		var h := HBoxContainer.new()
-		h.add_theme_constant_override("separation", int(u * 0.18))
-		liste.add_child(h)
-		h.add_child(Ikon.kutu(_olay_simgesi(metin), u * 0.42))
-		var l := Label.new()
-		l.text = metin
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		l.add_theme_font_size_override("font_size", int(u * 0.28))
-		h.add_child(l)
+	var T: GDScript = K.Tarihce
+	var sz := HFlowContainer.new()
+	sz.add_theme_constant_override("h_separation", int(u * 0.08))
+	liste.add_child(sz)
+	for t in T.TURLER:
+		var tb := Button.new()
+		tb.text = t[1]
+		tb.toggle_mode = true
+		tb.button_pressed = t[0] == _haber_turu
+		tb.focus_mode = Control.FOCUS_NONE
+		tb.custom_minimum_size = Vector2(0, u * 0.55)
+		tb.add_theme_font_size_override("font_size", int(u * 0.24))
+		tb.pressed.connect(func():
+			_haber_turu = t[0]
+			gunluk_penceresi())
+		sz.add_child(tb)
+	var secilen: Array = K.gunluk.filter(func(m): return _haber_turu == "" or T.sinif(m)[0] == _haber_turu)
+	if secilen.is_empty() and not K.gunluk.is_empty():
+		_bos_satir(liste, "Bu türden haber yok.")
+	var adlar: Array = T.adlar()
+	for metin: String in T.topla(secilen).slice(0, 60):
+		_haber_satiri(liste, metin, _olay_simgesi(metin), adlar)
+	var tum := _dugme(liste, "Dünyanın tarihçesi", func(): Ansiklopedi.git(self, "tarih", null))
+	tum.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_kaydirilir(liste)
+
+var _haber_turu := ""
+
+## Haber metni ve içinde geçen adların bağlantıları: ad ansiklopediyi, "Harita" yerini açar.
+func _haber_satiri(liste: Control, metin: String, simge: String, adlar: Array) -> void:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", int(u * 0.14))
+	liste.add_child(h)
+	h.add_child(Ikon.kutu(simge, u * 0.42))
+	var l := Label.new()
+	l.text = metin
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.add_theme_font_size_override("font_size", int(u * 0.26))
+	h.add_child(l)
+	var yer := Vector2.INF
+	for b in Kampanya.Tarihce.baglar(metin, adlar, 2):
+		var d := Button.new()
+		d.text = b[0]
+		d.focus_mode = Control.FOCUS_NONE
+		d.custom_minimum_size = Vector2(0, u * 0.55)
+		d.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		d.add_theme_font_override("font", Tema.govde_fontu())
+		d.add_theme_font_size_override("font_size", int(u * 0.22))
+		d.pressed.connect(func(): Ansiklopedi.git(self, b[2], b[3]))
+		h.add_child(d)
+		if yer == Vector2.INF:
+			yer = Kampanya.Tarihce.konum(b[2], b[3])
+	if yer != Vector2.INF:
+		var hd := Button.new()
+		hd.text = "Harita"
+		hd.add_theme_font_override("font", Tema.govde_fontu())
+		hd.add_theme_font_size_override("font_size", int(u * 0.22))
+		hd.focus_mode = Control.FOCUS_NONE
+		hd.custom_minimum_size = Vector2(0, u * 0.55)
+		hd.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		hd.pressed.connect(func(): haritada_goster(yer))
+		h.add_child(hd)
+
+func haritada_goster(konum: Vector2) -> void:
+	_pencere_kapat()
+	var hs := HaritaSahne.ornek
+	if hs:
+		hs.takip_et = false
+		hs.odak = hs._v3(konum)
 
 func _olay_simgesi(m: String) -> String:
 	var k := m.to_lower()

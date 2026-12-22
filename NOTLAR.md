@@ -1042,3 +1042,9 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 - Kalesiz krallık 20 gün sonra dağılır (`KALESIZ_SURE`). Vasal oyuncunun toprağı varsa kendi krallığı olur. Yıkılan krallık en az 240 gün sonra, günde %0,6 olasılıkla doğar; oyuncunun toprağına ve süren kuşatmasına dokunmaz.
 - Hükümdarı esir ya da başka safta olan krallıkta yerine yaşayan bir lord geçer (`_hukumdar_sec`).
 - Arazi harita sınırının dışında da sürdüğü için ordular dışarı yürüyordu; `gecilir_mi` sınırı denetler. Eski kayıtta dışarıda kalan yer ve ordular yüklemede içeri alınır (`sinira_al`).
+
+### 0.83.0 · Tarihçe ve bağlantılar
+- `Kampanya.haber` tek giriş noktasıdır; `Tarihce.sinif` metindeki kalıplardan tür ve kalıcılık çıkarır. Yeni haber metni yazarken kalıba uyup uymadığına bak.
+- Her türün kendi üst sınırı var: sık fetihler, seyrek yıkılış ve doğuşları listeden atmaz.
+- Ad yalnız sözcük sınırında eşleşir, uzun ad önce aranır. Lordun haritadaki yeri buradan verilmez (sis).
+- Çeteyle dövüş tarihe geçmez, lordla dövüş "cenk" türünde 80 satırla sınırlıdır. Ostgard ve Drakmor hem krallık hem şehir adıdır; `krallik_mi` hangisi olduğuna haberin konusundan karar verir.
