@@ -184,6 +184,7 @@ static func bez_al(n: int) -> String:
 	var K := Kampanya
 	if K.altin < n * BEZ_FIYATI:
 		return "%d altın gerekli." % (n * BEZ_FIYATI)
+	K.Maliye.kalem = "ordu"
 	K.altin -= n * BEZ_FIYATI
 	durum()["bez"] = int(durum()["bez"]) + n
 	return ""
@@ -204,6 +205,7 @@ static func hekim_tut() -> String:
 		return "Zaten bir hekimin var."
 	if K.altin < HEKIM_BEDEL:
 		return "%d altın gerekli." % HEKIM_BEDEL
+	K.Maliye.kalem = "ordu"
 	K.altin -= HEKIM_BEDEL
 	durum()["hekim"] = true
 	return ""
@@ -236,6 +238,7 @@ static func sifahaneye_birak(y: Dictionary) -> String:
 	var b := birak_bedeli()
 	if K.altin < b:
 		return "%d altın gerekli." % b
+	K.Maliye.kalem = "ordu"
 	K.altin -= b
 	if not d["sifahane"].has(y["ad"]):
 		d["sifahane"][y["ad"]] = []
@@ -344,6 +347,7 @@ static func tutsak_fidye(k: int) -> String:
 	if n <= 0 or not odeyen(k):
 		return "Bunlar için fidye ödeyen çıkmaz."
 	_tutsak_dus(k, n)
+	K.Maliye.kalem = "savas"
 	K.altin += n * TUTSAK_FIDYE
 	K.Yoldas.oldu("fidye", 0.5)
 	K.Yoldas.oldu("kazanc", 0.5)

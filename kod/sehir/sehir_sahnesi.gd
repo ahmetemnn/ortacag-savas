@@ -708,6 +708,8 @@ func _sehir_secenekleri(tur: String, metin: String, d: Array, ticaret: bool) -> 
 	var K := Kampanya
 	match tur:
 		"pazar" when ticaret:
+			if K.Maliye.banker_engeli(y) == "":
+				d.append(["Banker", func(): arayuz._banker_penceresi(y, func(): mekan_ac(tur))])
 			d.append(["Alışveriş yap", func(): arayuz._pazar_penceresi(y)])
 		"silahci", "zirhci":
 			d.append(["Mallara bak", func(): arayuz.envanter_penceresi(y, "dukkan")])

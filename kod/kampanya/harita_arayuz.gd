@@ -682,6 +682,8 @@ func yerlesim_ac(y: Dictionary) -> void:
 			dugmeler.append(["Şehir yönetimi", func(): _sehir_yonet(y), "kale"])
 		if K.pazar_var(y) and K.baslangic != "haydut":
 			dugmeler.append(["Pazar", func(): _pazar_penceresi(y), "pazar"])
+		if K.Maliye.banker_engeli(y) == "":
+			dugmeler.append(["Banker", func(): _banker_penceresi(y), "altin"])
 		if y["tur"] == "koy" and K.statu != "haydut":
 			dugmeler.append(["Köyde dolaş", func():
 				var hata: String = SehirSahnesi.gir(get_tree(), y)
@@ -897,6 +899,66 @@ func _kent_karti(h: Control, ad: String, deger: String, alt: String, c: Color) -
 		l.add_theme_font_size_override("font_size", int(u * [0.24, 0.32, 0.22][i]))
 		l.add_theme_color_override("font_color", c if i == 1 else Tema.SOLUK)
 		v.add_child(l)
+
+## Banker: kasa ve borç defteri
+func _banker_penceresi(y: Dictionary, don := Callable()) -> void:
+	var K := Kampanya
+	var M := K.Maliye
+	var d: Dictionary = M.durum()
+	var v := _pencere_ac("Banker · " + y["ad"], "", [], 15.0, true)
+	var sc := ScrollContainer.new()
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(sc)
+	var ic := VBoxContainer.new()
+	ic.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ic.add_theme_constant_override("separation", int(u * 0.14))
+	sc.add_child(ic)
+	var tazele := func(hata: String, basari: String):
+		_banker_penceresi(y, don)
+		kisa_mesaj(hata if hata != "" else basari, 3.0)
+	var g := GridContainer.new()
+	g.columns = 4
+	g.add_theme_constant_override("h_separation", int(u * 0.12))
+	ic.add_child(g)
+	_kent_karti(g, "Kesen", "%d altın" % K.altin, "bozgunda dörtte biri gider", Tema.YAZI)
+	_kent_karti(g, "Kasan", "%d altın" % int(d["kasa"]), "her bankerden çekilir", Tema.ALTIN_ACIK)
+	_kent_karti(g, "Borcun", "%d altın" % M.toplam_borc(), "%d açık defter" % d["borclar"].size(), Tema.KIRMIZI if M.toplam_borc() > 0 else Tema.YAZI)
+	_kent_karti(g, "İtibarın", "%d/100" % roundi(d["itibar"]), "haftalık faiz %%%s" % str(M.faiz()).replace(".", ","), Tema.YAZI)
+	var s := _kart_kutusu(ic)
+	_isletme_yazisi(s, "Kasaya yatır%s" % ("" if y["sahip"] == "Sen" else "\nBurası senin şehrin değil, banker yatırılanın %2'sini keser."))
+	for n in [100, 500]:
+		_dugme(s, str(n), func(): tazele.call(M.yatir(y, n), "%d altın kasaya girdi" % n)).disabled = K.altin < n
+	_dugme(s, "Hepsi", func(): tazele.call(M.yatir(y, K.altin), "Kesen boşaldı, kasan doldu")).disabled = K.altin <= 0
+	s = _kart_kutusu(ic)
+	_isletme_yazisi(s, "Kasadan çek")
+	for n in [100, 500]:
+		_dugme(s, str(n), func(): tazele.call(M.cek(y, n), "%d altın kesende" % n)).disabled = int(d["kasa"]) < n
+	_dugme(s, "Hepsi", func(): tazele.call(M.cek(y, int(d["kasa"])), "Kasan boşaldı")).disabled = int(d["kasa"]) <= 0
+	s = _kart_kutusu(ic)
+	_isletme_yazisi(s, "Kesen yetmezse maaş farkı kasadan ödensin mi?")
+	_dugme(s, "Evet, ödensin" if d["kasadan"] else "Hayır, ödenmesin", func():
+		d["kasadan"] = not d["kasadan"]
+		tazele.call("", "Maaş farkı kasadan ödenecek" if d["kasadan"] else "Kasana dokunulmayacak"))
+	ic.add_child(Tema.baslik("Borç", u, 0.36))
+	for b in d["borclar"]:
+		s = _kart_kutusu(ic)
+		_isletme_yazisi(s, "Kalan %d altın · haftalık taksit %d · faiz %%%s%s" % [b["kalan"], M.taksit(b), str(b["faiz"]).replace(".", ","), "\n%d taksit aksadı. İkincide haciz gelir." % b["aksama"] if int(b["aksama"]) > 0 else ""])
+		_dugme(s, "Kapat · %d" % b["kalan"], func(): tazele.call(M.borc_kapat(b), "Defter kapandı")).disabled = K.altin < int(b["kalan"])
+	var l: Array = M.borc_secenekleri() if d["borclar"].size() < M.AZAMI_BORC else []
+	if l.is_empty():
+		_bos_satir(ic, "Banker sana şimdilik yeni borç vermiyor.")
+	else:
+		s = _kart_kutusu(ic)
+		_isletme_yazisi(s, "Yeni borç al\nSekiz haftalık taksitle ödenir. Zamanında ödemek itibarını artırır, faizi düşürür.")
+		for n in l:
+			_dugme(s, "%d altın" % n, func(): tazele.call(M.borc_al(y, n), "%d altın kesende" % n))
+	_bos_satir(ic, "Taksitler her hafta önce kesenden, yetmezse kasandan alınır. Üst üste iki taksit aksarsa banker kasana, sonra bir işletmene el koyar.")
+	_kaydirilir(ic)
+	var alt := HBoxContainer.new()
+	alt.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(alt)
+	_dugme(alt, "Geri", don if don.is_valid() else func(): yerlesim_ac(y))
 
 ## Bir yapının üç aşaması, etkisi ve yükseltmesi
 func _yapi_penceresi(y: Dictionary, tur: String, klandan := false, kaydirma := 0) -> void:

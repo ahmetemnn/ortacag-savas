@@ -209,6 +209,12 @@ static func _ordular(a, sayfa: VBoxContainer) -> void:
 				[["Haritada göster", _goster(a, k["konum"])], ["Rota", a._kervan_rotasi.bind(k, func(): ac(a, "ordular"))]])
 			_kucuk(a, vv, "Sermaye %d altın · Yük %d / %d · Koruma %d asker" % [int(k.get("sermaye", 0)), mal, K.kapasite(k), Kampanya.toplam(k["birlik"])])
 			_kucuk(a, vv, "Sana getirdiği toplam kâr: %d altın" % int(k.get("kar", 0)), Tema.YESIL)
+			var hs: Array = K.Maliye.kervan_hesabi(k)
+			if float(hs[0]) >= 0.0:
+				_kucuk(a, vv, "Günde ortalama %s altın · %s" % [("%.1f" % hs[0]).replace(".", ","), "masrafını çıkardı" if int(hs[1]) == 0 else "masrafını çıkarmasına %d altın var" % hs[1]])
+			var sf = k.get("seferler", [])
+			if sf is Array and not sf.is_empty():
+				_kucuk(a, vv, "Son seferler: " + ", ".join(sf.slice(-3).map(func(x): return "%s %+d" % [x[1], x[2]])))
 
 static func _benim_topraklarim() -> Array:
 	var K = Kampanya
@@ -313,7 +319,7 @@ static func _gelir(a, sayfa: VBoxContainer) -> void:
 	ozet.alignment = BoxContainer.ALIGNMENT_CENTER
 	ozet.add_theme_constant_override("separation", int(u * 0.6))
 	sayfa.add_child(ozet)
-	for z in [["Günlük gelir", "+%d" % tg, Tema.YESIL], ["Günlük gider", "-%d" % tm, Tema.KIRMIZI], ["Net", "%+d" % net, Tema.YESIL if net >= 0 else Tema.KIRMIZI], ["Hazine", str(K.altin), Tema.ALTIN_ACIK]]:
+	for z in [["Günlük gelir", "+%d" % tg, Tema.YESIL], ["Günlük gider", "-%d" % tm, Tema.KIRMIZI], ["Net", "%+d" % net, Tema.YESIL if net >= 0 else Tema.KIRMIZI], ["Kese", str(K.altin), Tema.ALTIN_ACIK]]:
 		var v := VBoxContainer.new()
 		ozet.add_child(v)
 		var l := Label.new()
@@ -331,7 +337,8 @@ static func _gelir(a, sayfa: VBoxContainer) -> void:
 		v.add_child(d)
 	if net < 0 and K.altin < -net * 5:
 		Ansiklopedi._metin(a, sayfa, "Dikkat: bu gidişle %d gün içinde hazinen tükenir; maaş ödenmezse moral düşer, askerler dağılır." % maxi(0, K.altin / maxi(1, -net)))
-	Ansiklopedi._bolum(a, sayfa, "Gelirler")
+	_defter(a, sayfa)
+	Ansiklopedi._bolum(a, sayfa, "Günlük düzenli gelirler")
 	if gelir.is_empty():
 		Ansiklopedi._metin(a, sayfa, "Düzenli gelirin yok. Toprak, atölye, kervan ya da paralı asker sözleşmesi gelir getirir.")
 	for g in gelir:
@@ -341,7 +348,7 @@ static func _gelir(a, sayfa: VBoxContainer) -> void:
 		kk += int(k.get("kar", 0))
 	if not K.kervanlar().is_empty():
 		Ansiklopedi._satir(a, sayfa, "kervan", "Kervanlar (toplam kâr)", "%d altın — her pazar satışında gelir" % kk, Tema.YESIL)
-	Ansiklopedi._bolum(a, sayfa, "Giderler")
+	Ansiklopedi._bolum(a, sayfa, "Günlük düzenli giderler")
 	if gider.is_empty():
 		Ansiklopedi._metin(a, sayfa, "Ordunda maaş alan asker yok.")
 	for g in gider:
@@ -349,6 +356,80 @@ static func _gelir(a, sayfa: VBoxContainer) -> void:
 	if K.yetenek_al("liderlik") > 0:
 		Ansiklopedi._satir(a, sayfa, "yetenek", "Liderlik indirimi", "maaşlarda -%%%.0f" % (K.yetenek_al("liderlik") * 0.2), Tema.YESIL)
 	Ansiklopedi._satir(a, sayfa, "bal", "Yiyecek tüketimi", "günde %.1f birim (%d günlük stok)" % [K.gunluk_yemek(), K.yiyecek_gunu()], Tema.YAZI)
+
+## 0.64: haftalık defter, geçen haftalar, tahmin, kasa ve borç, krallık hazinesi, ticaret zaferi
+static func _defter(a, sayfa: VBoxContainer) -> void:
+	var K = Kampanya
+	var M = K.Maliye
+	var d: Dictionary = M.durum()
+	var h: Dictionary = d["hafta"]
+	Ansiklopedi._bolum(a, sayfa, "Bu haftanın defteri (%d. gün, %+d altın)" % [(K.gun() - 1) % M.HAFTA + 1, M.net(h)])
+	var en := 1
+	for k in h:
+		en = maxi(en, maxi(int(h[k][0]), int(h[k][1])))
+	var bos := true
+	for k in M.KALEMLER:
+		if not h.has(k):
+			continue
+		bos = false
+		if int(h[k][0]) > 0:
+			_cubuk_satir(a, sayfa, M.KALEMLER[k], int(h[k][0]), en, Tema.YESIL)
+		if int(h[k][1]) > 0:
+			_cubuk_satir(a, sayfa, M.KALEMLER[k], -int(h[k][1]), en, Tema.KIRMIZI)
+	if bos:
+		Ansiklopedi._metin(a, sayfa, "Bu hafta kesene giren çıkan olmadı.")
+	var t: Dictionary = M.tahmin()
+	Ansiklopedi._satir(a, sayfa, "gun", "Önümüzdeki hafta (tahmin)", "%d gelir, %d maaş%s: net %+d altın" % [t["gelir"], t["maas"], ", %d taksit" % t["taksit"] if t["taksit"] > 0 else "", t["net"]], Tema.YESIL if t["net"] >= 0 else Tema.KIRMIZI)
+	if not d["gecmis"].is_empty():
+		Ansiklopedi._bolum(a, sayfa, "Geçen haftalar")
+		var g_en := 1
+		for g in d["gecmis"]:
+			g_en = maxi(g_en, absi(M.net(g["kalem"])))
+		for i in range(d["gecmis"].size() - 1, -1, -1):
+			var g: Dictionary = d["gecmis"][i]
+			var n: int = M.net(g["kalem"])
+			_cubuk_satir(a, sayfa, "%d. güne kadar" % g["gun"], n, g_en, Tema.YESIL if n >= 0 else Tema.KIRMIZI)
+	Ansiklopedi._bolum(a, sayfa, "Kasa ve borç")
+	var izgara := _izgara(a, sayfa)
+	var by: Dictionary = M.banker_sehri()
+	var v := _kart(a, _hucre(izgara), Ikon.kutu("altin", a.u * 0.7), "Banker kasası", "%d altın · bozgunda güvende" % int(d["kasa"]),
+		[["Banker", func(): a._banker_penceresi(by, func(): ac(a, "gelir"))]] if not by.is_empty() else [])
+	_kucuk(a, v, "Borç %d altın · itibar %d/100" % [M.toplam_borc(), roundi(d["itibar"])])
+	if by.is_empty():
+		_kucuk(a, v, "Para yatırmak, çekmek ya da borç almak için bir şehre git.")
+	if K.statu == "kral":
+		_hazine(a, sayfa, d)
+	Ansiklopedi._bolum(a, sayfa, "Ticaret zaferi" if int(d["zafer"]) == 0 else "Ticaret zaferi · %d. günde kazanıldı" % int(d["zafer"]))
+	if int(d["zafer"]) > 0:
+		Ansiklopedi._metin(a, sayfa, "Altın Yolun Efendisisin. İmtiyaz gelirin yarı yarıya fazla.")
+	else:
+		Ansiklopedi._metin(a, sayfa, "Kılıç çekmeden de kazanılır. Beş şart aynı anda sağlanınca zafer senindir.")
+		for s in M.zafer_sartlari():
+			Ansiklopedi._satir(a, sayfa, "kupa", s[0], "%d / %d" % [s[1], s[2]], Tema.YESIL if s[1] >= s[2] else Tema.YAZI)
+
+static func _hazine(a, sayfa: VBoxContainer, d: Dictionary) -> void:
+	var K = Kampanya
+	var M = K.Maliye
+	var don := func(m: String):
+		ac(a, "gelir")
+		if m != "":
+			a.kisa_mesaj(m)
+	Ansiklopedi._bolum(a, sayfa, "Krallık hazinesi · %d altın" % int(d["hazine"]))
+	var g := _izgara(a, sayfa)
+	var pay: Array = []
+	for i in 3:
+		if i != int(d["pay"]):
+			pay.append(["%%%d ayır" % int(M.PAY[i] * 100), func(): don.call(M.pay_sec(i))])
+	_kart(a, _hucre(g), Ikon.kutu("krallik", a.u * 0.7), "Vergiden pay", "Verginin %%%d'i hazineye gidiyor" % int(M.PAY[int(d["pay"])] * 100) if int(d["pay"]) > 0 else "Vergi doğrudan kesene giriyor", pay)
+	var v := _kart(a, _hucre(g), Ikon.kutu("altin", a.u * 0.7), "Aktarım", "Hazineden almak halk desteğini 6 azaltır",
+		[["500 koy", func(): don.call(M.hazineye_koy(500))], ["500 al", func(): don.call(M.hazineden_al(500))]])
+	_kucuk(a, v, "Hazine bozgunda kaybolmaz, ödenekleri karşılar.")
+	for ad in M.ODENEK:
+		var o: Array = M.ODENEK[ad]
+		var acik: bool = M.odenek_var(ad)
+		var vv := _kart(a, _hucre(g), Ikon.kutu({"lord": "ordu", "sur": "kale", "halk": "tahil"}[ad], a.u * 0.7), o[0], "%s · haftada %d altın" % ["veriliyor" if acik else "kapalı", M.odenek_bedeli(ad)],
+			[["Kes" if acik else "Başlat", func(): don.call(M.odenek_degistir(ad))]])
+		_kucuk(a, vv, "%s. Bedeli %s %d altın." % [o[2], o[3], o[1]])
 
 static func _cubuk_satir(a, sayfa: VBoxContainer, ad: String, deger: int, en: int, renk: Color) -> void:
 	var u: float = a.u

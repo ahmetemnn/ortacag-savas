@@ -375,6 +375,7 @@ static func kamp_yikildi(no: int) -> void:
 	var d := durum()
 	d["kamp"][no] = {"yikildi": K.gun()}
 	var ganimet := 60 + 10 * (no % 9)
+	K.Maliye.kalem = "savas"
 	K.altin += ganimet
 	K.un += 2
 	K.haber("Gün %d: Haydut kampı yakıldı. Zulalarından %d altın çıktı, yollar biraz daha güvenli." % [K.gun(), ganimet])

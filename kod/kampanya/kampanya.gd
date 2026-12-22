@@ -114,7 +114,12 @@ var deniz_tabani_mesh: ArrayMesh
 var aktif := false
 var baslangic := "parali"
 var oyuncu_krallik := -1
-var altin := 0
+var altin := 0:
+	set(v):
+		var fark := v - altin
+		altin = v
+		Maliye.yaz(fark)
+var maliye := {}  # defter, kasa, borç, hazine: maliye.gd
 var saat := 8.0  # toplam oyun saati
 var yerlesimler: Array = []  # {ad, tur: "sehir"/"kale"/"koy", krallik, konum, sahip}
 var ordular: Array = []  # {id, ad, tur, krallik, konum, hedef, yol, birlik, durum, bekle, takip}
@@ -616,6 +621,7 @@ func yeni_oyun(bas: String, krallik := -1, hemen_kaydet := true) -> void:
 	sifa = {}
 	ticaret = {}
 	altin = BASLANGICLAR[bas]["altin"]
+	maliye = {}
 	saat = 8.0
 	_akis_yollari.clear()
 	yerlesimler.clear()
@@ -1139,7 +1145,7 @@ func yenildi(o: Dictionary) -> void:
 		if o.has("gizli_kamp") and o.get("oyuncu_yendi_kamp", false):
 			Kesif.kamp_yikildi(int(o["gizli_kamp"]))
 		if o["tur"] == "kervan":
-			haber("Gün %d: %s yağmalandı!" % [gun(), o["ad"]])
+			haber("Gün %d: %s yağmalandı! Kuruluşundan beri sana %d altın getirmişti." % [gun(), o["ad"], int(o.get("kar", 0))])
 		ordular.erase(o)
 
 # ---------------------------------------------------------------- kayıt
@@ -1147,7 +1153,7 @@ func yenildi(o: Dictionary) -> void:
 func _kayit_verisi() -> Dictionary:
 	return {"meslek": meslek, "mizac": mizac, "ustalik": ustalik,
 		"yasa": yasa, "destek": destek, "oylama_gunu": oylama_gunu, "soy": soy, "es": es, "oyuncu_adi": oyuncu_adi, "oyuncu_model": oyuncu_model, "oyuncu_renk": oyuncu_renk, "oyuncu_renk2": oyuncu_renk2, "oyuncu_simge": oyuncu_simge,
-		"oyuncu_gorunus": oyuncu_gorunus, "oyuncu_hikaye": oyuncu_hikaye, "oyuncu_koken": oyuncu_koken, "gorevler": gorevler, "kesif": kesif, "ikmal": ikmal, "sifa": sifa, "ticaret": ticaret,
+		"oyuncu_gorunus": oyuncu_gorunus, "oyuncu_hikaye": oyuncu_hikaye, "oyuncu_koken": oyuncu_koken, "gorevler": gorevler, "kesif": kesif, "ikmal": ikmal, "sifa": sifa, "ticaret": ticaret, "maliye": maliye,
 		"ozet": {"ad": oyuncu_adi, "gun": gun(), "altin": altin, "asker": toplam(oyuncu()["birlik"]) if not ordular.is_empty() else 0, "baslangic": baslangic, "seviye": seviye},
 		"elci_gunleri": elci_gunleri, "muttefik": muttefik, "ittifak_sonu": ittifak_sonu,
 		"savaslar": savaslar, "iliski": iliski, "statu": statu, "kisisel_dusman": kisisel_dusman, "yikik": yikik, "oyuncu_krallik_adi": oyuncu_krallik_adi, "yoldaslar": yoldaslar,
@@ -1337,6 +1343,7 @@ func yukle(y := -1) -> bool:
 	yasa = d.yasa if d.get("yasa") is String and YASALAR.has(d.yasa) else ""
 	destek = clampi(d.destek, 0, 100) if d.get("destek") is int else 60
 	oylama_gunu = clampi(d.oylama_gunu, -10, gun()) if d.get("oylama_gunu") is int else -10
+	maliye = Maliye.dogrula(d.get("maliye", {}))  # saat yüklendikten sonra
 	yerlesimler = d["yerlesimler"]
 	_kultur_doygunluk = PackedFloat32Array()
 	ordular = d["ordular"]
@@ -1505,6 +1512,7 @@ func savas_sonucu(kazandi: bool, m_oran: float, d_oran: float) -> void:
 		yetenek_kazan("liderlik", toplam(d["birlik"]) * 0.8)
 		var g := int((20 + toplam(d["birlik"]) * 6 + (150 if d["tur"] == "lord" else 0)) * (1.0 + perk("ganimet")))
 		g = Sifa.paylas(g)
+		Maliye.kalem = "savas"
 		altin += g
 		metin = "ZAFER! %s yenildi.\nKaybın: %d ölü, %d yaralı · Ganimet: %d altın" % [d["ad"], kayip - yarali, yarali, g]
 		metin += Sifa.saha(d["krallik"], d["birlik"])
@@ -1535,6 +1543,7 @@ func yenilgi_uygula(d: Dictionary) -> String:
 	var yarali := Sifa.yarali_ayir(o, _savas_once, false)
 	_savas_once = {}
 	var kayip_altin := int(altin * 0.25)
+	Maliye.kalem = "savas"
 	altin -= kayip_altin
 	var kayip_mal := yuk_kaybet(o, 0.5)
 	Ikmal.bozgun()
@@ -1663,6 +1672,7 @@ func insaat_baslat(y: Dictionary, tur: String) -> String:
 		return Yapi.engel(y, tur)
 	if altin < t.altin:
 		return "%d altın daha gerekiyor." % (t.altin - altin)
+	Maliye.kalem = "sehir"
 	altin -= int(t.altin)
 	y.insaat = {"tur": tur, "kalan": t.gun}
 	return ""
@@ -1762,6 +1772,7 @@ func atli_egit(tur: String) -> bool:
 	if not yukseltilebilir(o, tur, 1) or altin < atli_bedeli(tur):
 		return false
 	var hedef: String = ATLI_DAL[tur]
+	Maliye.kalem = "asker"
 	altin -= atli_bedeli(tur)
 	o.tecrube[tur] -= YUKSELTME[1][0]
 	asker_cikar(o, tur, 1)
@@ -1778,6 +1789,7 @@ func yukselt(o: Dictionary, tur: String, kademe: int) -> void:
 	if not yukseltilebilir(o, tur, kademe):
 		return
 	o["tecrube"][tur] -= YUKSELTME[kademe][0]
+	Maliye.kalem = "asker"
 	altin -= yukseltme_bedeli(kademe)
 	o["kademe"][tur][kademe] -= 1
 	o["kademe"][tur][kademe + 1] += 1
@@ -1829,6 +1841,7 @@ func asker_al(y: Dictionary, tur: String) -> String:
 	var f := gonullu_fiyat(y, tur)
 	if altin < f:
 		return "Yeterli altının yok"
+	Maliye.kalem = "asker"
 	altin -= f
 	y["gonullu"][tur] -= 1
 	Birlikler.asker_al(o, y, tur, gonullu_kademe(y))
@@ -1842,6 +1855,7 @@ func yiyecek_al(y: Dictionary, gun: int) -> String:
 	var fiyat := yiyecek_fiyati(y, gun)
 	if altin < fiyat:
 		return "Yeterli altının yok (%d altın)" % fiyat
+	Maliye.kalem = "ordu"
 	altin -= fiyat
 	yiyecek += miktar
 	return ""
@@ -1877,9 +1891,18 @@ func _gun_gecti() -> void:
 	_lord_gunu()
 	_av_cetesi_gunu()
 	_himaye_gunu()
-	var g := gunluk_gelir() + _atolye_gunu()
+	var g := gunluk_gelir()
+	var imtiyaz := Ticaret.gunluk_gelir()
+	var ucret := parali_ucret() if statu == "parali" else 0
+	var hazineye := Maliye.hazine_payi(g - imtiyaz)
+	Maliye.durum()["hazine"] = int(Maliye.durum()["hazine"]) + hazineye
+	Maliye.isle("vergi", g - imtiyaz - ucret - hazineye)
+	Maliye.isle("ticaret", imtiyaz)
+	Maliye.isle("sozlesme", ucret)
+	Maliye.isle("isletme", _atolye_gunu())
 	var m := gunluk_maas()
-	altin += g
+	Maliye.maasi_tamamla(m)
+	Maliye.kalem = "maas"
 	if altin >= m:
 		altin -= m
 	else:
@@ -1907,6 +1930,7 @@ func _gun_gecti() -> void:
 	if int(Ikmal.durum()["maas"]) == 0:
 		Yoldas.oldu("maassiz", 0.3)
 	Yoldas.gunluk()
+	Maliye.gunluk()
 	if not ogun[0]:
 		Yoldas.oldu("aclik")
 		haber("Gün %d: Yiyecek bitti! Askerlerin aç." % gun())
@@ -2034,6 +2058,7 @@ func kusatma_kurulumu(y: Dictionary) -> Dictionary:
 func kusatma_kazanildi(y: Dictionary) -> String:
 	var eski: String = kr(y["krallik"])["ad"]
 	var ganimet := Sifa.paylas(250 if y["tur"] == "kale" else 500)
+	Maliye.kalem = "savas"
 	altin += ganimet
 	un += 15
 	moral = minf(100.0, moral + 12.0)
@@ -2272,6 +2297,7 @@ func mal_al(y: Dictionary, m: String, n := 1) -> String:
 			return "Yeterli altının yok."
 		if yuk_agirligi(o) + int(MALLAR[m][2]) > kapasite(o):
 			return "Yük kapasiten dolu. Katır alarak artırabilirsin."
+		Maliye.kalem = "pazar"
 		altin -= f
 		y["stok"][m] = _stok(y, m) - 1.0
 		yuk(o)[m] = int(yuk(o).get(m, 0)) + 1
@@ -2285,6 +2311,7 @@ func mal_sat(y: Dictionary, m: String, n := 1) -> String:
 		if int(yuk(o).get(m, 0)) <= 0:
 			return ""
 		var f := satis_fiyati(y, m)
+		Maliye.kalem = "pazar"
 		altin += f
 		yetenek_kazan("ticaret", f * 0.03)
 		y["stok"][m] = _stok(y, m) + 1.0
@@ -2296,6 +2323,7 @@ func mal_sat(y: Dictionary, m: String, n := 1) -> String:
 func katir_al() -> String:
 	if altin < KATIR_FIYATI:
 		return "Yeterli altının yok."
+	Maliye.kalem = "pazar"
 	altin -= KATIR_FIYATI
 	oyuncu()["katir"] = int(oyuncu().get("katir", 0)) + 1
 	return ""
@@ -2434,6 +2462,7 @@ func himaye_al(y: Dictionary) -> String:
 	var engel := himaye_engeli(y)
 	if engel != "":
 		return engel
+	Maliye.kalem = "sehir"
 	altin -= himaye_bedeli(y)
 	y["hami"] = "Sen"
 	y["himaye_tehdit"] = 0
@@ -2589,6 +2618,7 @@ func atolye_sayisi() -> int:
 
 const Uretim := preload("res://kod/kampanya/uretim.gd")
 
+const Maliye := preload("res://kod/kampanya/maliye.gd")
 const Halk := preload("res://kod/kampanya/halk.gd")
 const Yapi := preload("res://kod/kampanya/yapi.gd")
 const Isletme := preload("res://kod/kampanya/isletme.gd")
@@ -2625,6 +2655,7 @@ func atolye_kur(y: Dictionary, tur: String) -> String:
 	var f: int = ATOLYELER[tur][3]
 	if altin < f:
 		return "Yeterli altının yok (%d gerekli)." % f
+	Maliye.kalem = "isletme"
 	altin -= f
 	y["atolye"] = tur
 	y.erase("isletme")
@@ -2633,6 +2664,7 @@ func atolye_kur(y: Dictionary, tur: String) -> String:
 
 func atolye_sat(y: Dictionary) -> void:
 	var f: int = ATOLYELER[y["atolye"]][3]
+	Maliye.kalem = "isletme"
 	altin += int(f * 0.6) + Isletme.ambar_degeri(y)
 	Isletme.ambar_dok(y)
 	y.erase("atolye")
@@ -2653,6 +2685,7 @@ func kervan_kur(y: Dictionary) -> String:
 		return "En fazla %d kervanın olabilir." % AZAMI_KERVAN
 	if altin < KERVAN_FIYATI:
 		return "Yeterli altının yok (%d gerekli)." % KERVAN_FIYATI
+	Maliye.kalem = "kervan"
 	altin -= KERVAN_FIYATI
 	var no := kervanlar().size() + 1
 	var k := _ordu("kervan", "Kervanın %d" % no, oyuncu_krallik, y["konum"] + Vector2(-3, 3), {"piyade": 6, "okcu": 2, "suvari": 2, "atli_okcu": 0})
@@ -2660,6 +2693,8 @@ func kervan_kur(y: Dictionary) -> String:
 	k["katir"] = 2
 	k["yuk"] = {}
 	k["kar"] = 0
+	k["kurulus"] = gun()
+	k["seferler"] = []
 	k["durum"] = "bekle"
 	k["bekle"] = 0.0
 	ordular.append(k)
@@ -2680,19 +2715,25 @@ func kervan_ticaret(k: Dictionary) -> void:
 	if not y.is_empty() and not kapali:
 		pazar_hazirla(y)
 		var yk := yuk(k)
+		var yuklu := not yk.is_empty()
 		for m in yk.keys():
 			for i in int(yk[m]):
 				k["sermaye"] = int(k["sermaye"]) + satis_fiyati(y, m)
 				y["stok"][m] = _stok(y, m) + 1.0
 		yk.clear()
+		if yuklu and int(k["sermaye"]) <= 1000:
+			Maliye.sefer_yaz(k, y["ad"], int(k["sermaye"]) - 1000)
 		if int(k["sermaye"]) > 1000:
 			# Kârın çoğu korumalara, vergilere ve kervanbaşına gider
 			var kar := int((int(k["sermaye"]) - 1000) * 0.25 * (1.0 + perk("kervan_kar")) * Kesif.kervan_carpani() * _kervan_olay_carpani(k))
 			if kar >= 40 and gun() - int(Kesif.durum().get("kervan_sevinc", -10)) >= 5:  # üç kervan üst üste sayılmaz
 				Kesif.durum()["kervan_sevinc"] = gun()
 				Yoldas.oldu("kazanc", 0.5)
+			Maliye.kalem = "kervan"
 			altin += kar
 			k["kar"] = int(k.get("kar", 0)) + kar
+			if yuklu:
+				Maliye.sefer_yaz(k, y["ad"], kar)
 			k["sermaye"] = 1000
 			if kar >= 40:
 				haber("Gün %d: %s %s'de %d altın kâr getirdi." % [gun(), k["ad"], y["ad"], kar])
@@ -3176,6 +3217,7 @@ func yoldas_al(y: Dictionary) -> String:
 		return "En fazla %d yoldaşın olabilir. Ün arttıkça sınır yükselir." % Yoldas.azami()
 	if altin < Yoldas.fiyat(y["yoldas"]):
 		return "Yeterli altının yok."
+	Maliye.kalem = "asker"
 	altin -= Yoldas.fiyat(y["yoldas"])
 	yoldaslar.append(Yoldas.yeni(y["yoldas"], randf_range(0.5, 0.7)))
 	haber("Gün %d: %s sana katıldı." % [gun(), y["yoldas"]])
@@ -3233,6 +3275,7 @@ func fidye_degeri(d: Dictionary) -> int:
 	return Sifa.fidye_degeri(d)
 
 func esir_fidye(d: Dictionary, bedel := -1) -> void:
+	Maliye.kalem = "savas"
 	altin += bedel if bedel >= 0 else fidye_degeri(d)
 	Yoldas.oldu("fidye")
 	Yoldas.oldu("kazanc")
@@ -3696,6 +3739,7 @@ func esya_satin_al(y: Dictionary, id: String) -> String:
 	var f := esya_alis_fiyati(id)
 	if altin < f:
 		return "Yeterli altının yok (%d)" % f
+	Maliye.kalem = "techizat"
 	altin -= f
 	st[id] = int(st[id]) - 1
 	if int(st[id]) <= 0:
@@ -3708,6 +3752,7 @@ func esya_sat(y: Dictionary, id: String) -> String:
 	if not esya_eksilt(id):
 		return "Envanterde yok"
 	var f := esya_satis_fiyati(id)
+	Maliye.kalem = "techizat"
 	altin += f
 	var st := dukkan(y)
 	st[id] = int(st.get(id, 0)) + 1
@@ -3748,6 +3793,7 @@ func ekipman_al(yuva: String, k: int) -> String:
 	var f := ekipman_fiyati(yuva, k)
 	if altin < f:
 		return "Yeterli altının yok (%d gerekli)." % f
+	Maliye.kalem = "techizat"
 	altin -= f
 	ekipman[yuva] = k
 	return ""
@@ -3976,6 +4022,7 @@ func gorev_baslat(tur: String, ek := {}) -> void:
 				"metin": "%s köle tüccarlarının elinde. Onları yenersen %s yoldaşın olarak sana katılır." % [kad, kad]})
 		"borc":
 			var sehir := _yakin_yerlesim_adi(p)
+			Maliye.kalem = "borc"
 			altin += 1500
 			gorevler.append({"tur": tur, "ad": "Tefecinin defteri", "durum": "aktif", "hedef": sehir, "bitis": gun() + BORC_GUN,
 				"metin": "%s şehrindeki tefeciden 1500 altın borç aldın. %d. güne kadar o şehre dönüp %d altın ödemelisin; yoksa adın kara listeye yazılır." % [sehir, gun() + BORC_GUN, BORC_TUTARI]})
@@ -4007,6 +4054,7 @@ func gorev_tamamla(tur: String) -> String:
 			un += 5
 			sonuc = "%s kurtarıldı ve yoldaşın olarak sana katıldı! +5 ün." % kad
 		"borc":
+			Maliye.kalem = "borc"
 			altin -= BORC_TUTARI
 			un += 5
 			sonuc = "Borcunu zamanında ödedin. Sözünün eri olarak tanınıyorsun. +5 ün."

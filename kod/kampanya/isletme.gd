@@ -87,6 +87,7 @@ static func isci_al(y: Dictionary) -> String:
 		return "Şehirde bu işe gelecek başka işçi yok. Refah arttıkça çoğalır."
 	if Kampanya.altin < ISCI_BEDELI:
 		return "%d altın gerekli." % ISCI_BEDELI
+	Kampanya.Maliye.kalem = "isletme"
 	Kampanya.altin -= ISCI_BEDELI
 	# Yeni gelen acemi, ortalama ustalığı düşürür
 	e["ustalik"] = float(e["ustalik"]) * float(e["isci"]) / (float(e["isci"]) + 1.0)
