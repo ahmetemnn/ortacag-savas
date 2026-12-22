@@ -81,6 +81,8 @@ static func kalemler(y: Dictionary, zumre: String) -> Array:
 		"halk":
 			if K.krallik_savasta(y["krallik"]):
 				k.append(["Savaş", -4.0])
+			if K.Maliye.odenek_var("halk"):
+				k.append(["Aşevi", 8.0])
 		"soylu":
 			if K.Yapi.deger(y, "guvenlik") < K.Yapi.DUSUK:
 				k.append(["Hırsızlık", -6.0])
@@ -160,6 +162,7 @@ static func _suc_gunu(y: Dictionary) -> void:
 	match randi() % 3:
 		0:
 			var n := mini(K.altin, 10 + int(acik * randf_range(1.0, 2.5)))
+			K.Maliye.kalem = "sehir"
 			K.altin -= n
 			K.haber("Gün %d: %s sokaklarında tahsildar soyuldu, %d altın gitti." % [K.gun(), y["ad"], n])
 		1:
@@ -271,6 +274,7 @@ static func yanitla(y: Dictionary, i: int) -> String:
 	var a := bedel(y, e)
 	if K.altin + a < 0:
 		return "%d altın gerekli." % -a
+	K.Maliye.kalem = "sehir"
 	K.altin += a
 	var kent: Dictionary = K.Yapi.durum(y)
 	for ad in e:
@@ -342,6 +346,7 @@ static func uzlas(y: Dictionary) -> String:
 		return "Şu anda uzlaşamazsın."
 	if K.altin < uzlasma_bedeli(y):
 		return "%d altın gerekli." % uzlasma_bedeli(y)
+	K.Maliye.kalem = "sehir"
 	K.altin -= uzlasma_bedeli(y)
 	y["vergi"] = 0
 	durum(y)["yuk"] = "esit"

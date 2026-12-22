@@ -1279,7 +1279,7 @@ func _yz(d: Dictionary, dt_h: float, karar: bool) -> void:
 				K.kervan_ticaret(d)
 		return
 	# Lordlar zamanla asker toplar
-	if d["tur"] == "lord" and randf() < dt_h / 24.0 * 3.0 and Kampanya.toplam(d["birlik"]) < K.lord_asker_siniri(d):
+	if d["tur"] == "lord" and randf() < dt_h / 24.0 * (6.0 if d["krallik"] == K.OYUNCU_K and K.Maliye.odenek_var("lord") else 3.0) and Kampanya.toplam(d["birlik"]) < K.lord_asker_siniri(d):
 		var ek: Dictionary = K.krallik_birligi(d["krallik"], 4)
 		for k in ek:
 			d["birlik"][k] += ek[k]
@@ -1562,6 +1562,7 @@ func savas_sec(d: Dictionary, nasil: String) -> void:
 				metin = "ZAFER! %s yenildi.\nKaybın: %d ölü, %d yaralı · Düşman kaybı: %d asker" % [d["ad"], kayip - yarali, yarali, once_d]
 				K.tecrube_ver(o, once_g)
 				var pay: int = K.Sifa.paylas(_ganimet(d))
+				K.Maliye.kalem = "savas"
 				K.altin += pay
 				metin += "\nGanimet: %d altın" % pay + K.Sifa.saha(d["krallik"], d_once)
 				var ge: Array = K.ganimet_esyasi(d)

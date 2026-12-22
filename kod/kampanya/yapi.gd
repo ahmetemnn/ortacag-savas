@@ -264,6 +264,7 @@ static func senlik(y: Dictionary) -> String:
 		return "Halk daha yeni eğlendi. %d gün sonra yeniden kurulur." % bekle
 	if K.altin < senlik_bedeli(y):
 		return "%d altın gerekli." % senlik_bedeli(y)
+	K.Maliye.kalem = "sehir"
 	K.altin -= senlik_bedeli(y)
 	var k := durum(y)
 	k["senlik"] = K.gun() + SENLIK_SURE
@@ -281,6 +282,7 @@ static func devriye(y: Dictionary) -> String:
 		return "Devriyeler zaten sokakta."
 	if K.altin < devriye_bedeli(y):
 		return "%d altın gerekli." % devriye_bedeli(y)
+	K.Maliye.kalem = "sehir"
 	K.altin -= devriye_bedeli(y)
 	durum(y)["devriye"] = K.gun() + DEVRIYE_SURE
 	return ""

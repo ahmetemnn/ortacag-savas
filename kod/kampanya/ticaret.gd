@@ -162,6 +162,7 @@ static func kefaret_ode(k: int) -> String:
 	var b := kefaret(k)
 	if K.altin < b:
 		return "%d altın gerekli." % b
+	K.Maliye.kalem = "ticaret"
 	K.altin -= b
 	K.iliski[k] = maxi(int(K.iliski[k]), AMBARGO_KALK + 3)
 	durum()["yasak"].erase(k)
@@ -240,6 +241,7 @@ static func imtiyaz_al(y: Dictionary, m: String) -> String:
 	if h != "":
 		return h
 	var K := Kampanya
+	K.Maliye.kalem = "ticaret"
 	K.altin -= imtiyaz_bedeli(y, m)
 	durum()["imtiyaz"][y["ad"]] = {"mal": m, "bitis": K.gun() + IMTIYAZ_GUN}
 	return ""
@@ -270,7 +272,7 @@ static func _pay(y: Dictionary, m: String, tekel: bool) -> int:
 	K.pazar_hazirla(y)
 	var satis := 0.35 + minf(1.2, K._stok(y, m) * 0.03)
 	var g: float = (6.0 + sqrt(float(K.MALLAR[m][1])) * 1.6) * satis * clampf(K.fiyat(y, m) / float(K.MALLAR[m][1]), 0.6, 1.8)
-	return roundi(g * (1.5 if tekel else 1.0))
+	return roundi(g * (1.5 if tekel else 1.0) * (1.5 if int(K.Maliye.durum()["zafer"]) > 0 else 1.0))
 
 static func gunluk_gelir() -> int:
 	var g := 0

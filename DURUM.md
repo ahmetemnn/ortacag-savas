@@ -1,5 +1,14 @@
 # Devam noktası
 
+**0.64.0 · claude/0.64-maliye → geliştirme dalı**
+
+- `kod/kampanya/maliye.gd` (kayıt: `maliye`): haftalık defter, banker kasası, taksitli borç ve haciz, kralın hazinesi ve üç ödenek, kervan sefer kaydı, ticaret zaferi (beş şart).
+- `Kampanya.altin` ayarlayıcıdır: her değişim deftere düşer. Yeni gelir ya da gider eklerken önce `Maliye.kalem = "..."` yaz ya da `Maliye.isle(kalem, n)` kullan.
+- Bozgunda yalnız kesedeki altının dörtte biri gider; kasa güvendedir. Telefon yok.
+- Sıradaki: 0.65 krallık kurma, başkent, taç, kanun ve yönetim biçimleri.
+
+## Önceki devam noktası
+
 **0.63.0 · claude/0.63-halk → geliştirme dalı**
 
 - `kod/kampanya/halk.gd` (durum `y["halk"]`): halk, soylular ve işçilerin hoşnutluğu (50 nötr), vergi yükünün kime bindiği, suç, göç, öfke ve ayaklanma. `dilekceler.gd`: 24 dilekçe, üçer yanıt.

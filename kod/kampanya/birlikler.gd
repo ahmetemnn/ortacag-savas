@@ -371,6 +371,7 @@ static func terfi_et(o: Dictionary, kaynak: String, t: String, kd: int, hedef: S
 		return h
 	var K := Kampanya
 	var b := bedel(o, t, hedef)
+	K.Maliye.kalem = "asker"
 	K.altin -= int(b[1])
 	o["tecrube"][t] = float(o["tecrube"][t]) - float(b[0])
 	_donat(o, hedef)
@@ -541,6 +542,7 @@ static func parali_tut(y: Dictionary) -> String:
 		return "Ordunda %d kişilik yer yok." % t["sayi"]
 	if K.altin < int(t["bedel"]):
 		return "%d altın gerekli." % t["bedel"]
+	K.Maliye.kalem = "asker"
 	K.altin -= int(t["bedel"])
 	K.asker_ekle(o, tur(t["id"]), t["sayi"], kademe(t["id"]))
 	ekle(o, t["id"], t["sayi"], 0, t["sayi"])

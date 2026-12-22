@@ -175,6 +175,7 @@ static func ok_al(n: int) -> String:
 	var K := Kampanya
 	if K.altin < n * DEMET_FIYATI:
 		return "%d altın gerekli." % (n * DEMET_FIYATI)
+	K.Maliye.kalem = "ordu"
 	K.altin -= n * DEMET_FIYATI
 	durum()["ok"] = int(durum()["ok"]) + n
 	return ""
@@ -199,6 +200,7 @@ static func araba_al() -> String:
 		return "En çok %d araban olabilir." % AZAMI_ARABA
 	if K.altin < ARABA_FIYATI:
 		return "%d altın gerekli." % ARABA_FIYATI
+	K.Maliye.kalem = "ordu"
 	K.altin -= ARABA_FIYATI
 	durum()["araba"] = int(durum()["araba"]) + 1
 	return ""
@@ -210,6 +212,7 @@ static func at_al() -> String:
 		return "Yayalarının hepsine at var."
 	if K.altin < YEDEK_AT_FIYATI:
 		return "%d altın gerekli." % YEDEK_AT_FIYATI
+	K.Maliye.kalem = "ordu"
 	K.altin -= YEDEK_AT_FIYATI
 	durum()["yedek_at"] = int(durum()["yedek_at"]) + 1
 	return ""
@@ -298,6 +301,7 @@ static func us_gunu() -> String:
 	var f := ceili(K.yiyecek_fiyati(y, 3) * US_PAY)
 	if K.altin < f:
 		return "İkmal gelmedi: %d altın gerekiyordu." % f
+	K.Maliye.kalem = "ordu"
 	K.altin -= f
 	var k := us_yol_kesen(y)
 	if not k.is_empty():
