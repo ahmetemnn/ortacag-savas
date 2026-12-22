@@ -21,7 +21,7 @@ const FIRTINA_GANIMET := 1.25
 
 static func durum() -> Dictionary:
 	if Kampanya.zafer.is_empty():
-		Kampanya.zafer = {"kazanildi": {}, "bekleyen": [], "lord": 0, "baris": Kampanya.gun(), "cag": "", "cag_gun": 0}
+		Kampanya.zafer = {"kazanildi": {}, "bekleyen": [], "lord": 0, "sampiyon": 0, "akraba": [], "baris": Kampanya.gun(), "cag": "", "cag_gun": 0}
 	return Kampanya.zafer
 
 static func kazandi(yol: String) -> bool:
@@ -40,14 +40,21 @@ static func _savasta() -> bool:
 		return K.krallik_savasta(K.oyuncu_krallik)
 	return not K.kisisel_dusman.is_empty() or K.statu == "haydut"
 
-static func akraba_saray() -> int:
+static func akrabalar() -> Array:
 	var K := Kampanya
 	var s := {}
+	for k in Kampanya.zafer.get("akraba", []):
+		s[int(k)] = true
 	for k in K.aile.get("dugun", {}):
 		s[int(k)] = true
 	if int(K.es.get("krallik", -1)) >= 0:
 		s[int(K.es["krallik"])] = true
-	return s.size()
+	return s.keys()
+
+## Evlilik bağı reis değişince de sayılır; aile.dugun'a yazılmaz, orada düğün beklemesi başlatır.
+static func evlendi(k: int) -> void:
+	if k >= 0 and k < 8 and not durum()["akraba"].has(k):
+		durum()["akraba"].append(k)
 
 static func bizim_yerler() -> Array:
 	var K := Kampanya
@@ -65,12 +72,14 @@ static func sartlar(yol: String) -> Array:
 		"diplomasi":
 			var saray: Array = range(8).filter(func(k): return K.yasiyor(k))
 			return [["Kendi tahtın", 1 if K.Yonetim.kral() else 0, 1], ["Dost saray (ilişki 50 ve üstü)", saray.filter(func(k): return int(K.iliski[k]) >= 50).size(), mini(4, maxi(1, saray.size()))],
-				["Saldırmazlık ya da ittifak", K.Diplomasi.pakt_sayisi() + (1 if K.ittifak_kalan() > 0 else 0), mini(3, maxi(1, saray.size()))], ["Savaşsız geçen gün", 0 if _savasta() else K.gun() - int(durum()["baris"]), 40]]
+				["Saldırmazlık ya da ittifak", saray.filter(func(k): return K.Diplomasi.pakt_kalan(k) > 0 or K._ortak(K.OYUNCU_K, k)).size(), mini(3, maxi(1, saray.size()))], ["Savaşsız geçen gün", 0 if _savasta() else K.gun() - int(durum()["baris"]), 40]]
 		"hanedan":
-			return [["Senden önceki reis", K.soy.size(), 2], ["Çocuk ve kardeş", K.aile.get("cocuklar", []).size(), 3], ["Akraba saray", akraba_saray(), 3],
+			var ak := akrabalar()
+			var acik := range(8).filter(func(k): return K.yasiyor(k) and not ak.has(k)).size()
+			return [["Senden önceki reis", K.soy.size(), 2], ["Çocuk ve kardeş", K.aile.get("cocuklar", []).size(), 3], ["Akraba saray", ak.size(), mini(3, maxi(1, ak.size() + acik))],
 				["Klanının toprağı", K.yerlesimler.filter(func(y): return y["sahip"] == "Sen").size(), 5]]
 		"sohret":
-			return [["Ün", K.un, 700], ["Büyük şampiyonluk", K.sampiyona.get("unvan", []).filter(func(u): return u[0] == "Sen").size(), 1], ["Yendiğin lord ordusu", int(durum()["lord"]), 30],
+			return [["Ün", K.un, 700], ["Büyük şampiyonluk", int(durum()["sampiyon"]), 1], ["Yendiğin lord ordusu", int(durum()["lord"]), 30],
 				["Seviye", int(K.seviye), 20]]
 		"hikaye":
 			return [["Bitirilen bölüm", K.Hikaye.B.BOLUMLER.size() if String(K.hikaye.get("son", "")) != "" else int(K.hikaye.get("bolum", 0)), K.Hikaye.B.BOLUMLER.size()]]
@@ -134,7 +143,12 @@ static func puan() -> int:
 static func cag_engeli() -> String:
 	if Kampanya.zafer.get("kazanildi", {}).is_empty():
 		return "Önce bir zafer kazanmalısın."
-	return "Fırtına Çağı zaten sürüyor." if Kampanya.zafer.get("cag", "") != "" else ""
+	if Kampanya.zafer.get("cag", "") != "":
+		return "Fırtına Çağı zaten sürüyor."
+	var kalan := int(durum()["cag_gun"]) + FIRTINA_ARA - Kampanya.gun()
+	if int(durum()["cag_gun"]) > 0 and kalan > 0:
+		return "Fırtına yeni dindi. %d gün sonra yeniden başlatabilirsin." % kalan
+	return "Haydut reisine bütün saraylar zaten düşman." if Kampanya.statu == "haydut" else ""
 
 static func cag_baslat() -> String:
 	var K := Kampanya
@@ -151,10 +165,11 @@ static func cag_baslat() -> String:
 
 static func cag_bitir() -> void:
 	durum()["cag"] = ""
-	Kampanya.haber("Gün %d: Fırtına dindi. Saraylar yeniden elçi yolluyor." % Kampanya.gun())
+	durum()["cag_gun"] = Kampanya.gun()
+	Kampanya.haber("Gün %d: Fırtına dindi. Yeni saldırı gelmeyecek; açık savaşları barış masası bitirir." % Kampanya.gun())
 
 static func ganimet() -> float:
-	return FIRTINA_GANIMET if Kampanya.zafer.get("cag", "") != "" else 1.0
+	return FIRTINA_GANIMET if Kampanya.zafer.get("cag", "") != "" and Kampanya.statu != "haydut" else 1.0
 
 static func _firtina_gunu() -> void:
 	var K := Kampanya
@@ -162,17 +177,17 @@ static func _firtina_gunu() -> void:
 	if d["cag"] == "" or K.gun() - int(d["cag_gun"]) < FIRTINA_ARA:
 		return
 	d["cag_gun"] = K.gun()
-	var l: Array = range(8).filter(func(k): return K.yasiyor(k) and k != K.oyuncu_krallik and not K.oyuncuya_dusman(k))
+	# Söz verilmiş saraylar fırtınada da sözünü tutar; sıra ötekilere geçer
+	var l: Array = range(8).filter(func(k): return K.yasiyor(k) and k != K.oyuncu_krallik and not K.oyuncuya_dusman(k) and not (K.Yonetim.kral() and (K._ortak(K.OYUNCU_K, k) or K.Diplomasi.saldirmaz(k, K.OYUNCU_K))))
 	if l.is_empty():
 		return
 	l.sort_custom(func(a, b): return int(K.iliski[a]) < int(K.iliski[b]))
 	var k: int = l[0]
-	if K.Yonetim.kral():
-		if K._ortak(K.OYUNCU_K, k) or K.Diplomasi.saldirmaz(k, K.OYUNCU_K):
-			return  # söz verilmiş saraylar fırtınada da sözünü tutar
-		K.savas_ilan(k, K.OYUNCU_K)
+	if K.oyuncu_krallik >= 0:  # tahtın ya da bağlı olduğun taç
+		K.savas_ilan(k, K.oyuncu_krallik)
 	elif K.statu == "bagimsiz":
 		K.kisisel_dusman.append(k)
+		K.iliski_degistir(k, -20)
 		K.haber("Gün %d: Fırtına Çağı: %s sana savaş açtı." % [K.gun(), K.kr(k)["ad"]])
 
 # ---------------------------------------------------------------- kayıt
@@ -184,7 +199,7 @@ static func _t(v, az: int, cok: int, yoksa: int) -> int:
 static func dogrula(v) -> Dictionary:
 	var K := Kampanya
 	var g: int = K.gun()
-	var d := {"kazanildi": {}, "bekleyen": [], "lord": 0, "baris": g, "cag": "", "cag_gun": 0}
+	var d := {"kazanildi": {}, "bekleyen": [], "lord": 0, "sampiyon": K.sampiyona.get("unvan", []).filter(func(u): return u[0] == "Sen").size(), "akraba": [], "baris": g, "cag": "", "cag_gun": 0}
 	if v is Dictionary and v.get("kazanildi") is Dictionary:
 		for y in v["kazanildi"]:
 			if y is String and YOLLAR.has(y):
@@ -192,6 +207,11 @@ static func dogrula(v) -> Dictionary:
 		if v.get("bekleyen") is Array:
 			d["bekleyen"] = v["bekleyen"].filter(func(y): return y is String and d["kazanildi"].has(y))
 		d["lord"] = _t(v.get("lord"), 0, 1000000, 0)
+		d["sampiyon"] = _t(v.get("sampiyon"), 0, 999, d["sampiyon"])
+		if v.get("akraba") is Array:
+			for k in v["akraba"]:
+				if k is int and k >= 0 and k < 8 and not d["akraba"].has(k):
+					d["akraba"].append(k)
 		d["baris"] = _t(v.get("baris"), 0, g, g)
 		d["cag"] = "firtina" if v.get("cag") is String and v["cag"] == "firtina" else ""
 		d["cag_gun"] = _t(v.get("cag_gun"), 0, g, 0)
@@ -199,5 +219,5 @@ static func dogrula(v) -> Dictionary:
 	if int(K.maliye.get("zafer", 0)) > 0:
 		d["kazanildi"]["ekonomi"] = int(K.maliye["zafer"])
 	if String(K.hikaye.get("son", "")) != "":
-		d["kazanildi"]["hikaye"] = g
+		d["kazanildi"]["hikaye"] = 0  # bitiş günü eski kayıtta yazmaz
 	return d

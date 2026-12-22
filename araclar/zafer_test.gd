@@ -78,14 +78,26 @@ func _yollar() -> void:
 	_kazandi("diplomasi")
 	# Hanedan
 	K.soy = ["A · 1. gün", "B · 2. gün"]
-	K.Aile.durum()["dugun"] = {1: 5, 2: 9, 3: 11}
+	K.Aile.durum()["dugun"] = {1: 5, 2: 9}
+	Z.evlendi(3)
+	Z.evlendi(3)
+	denetle(Z.akrabalar().size() == 3 and K.es.is_empty(), "evlilik bağı devirden sonra da sayılır")
+	K.yikik = [0, 4, 5, 6, 7]
+	K.zafer["akraba"] = []
+	denetle(Z.sartlar("hanedan")[2][2] == 3 and Z.sartlar("hanedan")[2][1] == 2, "akraba hedefi yaşayan saraya göre")
+	K.yikik = [0, 3, 4, 5, 6, 7]
+	denetle(Z.sartlar("hanedan")[2][2] == 2, "saray kalmayınca hedef iner")
+	K.yikik = []
+	Z.evlendi(3)
 	for ad in ["X", "Y", "Z"]:
 		K.Aile.durum()["cocuklar"].append(K.Aile.uye(ad, 5.0))
 	_kazandi("hanedan")
 	# Şöhret
 	K.un = 700
 	K.seviye = 20
-	K.Turnuva.durum()["unvan"] = [["Sen", 3]]
+	K.Turnuva._sampiyon("Sen")
+	K.Turnuva.durum()["unvan"] = []  # reis değişti ya da liste doldu
+	denetle(int(Z.durum()["sampiyon"]) == 1, "şampiyonluk kalıcı sayılır")
 	for i in 30:
 		Z.yendin({"tur": "lord"})
 	Z.yendin({"tur": "haydut"})
@@ -112,12 +124,25 @@ func _cag() -> void:
 	Z.gunluk()
 	denetle(K.savaslar.is_empty(), "ilk gün savaş yok")
 	Z.durum()["cag_gun"] = K.gun() - Z.FIRTINA_ARA
+	var en: int = range(8).reduce(func(a, b): return a if int(K.iliski[a]) <= int(K.iliski[b]) else b)
+	K.Diplomasi.pakt_yap(en)
 	Z.gunluk()
-	denetle(K.savaslar.size() == 1 and K.krallik_savasta(K.OYUNCU_K), "bir saray savaş açar")
+	denetle(K.savaslar.size() == 1 and K.krallik_savasta(K.OYUNCU_K) and not K.savasta(K.OYUNCU_K, en), "paktsız bir saray savaş açar")
 	Z.gunluk()
 	denetle(K.savaslar.size() == 1, "günde bir değil, aralıklı")
 	Z.cag_bitir()
-	denetle(Z.ganimet() == 1.0, "fırtına diner")
+	denetle(Z.ganimet() == 1.0 and Z.cag_engeli() != "", "fırtına diner, hemen açılmaz")
+	K.savaslar = []
+	K.statu = "vasal"
+	K.oyuncu_krallik = 2
+	Z.durum()["cag"] = "firtina"
+	Z.durum()["cag_gun"] = K.gun() - Z.FIRTINA_ARA
+	Z.gunluk()
+	denetle(K.krallik_savasta(2), "vasalken bağlı olduğun taca savaş açılır")
+	Z.cag_bitir()
+	K.savaslar = []
+	K.statu = "kral"
+	K.oyuncu_krallik = K.OYUNCU_K
 	# Zafer sonrası dünya sürer
 	var gun: int = K.gun()
 	K.altin = 5000

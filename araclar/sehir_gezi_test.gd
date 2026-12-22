@@ -188,11 +188,16 @@ func _sahne() -> void:
 	denetle(K.yukle(YUVA) and K.altin == 4321, "pencere kapanınca şehir işlemleri kaydedilir")
 	y = K.yerlesim_bul("Aldrenhal")
 	s.y = y
-	# Haydut kökenli kral ticaret yapamaz (haritadaki kural)
+	# Haydut reisi ticaret yapamaz; affedilen ya da tahta çıkan eski haydut yapar (0.87)
 	K.baslangic = "haydut"
+	s.mekan_ac("pazar")
+	denetle(_dugme(s, "Alışveriş") != null, "eski hayduda ticaret açık")
+	var statu: String = K.statu
+	K.statu = "haydut"
 	for cift in [["pazar", "Alışveriş"], ["demirci", "İşletme"], ["ahir", "Kervan"]]:
 		s.mekan_ac(cift[0])
-		denetle(_dugme(s, cift[1]) == null, "haydut kökenliye ticaret kapalı: " + cift[0])
+		denetle(_dugme(s, cift[1]) == null, "hayduda ticaret kapalı: " + cift[0])
+	K.statu = statu
 	K.baslangic = "tuccar"
 	s.arayuz._pencere_kapat()
 	# Halk çeşmeye girmez

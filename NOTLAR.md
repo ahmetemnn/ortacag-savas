@@ -1087,3 +1087,4 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 - Ticaret zaferine `Maliye`, hikâye zaferine `Hikaye` karar verir; `Zafer` yalnız kaydeder ve kutlar. Eski kayıtta kazanılmış olanlar kutlama açmadan işlenir.
 - Kalıcı ödüller `Kampanya.perk()` toplamına girer. Destan puanı yalnız gösterilir.
 - Haritadaki kutlama ve eyalet elçisi pencereleri olay, kervan ve görev kararlarından önce gelir; o saat olay zarı atılmaz.
+- Şampiyonluk ve evlilik bağı `Kampanya.zafer` içinde kalıcı sayılır; reis değişince kaybolmaz. Fırtına Çağı bitince 35 gün yeniden açılmaz, paktlı saraylar atlanır, vasalken savaş bağlı olunan taca açılır.

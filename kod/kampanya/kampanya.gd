@@ -4448,6 +4448,7 @@ func evlen(k: int) -> String:
 	var adlar := ["Ayla", "Bora", "Selin", "Alp", "Derya", "Yiğit", "Umay", "Eren"]
 	var varis := "%s %d" % [adlar[(k + soy.size()) % adlar.size()], soy.size() + 2]
 	es = {"ad": t.ad, "gun": gun(), "varis": varis, "krallik": k, "yas": t.yas}
+	Zafer.evlendi(k)
 	Aile._varis_tazele()  # yetişkin çocuk varsa varis odur
 	if Yonetim.kral():
 		Diplomasi.guven_ekle(k, 15.0)
