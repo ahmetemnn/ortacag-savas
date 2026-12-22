@@ -2,8 +2,9 @@
 
 **Görsel yenileme · dal gorsel-yenileme (sürüm değil)**
 
-- Kullanıcı beş faz verdi; her faz sonunda durup onay beklenir. Faz 1 (tarama) bitti, Faz 2 onaylandı.
-- Faz 2 bekliyor: ortamın ağ ayarı Poly Haven'ı engelliyor. `api.polyhaven.com` ve `dl.polyhaven.org` açılınca `python3 araclar/polyhaven_indir.py --liste`, sonra `--liste` olmadan çalıştır, seçilen doku ve modelleri gözle denetle. Araç yalnız sahte sunucuyla denendi.
+- Kullanıcı beş faz verdi; her faz sonunda durup onay beklenir. Faz 1 (tarama) ve Faz 2 (doku, model, malzeme) bitti. Sırada Faz 3: savaş, turnuva, şehir ve köy için ışık ve ortam; kullanıcı onayı bekleniyor.
+- `materyaller/` 12 malzeme, `modeller/cevre/` varil, sandık, fener, kova (Poly Haven, CC0) ve kodla üretilen çit, bariyer. Oyun sahnelerinde henüz kullanılmıyor. Araçlar: `polyhaven_indir.py`, sonra `doku_kucult.py`, `cit_uret`; test: `materyal_test`.
+- Yeni dokular VRAM sıkıştırmalıdır (mode 2). Web paketi 35 MB'tan 47,6 MB'a çıktı; Faz 4'te kullanılmayan eski dokular çıkarılınca azalabilir.
 - Karakterlerde zırh, deri ve kumaş aynı yüzeydedir: tek malzeme atama, metal maskesi kullan. İskelet ve animasyonlara dokunma. Hedef iPhone web (Compatibility), paket 35 MB.
 
 ## Önceki devam noktası

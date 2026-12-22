@@ -9,27 +9,27 @@ KOK = os.environ.get("PH_KOK", os.path.dirname(os.path.dirname(os.path.abspath(_
 UA = {"User-Agent": "ortacag-game-tool/1.0"}
 AZAMI_UCGEN = 12000
 
-# ad: ([tercih edilen kimlikler], [aranacak kelimeler], uv ölçeği, metalik, pürüz dokusu gerekli mi)
+# Kimlikler görüntüye bakılarak seçildi. ad: ([tercih edilen kimlikler], [aranacak kelimeler], uv ölçeği, metalik, pürüz dokusu gerekli mi)
 DOKULAR = {
-    "tas_duvar": (["medieval_blocks_02", "medieval_blocks_03", "castle_brick_07"], ["medieval", "wall"], 0.4, 0.0, False),
-    "siva_duvar": (["worn_plaster_wall", "white_plaster_rough_01"], ["plaster", "wall"], 0.4, 0.0, False),
-    "ahsap_kalas": (["weathered_planks", "brown_planks_03", "old_planks_02"], ["wood", "planks"], 0.5, 0.0, False),
-    "kiremit": (["clay_roof_tiles_02", "roof_tiles_14", "roof_09"], ["roof", "tiles"], 0.5, 0.0, False),
-    "saman": (["thatch_roof_angled", "reed_roof_03"], ["thatch"], 0.5, 0.0, False),
+    "tas_duvar": (["castle_wall_slates"], None, 0.4, 0.0, False),
+    "siva_duvar": (["plaster_stone_wall_01"], None, 0.4, 0.0, False),
+    "ahsap_kalas": (["brown_planks_03"], None, 0.5, 0.0, False),
+    "kiremit": (["clay_roof_tiles_03"], None, 0.5, 0.0, False),
+    "saman": (["reed_roof_04"], None, 0.5, 0.0, False),
     "camur": (["brown_mud_02", "brown_mud_03", "brown_mud"], ["mud"], 0.25, 0.0, True),
-    "cimen": (["leafy_grass", "aerial_grass_rock"], ["grass"], 0.25, 0.0, False),
     "parke": (["cobblestone_floor_04", "cobblestone_floor_08"], ["cobblestone"], 0.35, 0.0, True),
     "arena_kumu": (["coast_sand_01", "sandy_gravel_02"], ["sand"], 0.25, 0.0, False),
-    "demir": (["metal_plate", "rusty_metal_02"], ["metal", "plate"], 1.0, 0.9, True),
+    "demir": (["metal_plate_02"], None, 1.0, 0.9, True),
     "deri": (["brown_leather", "leather_red_02"], ["leather"], 1.0, 0.0, True),
-    "keten": (["rough_linen", "hessian_230"], ["fabric"], 1.0, 0.0, False),
+    "keten": (["hessian_230"], None, 1.0, 0.0, False),
 }
+# Kelime araması modellerde yanıltıcı (kaya -> sallanan sandalye); yalnız gözle seçilmiş kimlikler.
+# Kaya zaten assets/doga altında hafifletilmiş olarak var, Poly Haven'da ahşap çit yok (araclar/cit_uret.gd).
 MODELLER = {
-    "varil": (["wine_barrel_01", "Barrel_01"], ["barrel", "wood"]),
-    "sandik": (["wooden_crate_01", "wooden_crate_02"], ["crate", "wood"]),
-    "kaya": (["rock_07", "rock_09"], ["rock"]),
-    "fener": (["wooden_lantern_01", "Lantern_01"], ["lantern"]),
-    "cit": ([], ["fence", "wood"]),
+    "varil": (["wine_barrel_01"], None),
+    "sandik": (["wooden_crate_02", "wooden_crate_01"], None),
+    "fener": (["wooden_lantern_01"], None),
+    "kova": (["wooden_bucket_01"], None),
 }
 
 def al(yol):
@@ -42,7 +42,7 @@ def js(yol):
 def indir(url, hedef):
     if os.path.exists(hedef):
         return
-    if hedef.lower().endswith((".exr", ".hdr")) or "/2k/" in url or "/4k/" in url or "/8k/" in url:
+    if hedef.lower().endswith((".exr", ".hdr")) or (not url.endswith(".bin") and ("/2k/" in url or "/4k/" in url or "/8k/" in url)):  # .bin geometri her boyutta aynıdır, 4k yolunda durur
         raise ValueError("izin verilmeyen dosya: " + url)
     os.makedirs(os.path.dirname(hedef), exist_ok=True)
     veri = al(url)
@@ -52,6 +52,8 @@ def indir(url, hedef):
 
 def adaylar(hepsi, tercih, kelime):
     l = [t for t in tercih if t in hepsi]
+    if kelime is None:
+        return l
     def uygun(k):
         a = hepsi[k]
         m = " ".join([k, a.get("name", "")] + a.get("tags", []) + a.get("categories", [])).lower()

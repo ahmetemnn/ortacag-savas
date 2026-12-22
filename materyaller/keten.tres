@@ -1,0 +1,14 @@
+[gd_resource type="StandardMaterial3D" load_steps=3 format=3]
+
+[ext_resource type="Texture2D" path="res://dokular/cevre/keten/keten_diff.jpg" id="diff"]
+[ext_resource type="Texture2D" path="res://dokular/cevre/keten/keten_nor_gl.jpg" id="nor_gl"]
+
+[resource]
+resource_name = "keten"
+albedo_texture = ExtResource("diff")
+metallic = 0.0
+roughness = 0.92
+normal_enabled = true
+normal_texture = ExtResource("nor_gl")
+uv1_scale = Vector3(1.0, 1.0, 1.0)
+uv1_triplanar = true
