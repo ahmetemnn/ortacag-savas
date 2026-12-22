@@ -151,7 +151,7 @@ func _sahne(y: Dictionary) -> void:
 				break
 		denetle(hedef.can < can, "balista isabet eder")
 		b.global_position = kendi
-	denetle(KusatmaAraci.ozet().length() > 10, "özet satırı")
+	denetle(KusatmaAraci.ozet().length() > 10 and KusatmaAraci.ozet().length() < 90, "özet satırı")
 	# Gedik
 	var a := _arac("agir")
 	if not a.bitti:

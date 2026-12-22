@@ -105,8 +105,8 @@ func _mesh(m: ArrayMesh, e: Node3D) -> MeshInstance3D:
 	return mi
 
 func _gorsel() -> void:
-	var a := Color(0.36, 0.25, 0.15)
-	var t := Color(0.5, 0.36, 0.22)
+	var a := Color(0.33, 0.27, 0.2)
+	var t := Color(0.46, 0.39, 0.29)
 	var dm := Color(0.2, 0.2, 0.22)
 	match tur:
 		"kule":
@@ -466,8 +466,9 @@ func gec(o: Oyuncu) -> void:
 	o.arac = self
 	guc = 0.0
 	o.velocity = Vector3.ZERO
-	o.global_position = global_position + Vector3(0, 0.05, 1.9)
 	o.rotation.y = 0.0
+	rotation.y = 0.0
+	o.global_position = _oyuncu_yeri()
 
 func birak() -> void:
 	if kullanan != null and is_instance_valid(kullanan):
@@ -477,10 +478,15 @@ func birak() -> void:
 	if _nisan != null:
 		_nisan.visible = false
 
+## Mancınıkta kolun yanında durulur ki görüş kapanmasın.
+func _oyuncu_yeri() -> Vector3:
+	var b := global_transform.basis
+	return global_position + (b.x * 1.75 + b.z * 0.5 if tur == "mancinik" else b.z * 1.9) + Vector3.UP * 0.05
+
 ## Oyuncu her fizik karesinde çağırır. yon: kamera bakışı.
 func kullan(yon: Vector3, basili: bool, birakti: bool, delta: float) -> void:
 	rotation.y = atan2(-yon.x, -yon.z)
-	kullanan.global_position = global_position + global_transform.basis.z * 1.9 + Vector3.UP * 0.05
+	kullanan.global_position = _oyuncu_yeri()
 	if tur != "mancinik" and _govde != null:
 		_govde.rotation.x = clampf(asin(clampf(yon.y, -1.0, 1.0)), -0.4, 0.6)
 	if basili and sayac <= 0.0:
@@ -547,9 +553,20 @@ func durum() -> String:
 		return "hazır" if sayac <= 0.0 else "kuruluyor %%%d" % int(100.0 * (1.0 - sayac / float(TUR[tur][3])))
 	return "atıyor" if ekip > 0 else "ekip bekliyor"
 
+## Tek satır: çalışan/toplam atıcılar, kulenin yolu, gedik
 static func ozet() -> String:
 	var l := []
+	var say := {}
 	for a in hepsi:
-		if a.takim == 0 and not (a.bitti and a.tur != "kule"):
-			l.append("%s: %s" % [a.ad().replace("Kuşatma kulesi", "Kule").replace("Ağır mancınık", "Ağır"), a.durum()])
+		if a.takim != 0:
+			continue
+		if a.atar():
+			var x: Array = say.get(a.tur, [0, 0])
+			say[a.tur] = [x[0] + int(not a.kirik and a.ekip > 0), x[1] + 1]
+		elif a.tur == "kule":
+			l.append("Kule " + (a.durum() if a.bitti or not a.kirik else "kırık"))
+		elif not a.bitti:
+			l.append("Gedik " + a.durum())
+	for t in say:
+		l.append("%s %d/%d" % [TUR[t][0], say[t][0], say[t][1]])
 	return "  ·  ".join(l)
