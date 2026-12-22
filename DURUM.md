@@ -1,5 +1,13 @@
 # Devam noktası
 
+**0.72.0 · claude/0.72-aile → geliştirme dalı**
+
+- `kod/kampanya/aile.gd` (kayıt: `aile`): yaş, çocuklar, altı hoca, yetişkin çocuğun varis olması ya da başka saraya evlenmesi, emeklilik nasihati, isteğe bağlı kalıcı ölüm, soy ağacı.
+- Aile takvimi sekiz günde bir yaştır. Yeni oyunda yaşlanma açık, kalıcı ölüm kapalı; eski kayıtlarda ikisi de kapalı gelir. Ölünce oyun bitmez, klanın başına varis ya da akraba geçer (`Kampanya._miras_uygula`).
+- Test: `aile_test`. Telefon yok. Sıradaki: 0.73 karakter hafızası, saygı, korku, söz, güven, rekabet ve diyalog.
+
+## Önceki devam noktası
+
 **0.71.0 · claude/0.71-beceri-yetenek → geliştirme dalı**
 
 - `kod/kampanya/beceri.gd`: dokuz yeni beceri (savunma, atletizm, levazım, gizlilik, izcilik, kuşatma, söz ustalığı, idare, zanaat) ve 48 yeni yetenek; toplam 18 beceri, 120 yetenek, özellik başına üç beceri.

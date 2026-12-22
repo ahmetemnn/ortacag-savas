@@ -332,6 +332,10 @@ func _dugme(ebeveyn: Control, metin: String, f: Callable) -> Button:
 
 func _process(delta: float) -> void:
 	var K = Kampanya
+	if _pencere == null and K.aile.has("duyuru"):  # klanın başındaki kişi öldü
+		var duyuru: String = K.aile["duyuru"]
+		K.aile.erase("duyuru")
+		_pencere_ac("Klanın yeni reisi", duyuru + "\nMülklerin, ordun ve becerilerin yerinde kaldı. Ünün beşte biri, ordunun morali 15%s azaldı." % (", halk desteği 15" if K.statu == "kral" else ""), [["Aile sayfası", func(): _aile_penceresi()], ["Devam", _pencere_kapat]], 12.0)
 	if K.aktif and not K.ordular.is_empty():
 		var o: Dictionary = K.oyuncu()
 		var b: Dictionary = o["birlik"]
@@ -3988,7 +3992,10 @@ func _hanedan(k := 0, onay := false, sonuc := "") -> void:
 		d.append(["Önceki saray", func(): _hanedan(posmod(k - 1, K.OYUNCU_K))])
 		d.append(["Sonraki saray", func(): _hanedan((k + 1) % K.OYUNCU_K)])
 	else:
-		m += "\nEşin %s · Yetişkin kuzenin %s varisin." % [K.es.ad, K.es.varis]
+		m += "\nEşin %s." % K.es.ad
+	if K.Aile.varis_adi() != "":  # bekâr reis de yetişkin akrabasına devredebilir
+		var vr: Dictionary = K.Aile.bul(K.Aile.varis_adi())
+		m += "\nVarisin %s, %s." % [K.Aile.varis_adi(), "kuzenin" if vr.is_empty() else ("kardeşin" if vr["kardes"] else "çocuğun")]
 		var engel := K.miras_engeli()
 		if engel != "":
 			m += "\n" + engel
@@ -4002,8 +4009,120 @@ func _hanedan(k := 0, onay := false, sonuc := "") -> void:
 		m += "\n" + sonuc
 	if not K.soy.is_empty():
 		m += "\nSon devir · " + K.soy.back()
+	d.append(["Aile ve soy ağacı", func(): _aile_penceresi()])
 	d.append(["Klana dön", func(): Klan.ac(self, "uyeler")])
 	_pencere_ac("Hanedan", m, d)
+
+## 0.72: yaş, eş, çocuklar, eğitim ve soy ağacı
+func _aile_penceresi(kaydirma := 0) -> void:
+	var K := Kampanya
+	var F := K.Aile
+	var d: Dictionary = F.durum()
+	var p := _kayan_pencere("Aile ve soy ağacı", 16.0, kaydirma)
+	var ic: VBoxContainer = p[1]
+	var tazele := func(hata: String, basari: String):
+		_aile_penceresi(_kayma())
+		if hata != "" or basari != "":
+			kisa_mesaj(hata if hata != "" else basari, 3.0)
+	var s := _kart_kutusu(ic)
+	var etki := ""
+	if F.yasli() > 0:
+		etki = "\nYaşın yüzünden savaşta %d can eksik, lordları ikna şansın %s puan fazla." % [int(-F.can()), ("%.1f" % F.ikna()).replace(".", ",")]
+	_isletme_yazisi(s, "%s · %d yaşında · %d. kuşak%s" % [K.oyuncu_adi, F.yas(), K.soy.size() + 1, etki])
+	if K.es.is_empty():
+		_bos_satir(ic, "Evli değilsin. Hanedan sayfasından bir sarayla evlilik bağı kurabilirsin; çocuklar evlilikten sonra gelir." + (" Varisin %s." % F.varis_adi() if F.varis_adi() != "" else ""))
+	else:
+		_bos_satir(ic, "Eşin %s, %d yaşında. Varisin %s.%s" % [K.es["ad"], int(F.es_yasi()), K.es["varis"], " Artık çocuk beklemiyorsunuz." if F.es_yasi() > 48.0 else ""])
+	var kardes_basligi := false
+	ic.add_child(Tema.baslik("Çocuklar (%d/%d)" % [F.ozler().size(), F.COCUK_AZAMI], u, 0.36))
+	if F.ozler().is_empty():
+		_bos_satir(ic, "Henüz çocuğun yok. Aile takviminde sekiz gün bir yaş sayılır; %d yaşına gelen çocuk varisin olabilir." % F.YETISKIN)
+	for c in F.ozler() + F.kardesler():
+		var ad: String = c["ad"]
+		if c["kardes"] and not kardes_basligi:
+			kardes_basligi = true
+			ic.add_child(Tema.baslik("Kardeşler ve akrabalar", u, 0.36))
+		var k := _kart_kutusu(ic)
+		var m: Dictionary = F.mirasi(c)
+		var ne: Array = []
+		for b in m:
+			if int(m[b]) > 0:
+				ne.append("%s +%d" % [K.YETENEKLER[b][0], m[b]])
+		var hal: String = "yetişkin · %s" % K.Soylular.VARIS_HUYU[F.huy(ad)][0].to_lower() if F.yetiskin(c) else ("dersleri: " + F.EGITIMLER[c["egitim"]][0].to_lower() if c["egitim"] != "" else ("eğitim çağında, hocası yok" if int(c["yas"]) >= F.EGITIM_YASI else "daha küçük"))
+		_isletme_yazisi(k, "%s · %d yaşında · %s%s" % [ad, int(c["yas"]), hal, "\nBaşa geçerse: " + ", ".join(ne) if not ne.is_empty() else ""])
+		_dugme(k, "Adı", func(): _cocuk_adi(ad))
+		if F.yetiskin(c):
+			_dugme(k, "Evlendir", func(): _cocuk_evlendir(ad))
+		elif int(c["yas"]) >= F.EGITIM_YASI:
+			_dugme(k, "Hoca tut", func(): _cocuk_egitim(ad))
+	ic.add_child(Tema.baslik("Kurallar", u, 0.36))
+	for a in [["yaslan", "Yaşlanma", "Yaşın ilerler. Elliden sonra canın azalır, sözün ağırlaşır."], ["olum", "Kalıcı ölüm", "Yenilgide ya da çok yaşlanınca ölebilirsin. Klan yıkılmaz: varisin başa geçer, ün ve halk desteği azalır."]]:
+		var k := _kart_kutusu(ic)
+		_isletme_yazisi(k, "%s: %s\n%s" % [a[1], "açık" if d[a[0]] else "kapalı", a[2]])
+		_dugme(k, "Kapat" if d[a[0]] else "Aç", func():
+			F.ayar(a[0])
+			tazele.call("", ""))
+	ic.add_child(Tema.baslik("Soy ağacı", u, 0.36))
+	if d["agac"].is_empty() and K.soy.is_empty():
+		_bos_satir(ic, "Klanın ilk reisi sensin.")
+	for i in range(d["agac"].size() - 1, -1, -1):
+		var a: Dictionary = d["agac"][i]
+		var k := _kart_kutusu(ic)
+		_isletme_yazisi(k, "%s%s\n%d. gün %d yaşında %s · ün %d · %d çocuk" % [a["ad"], " ve " + a["es"] if a["es"] != "" else "", a["gun"], a["yas"], "öldü" if a["son"] == "öldü" else "reisliği bıraktı", a["un"], a["cocuk"]])
+	if d["agac"].size() < K.soy.size():
+		for x in K.soy.slice(0, K.soy.size() - d["agac"].size()):
+			_bos_satir(ic, x)
+	_kaydirilir(ic)
+	_dugme(p[3], "Hanedana dön", func(): _hanedan())
+	_dugme(p[3], "Kapat", _pencere_kapat)
+
+func _cocuk_adi(ad: String) -> void:
+	var p := _kayan_pencere("Çocuğunun adı", 12.0, 0)
+	var g := AdGiris.new()
+	g.soru = "Çocuğunun adı"
+	g.text = ad
+	g.max_length = 20
+	g.custom_minimum_size = Vector2(0, u * 0.7)
+	p[1].add_child(g)
+	_dugme(p[3], "Tamam", func():
+		var h: String = Kampanya.Aile.ad_ver(ad, g.text)
+		_aile_penceresi(_kayan_yer)
+		if h != "": kisa_mesaj(h))
+	_dugme(p[3], "Vazgeç", func(): _aile_penceresi(_kayan_yer))
+
+func _cocuk_egitim(ad: String) -> void:
+	var F := Kampanya.Aile
+	var c: Dictionary = F.bul(ad)
+	var p := _kayan_pencere("%s için hoca" % ad, 15.0, 0)
+	_bos_satir(p[1], "Aynı hocayla geçen süre bilgisini artırır, hoca değiştirince öğrendikleri kalır. Eğitim %d yaşında biter." % F.YETISKIN)
+	for e in F.EGITIMLER:
+		var s := _kart_kutusu(p[1])
+		var x: Array = F.EGITIMLER[e]
+		_isletme_yazisi(s, "%s · bilgi %d/100\n%s: %s" % [x[0], int(c.get("bilgi", {}).get(e, 0)), x[1], ", ".join(x[2].map(func(b): return Kampanya.YETENEKLER[b][0]))])
+		_dugme(s, "Tut · %d" % F.EGITIM_BEDEL, func():
+			var h: String = F.egit(ad, e)
+			_aile_penceresi(0)
+			kisa_mesaj(h if h != "" else "%s derse başladı" % ad)).disabled = F.egitim_engeli(c, e) != ""
+	_kaydirilir(p[1])
+	_dugme(p[3], "Geri", func(): _aile_penceresi(0))
+
+func _cocuk_evlendir(ad: String) -> void:
+	var K := Kampanya
+	var F := K.Aile
+	var c: Dictionary = F.bul(ad)
+	var p := _kayan_pencere("%s için düğün" % ad, 15.0, 0)
+	_bos_satir(p[1], "%s o sarayda yaşamaya gider ve mirastan çıkar. Çeyiz %d altın. İlişki 18, sana güvenleri 12 artar.%s" % [ad, F.CEYIZ, " Şu anki varisin o." if F.varis_adi() == ad else ""])
+	for k in K.KRALLIKLAR.size():
+		var e: String = F.evlendir_engeli(c, k)
+		var s := _kart_kutusu(p[1])
+		_isletme_yazisi(s, "%s · ilişki %d%s" % [K.kr(k)["ad"], int(K.iliski[k]), "\n" + e if e != "" else ""])
+		_dugme(s, "Evlendir", func():
+			_pencere_ac("Düğün", "%s, %s sarayına gider ve mirastan çıkar. Bu karar kalıcı.%s" % [ad, K.kr(k)["ad"], "\nŞu anki varisin o." if F.varis_adi() == ad else ""], [["Evlendir", func():
+				var h: String = F.evlendir(ad, k)
+				_aile_penceresi(0)
+				kisa_mesaj(h if h != "" else "Düğün üç gün sürdü")], ["Vazgeç", func(): _cocuk_evlendir(ad)]], 11.0)).disabled = e != ""
+	_kaydirilir(p[1])
+	_dugme(p[3], "Geri", func(): _aile_penceresi(0))
 
 func _konsey(sonuc := "", tahttan := false) -> void:
 	var K := Kampanya

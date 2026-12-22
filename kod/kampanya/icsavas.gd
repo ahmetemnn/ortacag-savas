@@ -51,12 +51,12 @@ static func dogrula(v) -> Dictionary:
 	var t = v.get("taraf")
 	if t is Dictionary and t.get("hal") in ["savas", "kopuk", "karar"] and t.get("lider") is String and _i(t.get("ana"), -1, 99, -1) in range(0, 9):
 		var y = t.get("yardim")
-		d["taraf"] = {"hal": t["hal"], "ana": int(t["ana"]), "lider": t["lider"], "gun": _i(t.get("gun"), 0, g, g), "teklif": _i(t.get("teklif"), 0, g + 200, 0), "yardim_gun": _i(t.get("yardim_gun"), 0, g, 0), "saf": t.get("saf") == true, "prens": t.get("prens") == true, "uyari": t.get("uyari") == true,
+		d["taraf"] = {"hal": t["hal"], "ana": int(t["ana"]), "lider": t["lider"], "gun": _i(t.get("gun"), 0, g, g), "teklif": _i(t.get("teklif"), 0, g + 200, 0), "yardim_gun": _i(t.get("yardim_gun"), 0, g, 0), "saf": (t.get("saf") is bool and t["saf"]), "prens": (t.get("prens") is bool and t["prens"]), "uyari": (t.get("uyari") is bool and t["uyari"]),
 			"yardim": {"asi": _i(y.get("asi"), 0, 3, 0), "tac": _i(y.get("tac"), 0, 3, 0)} if y is Dictionary else {"asi": 0, "tac": 0}}
 	if v.get("surgun") is Array:
 		for s in v["surgun"].slice(0, SURGUN_AZAMI):
 			if s is Dictionary and s.get("ad") is String and _i(s.get("k"), -1, 99, -1) in range(0, 9):
-				d["surgun"].append({"ad": s["ad"], "k": int(s["k"]), "gun": _i(s.get("gun"), 0, g, g), "lord_no": _i(s.get("lord_no"), -1, 40, -1), "sarayda": s.get("sarayda") == true})
+				d["surgun"].append({"ad": s["ad"], "k": int(s["k"]), "gun": _i(s.get("gun"), 0, g, g), "lord_no": _i(s.get("lord_no"), -1, 40, -1), "sarayda": (s.get("sarayda") is bool and s["sarayda"])})
 	if v.get("hukumdar") is Dictionary:
 		for k in v["hukumdar"]:
 			if _i(k, -1, 99, -1) in range(0, 8) and v["hukumdar"][k] is String:

@@ -41,7 +41,7 @@ static func dogrula(v) -> Dictionary:
 	if not v is Dictionary or v.is_empty():
 		return {}
 	var s := {"yarali": _yarali_dogrula(v.get("yarali")), "bez": maxi(0, int(v["bez"])) if v.get("bez") is int or v.get("bez") is float else 0,
-		"hekim": v.get("hekim") == true, "sifahane": {}, "tutsak": {}, "pay": v.get("pay") == true, "saliverme": v["saliverme"] if v.get("saliverme") is Dictionary else {}}
+		"hekim": (v.get("hekim") is bool and v["hekim"]), "sifahane": {}, "tutsak": {}, "pay": (v.get("pay") is bool and v["pay"]), "saliverme": v["saliverme"] if v.get("saliverme") is Dictionary else {}}
 	if v.get("sifahane") is Dictionary:
 		for y in v["sifahane"]:
 			var l := _yarali_dogrula(v["sifahane"][y])

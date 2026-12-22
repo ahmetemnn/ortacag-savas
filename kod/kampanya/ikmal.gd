@@ -41,7 +41,7 @@ static func dogrula(v) -> Dictionary:
 		var x = v.get(a, 0)
 		return clampf(float(x), en_az, en_cok) if (x is int or x is float) and is_finite(float(x)) else en_az
 	return {"yorgun": sayi.call("yorgun", 0.0, 100.0), "ok": int(sayi.call("ok", 0.0, 9999.0)), "araba": int(sayi.call("araba", 0.0, AZAMI_ARABA)),
-		"yedek_at": int(sayi.call("yedek_at", 0.0, 500.0)), "bozulma": v.get("bozulma") == true, "sofra": v.get("sofra") == true, "us": v["us"] if v.get("us") is String else "",
+		"yedek_at": int(sayi.call("yedek_at", 0.0, 500.0)), "bozulma": (v.get("bozulma") is bool and v["bozulma"]), "sofra": (v.get("sofra") is bool and v["sofra"]), "us": v["us"] if v.get("us") is String else "",
 		"maas": int(sayi.call("maas", 0.0, 2.0)) if v.has("maas") else 1, "sayac": v["sayac"] if v.get("sayac") is Dictionary else {}}
 const AZAMI_ARABA := 6
 
