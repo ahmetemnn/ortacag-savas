@@ -749,6 +749,7 @@ func kesfet(y: Dictionary) -> String:
 	for yer in yerlesimler:
 		if yer.has("kesif_gunu"):
 			adet += 1
+	yetenek_kazan("izcilik", 8.0)
 	var sonuc := "%s keşfedildi (%d/%d)." % [y.ad, adet, yerlesimler.size()]
 	sonuc += " %s (+%d altın, +%.1f moral)" % [olay.metin, olay.altin, moral - once]
 	haber(sonuc)
@@ -1470,7 +1471,7 @@ func savas_kurulumu(d: Dictionary) -> Dictionary:
 	var db := 0.4 if d["tur"] == "haydut" else (float(kr(d["krallik"])["beceri"]) if d["krallik"] >= 0 else 0.5)
 	var pusu := Kesif.pusuya_dustu(d)
 	if pusu:
-		db = maxf(0.2, db - 0.12)
+		db = maxf(0.2, db - 0.12 - Beceri.deger("gizlilik") * 0.5)
 	return {"d_komutan": Komutan.kisilik(d), "m_dal": Yoldas.savas_dallari(), "m_ok": Ikmal.ok_orani(o), "m_yorgun": Ikmal.yorgunluk_etkisi(), "pusu": pusu, "muttefik": o["birlik"].duplicate(), "dusman": d["birlik"].duplicate(),
 		"uzman": {"suvari": Birlikler.karma(o, "suvari", 2), "atli_okcu": Birlikler.karma(o, "atli_okcu", 2)},
 		"m_kadro": Birlikler.savas_sirasi(o), "m_komutan": Birlikler.etkin_komutan(o),
@@ -1519,12 +1520,15 @@ func savas_sonucu(kazandi: bool, m_oran: float, d_oran: float) -> void:
 			var g := garnizon_ordusu(y)
 			oranla_kayip(g, d_oran)
 			y["garnizon"] = g["birlik"]
+			yetenek_kazan("kusatma", 20.0)  # yenilen de öğrenir
 			metin = yenilgi_uygula(g)
 		o["kacis"] = saat + 2.5
 		set_meta("sonuc", metin)
 		kaydet()
 		return
 	var d := ordu_bul(bekleyen_savas.get("dusman_id", -1))
+	if kazandi and (bekleyen_savas.get("kurulum", {}) as Dictionary).get("pusu", false):
+		yetenek_kazan("gizlilik", 12.0)
 	bekleyen_savas = {}
 	var once := toplam(o["birlik"])
 	oranla_kayip(o, m_oran * hekim_carpani())
@@ -1536,7 +1540,7 @@ func savas_sonucu(kazandi: bool, m_oran: float, d_oran: float) -> void:
 		var yarali := Sifa.yarali_ayir(o, _savas_once, true)
 		tecrube_ver(o, guc(d))
 		yetenek_kazan("liderlik", toplam(d["birlik"]) * 0.8)
-		var g := int((20 + toplam(d["birlik"]) * 6 + (150 if d["tur"] == "lord" else 0)) * (1.0 + perk("ganimet")) * Gecmis.artis("ganimet"))
+		var g := int((20 + toplam(d["birlik"]) * 6 + (150 if d["tur"] == "lord" else 0)) * ganimet_carpani())
 		g = Sifa.paylas(g)
 		Maliye.kalem = "savas"
 		altin += g
@@ -1685,7 +1689,7 @@ func gunluk_maas() -> int:
 	return int(ceil(m * (1.0 - yetenek_al("liderlik") * 0.002) * (1.0 - perk("maas")) * Gecmis.indirim("maas")))
 
 func gunluk_yemek() -> float:
-	return maxf(0.5, (toplam(oyuncu()["birlik"]) + 1 + Sifa.ek_bogaz()) / 10.0 * (1.0 - Yoldas.etki("levazim") / 100.0) * (1.0 - perk("yemek")) * (0.9 if mizac == "tutumlu" else 1.0) * Gecmis.indirim("yemek"))
+	return maxf(0.5, (toplam(oyuncu()["birlik"]) + 1 + Sifa.ek_bogaz()) / 10.0 * (1.0 - Yoldas.etki("levazim") / 100.0) * (1.0 - perk("yemek")) * (0.9 if mizac == "tutumlu" else 1.0) * Gecmis.indirim("yemek") * Beceri.yemek())
 
 const Insaat := preload("res://kod/kampanya/insaat.gd")
 
@@ -1702,6 +1706,7 @@ func insaat_baslat(y: Dictionary, tur: String) -> String:
 	Maliye.kalem = "sehir"
 	altin -= int(t.altin)
 	y.insaat = {"tur": tur, "kalan": t.gun}
+	yetenek_kazan("idare", 6.0)
 	return ""
 
 func _insaat_gunu() -> void:
@@ -1765,10 +1770,15 @@ func gunluk_gelir() -> int:
 		g = roundi(g * float({"halk": 0.85, "hazine": 1.2}.get(yasa, 1.0)) * Yonetim.carpan("vergi"))
 		if not isyanci().is_empty():
 			g = floori(g * 0.5)
+	g += idare_payi(g)
 	if statu == "parali":
 		g += parali_ucret()
 	g += Ticaret.gunluk_gelir()
 	return roundi(g * (1.0 + Yoldas.etki("hazinedar") / 100.0))
+
+## İdare becerisinin toprak ve haraç gelirine katkısı
+func idare_payi(toprak: int) -> int:
+	return roundi(toprak * (Beceri.gelir() - 1.0))
 
 func yiyecek_gunu() -> int:
 	return int(yiyecek / gunluk_yemek())
@@ -1934,7 +1944,9 @@ func _gun_gecti() -> void:
 	Maliye.isle("vergi", g - imtiyaz - ucret - hazineye)
 	Maliye.isle("ticaret", imtiyaz)
 	Maliye.isle("sozlesme", ucret)
-	Maliye.isle("isletme", _atolye_gunu())
+	var isletmeden := _atolye_gunu()
+	Maliye.isle("isletme", isletmeden)
+	Beceri.gunluk()
 	var m := gunluk_maas()
 	Maliye.maasi_tamamla(m)
 	Maliye.kalem = "maas"
@@ -2004,7 +2016,7 @@ const SUR_CARPANI := 1.6
 
 ## Oyuncunun kuşatmasında surların payı: mühendis yoldaş azaltır.
 func sur_carpani(y := {}) -> float:
-	return 1.0 + (Yapi.sur_carpani(y) * Casusluk.plan_carpani(y) - 1.0) * (1.0 - Yoldas.etki("muhendis") / 100.0)
+	return 1.0 + (Yapi.sur_carpani(y) * Casusluk.plan_carpani(y) - 1.0) * (1.0 - Yoldas.etki("muhendis") / 100.0) * Beceri.sur()
 
 func yerlesim_bul(ad: String) -> Dictionary:
 	for y in yerlesimler:
@@ -2083,7 +2095,7 @@ func kusatma_kurulumu(y: Dictionary) -> Dictionary:
 		kadro[cift[0]].shuffle()
 	return {"m_ok": Ikmal.ok_orani(o), "m_yorgun": Ikmal.yorgunluk_etkisi(), "muttefik": m, "dusman": g,
 		"m_renk": renk(o), "d_renk": kd["renk"], "m_model": model(o), "d_model": kd["model"],
-		"m_boluk": _boluk(o), "d_boluk": kd["piyade"], "d_beceri": maxf(0.1, float(kd["beceri"]) + 0.05 + (Yapi.sur_carpani(y) * Casusluk.plan_carpani(y) - SUR_CARPANI) * 0.25 - Yoldas.etki("muhendis") * 0.004), "m_dal": Yoldas.savas_dallari(),
+		"m_boluk": _boluk(o), "d_boluk": kd["piyade"], "d_beceri": maxf(0.1, float(kd["beceri"]) + 0.05 + (Yapi.sur_carpani(y) * Casusluk.plan_carpani(y) - SUR_CARPANI) * 0.25 - Yoldas.etki("muhendis") * 0.004 - (1.0 - Beceri.sur()) * 0.4), "m_dal": Yoldas.savas_dallari(),
 		"m_kadro": kadro, "m_komutan": Birlikler.etkin_komutan(o),
 		"m_beceri": 0.36 + ortalama_kademe(o) * 0.17, "m_moral": moral, "m_can": can_yuzde,
 		"biyom": biyom(y["konum"].x, y["konum"].y), "dusman_adi": y["ad"] + " garnizonu", "kusatma": true,
@@ -2091,8 +2103,9 @@ func kusatma_kurulumu(y: Dictionary) -> Dictionary:
 
 ## Oyuncu kuşatmayı kazandı: krallığa bağlıysa yerleşim onun olur, değilse yağmalar.
 func kusatma_kazanildi(y: Dictionary) -> String:
+	yetenek_kazan("kusatma", 80.0 + minf(60.0, toplam(garnizon(y)) * 1.0))
 	var eski: String = kr(y["krallik"])["ad"]
-	var ganimet := Sifa.paylas(250 if y["tur"] == "kale" else 500)
+	var ganimet := Sifa.paylas(int((250 if y["tur"] == "kale" else 500) * ganimet_carpani()))
 	Maliye.kalem = "savas"
 	altin += ganimet
 	un += 15
@@ -2655,6 +2668,7 @@ func atolye_sayisi() -> int:
 
 const Uretim := preload("res://kod/kampanya/uretim.gd")
 
+const Beceri := preload("res://kod/kampanya/beceri.gd")
 const Gecmis := preload("res://kod/kampanya/gecmis.gd")
 const IcSavas := preload("res://kod/kampanya/icsavas.gd")
 const Casusluk := preload("res://kod/kampanya/casusluk.gd")
@@ -2768,7 +2782,7 @@ func kervan_ticaret(k: Dictionary) -> void:
 			Maliye.sefer_yaz(k, y["ad"], int(k["sermaye"]) - 1000)
 		if int(k["sermaye"]) > 1000:
 			# Kârın çoğu korumalara, vergilere ve kervanbaşına gider
-			var kar := int((int(k["sermaye"]) - 1000) * 0.25 * (1.0 + perk("kervan_kar")) * Kesif.kervan_carpani() * _kervan_olay_carpani(k))
+			var kar := int((int(k["sermaye"]) - 1000) * 0.25 * (1.0 + perk("kervan_kar") + perk("ticaret_prensi")) * Kesif.kervan_carpani() * _kervan_olay_carpani(k))
 			if kar >= 40 and gun() - int(Kesif.durum().get("kervan_sevinc", -10)) >= 5:  # üç kervan üst üste sayılmaz
 				Kesif.durum()["kervan_sevinc"] = gun()
 				Yoldas.oldu("kazanc", 0.5)
@@ -2927,6 +2941,7 @@ func elci_gonder(k: int) -> String:
 	altin -= int(teklif.altin)
 	iliski_degistir(k, teklif.kazanc)
 	elci_gunleri[k] = gun()
+	yetenek_kazan("soz", 5.0)
 	haber("Gün %d: Elçin %s ile ilişkini %d puan artırdı. Hediye bedeli %d altın." % [gun(), kr(k).ad, teklif.kazanc, teklif.altin])
 	return ""
 
@@ -3369,13 +3384,14 @@ func esir_ikna(d: Dictionary) -> String:
 	if d.get("ikna_denendi", false):
 		return "Zaten reddetti."
 	d["ikna_denendi"] = true
-	if randf() < (0.6 if Sifa.agirlandi(d) else 0.45) + (Yoldas.etki("elci") + Yonetim.etki("ikna") + Gecmis.etki("ikna")) / 100.0:
+	if randf() < (0.6 if Sifa.agirlandi(d) else 0.45) + (Yoldas.etki("elci") + Yonetim.etki("ikna") + Gecmis.etki("ikna") + Beceri.ikna()) / 100.0:
 		_lord_katil(d)
 		_serbest(d, 12.0)
 		return ""
 	return "%s teklifini reddetti." % d["ad"]
 
 func _lord_katil(d: Dictionary) -> void:
+	yetenek_kazan("soz", 15.0)
 	var eski: int = d["krallik"]
 	iliski_degistir(eski, -15)
 	d["krallik"] = OYUNCU_K
@@ -3408,7 +3424,7 @@ func ikna_sansi(d: Dictionary) -> float:
 	for s in savaslar:
 		if s[0] == d["krallik"]: yorg += s[3]
 		elif s[1] == d["krallik"]: yorg += s[4]
-	return clampf(0.55 - fief + 0.04 * yorg + 0.004 * float(iliski[d["krallik"]]) + Aileler.ikna_etkisi(d["ad"]) + Casusluk.nifak_payi(d["ad"]) + (Yoldas.etki("elci") + Yonetim.etki("ikna") + Gecmis.etki("ikna")) / 100.0, 0.05, 0.85)
+	return clampf(0.55 - fief + 0.04 * yorg + 0.004 * float(iliski[d["krallik"]]) + Aileler.ikna_etkisi(d["ad"]) + Casusluk.nifak_payi(d["ad"]) + (Yoldas.etki("elci") + Yonetim.etki("ikna") + Gecmis.etki("ikna") + Beceri.ikna()) / 100.0, 0.05, 0.85)
 
 func lord_ikna(d: Dictionary) -> String:
 	if statu != "kral":
@@ -3450,6 +3466,9 @@ const YETENEKLER := {
 	"binicilik": ["Binicilik", "At hızı ve at üstünde hasar"], "liderlik": ["Liderlik", "Ordu sınırı, daha ucuz maaş"],
 	"ticaret": ["Ticaret", "Daha iyi alış-satış fiyatı"], "taktik": ["Taktik", "Otomatik savaşta güç"],
 	"hekimlik": ["Hekimlik", "Daha hızlı iyileşme, daha az asker kaybı"],
+	"savunma": Beceri.YENI["savunma"], "atletizm": Beceri.YENI["atletizm"], "levazim": Beceri.YENI["levazim"],
+	"gizlilik": Beceri.YENI["gizlilik"], "izcilik": Beceri.YENI["izcilik"], "kusatma": Beceri.YENI["kusatma"],
+	"soz": Beceri.YENI["soz"], "idare": Beceri.YENI["idare"], "zanaat": Beceri.YENI["zanaat"],
 }
 const YETENEK_SINIRI := 150
 const SILAH_YETENEGI := {"topuz": "tek_el", "kilic": "tek_el", "balta": "tek_el", "mizrak": "mizrak", "iki_elli": "iki_el"}
@@ -3484,7 +3503,7 @@ func _gelisim_baslat(bas: String) -> void:
 	_ozellik_baslat(bas)
 
 func yetenek_al(ad: String) -> int:
-	return int(yetenek.get(ad, 10))
+	return int(yetenek.get(ad, 0 if Beceri.YENI.has(ad) else 10))  # yeni beceriler sıfırdan başlar
 
 func seviye_esigi() -> float:
 	return 150.0 + 90.0 * seviye
@@ -3517,11 +3536,11 @@ func yetenek_kazan(ad: String, xp: float) -> void:
 
 const OZELLIKLER := {
 	"kuvvet": ["Kuvvet", "Her puan yakın dövüş hasarını %1,5 artırır.", ["tek_el", "iki_el", "mizrak"]],
-	"ceviklik": ["Çeviklik", "Her puan ok sapmasını %2 azaltır.", ["okculuk"]],
-	"dayaniklilik": ["Dayanıklılık", "Her puan savaşta +4 can verir.", ["binicilik"]],
-	"kurnazlik": ["Kurnazlık", "Her puan haritada ordunu %1 hızlandırır.", ["taktik"]],
-	"karizma": ["Karizma", "Her puan ordu sınırını 1 artırır.", ["liderlik", "ticaret"]],
-	"zeka": ["Zekâ", "Her puan askerlerinin tecrübe kazancını %3 artırır.", ["hekimlik"]],
+	"ceviklik": ["Çeviklik", "Her puan ok sapmasını %2 azaltır.", ["okculuk", "atletizm", "gizlilik"]],
+	"dayaniklilik": ["Dayanıklılık", "Her puan savaşta +4 can verir.", ["binicilik", "savunma", "levazim"]],
+	"kurnazlik": ["Kurnazlık", "Her puan haritada ordunu %1 hızlandırır.", ["taktik", "izcilik", "kusatma"]],
+	"karizma": ["Karizma", "Her puan ordu sınırını 1 artırır.", ["liderlik", "ticaret", "soz"]],
+	"zeka": ["Zekâ", "Her puan askerlerinin tecrübe kazancını %3 artırır.", ["hekimlik", "idare", "zanaat"]],
 }
 const OZELLIK_SINIRI := 10
 const ODAK_SINIRI := 5
@@ -3562,7 +3581,7 @@ const PERKLER := {
 		[["Pazarlıkçı", "Alış-satış fiyatları %3 lehine", "fiyat", 0.03], ["Katır kervanı", "Kervan kârı +%15", "kervan_kar", 0.15]],
 		[["Tüccar ağı", "Kervan kârı +%20", "kervan_kar", 0.2], ["Usta zanaat", "Atölye kârı +%20", "atolye_kar", 0.2]],
 		[["Altın dil", "Alış-satış fiyatları %5 lehine", "fiyat", 0.05], ["Erzakçı", "Yiyecek tüketimi -%12", "yemek", 0.12]],
-		[["Ticaret prensi", "Atölye ve kervan kârı +%25", "atolye_kar", 0.25], ["Hazinedar", "Asker maaşları -%10", "maas", 0.1]]],
+		[["Ticaret prensi", "Atölye ve kervan kârı +%25", "ticaret_prensi", 0.25], ["Hazinedar", "Asker maaşları -%10", "maas", 0.1]]],
 	"taktik": [
 		[["Pusu", "Otomatik savaşta güç +%5", "taktik_guc", 0.05], ["Kestirme yollar", "Haritada hız +%3", "harita_hiz", 0.03]],
 		[["Kanat saldırısı", "Otomatik savaşta güç +%7", "taktik_guc", 0.07], ["Ganimet bölüşümü", "Savaş ganimeti +%15", "ganimet", 0.15]],
@@ -3573,6 +3592,15 @@ const PERKLER := {
 		[["Şifalı otlar", "Günde +8 iyileşme", "iyilesme", 8.0], ["Temiz kamp", "Yiyecek tüketimi -%8", "yemek", 0.08]],
 		[["Sahra hekimi", "Savaşta asker kaybı -%12", "kayip", 0.12], ["Moral bakımı", "Ordu morali +5", "moral", 5.0]],
 		[["Mucize eller", "Savaşta asker kaybı -%18", "kayip", 0.18], ["Bilge", "Askerlerin tecrübe kazancı +%15", "tecrube", 0.15]]],
+	"savunma": Beceri.PERKLER["savunma"],
+	"atletizm": Beceri.PERKLER["atletizm"],
+	"levazim": Beceri.PERKLER["levazim"],
+	"gizlilik": Beceri.PERKLER["gizlilik"],
+	"izcilik": Beceri.PERKLER["izcilik"],
+	"kusatma": Beceri.PERKLER["kusatma"],
+	"soz": Beceri.PERKLER["soz"],
+	"idare": Beceri.PERKLER["idare"],
+	"zanaat": Beceri.PERKLER["zanaat"],
 }
 
 func ozellik_al(ad: String) -> int:
@@ -3613,7 +3641,7 @@ func perk_secimi(y: String, basamak: int) -> int:
 	return int(a[basamak])
 
 func perk_sec(y: String, basamak: int, secim: int) -> void:
-	if not PERKLER.has(y) or basamak < 0 or basamak >= PERK_ESIKLERI.size() or secim not in [0, 1]:
+	if not PERKLER.has(y) or basamak < 0 or basamak >= (PERKLER[y] as Array).size() or secim not in [0, 1]:
 		return
 	if yetenek_al(y) < PERK_ESIKLERI[basamak] or perk_secimi(y, basamak) >= 0:
 		return
@@ -3626,7 +3654,7 @@ func perk_sec(y: String, basamak: int, secim: int) -> void:
 func bekleyen_perk() -> int:
 	var n := 0
 	for y in PERKLER:
-		for i in 4:
+		for i in (PERKLER[y] as Array).size():
 			if yetenek_al(y) >= PERK_ESIKLERI[i] and perk_secimi(y, i) < 0:
 				n += 1
 	return n
@@ -3637,7 +3665,7 @@ func perk(etki: String) -> float:
 	for y in perk_secim:
 		var a: Array = perk_secim[y]
 		for i in a.size():
-			if int(a[i]) >= 0 and PERKLER.has(y):
+			if int(a[i]) >= 0 and PERKLER.has(y) and i < (PERKLER[y] as Array).size():
 				var p: Array = PERKLER[y][i][int(a[i])]
 				if p[2] == etki:
 					t += float(p[3])
@@ -3669,8 +3697,11 @@ func puan_ver(ad: String) -> void:
 
 ## Savaştan gelen yetenek tecrübesi {yetenek: xp}
 func savas_kazanimi(k: Dictionary) -> void:
+	var t := 0.0
 	for ad in k:
 		yetenek_kazan(ad, float(k[ad]))
+		t += float(k[ad])
+	yetenek_kazan("savunma", minf(20.0, t * 0.3))  # dövüşen korunmayı da öğrenir
 
 func hekim_carpani() -> float:
 	return (1.0 - yetenek_al("hekimlik") * 0.003) * (1.0 - perk("kayip"))
@@ -3721,7 +3752,7 @@ func oyuncu_gelisimi(arena_silahi := "") -> Dictionary:
 		"hasar": hasar * (1.0 + yetenek_al(sy) * 0.004) * (1.0 + perk(sy + "_hasar") + ozellik_al("kuvvet") * 0.015),
 		"koruma": koruma,
 		"zirh_malzeme": zirh_malzeme,
-		"can": zirh + kalkan * 0.1 + perk("can") + ozellik_al("dayaniklilik") * 4.0,
+		"can": zirh + kalkan * 0.1 + perk("can") + yetenek_al("savunma") * 0.2 + ozellik_al("dayaniklilik") * 4.0,
 		"at": at * (1.0 + yetenek_al("binicilik") * 0.0015) * (1.0 + perk("at_hiz")),
 		"ok": yay * (1.0 + yetenek_al("okculuk") * 0.005) * (1.0 + perk("ok_hasar")),
 		"ok_sayisi": ok + int(perk("ok_sayisi")),
@@ -3808,10 +3839,11 @@ func dukkan(y: Dictionary) -> Dictionary:
 	return y["dukkan"]
 
 func esya_alis_fiyati(id: String) -> int:
-	return int(ceil(Esyalar.fiyat(id) * (1.0 - yetenek_al("ticaret") * 0.0008) * (1.0 - perk("fiyat")) * Gecmis.indirim("esya")))
+	return int(ceil(Esyalar.fiyat(id) * (1.0 - yetenek_al("ticaret") * 0.0008) * (1.0 - perk("fiyat")) * Gecmis.indirim("esya") * Beceri.esya()))
 
 func esya_satis_fiyati(id: String) -> int:
-	return int(Esyalar.fiyat(id) * (0.45 + yetenek_al("ticaret") * 0.0008) * (1.0 + perk("fiyat")))
+	# İndirimler birikse de al-sat kazandırmaz
+	return mini(int(Esyalar.fiyat(id) * (0.45 + yetenek_al("ticaret") * 0.0008) * (1.0 + perk("fiyat"))), int(esya_alis_fiyati(id) * 0.9))
 
 func esya_satin_al(y: Dictionary, id: String) -> String:
 	var st := dukkan(y)
@@ -3826,6 +3858,7 @@ func esya_satin_al(y: Dictionary, id: String) -> String:
 	if int(st[id]) <= 0:
 		st.erase(id)
 	esya_ekle(id)
+	yetenek_kazan("zanaat", minf(10.0, f / 150.0))
 	yetenek_kazan("ticaret", f / 120.0)
 	return ""
 
@@ -3841,6 +3874,10 @@ func esya_sat(y: Dictionary, id: String) -> String:
 	return ""
 
 ## Savaştan ganimet: yenilen gücüne göre 0-3 eşya. Eşya adlarını döndürür.
+## Ganimeti artıran her şey; sahnede, otomatik savaşta ve kuşatmada aynıdır.
+func ganimet_carpani() -> float:
+	return (1.0 + perk("ganimet")) * Gecmis.artis("ganimet")
+
 func ganimet_esyasi(d: Dictionary) -> Array:
 	var adlar := []
 	var n: int = toplam(d["birlik"])
@@ -3866,7 +3903,7 @@ const YUVA_ADI := {"silah": "Silah", "zirh": "Zırh", "migfer": "Miğfer", "at":
 
 ## Eskisi %30'una geri alınır.
 func ekipman_fiyati(yuva: String, k: int) -> int:
-	return int(EKIPMAN[yuva][k][1] * Gecmis.indirim("esya")) - int(EKIPMAN[yuva][ekipman[yuva]][1] * 0.3)
+	return int(EKIPMAN[yuva][k][1] * Gecmis.indirim("esya") * Beceri.esya()) - int(EKIPMAN[yuva][ekipman[yuva]][1] * 0.3)
 
 func ekipman_al(yuva: String, k: int) -> String:
 	if k <= int(ekipman[yuva]):
@@ -3877,6 +3914,7 @@ func ekipman_al(yuva: String, k: int) -> String:
 	Maliye.kalem = "techizat"
 	altin -= f
 	ekipman[yuva] = k
+	yetenek_kazan("zanaat", minf(10.0, f / 150.0))
 	return ""
 
 # ---------------------------------------------------------------- turnuva

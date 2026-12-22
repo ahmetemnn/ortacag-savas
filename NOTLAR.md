@@ -955,3 +955,7 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 ### 0.70.0 · Kültür ve geçmiş
 - Her geçmişin özellik toplamı 3 puandır; birlik, altın, beceri ve teçhizat birbirini dengeler. Etkiler yüzde olarak `Gecmis.etki(ad)` ile okunur, kültürle toplanır. Aynı pazarda al-sat hiçbir birleşimde kazandırmaz.
 - Prensin taht savaşı: prensin kendi ordusu paya katılır ve kendi aldığı en az bir kale gerekir. 20. günden sonra pay %55 ise bütün krallık, 60. günde %30 üstüyse yarısı oyuncunun olur; altındaysa ya da asilerin kalesi kalmazsa kaybeder. Önder esir düşerse yerine başkası geçer.
+
+### 0.71.0 · Beceri ve yetenek
+- `PERKLER` artık beceri başına 2, 3 ya da 4 basamaktır; `perk_secim` dizisi eski biçimde dört elemanlı kalır.
+- Puan başına etki `Beceri.KAT` içindedir. Teçhizat satış fiyatı alışın en çok %90'ıdır; indirimler birikse de al-sat kazandırmaz.

@@ -3,10 +3,13 @@ class_name Gelisim
 ## öğrenme sınırı, odak puanı ve yetenek ağacı (25/50/75/100'de iki seçenekten biri).
 
 static var secili := "tek_el"
+static var _sol: ScrollContainer  # beceri seçilince liste yerinde kalır
+static var _sol_yer := 0
 
 static func ac(a) -> void:
 	var K = Kampanya
 	var u: float = a.u
+	_sol_yer = _sol.scroll_vertical if is_instance_valid(_sol) and not _sol.is_queued_for_deletion() else 0
 	var v: VBoxContainer = a._pencere_ac("Gelişim", "", [], 16.0, true, "yetenek")
 	# Üst bilgi: seviye, tecrübe, puanlar
 	var ust := HBoxContainer.new()
@@ -51,6 +54,9 @@ static func ac(a) -> void:
 	sk.add_child(g)
 	for o in K.OZELLIKLER:
 		_ozellik_karti(a, g, o)
+	a._kaydirilir(g)
+	_sol = sk
+	sk.set_deferred("scroll_vertical", _sol_yer)
 	# Sağ: seçili yetenek
 	var sagp := PanelContainer.new()
 	sagp.add_theme_stylebox_override("panel", Tema.panel(u * 0.7, true, 0.75))
@@ -65,6 +71,7 @@ static func ac(a) -> void:
 	sk2.add_child(sag)
 	_yetenek_sayfasi(a, sag, secili)
 	a._dugme(sag, "Kimlik ve uzmanlık", func(): a._kimlik())
+	a._kaydirilir(sag)
 
 static func _cubuk_stil(c: ProgressBar, u: float, renk: Color) -> void:
 	var arka := StyleBoxFlat.new()
@@ -160,7 +167,7 @@ static func _yetenek_satiri(a, v: VBoxContainer, y: String) -> void:
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hh.add_child(l)
 	var bek := 0
-	for i in 4:
+	for i in K.PERKLER[y].size():
 		if K.yetenek_al(y) >= K.PERK_ESIKLERI[i] and K.perk_secimi(y, i) < 0:
 			bek += 1
 	var d := Label.new()
@@ -198,11 +205,17 @@ static func _yetenek_sayfasi(a, v: VBoxContainer, y: String) -> void:
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	hv.add_child(t)
 	var ac_l := Label.new()
-	ac_l.text = "%s · %s'e bağlı" % [K.YETENEKLER[y][1], K.OZELLIKLER[K.yetenek_ozelligi(y)][0]]
+	ac_l.text = "%s · bağlı özellik: %s\n%s gelişir." % [K.YETENEKLER[y][1], K.OZELLIKLER[K.yetenek_ozelligi(y)][0], K.Beceri.NASIL[y]]
 	ac_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ac_l.add_theme_font_size_override("font_size", int(u * 0.23))
 	ac_l.add_theme_color_override("font_color", Tema.SOLUK)
 	hv.add_child(ac_l)
+	var et := Label.new()
+	et.text = "Şu anki etkisi: " + K.Beceri.yazi(y)
+	et.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	et.add_theme_font_size_override("font_size", int(u * 0.26))
+	et.add_theme_color_override("font_color", Tema.YESIL if K.yetenek_al(y) > 0 else Tema.SOLUK)
+	v.add_child(et)
 	var sin: int = K.ogrenme_siniri(y)
 	var bilgi := Label.new()
 	bilgi.text = "Öğrenme sınırı %d  ·  Öğrenme hızı ×%.2f%s" % [sin, K.ogrenme_hizi(y), ("  ·  sınırı aştın, çok yavaş gelişir" if K.yetenek_al(y) >= sin else "")]
@@ -246,7 +259,7 @@ static func _yetenek_sayfasi(a, v: VBoxContainer, y: String) -> void:
 	yb.add_theme_font_size_override("font_size", int(u * 0.26))
 	yb.add_theme_color_override("font_color", Tema.ALTIN)
 	v.add_child(yb)
-	for i in 4:
+	for i in K.PERKLER[y].size():
 		var esik: int = K.PERK_ESIKLERI[i]
 		var acik: bool = K.yetenek_al(y) >= esik
 		var sec: int = K.perk_secimi(y, i)
@@ -269,7 +282,7 @@ static func _yetenek_sayfasi(a, v: VBoxContainer, y: String) -> void:
 			b.toggle_mode = true
 			b.button_pressed = sec == j
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			b.custom_minimum_size.y = u * 0.95
+			b.custom_minimum_size.y = u * 1.12
 			b.disabled = not acik or (sec >= 0 and sec != j)
 			if acik and sec < 0:
 				b.pressed.connect(func():

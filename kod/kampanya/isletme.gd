@@ -176,7 +176,7 @@ static func hesap(y: Dictionary, tur: String) -> Dictionary:
 		carpan += K.Yapi.etki(y, "isletme") / 100.0
 	if tur in MADEN and e["derin"]:
 		carpan += 0.35
-	var k: float = tam * is_gucu / TABAN_ISCI * carpan * (1.0 + K.perk("atolye_kar"))
+	var k: float = tam * is_gucu / TABAN_ISCI * carpan * (1.0 + K.perk("atolye_kar") + K.perk("ticaret_prensi")) * K.Beceri.isletme()
 	# Boşta kalan fazla işçinin yevmiyesi
 	k -= 2.0 * maxi(0, int(e["isci"]) - maxi(n, TABAN_ISCI))
 	# Ambardan verilen girdi, pazardan alınmayan maldır: satış değeri kasaya yazılır
@@ -192,6 +192,7 @@ static func hesap(y: Dictionary, tur: String) -> Dictionary:
 static func gunluk() -> int:
 	var K := Kampanya
 	var t := 0
+	var uretim := 0.0  # mal olarak alınan ve zarar etmeyen kâr da ustalıktır
 	for y in K.yerlesimler:
 		if not y.has("atolye"):
 			continue
@@ -238,11 +239,13 @@ static func gunluk() -> int:
 			e["birikim"] = hak
 		y["stok"][urun] = K._stok(y, urun) + pazara
 		y["atolye_son"] = h["kar"]
+		uretim += maxf(0.0, h["kar"])
 		y["atolye_giren"] = gelir
 		t += gelir
 		e["ustalik"] = minf(100.0, float(e["ustalik"]) + 0.8)
 		if tur in MADEN and e["derin"] and randf() < GOCUK_SANS:
 			_gocuk(y, e)
+	K.yetenek_kazan("zanaat", minf(4.0, uretim * 0.02))
 	return t
 
 static func _tuket(y: Dictionary, e: Dictionary, m: String, n: float) -> void:

@@ -439,6 +439,7 @@ static func masa_kabul(k: int, m: Dictionary) -> String:
 	var a: Dictionary = m["al"]
 	var v: Dictionary = m["ver"]
 	var karsiliksiz := istenen_deger(k, m) <= 0.0
+	K.yetenek_kazan("soz", 0.0 if karsiliksiz else 8.0)
 	var deger := verilen_deger(k, m)
 	if v["altin"] > 0:
 		K.Maliye.isle("diplomasi", -int(v["altin"]))

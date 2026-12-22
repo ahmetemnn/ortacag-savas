@@ -163,7 +163,7 @@ static func hedefler(gorev: String, k: int) -> Array:
 static func sans(c: Dictionary, gorev: String, k: int) -> float:
 	var K := Kampanya
 	var s := 0.46 + int(c["beceri"]) * 0.09 + mini(5, int(c["tecrube"])) * 0.02 - float(GOREVLER[gorev][4])
-	s += K.ozellik_al("kurnazlik") * 0.012 + (0.06 if raporlu(k) else 0.0)
+	s += K.Beceri.casus() + K.ozellik_al("kurnazlik") * 0.012 + (0.06 if raporlu(k) else 0.0)
 	s -= 0.08 if K.oyuncuya_dusman(k) else 0.0  # savaşta kapılar sıkı tutulur
 	return clampf(s, 0.1, 0.95)
 
@@ -288,6 +288,7 @@ static func _sonuc(c: Dictionary) -> void:
 	if randf() < sans(c, c["gorev"], k):
 		K.haber("Gün %d: Casusun %s: %s" % [K.gun(), c["ad"], _basari(c)])
 		c["tecrube"] = int(c["tecrube"]) + 1
+		K.yetenek_kazan("gizlilik", 8.0)
 		if int(c["tecrube"]) % 4 == 0 and int(c["beceri"]) < 5:
 			c["beceri"] = int(c["beceri"]) + 1
 		c["gorev"] = ""
