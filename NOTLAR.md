@@ -984,3 +984,11 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 - Yardım ordusu 4. günden önce toplanmaz (çember bitince 6), gücü oyuncunun en çok 1,2 katıdır. Toplanan askerler `yardim.verilen` alanında tutulur ve kuşatma bitince evlerine döner.
 - Kampı kaldırmak ambarı doldurur; köylerin azık beklemesi köyün kendisinde (`azik_gun`) durur. Hücum, çağrı ve azık `gecerli(y)` ile denetlenir, zaman dururken de.
 - 60 günlük benzetimde (üç tohum) toplam fetih 26–34, 0.74'te 22–42.
+
+### 0.76.0 · Kuşatma araçları
+- `Dunya.araclar` boşsa eski sabit düzen (iki sabit kule, batarya) kurulur; `gedik_test` ve `koc_test` onu kullanır. Kampanya kuşatması her zaman dolu sözlük yollar.
+- Yürüyen kule yanaşana kadar çarpışması kapalıdır ve `Dunya.cikis_acik(x)` yanlış döner; saldıran asker ardında bekler.
+- Koçbaşı ekibi dışında piyadenin en çok yarısı araçlarda çalışır; geçit açılıp SALDIR emri verilince beşte bire iner. Sur üstündeki ya da avludaki asker araca atanmaz.
+- Surlar geçilene kadar garnizon sayıca az diye moral kaybetmez (`Savas.sur_gecildi`); aç garnizon düşük moralle başlar.
+- `get_meta(ad, null)` metasız düğümde motor hatası basar, önce `has_meta` denetlenir.
+- Balista oku mazgal taşını deler, surun gövdesinde durur.

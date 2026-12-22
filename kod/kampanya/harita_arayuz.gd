@@ -1064,13 +1064,25 @@ func _kusatma_penceresi(y: Dictionary, kaydirma := 0) -> void:
 		var s := _kart_kutusu(ic)
 		var oran: float = Ku.ilerleme(ne)
 		_isletme_yazisi(s, "%s · %s\n%s" % [Ku.ISLER[ne][0], "hazır" if oran >= 100.0 else "%%%d" % int(oran), Ku.ISLER[ne][1]])
-		var b := _dugme(s, "Bitti" if oran >= 100.0 else ("Sürüyor" if K.kusatma["is"] == ne else "Buna geç"), func():
+		var b := _dugme(s, "Bitti" if oran >= 100.0 else (("Bekliyor" if not K.kusatma["yapim"].is_empty() else "Sürüyor") if K.kusatma["is"] == ne else "Buna geç"), func():
 			K.kusatma["is"] = ne
 			_kusatma_penceresi(y, _kayma()))
 		b.disabled = oran >= 100.0 or K.kusatma["is"] == ne
+	var ya: Dictionary = K.kusatma["yapim"]
+	for t: String in Ku.ARACLAR:
+		var ar: Array = Ku.ARACLAR[t]
+		var sa := _kart_kutusu(ic)
+		var ye: String = Ku.yapim_engeli(t)
+		var surer: bool = ya.get("tur", "") == t
+		_isletme_yazisi(sa, "%s · %d/%d%s\n%s" % [ar[0], Ku.arac_sayisi(t), ar[3], " · yapılıyor %%%d" % int(100.0 * float(ya["is"]) / ar[1]) if surer else "", ar[5] if ye == "" or surer else ye])
+		_dugme(sa, "Sürüyor" if surer else "Yap · %d altın" % ar[2], func():
+			var hata: String = Ku.arac_yap(t)
+			_kusatma_penceresi(y, _kayma())
+			if hata != "":
+				kisa_mesaj(hata)).disabled = ye != ""
 	var s := _kart_kutusu(ic)
 	var he: String = Ku.hucum_engeli(y)
-	_isletme_yazisi(s, "Hücum et" + ("\n" + he if he != "" else "\nSurlara merdiven dayanır, kapı koçbaşıyla dövülür."))
+	_isletme_yazisi(s, "Hücum et" + ("\n" + he if he != "" else "\nSurlara merdiven dayanır, kapı koçbaşıyla dövülür." if Ku.koc_hazir() else "\nKoçbaşı hazır değil: kapı kırılamaz, yalnız merdivenle çıkılır."))
 	for x in [["Kendin savaş", "kendin"], ["Otomatik çöz", "otomatik"]]:
 		_dugme(s, x[0], func():
 			_pencere_kapat()

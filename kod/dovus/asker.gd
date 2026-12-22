@@ -138,6 +138,12 @@ func _physics_process(delta: float) -> void:
 		if a.length() > 0.3:
 			yon = a.normalized() * clampf(a.length(), 0.3, 1.0)
 		_yuz(Vector3(0, 0, -1), delta)
+	elif has_meta("arac") and KusatmaAraci.gorev_yeri(self).is_finite():
+		var a := KusatmaAraci.gorev_yeri(self) - global_position
+		a.y = 0
+		if a.length() > 0.3:
+			yon = a.normalized() * clampf(a.length(), 0.3, 1.0)
+		_yuz(Vector3(0, 0, -1), delta)
 	else:
 		# İç garnizon kapalı kapının önündeki düşmanın peşinden merdivene koşmaz.
 		if _ic_garnizon() and _hedef != null and _hedef.savasiyor() and Dunya.taraf(_hedef.govde.global_position) != 2:
@@ -262,7 +268,7 @@ func _sur_yolu(yuva_k: Vector3) -> Vector3:
 	var acik := Dunya.kapi_kirik or Dunya.gedik
 	if p.z > on_yuz - 1.0 and p.z < on_yuz + Dunya.MERDIVEN_L:
 		for lx: float in Dunya.MERDIVENLER:
-			if absf(p.x - lx) >= 1.55:
+			if absf(p.x - lx) >= 1.55 or not Dunya.cikis_acik(lx):
 				continue
 			if p.y > 0.4:
 				if acik and Dunya.taraf(y) == 2:
