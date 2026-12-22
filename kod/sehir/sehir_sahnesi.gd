@@ -11,6 +11,7 @@ const Gorsel := preload("res://kod/sehir/sehir_gorsel.gd")
 const Kisi := preload("res://kod/sehir/sehir_kisi.gd")
 const Sohbet := preload("res://kod/sehir/sohbet.gd")
 const Cubuk := preload("res://kod/oyuncu/joystick.gd")
+const Atmosfer := preload("res://kod/oyun/atmosfer.gd")
 const GunIsigi := preload("res://kod/oyun/gun_isigi.gd")
 const Hava := preload("res://kod/oyun/hava.gd")
 
@@ -144,35 +145,23 @@ static func kiyi_yonu(p: Vector2) -> int:
 
 func _ortam(p: Vector2, kd: Dictionary) -> void:
 	var we := WorldEnvironment.new()
-	var e := Environment.new()
-	var gok := Sky.new()
-	var gm := PanoramaSkyMaterial.new()
-	gm.panorama = load("res://assets/doga/gok/gok.png")
-	gok.sky_material = gm
-	e.background_mode = Environment.BG_SKY
-	e.sky = gok
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	e.ambient_light_energy = 1.25
-	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	e.fog_enabled = true
-	e.fog_light_color = Color("b9c7d1")
-	e.fog_density = 0.002
-	e.fog_sky_affect = 0.2
+	var tur: String = "koy" if plan["koy"] else "sehir"
+	var e := Atmosfer.ortam(tur)
+	e.glow_enabled = Ayarlar.kalite > 0 and not Ayarlar.telefon()  # tam ekran efekt: telefonda pahalı
 	we.environment = e
 	add_child(we)
 	var g := DirectionalLight3D.new()
-	g.rotation_degrees = Vector3(-48, -35, 0)
-	g.light_energy = 1.5
-	g.light_color = Color("fff0d8")
+	Atmosfer.gunes(tur, g, -35.0)
 	g.directional_shadow_max_distance = 36.0 if Ayarlar.kalite == 0 else 60.0
 	g.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if Ayarlar.kalite < 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	add_child(g)
 	_isik = GunIsigi.new(e, g)
+	_isik.gece_poz = Atmosfer.GECE_POZ
 	_saat_uygula()
 	var biyom: String = Kampanya.biyom(p.x, p.y)
 	var cim: Color = HaritaSahne.BIYOM_RENK.get(biyom, HaritaSahne.BIYOM_RENK["ova"])
 	# Dış arazi
-	_zemin(Vector3(0, -0.06, 0), Vector2(320, 320), "grass_ground", cim.lightened(0.25) * 1.6, 0.25)
+	_zemin(Vector3(0, -0.06, 0), Vector2(320, 320), "cimen", cim.darkened(0.12).lerp(Color(0.36, 0.36, 0.24), 0.35), 0.25)
 	if plan["koy"]:
 		_koy_zemini(biyom)
 	else:
@@ -193,41 +182,63 @@ func _ortam(p: Vector2, kd: Dictionary) -> void:
 	taban.add_child(cs)
 	add_child(taban)
 
+const Kaplama := preload("res://kod/oyun/kaplama.gd")
 func _sehir_zemini(biyom: String) -> void:
-	_zemin(Vector3.ZERO, Vector2(Plan.YARI * 2, Plan.YARI * 2), "rocky_trail", {"col": Color(1.5, 1.25, 0.95), "volkan": Color(0.6, 0.56, 0.55), "kar": Color(1.4, 1.45, 1.5)}.get(biyom, Color(1.05, 0.98, 0.88)), 0.35)
-	# Avlular: sokaklar taş, bina araları toprak ve ot
-	var avlu: Color = {"col": Color(1.7, 1.35, 0.95), "volkan": Color(0.5, 0.45, 0.42), "kar": Color(1.5, 1.55, 1.6)}.get(biyom, Color(1.0, 1.0, 0.8))
+	_zemin(Vector3.ZERO, Vector2(Plan.YARI * 2, Plan.YARI * 2), "parke", {"col": Color(0.78, 0.68, 0.52), "volkan": Color(0.36, 0.34, 0.33), "kar": Color(0.72, 0.75, 0.8)}.get(biyom, Color(0.56, 0.53, 0.47)), 0.35)
+	# Avlular: sokaklar parke, bina araları çiğnenmiş toprak; kenarında taş bordür
+	var avlu: Color = {"col": Color(0.74, 0.61, 0.43), "volkan": Color(0.27, 0.24, 0.23), "kar": Color(0.76, 0.79, 0.83)}.get(biyom, Color(0.42, 0.36, 0.25))
+	var alanlar: Array[Rect2] = []
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for sx in Plan.HUCRE:
 		for sz in Plan.HUCRE:
 			var r := Rect2(sx.x, sz.x, sx.y - sx.x, sz.y - sz.x)
 			if r.intersects(Plan.MEYDAN):  # meydana bakan kısmı taş kalsın
 				r = Rect2(r.position.x, r.position.y if r.get_center().y < 0.0 else 10.0, r.size.x, r.size.y - 6.0)
-			_zemin(Vector3(r.get_center().x, 0.015, r.get_center().y), r.size, "forest_ground_04", avlu, 0.3)
+			var o := r.get_center()
+			alanlar.append(r)
+			for i in [-1.0, 1.0]:
+				HaritaSahne.kutu(st, Vector3(o.x, 0.03, o.y + i * r.size.y * 0.5), Vector3(r.size.x + 0.3, 0.1, 0.3), Color(0.55, 0.53, 0.49))
+				HaritaSahne.kutu(st, Vector3(o.x + i * r.size.x * 0.5, 0.03, o.y), Vector3(0.3, 0.1, r.size.y), Color(0.55, 0.53, 0.49))
+	_zeminler(alanlar, 0.015, "camur", avlu, 0.3)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = Kaplama.malzeme("tas_duvar")
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
 
 ## Toprak yollar, meydan ve sürülmüş tarlalar.
 func _koy_zemini(biyom: String) -> void:
-	var yol: Color = {"col": Color(1.6, 1.3, 0.95), "volkan": Color(0.6, 0.55, 0.52), "kar": Color(1.4, 1.42, 1.5)}.get(biyom, Color(1.15, 1.0, 0.8))
-	for a: Rect2 in [Rect2(-2.6, -23, 5.2, 72), Rect2(-11, -10, 22, 22), Rect2(-21, -21.4, 42, 4.8), Rect2(-21, 16, 42, 5), Rect2(-21, -21.4, 5, 42), Rect2(16, -21.4, 5, 42)]:
-		_zemin(Vector3(a.get_center().x, 0.012 + absf(a.position.x) * 0.0004, a.get_center().y), a.size, "rocky_trail", yol, 0.3)
+	var yol: Color = {"col": Color(0.78, 0.66, 0.48), "volkan": Color(0.32, 0.29, 0.28), "kar": Color(0.74, 0.75, 0.79)}.get(biyom, Color(0.47, 0.41, 0.32))
+	_zeminler([Rect2(-2.6, -23, 5.2, 72), Rect2(-11, -10, 22, 22), Rect2(-21, -21.4, 42, 4.8), Rect2(-21, 16, 42, 5), Rect2(-21, -21.4, 5, 42), Rect2(16, -21.4, 5, 42)], 0.012, "arena_kumu", yol, 0.3)
 	var kuru := KoyYasami.kurak_mi(y["konum"], Kampanya.gun())
-	for t: Rect2 in plan["tarlalar"]:
-		_zemin(Vector3(t.get_center().x, 0.02, t.get_center().y), t.size, "forest_ground_04", Color(1.3, 1.05, 0.75) if kuru else Color(0.75, 0.6, 0.45), 0.4)
+	_zeminler(plan["tarlalar"], 0.03, "camur", Color(0.52, 0.42, 0.3) if kuru else Color(0.33, 0.25, 0.17), 0.4)
+
+## Aynı malzemeli zemin parçaları tek örgü, tek çizim çağrısı
+func _zeminler(alanlar: Array, h: float, doku: String, renk: Color, olcek: float) -> void:
+	if alanlar.is_empty():
+		return
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var i := 0
+	for a: Rect2 in alanlar:
+		var pm := PlaneMesh.new()
+		pm.size = a.size
+		# Örtüşen yollar titremesin diye kıl payı kademe
+		st.append_from(pm, 0, Transform3D(Basis.IDENTITY, Vector3(a.get_center().x, h + (i % 6) * 0.002, a.get_center().y)))
+		i += 1
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = Kaplama.zemin(doku, renk, olcek)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
 
 func _zemin(p: Vector3, boyut: Vector2, doku: String, renk: Color, olcek: float) -> void:
 	var mi := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = boyut
 	mi.mesh = pm
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = load("res://assets/doga/dokular/%s_diff.jpg" % doku)
-	m.normal_enabled = true
-	m.normal_texture = load("res://assets/doga/dokular/%s_nor_gl.jpg" % doku)
-	m.albedo_color = renk
-	m.roughness = 1.0
-	m.uv1_triplanar = true
-	m.uv1_world_triplanar = true
-	m.uv1_scale = Vector3.ONE * olcek
-	mi.material_override = m
+	mi.material_override = Kaplama.zemin(doku, renk, olcek)
 	mi.position = p
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)

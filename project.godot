@@ -35,6 +35,10 @@ common/physics_interpolation=true
 
 3d/physics_engine="Jolt Physics"
 
+[gui]
+
+theme/custom="res://arayuz/ortacag_tema.tres"
+
 [rendering]
 
 renderer/rendering_method="mobile"

@@ -41,8 +41,8 @@ void fragment() {
 	float w_yaprak = smoothstep(0.42, 0.25, m.r);
 	float w_toprak = smoothstep(0.62, 0.75, m.r + (m2.g - 0.5) * 0.25);
 	// Savaş alanının ortası çiğnenmiş: daha çok toprak
-	float merkez = 1.0 - smoothstep(10.0, 32.0, length(dp.xz * vec2(0.8, 1.0)));
-	w_toprak = max(w_toprak, merkez * smoothstep(0.45, 0.7, m2.b) * 0.7);
+	float merkez = 1.0 - smoothstep(12.0, 40.0, length(dp.xz * vec2(0.8, 1.0)));
+	w_toprak = max(w_toprak, merkez * smoothstep(0.36, 0.6, m2.b * 0.75 + m.b * 0.25) * 0.92);
 	float w_patika = smoothstep(0.25, 0.45, egim);
 	if (patika_aktif) {
 		float yol_z = sin(dp.x * 0.085) * 1.5 * smoothstep(8.0, 25.0, 48.0 - abs(dp.x));
@@ -53,12 +53,12 @@ void fragment() {
 	vec3 n = iki(cimen_n, uv, k).rgb;
 	a = mix(a, iki(yaprak_a, uv * 1.1, k).rgb, w_yaprak);
 	n = mix(n, iki(yaprak_n, uv * 1.1, k).rgb, w_yaprak);
-	a = mix(a, iki(toprak_a, uv * 0.9, k).rgb, w_toprak);
+	a = mix(a, iki(toprak_a, uv * 0.9, k).rgb * vec3(1.5, 1.55, 1.75), w_toprak);  // çamur dokusu çok koyu
 	n = mix(n, iki(toprak_n, uv * 0.9, k).rgb, w_toprak);
 	a = mix(a, texture(patika_a, uv * 0.6).rgb, w_patika);
 	n = mix(n, texture(patika_n, uv * 0.6).rgb, w_patika);
 	// Büyük ölçekli renk dalgalanması
-	a *= mix(0.85, 1.1, m.g) * renk_ayar * vec3(0.86, 1.0, 0.74);
+	a *= mix(0.85, 1.1, m.g) * renk_ayar * vec3(0.84, 0.94, 0.8);
 	float parlak = dot(a, vec3(0.333)) * 2.6;
 	a = mix(a, bolge_renk * mix(0.75, 1.1, parlak), bolge_karisim);
 	ALBEDO = a;

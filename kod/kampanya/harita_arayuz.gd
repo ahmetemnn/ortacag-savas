@@ -424,7 +424,7 @@ func _pencere_ac(baslik: String, metin: String, dugmeler: Array, genislik := 10.
 		bos.custom_minimum_size.x = u * 0.8
 		ust.add_child(bos)
 		var l := Tema.baslik(baslik, u, 0.48)
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
 		ust.add_child(l)
 		if tam:
 			_simge_dugme(ust, "kapat", "", _pencere_kapat, u * 0.62)

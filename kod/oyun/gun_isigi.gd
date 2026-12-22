@@ -9,6 +9,10 @@ var ilk_renk: Color
 var ilk_sis: float
 var ilk_sis_renk: Color
 var ilk_aci: Vector3
+var ilk_poz: float
+var ilk_kontrast: float
+## Yürünen sahnelerde gece ay ışığı: göz karanlığa alışır, siyahlar ezilmez (harita 1 kalır)
+var gece_poz := 1.0
 
 func _init(e: Environment, g: DirectionalLight3D) -> void:
 	ortam = e
@@ -19,6 +23,8 @@ func _init(e: Environment, g: DirectionalLight3D) -> void:
 	ilk_ortam = e.ambient_light_energy
 	ilk_sis = e.fog_density
 	ilk_sis_renk = e.fog_light_color
+	ilk_poz = e.tonemap_exposure
+	ilk_kontrast = e.adjustment_contrast
 
 ## 120 günlük yıl, 30 günlük mevsimler. Yaz ortasında 15, kış
 ## ortasında 9 saat gündüz; geçişler süreklidir.
@@ -56,6 +62,9 @@ func uygula(saat: float, hava: Dictionary, golge: bool) -> void:
 	gunes.shadow_enabled = golge and gun > 0.28 and sis < 0.85
 	ortam.ambient_light_energy = ilk_ortam * lerpf(0.52, 1.0, gun)
 	ortam.background_energy_multiplier = lerpf(0.17, 1.0, gun) * (1.0 - kapali * 0.32)
+	if gece_poz != 1.0:
+		ortam.tonemap_exposure = ilk_poz * lerpf(gece_poz, 1.0, gun)
+		ortam.adjustment_contrast = lerpf(1.0, ilk_kontrast, gun)
 	ortam.fog_light_color = Color("354865").lerp(ilk_sis_renk, gun).lerp(Color("dc956b"), kizil * 0.38)
 	if hava.tur == "toz":
 		ortam.fog_light_color = ortam.fog_light_color.lerp(Color("c9a478"), kapali * 0.7)

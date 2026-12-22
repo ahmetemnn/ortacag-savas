@@ -1,0 +1,4 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://araclar/esya_hafiflet.gd" id="1"]
+[node name="EsyaHafiflet" type="Node"]
+script = ExtResource("1")

@@ -52,7 +52,7 @@ static func _birlestir(n: Node3D, anahtar: String) -> Node3D:
 			dizi[Mesh.ARRAY_COLOR] = rv
 			dizi[Mesh.ARRAY_INDEX] = iv
 			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dizi)
-			am.surface_set_material(am.get_surface_count() - 1, _birlesik(g == 1, puruz / gruplar[g].size()))
+			am.surface_set_material(am.get_surface_count() - 1, _birlesik(g == 1, puruz / gruplar[g].size(), anahtar))
 		_aglar[anahtar] = am
 	n.free()
 	return _ornek(ad, anahtar)
@@ -67,12 +67,21 @@ static func _ornek(ad: StringName, anahtar: String) -> Node3D:
 	yeni.add_child(tek)
 	return yeni
 
-static func _birlesik(metal: bool, puruz: float) -> StandardMaterial3D:
-	var k := "%s_%.1f" % [metal, puruz]
+const Kaplama := preload("res://kod/oyun/kaplama.gd")
+## Metal parçalar dövme demir, tabard ve pelerin keten, kalanı deri dokusu alır; renk köşeden gelir.
+static func _birlesik(metal: bool, puruz: float, anahtar := "") -> StandardMaterial3D:
+	var tur := "demir" if metal else ("keten" if anahtar.begins_with("tabard") or anahtar.begins_with("pelerin") else "deri")
+	var k := "%s_%.1f" % [tur, puruz]
 	if not _birlesik_malzeme.has(k):
-		var m := StandardMaterial3D.new()
-		m.vertex_color_use_as_albedo = true
-		m.vertex_color_is_srgb = true
+		var m: StandardMaterial3D = Kaplama.malzeme(tur, true, {"demir": 2.2, "keten": 2.5, "deri": 2.5}[tur]).duplicate()
+		m.uv1_world_triplanar = false  # silahla birlikte dönen yerel eksen
+		m.albedo_color = Kaplama.carpan(tur, 0.15)
+		if tur == "deri":  # renksiz desen: koyu mavi ve yeşil boyalar kaymasın
+			m.albedo_texture = load("res://dokular/cevre/deri/deri_gri.png")
+			m.albedo_color = Color(3.6, 3.6, 3.6).linear_to_srgb()
+		m.cull_mode = BaseMaterial3D.CULL_BACK
+		m.roughness_texture = null  # küçük parçada görünmez, okuma tasarrufu
+		m.normal_scale = 0.6
 		m.roughness = puruz
 		m.metallic = 0.85 if metal else 0.0
 		_birlesik_malzeme[k] = m

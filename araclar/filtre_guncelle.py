@@ -8,7 +8,8 @@ db = open("kod/anim_db.gd", encoding="utf-8").read()
 kalip = dict(re.findall(r'const (\w+) := "res://([^"]+)"', db))
 kullanilan = {kalip[k] % ad for k, ad in re.findall(r'\[(\w+) % "([^"]+)"', db)}
 kullanilan |= set(re.findall(r'"res://(assets/animasyon/[^"%]+\.fbx)"', db))  # tam yolla yazılanlar
-haric = ["NOTLAR.md", "README.md", "araclar/*"]
+# Eşyaların ağır özgün modelleri: oyun <ad>_hafif.res kullanır (dokular ortak, pakette kalır)
+haric = ["NOTLAR.md", "README.md", "araclar/*", "modeller/cevre/*.gltf"]
 for f in sorted(glob.glob("assets/animasyon/*/*.fbx")):
     if f not in kullanilan:
         haric.append(f)

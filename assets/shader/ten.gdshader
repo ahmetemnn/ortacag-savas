@@ -27,6 +27,8 @@ uniform int dovme = 0;
 uniform float kirisik = 0.0;
 uniform float metal = 0.0;
 uniform float puruz = 0.85;
+uniform sampler2D orm : hint_default_white, filter_linear_mipmap, repeat_enable; // G pürüz, B metal
+uniform bool orm_var = false;
 
 float gurultu(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 
@@ -142,8 +144,9 @@ void fragment() {
 		c = mix(c, mix(gz, c, bebek), iris);
 	}
 	ALBEDO = pow(c, vec3(2.2)) * boya.rgb;
-	METALLIC = metal;
-	ROUGHNESS = puruz;
+	vec2 pm = orm_var ? texture(orm, UV).gb : vec2(1.0);
+	METALLIC = metal * pm.y;
+	ROUGHNESS = clamp(puruz * pm.x, 0.05, 1.0);
 	if (normal_var) {
 		NORMAL_MAP = texture(normal_doku, duv).rgb;
 	}
