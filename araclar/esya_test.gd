@@ -23,6 +23,7 @@ func _ready() -> void:
 	seed(86)
 	_katalog()
 	_nitelik()
+	_ocak()
 	_dagilim()
 	_yadigar()
 	_kayit()
@@ -72,14 +73,37 @@ func _nitelik() -> void:
 		for n in 6:
 			var x := Esyalar.nitelikli(id, n)
 			denetle(Esyalar.var_mi(x) and Esyalar.nitelik(x) == n and Esyalar.kok(x) == id, "kimlik " + x)
-			denetle(Esyalar.deger(x) >= onceki and Esyalar.fiyat(x) > of, "nitelik sırası " + x)
-			denetle(D.erit_kazanci(x) * 60 <= Esyalar.fiyat(x) * 0.75 + 1, "eritme kârsız " + x)
+			denetle(Esyalar.deger(x) > onceki and Esyalar.fiyat(x) > of, "nitelik sırası " + x)
+			denetle(D.erit_kazanci(x) * 60 <= Esyalar.fiyat(x) * 0.4 + 1, "eritme kârsız " + x)
 			onceki = Esyalar.deger(x)
 			of = Esyalar.fiyat(x)
 		denetle(Esyalar.deger(id + "#5") > Esyalar.deger(id + "#0"), "şaheser kabadan iyi " + id)
 	for x in ["", "#", "kilic#", "kilic#2", "kilic#9", "kilic#4#1", "yok#3", "ozel:9#2", "ozel:9"]:
 		denetle(not Esyalar.var_mi(x), "geçersiz kimlik '%s'" % x)
 	denetle(Esyalar.tam_ad("kilic#4") == "Kılıç (seçkin)" and Esyalar.tam_ad("kilic") == "Kılıç", "tam ad")
+
+func _ocak() -> void:
+	# Nadir malzemeyle dövmek, aynı nitelikteki en iyi dükkân işinden geri kalmaz
+	for t in D.TURLER:
+		var tr: Array = D.TURLER[t]
+		var en := 0.0
+		for id in Esyalar.hepsi():
+			if Esyalar.tur(id) == tr[1]:
+				en = maxf(en, Esyalar.deger(id + "#5"))
+		var iyi := 0.0
+		for n in D.NADIR:
+			if t in D.NADIR[n][1]:
+				iyi = maxf(iyi, D.onizleme({"tur": t, "malzeme": n, "denge": "agir", "sus": "sade"})["en_cok"])
+		denetle(iyi >= en * 0.98, "ocak değerini korur %s %.2f / %.2f" % [t, iyi, en])
+	K.ozel_esya["ozel:1"] = {"ad": "Deneme", "tur": "kalkan", "kademe": 1, "fiyat": 200, "agirlik": 4.2, "deger": 90.0, "simge": "e_kalkan", "nitelik": 0, "malzeme": "demir", "denge": "dengeli", "sus": "sade", "bicim": "kalkan", "zafer": 0, "gun": 1}
+	denetle(D.erit_kazanci("ozel:1") == 2, "kaba dövme kalkan erir")
+	K.ozel_esya.erase("ozel:1")
+	var var_olan := {"at": 0, "ok": 0, "pelerin": 0}
+	for i in 3000:
+		var t := Esyalar.tur(Esyalar.rastgele(1, 4))
+		if var_olan.has(t): var_olan[t] += 1
+	for t in var_olan:
+		denetle(var_olan[t] > 120, "%s seyrekleşmedi (%d/3000)" % [t, var_olan[t]])
 
 func _dagilim() -> void:
 	var n := [0, 0, 0, 0, 0, 0]
@@ -121,6 +145,10 @@ func _yadigar() -> void:
 	denetle(Esyalar.yadigar_bul(1.0) == "", "hepsi bulunduysa yenisi yok")
 	var y: Dictionary = K.yerlesimler.filter(func(v): return v["tur"] == "sehir")[0]
 	denetle(K.esya_sat(y, "yad_yanik_muhur") != "" and K.envanter.has("yad_yanik_muhur"), "satılmaz")
+	K.esya_cikar("yadigar")
+	var ik: float = K.Beceri.ikna()
+	K.esya_kusan("yad_suskun_can")
+	denetle(is_equal_approx(K.Beceri.ikna(), ik + 3.0), "ikna puanı yüzde birimiyle")
 	var g: Dictionary = K.oyuncu_gelisimi()
 	denetle(g["hasar"] > 0.0, "gelişim okunur")
 

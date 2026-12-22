@@ -86,7 +86,7 @@ static func _satir(id: String) -> Array:
 	if n != IYI:
 		var d := float(t[5])
 		# Hasarda 1'in üstündeki pay, zırhta bütün değer ölçeklenir; küçük sabit pay ucuz silahta da fark yaratır.
-		t[5] = snappedf(d + (maxf(d - 1.0, 0.0) + 0.12) * (Demirci.HASAR_PAYI[n] - 1.0), 0.01) if d < 2.0 else maxf(1.0, roundf(d * Demirci.ZIRH_PAYI[n]))
+		t[5] = snappedf(d + (maxf(d - 1.0, 0.0) + 0.12) * (Demirci.HASAR_PAYI[n] - 1.0), 0.01) if d < 2.0 else snappedf(d * Demirci.ZIRH_PAYI[n], 0.1)
 		t[3] = roundi(t[3] * Demirci.FIYAT_PAYI[n])
 	_nitelikli[id] = t
 	return t
@@ -174,14 +174,17 @@ static func _deger_yazisi(id: String) -> String:
 	var t := tur(id)
 	var d := deger(id)
 	match t:
-		"bas", "govde", "eldiven", "bacak", "pelerin": return "Zırh %d" % int(d)
+		"bas", "govde", "eldiven", "bacak", "pelerin": return "Zırh " + _sayi(d)
 		"tek_el", "iki_el", "mizrak": return "Hasar ×%.2f" % d
-		"kalkan": return "Dayanıklılık %d" % int(d)
+		"kalkan": return "Dayanıklılık " + _sayi(d)
 		"yay": return "Ok hasarı ×%.2f" % d
 		"ok": return "%d ok" % int(d)
 		"at": return "Hız ×%.2f, can %d" % [d, int(at_cani(kademe(id)))]
-		"eyer": return "At zırhı %d (−%%%d hasar)" % [int(d), int(clampf(d * 0.015, 0.0, 0.4) * 100.0)]
+		"eyer": return "At zırhı %s (−%%%d hasar)" % [_sayi(d), int(clampf(d * 0.015, 0.0, 0.4) * 100.0)]
 	return ""
+
+static func _sayi(d: float) -> String:
+	return "%d" % int(d) if is_equal_approx(d, roundf(d)) else ("%.1f" % d).replace(".", ",")
 
 ## Atın savaştaki canı (kademe 0 = atsız / yedek at)
 static func at_cani(k: int) -> float:
@@ -205,10 +208,23 @@ static func rastgele(en_az: int, en_cok: int, turler: Array = [], kul := -1, nit
 		if r[2] >= en_az and r[2] <= en_cok and (turler.is_empty() or r[1] in turler):
 			adaylar.append(id)
 			var k := kultur(id)
-			agirliklar.append(1.0 if kul < 0 or k < 0 else (2.5 if k == kul else 0.25))
+			# Türün payı sabit kalır: çeşidi çok olan tür atı, oku, pelerini boğmasın
+			agirliklar.append(_tur_payi(r[1]) * (1.0 if kul < 0 or k < 0 else (2.5 if k == kul else 0.25)))
 	if adaylar.is_empty():
 		return ""
 	return nitelikli(adaylar[_agirlikli(agirliklar)], nitelik_sec(nit))
+
+static var _tur_paylari := {}
+
+## Türün temel katalogdaki sayısı / bütün katalogdaki sayısı
+static func _tur_payi(t: String) -> float:
+	if _tur_paylari.is_empty():
+		var hep := {}
+		for id in hepsi():
+			hep[_taban(id)[1]] = float(hep.get(_taban(id)[1], 0.0)) + 1.0
+		for id in LISTE:
+			_tur_paylari[LISTE[id][1]] = float(_tur_paylari.get(LISTE[id][1], 0.0)) + 1.0 / hep[LISTE[id][1]]
+	return _tur_paylari[t]
 
 static func nitelik_sec(kayma := 0.0) -> int:
 	var l := PackedFloat32Array()

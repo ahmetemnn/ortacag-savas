@@ -18,9 +18,9 @@ const TURLER := {
 	"balta": ["Balta", "tek_el", "e_balta", [1.12, 1.25, 1.38], 1.6, 1.0],
 	"topuz": ["Topuz", "tek_el", "e_topuz", [1.11, 1.24, 1.37], 1.8, 1.0],
 	"iki_elli": ["İki elli kılıç", "iki_el", "ikiel", [1.15, 1.3, 1.44], 2.6, 1.5],
-	"mizrak": ["Mızrak", "mizrak", "mizrak", [1.11, 1.2, 1.3], 2.4, 0.8],
-	"yay": ["Yay", "yay", "e_yay", [1.13, 1.23, 1.33], 1.1, 0.8],
-	"kalkan": ["Kalkan", "kalkan", "e_kalkan", [100.0, 135.0, 165.0], 4.2, 1.2],
+	"mizrak": ["Mızrak", "mizrak", "mizrak", [1.11, 1.24, 1.38], 2.4, 0.8],
+	"yay": ["Yay", "yay", "e_yay", [1.13, 1.27, 1.41], 1.1, 0.8],
+	"kalkan": ["Kalkan", "kalkan", "e_kalkan", [100.0, 138.0, 174.0], 4.2, 1.2],
 	"migfer": ["Miğfer", "bas", "e_migfer", [15.0, 24.0, 34.0], 2.5, 1.0],
 	"zirh": ["Gövde zırhı", "govde", "e_zincir", [35.0, 49.0, 64.0], 12.0, 2.4],
 }
@@ -213,10 +213,10 @@ static func ad_oner(id: String) -> String:
 
 ## Metal eşyadan geri dönen demir: ağırlığın yarısı kadar yük.
 static func erit_kazanci(id: String) -> int:
-	if Esyalar.tur(id) in ["pelerin", "ok", "yay", "at", "eyer", "yadigar"] or Esyalar.simge(id) in ["e_deri", "e_basl", "e_cizme"] or Esyalar.kok(id) == "deri_eldiven" or (Esyalar.tur(id) == "kalkan" and Esyalar.kademe(id) == 1):
+	if Esyalar.tur(id) in ["pelerin", "ok", "yay", "at", "eyer", "yadigar"] or Esyalar.simge(id) in ["e_deri", "e_basl", "e_cizme"] or Esyalar.kok(id) == "deri_eldiven" or (not ozel_mi(id) and Esyalar.tur(id) == "kalkan" and Esyalar.kademe(id) == 1):
 		return 0
 	var n := int(Esyalar.agirlik(id) * 0.5) if Esyalar.agirlik(id) >= 2.0 else (1 if Esyalar.fiyat(id) >= 300 else 0)
-	return n if ozel_mi(id) else mini(n, int(Esyalar.fiyat(id) * 0.75 / 60.0))  # ucuz hurdadan kâr çıkmaz
+	return n if ozel_mi(id) else mini(n, int(Esyalar.fiyat(id) * 0.4 / 60.0))  # bütün indirimlerle alınan hurdadan da kâr çıkmaz
 
 static func erit(id: String) -> String:
 	var K := Kampanya
