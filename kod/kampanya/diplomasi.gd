@@ -16,7 +16,7 @@ const UYDURMA_BEDEL := 250
 const UYDURMA_GUN := 10
 const NEDENLER := {
 	"toprak": "Senden aldıkları toprağı tutuyorlar", "soz": "Verdikleri sözü bozdular", "saldiri": "Sana sebepsiz saldırdılar",
-	"muttefik": "Müttefikine saldırdılar", "harac": "Haracı kestiler", "uydurma": "Kâtiplerin eski bir senet buldu",
+	"muttefik": "Müttefikine saldırdılar", "harac": "Haracı kestiler", "uydurma": "Kâtiplerin eski bir senet buldu", "iddia": "Tahtın hak sahibi senin sarayında",
 }
 
 static func varsayilan() -> Dictionary:

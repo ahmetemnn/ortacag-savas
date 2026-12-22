@@ -77,7 +77,7 @@ static func soylentiler(y: Dictionary) -> Array[String]:
 		s.append("Çevredeki yollar şu sıra sakin, çeteden söz eden yok.")
 	# Savaş
 	var dus: Array = []
-	for j in K.krallik_sayisi():
+	for j in K.krallik_listesi():
 		if j != k and k >= 0 and K.savasta(k, j):
 			dus.append(K.kr(j)["ad"])
 	if dus.is_empty():

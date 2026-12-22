@@ -122,6 +122,7 @@ var altin := 0:
 var taht := {}  # yönetim biçimi, başkent, meşruiyet, kanunlar: yonetim.gd
 var soylular := {}  # lordların bağlılığı, saray koltukları, istekler, veraset: soylular.gd
 var diplomasi := {}  # güven, saldırmazlık, haraç, savaş nedeni, teklifler: diplomasi.gd
+var icsavas := {}  # lord hizipleri, iç savaş, kopuş, sürgünler: icsavas.gd
 var casusluk := {}  # casuslar, karşı istihbarat, komplo: casusluk.gd
 var maliye := {}  # defter, kasa, borç, hazine: maliye.gd
 var saat := 8.0  # toplam oyun saati
@@ -605,7 +606,7 @@ func yeni_oyun(bas: String, krallik := -1, hemen_kaydet := true) -> void:
 	for s in SAVASLAR:
 		savaslar.append([s[0], s[1], 1, 0, 0])
 	iliski = []
-	for i in KRALLIKLAR.size() + 1:
+	for i in KRALLIKLAR.size() + 2:  # oyuncunun krallığı ve asi taraf da sayılır
 		iliski.append(0)
 	if krallik >= 0:
 		iliski[krallik] = 30
@@ -627,6 +628,7 @@ func yeni_oyun(bas: String, krallik := -1, hemen_kaydet := true) -> void:
 	altin = BASLANGICLAR[bas]["altin"]
 	maliye = {}
 	casusluk = {}
+	icsavas = {}
 	taht = {}
 	soylular = {}
 	diplomasi = {}
@@ -1162,7 +1164,7 @@ func yenildi(o: Dictionary) -> void:
 func _kayit_verisi() -> Dictionary:
 	return {"meslek": meslek, "mizac": mizac, "ustalik": ustalik,
 		"yasa": yasa, "destek": destek, "oylama_gunu": oylama_gunu, "soy": soy, "es": es, "oyuncu_adi": oyuncu_adi, "oyuncu_model": oyuncu_model, "oyuncu_renk": oyuncu_renk, "oyuncu_renk2": oyuncu_renk2, "oyuncu_simge": oyuncu_simge,
-		"oyuncu_gorunus": oyuncu_gorunus, "oyuncu_hikaye": oyuncu_hikaye, "oyuncu_koken": oyuncu_koken, "gorevler": gorevler, "kesif": kesif, "ikmal": ikmal, "sifa": sifa, "ticaret": ticaret, "maliye": maliye, "taht": taht, "soylular": soylular, "diplomasi": diplomasi, "casusluk": casusluk,
+		"oyuncu_gorunus": oyuncu_gorunus, "oyuncu_hikaye": oyuncu_hikaye, "oyuncu_koken": oyuncu_koken, "gorevler": gorevler, "kesif": kesif, "ikmal": ikmal, "sifa": sifa, "ticaret": ticaret, "maliye": maliye, "taht": taht, "soylular": soylular, "diplomasi": diplomasi, "casusluk": casusluk, "icsavas": icsavas,
 		"ozet": {"ad": oyuncu_adi, "gun": gun(), "altin": altin, "asker": toplam(oyuncu()["birlik"]) if not ordular.is_empty() else 0, "baslangic": baslangic, "seviye": seviye},
 		"elci_gunleri": elci_gunleri, "muttefik": muttefik, "ittifak_sonu": ittifak_sonu,
 		"savaslar": savaslar, "iliski": iliski, "statu": statu, "kisisel_dusman": kisisel_dusman, "yikik": yikik, "oyuncu_krallik_adi": oyuncu_krallik_adi, "yoldaslar": yoldaslar,
@@ -1361,6 +1363,7 @@ func yukle(y := -1) -> bool:
 	soylular = Soylular.dogrula(d["soylular"]) if d.get("soylular") is Dictionary and not d["soylular"].is_empty() else {}
 	diplomasi = Diplomasi.dogrula(d["diplomasi"]) if d.get("diplomasi") is Dictionary and not d["diplomasi"].is_empty() else {}
 	casusluk = Casusluk.dogrula(d["casusluk"]) if d.get("casusluk") is Dictionary and not d["casusluk"].is_empty() else {}
+	icsavas = IcSavas.dogrula(d.get("icsavas"))
 	yerlesimler = d["yerlesimler"]
 	_kultur_doygunluk = PackedFloat32Array()
 	ordular = d["ordular"]
@@ -1910,6 +1913,7 @@ func _gun_gecti() -> void:
 	_pazar_gunu()
 	Diplomasi.gunluk()
 	Casusluk.gunluk()
+	IcSavas.gunluk()
 	_diplomasi_gunu()
 	_lord_gunu()
 	_av_cetesi_gunu()
@@ -2642,6 +2646,7 @@ func atolye_sayisi() -> int:
 
 const Uretim := preload("res://kod/kampanya/uretim.gd")
 
+const IcSavas := preload("res://kod/kampanya/icsavas.gd")
 const Casusluk := preload("res://kod/kampanya/casusluk.gd")
 const Diplomasi := preload("res://kod/kampanya/diplomasi.gd")
 const Soylular := preload("res://kod/kampanya/soylular.gd")
@@ -2842,6 +2847,8 @@ const VASAL_ILISKI := 10
 func kr(k: int) -> Dictionary:
 	if k < KRALLIKLAR.size():
 		return KRALLIKLAR[k]
+	if k == IcSavas.ASI:
+		return IcSavas.krallik()
 	var merkez := Vector2.ZERO
 	var n := 0
 	for y in yerlesimler:
@@ -2857,7 +2864,13 @@ func kr(k: int) -> Dictionary:
 func krallik_sayisi() -> int:
 	return KRALLIKLAR.size() + (1 if oyuncu_krallik == OYUNCU_K else 0)
 
+## Ekranlarda gezilecek krallık numaraları (iç savaşta asi taraf da)
+func krallik_listesi() -> Array:
+	return range(krallik_sayisi()) + ([IcSavas.ASI] if IcSavas.var_mi() else [])
+
 func yasiyor(k: int) -> bool:
+	if k == IcSavas.ASI:
+		return IcSavas.var_mi()
 	if k == OYUNCU_K:
 		return oyuncu_krallik == OYUNCU_K
 	return not yikik.has(k)
@@ -3008,7 +3021,7 @@ func _diplomasi_gunu() -> void:
 		haber("Gün %d: Son toprağını kaybettin. Krallığın dağıldı, yeniden bağımsızsın." % gun())
 	# Barış: oyuncu kralsa kendi savaşlarına o karar verir
 	for s in savaslar.duplicate():
-		if s[0] == OYUNCU_K or s[1] == OYUNCU_K:
+		if s[0] == OYUNCU_K or s[1] == OYUNCU_K or IcSavas.ic(s):
 			continue
 		var sure: int = gun() - int(s[2])
 		if sure < 10:

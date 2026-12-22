@@ -452,7 +452,7 @@ static func gunluk() -> void:
 		k["bag"] = move_toward(once, bag_hedefi(ad), 1.0)
 		if once >= KUSKUN and k["bag"] < KUSKUN:
 			K.haber("Gün %d: %s sana küstü. Gönlünü almazsan yeminini bozabilir." % [K.gun(), ad])
-		if k["bag"] < KOPUS and K.taht.get("kuruldu", false) and randf() < 0.04:
+		if k["bag"] < KOPUS and not K.IcSavas.hizip_uyesi(ad) and K.taht.get("kuruldu", false) and randf() < 0.04:
 			_kop(o)
 	for ad in d["lord"].keys():  # ölen, ayrılan
 		if not adlar.has(ad) and lord(ad).is_empty():

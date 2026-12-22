@@ -2267,7 +2267,7 @@ func _krallik_penceresi() -> void:
 		l.text = baslik
 		l.modulate = Color(1, 0.85, 0.55)
 		g.add_child(l)
-	for k in K.krallik_sayisi():
+	for k in K.krallik_listesi():
 		var kd: Dictionary = K.kr(k)
 		var ad := Label.new()
 		ad.text = kd["ad"] + (" (yıkıldı)" if not K.yasiyor(k) else "") + (" (seninki)" if k == K.oyuncu_krallik else "")
@@ -2280,7 +2280,7 @@ func _krallik_penceresi() -> void:
 		gl.text = str(int(K.krallik_gucu(k))) if K.yasiyor(k) else "—"
 		g.add_child(gl)
 		var dus := []
-		for h in K.krallik_sayisi():
+		for h in K.krallik_listesi():
 			if K.savasta(k, h):
 				dus.append(K.kr(h)["ad"])
 		var sl := Label.new()
