@@ -6,7 +6,7 @@ static var sekme := "krallik"
 static var secim: Variant = null
 static var _liste_kaydirma := 0
 
-const SEKMELER := [["krallik", "Krallıklar", "krallik"], ["lord", "Lordlar", "karakter"], ["yerlesim", "Yerleşimler", "sehir"], ["asker", "Askerler", "asker"]]
+const SEKMELER := [["krallik", "Krallıklar", "krallik"], ["lord", "Lordlar", "karakter"], ["yerlesim", "Yerleşimler", "sehir"], ["asker", "Askerler", "asker"], ["tarih", "Tarihçe", "haber"]]
 const TUR_SIMGE := {"piyade": "kilic", "okcu": "yay", "suvari": "atli", "atli_okcu": "at"}
 const TUR_TARIF := {
 	"piyade": "Savaşın bel kemiği. Kalkan duvarı kurar, hattı tutar ve göğüs göğüse dövüşür. Krallığa göre kılıç, mızrak, balta ya da iki elli kılıç taşır.",
@@ -22,7 +22,22 @@ const SILAH := {"topuz": ["Topuz ve kalkan", "Kısa menzilli. Zırhın bölgesel
 const YER_TUR := {"sehir": "Şehir", "kale": "Kale", "koy": "Köy"}
 const DURUM := {"gez": "Dolaşıyor", "bekle": "Bekliyor", "kovala": "Birini kovalıyor", "kac": "Kaçıyor", "kusat": "Kuşatma yapıyor", "yardim": "Kuşatılan yere yardıma gidiyor", "kurtar": "Kuşatmayı kırmaya gidiyor", "yenik": "Yenildi, toparlanıyor"}
 
+static var _onceki: Array = []  # geri düğmesi: [sekme, seçim]
+
+static func geri(a) -> void:
+	if _onceki.is_empty():
+		return
+	var x: Array = _onceki.pop_back()
+	sekme = x[0]
+	secim = x[1]
+	_liste_kaydirma = 0
+	ac(a)
+
 static func git(a, s: String, anahtar: Variant) -> void:
+	if a._pencere != null and a._pencere.has_meta("ansiklopedi") and [sekme, secim] != [s, anahtar]:
+		_onceki.append([sekme, secim])
+		if _onceki.size() > 20:
+			_onceki.pop_front()
 	if s != sekme:
 		_liste_kaydirma = 0
 	sekme = s
@@ -32,11 +47,21 @@ static func git(a, s: String, anahtar: Variant) -> void:
 static func ac(a) -> void:
 	var K = Kampanya
 	var u: float = a.u
+	if a._pencere == null or not a._pencere.has_meta("ansiklopedi"):
+		_onceki.clear()
 	var v: VBoxContainer = a._pencere_ac("Ansiklopedi", "", [], 16.0, true, "")
+	a._pencere.set_meta("ansiklopedi", true)
 	var sh := HBoxContainer.new()
 	sh.alignment = BoxContainer.ALIGNMENT_CENTER
 	sh.add_theme_constant_override("separation", int(u * 0.1))
 	v.add_child(sh)
+	if not _onceki.is_empty():
+		var gb := Button.new()
+		gb.text = "Geri"
+		gb.focus_mode = Control.FOCUS_NONE
+		gb.custom_minimum_size = Vector2(u * 1.3, u * 0.62)
+		gb.pressed.connect(func(): geri(a))
+		sh.add_child(gb)
 	for t in SEKMELER:
 		var b := Button.new()
 		b.text = t[1]
@@ -46,7 +71,7 @@ static func ac(a) -> void:
 		b.focus_mode = Control.FOCUS_NONE
 		b.toggle_mode = true
 		b.button_pressed = t[0] == sekme
-		b.custom_minimum_size = Vector2(u * 2.6, u * 0.62)
+		b.custom_minimum_size = Vector2(u * 2.3, u * 0.62)
 		b.pressed.connect(func(): git(a, t[0], null))
 		sh.add_child(b)
 	var iki := HBoxContainer.new()
@@ -88,6 +113,7 @@ static func ac(a) -> void:
 			for k in kl:
 				_oge(a, liste, Arma.yeni(k, u * 0.42), K.kr(k)["ad"], "Yıkıldı" if not K.yasiyor(k) else "%d toprak" % _topraklar(k).size(), k == secim, "krallik", k)
 			_krallik_sayfasi(a, sayfa, int(secim))
+			_gecmis_bolumu(a, sayfa, K.kr(int(secim))["ad"])
 		"lord":
 			var lordlar: Array = K.ordular.filter(func(o): return o["tur"] == "lord")
 			lordlar.sort_custom(func(x, y): return x["krallik"] < y["krallik"] or (x["krallik"] == y["krallik"] and x["lord_no"] < y["lord_no"]))
@@ -101,6 +127,8 @@ static func ac(a) -> void:
 				var alt: String = "Esir" if o.get("esir", false) else "%d asker" % Kampanya.toplam(o["birlik"])
 				_oge(a, liste, Arma.yeni(o["krallik"], u * 0.36), o["ad"], alt, o["ad"] == secim, "lord", o["ad"])
 			_lord_sayfasi(a, sayfa, String(secim) if secim != null else "")
+			if secim != null:
+				_gecmis_bolumu(a, sayfa, String(secim))
 		"yerlesim":
 			var yl: Array = K.yerlesimler.duplicate()
 			var sira := {"sehir": 0, "kale": 1, "koy": 2}
@@ -115,6 +143,7 @@ static func ac(a) -> void:
 				var simge: String = {"sehir": "sehir", "kale": "kale", "koy": "koy"}[y["tur"]]
 				_oge(a, liste, Ikon.kutu(simge, u * 0.36), y["ad"], YER_TUR[y["tur"]], y["ad"] == secim, "yerlesim", y["ad"])
 			_yerlesim_sayfasi(a, sayfa, String(secim))
+			_gecmis_bolumu(a, sayfa, String(secim))
 		"asker":
 			if secim == null:
 				secim = "piyade"
@@ -128,6 +157,45 @@ static func ac(a) -> void:
 				_birlik_sayfasi(a, sayfa, String(secim))
 			else:
 				_asker_sayfasi(a, sayfa, String(secim))
+		"tarih":
+			var yillar: Array = []
+			for x in K.tarih:
+				var yl := maxi(0, int(x[0]) - 1) / 120
+				if not yillar.has(yl):
+					yillar.append(yl)
+			if not yillar.has(secim):
+				secim = yillar[0] if not yillar.is_empty() else null
+			for yl in yillar:
+				_oge(a, liste, Ikon.kutu("haber", u * 0.36), "%d. yıl" % (yl + 1), "%d olay" % K.tarih.filter(func(x): return maxi(0, int(x[0]) - 1) / 120 == yl).size(), yl == secim, "tarih", yl)
+			_tarih_sayfasi(a, sayfa, secim)
+
+const MEVSIM := ["İlkbahar", "Yaz", "Sonbahar", "Kış"]
+
+## Bir yılın olayları, mevsimlere ayrılmış; adlara dokununca sayfaları açılır.
+static func _tarih_sayfasi(a, sayfa: VBoxContainer, yl) -> void:
+	var K = Kampanya
+	if yl == null:
+		_metin(a, sayfa, "Tarihçe henüz boş. Savaşlar, fetihler, yıkılan krallıklar ve senin zaferlerin burada kalır.")
+		return
+	var olaylar: Array = K.tarih.filter(func(x): return maxi(0, int(x[0]) - 1) / 120 == int(yl))
+	_ust(a, sayfa, Ikon.kutu("haber", a.u * 1.1), "%d. yıl" % (int(yl) + 1), "Gün %d – %d · %d olay" % [int(yl) * 120 + 1, int(yl) * 120 + 120, olaylar.size()], Tema.YAZI)
+	var adlar: Array = K.Tarihce.adlar()
+	var son := -1
+	for x in olaylar.slice(0, 80):
+		var m := (maxi(0, int(x[0]) - 1) % 120) / 30
+		if m != son:
+			son = m
+			_bolum(a, sayfa, MEVSIM[m])
+		a._haber_satiri(sayfa, "%d. gün: %s" % [x[0], x[2]], K.Tarihce.SIMGE[x[1]], adlar)
+
+static func _gecmis_bolumu(a, sayfa: VBoxContainer, ad: String) -> void:
+	var l: Array = Kampanya.Tarihce.gecmis(ad)
+	if l.is_empty():
+		return
+	_bolum(a, sayfa, "Tarihçesi")
+	var adlar: Array = Kampanya.Tarihce.adlar().filter(func(x): return x[0] != ad)
+	for x in l:
+		a._haber_satiri(sayfa, "%d. gün: %s" % [x[0], x[2]], Kampanya.Tarihce.SIMGE[x[1]], adlar)
 
 static func _topraklar(k: int) -> Array:
 	return Kampanya.yerlesimler.filter(func(y): return Kampanya.yer_krallik(y) == k)

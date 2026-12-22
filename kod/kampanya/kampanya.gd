@@ -125,6 +125,7 @@ var diplomasi := {}  # güven, saldırmazlık, haraç, savaş nedeni, teklifler:
 var sampiyona := {}  # arena sıralaması, sezon ve davet: turnuva.gd
 var savunma := {}  # oyuncunun içinde olduğu kuşatılmış yer: kusatma.gd
 var kusatma := {}  # oyuncunun süren kuşatması: kusatma.gd
+var tarih: Array = []  # dünyanın kalıcı tarihçesi: tarihce.gd
 var denge := {}  # kalesiz ve yıkılmış krallıkların günü: dunya_dengesi.gd
 var isler := {}  # yapılan yerleşim görevlerinin günü: isler.gd
 var hikaye := {}  # isteğe bağlı ana hikâye: hikaye.gd
@@ -645,6 +646,7 @@ func yeni_oyun(bas: String, krallik := -1, hemen_kaydet := true, gecmis_ := "") 
 	hikaye = {}
 	isler = {}
 	denge = {}
+	tarih = []
 	kusatma = {}
 	savunma = {}
 	sampiyona = {}
@@ -1103,6 +1105,7 @@ func gun() -> int:
 	return int(saat / 24.0) + 1
 
 func haber(metin: String) -> void:
+	Tarihce.yaz(metin)
 	gunluk.push_front(metin)
 	if gunluk.size() > 150:
 		gunluk.pop_back()
@@ -1185,7 +1188,7 @@ func yenildi(o: Dictionary) -> void:
 # ---------------------------------------------------------------- kayıt
 
 func _kayit_verisi() -> Dictionary:
-	return {"gecmis": gecmis, "aile": aile, "hafiza": hafiza, "hikaye": hikaye, "isler": isler, "denge": denge, "kusatma": kusatma, "savunma": savunma, "sampiyona": sampiyona, "meslek": meslek, "mizac": mizac, "ustalik": ustalik,
+	return {"gecmis": gecmis, "aile": aile, "hafiza": hafiza, "hikaye": hikaye, "isler": isler, "denge": denge, "tarih": tarih, "kusatma": kusatma, "savunma": savunma, "sampiyona": sampiyona, "meslek": meslek, "mizac": mizac, "ustalik": ustalik,
 		"yasa": yasa, "destek": destek, "oylama_gunu": oylama_gunu, "soy": soy, "es": es, "oyuncu_adi": oyuncu_adi, "oyuncu_model": oyuncu_model, "oyuncu_renk": oyuncu_renk, "oyuncu_renk2": oyuncu_renk2, "oyuncu_simge": oyuncu_simge,
 		"oyuncu_gorunus": oyuncu_gorunus, "oyuncu_hikaye": oyuncu_hikaye, "oyuncu_koken": oyuncu_koken, "gorevler": gorevler, "kesif": kesif, "ikmal": ikmal, "sifa": sifa, "ticaret": ticaret, "maliye": maliye, "taht": taht, "soylular": soylular, "diplomasi": diplomasi, "casusluk": casusluk, "icsavas": icsavas,
 		"ozet": {"ad": oyuncu_adi, "gun": gun(), "altin": altin, "asker": toplam(oyuncu()["birlik"]) if not ordular.is_empty() else 0, "baslangic": baslangic, "gecmis": gecmis, "seviye": seviye},
@@ -1420,6 +1423,7 @@ func yukle(y := -1) -> bool:
 	sonraki_id = d["sonraki_id"]
 	olaylar = d["olaylar"]
 	gunluk = d.get("gunluk", olaylar.duplicate())
+	tarih = Tarihce.dogrula(d.get("tarih"), gunluk)
 	bekleyen_savas = d["bekleyen_savas"]
 	statu = d.get("statu", {"lord": "vasal", "haydut": "haydut"}.get(baslangic, "bagimsiz"))
 	savaslar = d.get("savaslar", SAVASLAR.map(func(x): return [x[0], x[1], 1, 0, 0]))
@@ -2750,6 +2754,7 @@ const Uretim := preload("res://kod/kampanya/uretim.gd")
 const Turnuva := preload("res://kod/kampanya/turnuva.gd")
 const Kusatma := preload("res://kod/kampanya/kusatma.gd")
 const Hafiza := preload("res://kod/kampanya/hafiza.gd")
+const Tarihce := preload("res://kod/kampanya/tarihce.gd")
 const DunyaDengesi := preload("res://kod/kampanya/dunya_dengesi.gd")
 const Isler := preload("res://kod/kampanya/isler.gd")
 const Hikaye := preload("res://kod/kampanya/hikaye.gd")
