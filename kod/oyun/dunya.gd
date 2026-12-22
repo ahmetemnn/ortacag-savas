@@ -1226,7 +1226,7 @@ func _araclari_kur() -> void:
 	for i in mini(2, int(araclar.get("balista", 0))):
 		KusatmaAraci.kur(self, "balista", Vector3(-19.0 if i == 0 else 24.0, 0, 3.0))
 	for i in mini(2, int(araclar.get("sur", 0))):
-		KusatmaAraci.kur(self, "sur", Vector3(-24.0 if i == 0 else 24.0, SUR_H + 4.0, SUR_Z)).rotation.y = PI
+		KusatmaAraci.kur(self, "sur", Vector3(-24.0 if i == 0 else 24.0, SUR_H + 4.0, SUR_Z + 2.3)).rotation.y = PI
 
 ## Kule yanaşmadan bu noktadan sura çıkılmaz.
 static func cikis_acik(lx: float) -> bool:

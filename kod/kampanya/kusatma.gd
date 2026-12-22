@@ -17,7 +17,7 @@ const KOY_ARA := 6
 const TESLIM_ESIK := 10.0
 
 const ISLER := {
-	"merdiven": ["Merdiven ve koçbaşı", "Hücumda surların üstünlüğünü azaltır."],
+	"merdiven": ["Merdiven ve koçbaşı", "Hücumda surların üstünlüğünü azaltır. Koçbaşı yüzde 35'te hazır olur."],
 	"siper": ["Kazıklı siper", "Huruçta az kayıp verdirir. Yardım ordusu gelince garnizon dışarı çıkamaz, sen de siperden savaşırsın."],
 	"cember": ["Kuşatma çemberi", "Kaçak erzakı ve ulakları keser: ambar hızlı boşalır, yardım ordusu geç toplanır."],
 }
@@ -154,6 +154,9 @@ static func arac_yap(t: String) -> String:
 	Kampanya.kusatma["yapim"] = {"tur": t, "is": 0.0}
 	return ""
 
+static func koc_hazir() -> bool:
+	return ilerleme("merdiven") >= 35.0
+
 static func arac_payi() -> float:
 	var p := 0.0
 	for t in ARACLAR:
@@ -162,7 +165,7 @@ static func arac_payi() -> float:
 
 ## Savaş sahnesine giden araçlar; "sur" garnizonun kendi balistalarıdır.
 static func sahne_araclari(y: Dictionary) -> Dictionary:
-	var d := {"sur": 2 if y["tur"] == "sehir" else 1, "koc": 1 if ilerleme("merdiven") >= 35.0 or not burada(y) else 0}
+	var d := {"sur": 2 if y["tur"] == "sehir" else 1, "koc": 1 if koc_hazir() or not burada(y) else 0}
 	for t in ARACLAR:
 		d[t] = arac_sayisi(t) if burada(y) else 0
 	return d
@@ -278,7 +281,7 @@ static func hucum_engeli(y: Dictionary) -> String:
 static func hucum_carpani(y: Dictionary, aracli := true) -> float:
 	if y.is_empty() or not burada(y):
 		return 1.0
-	return lerpf(1.15, 0.85, ilerleme("merdiven") / 100.0) * aclik_carpani(y) - (arac_payi() if aracli else 0.0)
+	return lerpf(1.15, 0.85, ilerleme("merdiven") / 100.0) * aclik_carpani(y) * (1.0 - (arac_payi() if aracli else 0.0))
 
 ## Karşıdaki ordunun payı: siperden savaşırız; surları kuşatan düşman iki ateş arasında kalır.
 static func savas_carpani(d: Dictionary) -> float:

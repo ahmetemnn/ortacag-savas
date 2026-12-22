@@ -269,7 +269,7 @@ func _draw() -> void:
 		draw_rect(Rect2(si.position, Vector2(si.size.x * s.seyirci / 100.0, si.size.y)), Color(Tema.ALTIN, 0.75))
 		_yazi("Seyirci %%%d" % int(s.seyirci), si.position + Vector2(0, si.size.y * 0.76), int(u * 0.17), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, si.size.x)
 	if not s.bitti() and not KusatmaAraci.hepsi.is_empty():
-		_yazi(KusatmaAraci.ozet(), Vector2(0, cr.end.y + u * (0.68 if is_instance_valid(Dunya.koc) else 0.33)), int(u * 0.15), Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_CENTER, b.x)
+		_yazi(KusatmaAraci.ozet(), Vector2(0, cr.end.y + u * (0.68 if is_instance_valid(Dunya.koc) else 0.5)), int(u * 0.15), Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_CENTER, b.x)
 		var ar: KusatmaAraci = s.oyuncu.arac
 		if ar != null:
 			var gr := Rect2(b.x * 0.5 - u * 1.3, b.y * 0.62, u * 2.6, u * 0.2)
@@ -333,7 +333,7 @@ func _draw() -> void:
 		var atta: bool = s.oyuncu.atta
 		var hizli: bool = atta and absf(s.oyuncu.at_hiz) >= 2.5
 		_kutu(bl, "soluk" if hizli else ("secili" if not atta else "normal"), u)
-		_yazi("Araçtan ayrıl" if s.oyuncu.arac != null else ("Attan in" if atta else ("Ata bin" if s.oyuncu.ata_yakin() or KusatmaAraci.yakin(s.oyuncu) == null else "Başına geç")), bl.position + Vector2(0, bl.size.y * 0.62), int(u * 0.16),
+		_yazi("Araçtan ayrıl" if s.oyuncu.arac != null else ("Attan in" if atta else ("Ata bin" if s.oyuncu.ata_yakin() else "Başına geç")), bl.position + Vector2(0, bl.size.y * 0.62), int(u * 0.16),
 			Color(1, 1, 1, 0.45 if hizli else 1.0), HORIZONTAL_ALIGNMENT_CENTER, bl.size.x)
 		if atta:
 			_yazi("%d km/sa" % roundi(absf(s.oyuncu.at_hiz) * 3.6), Vector2(u * 0.3, u * 3.2), int(u * 0.18))

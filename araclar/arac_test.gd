@@ -44,7 +44,7 @@ func _kamp() -> Dictionary:
 	denetle(Ku.arac_sayisi("balista") == 1 and K.kusatma["yapim"].is_empty() and "Balista" in K.kusatma["haber"], "araç biter")
 	var h1: float = Ku.hucum_carpani(y)
 	K.kusatma["arac"] = {"balista": 2, "mancinik": 2, "kule": 2, "agir": 1}
-	denetle(Ku.hucum_carpani(y) < h1 - 0.2 and Ku.hucum_carpani(y, false) > Ku.hucum_carpani(y), "araçlar hücuma katkı verir")
+	denetle(Ku.hucum_carpani(y) < h1 * 0.75 and Ku.hucum_carpani(y) > 0.4 and Ku.hucum_carpani(y, false) > Ku.hucum_carpani(y), "araçlar hücuma katkı verir")
 	denetle(Ku.yapim_engeli("agir") != "", "üst sınır")
 	K.kusatma["yapim"] = {"tur": "kule", "is": 12.0}
 	var once: Dictionary = K.kusatma.duplicate(true)
@@ -92,7 +92,27 @@ func _sahne(y: Dictionary) -> void:
 	denetle(atti, "araçlar atış yaptı")
 	var piyade := Savasci.hepsi.filter(func(x): return x.takim == 0 and x.savasiyor() and x.govde is Asker)
 	var gorevli := piyade.filter(func(x): return x.govde.has_meta("arac") or x.govde.has_meta("koc"))
-	denetle(gorevli.size() <= maxi(4, int(piyade.size() * 0.75) + 1), "ordunun tamamı araçta değil (%d/%d)" % [gorevli.size(), piyade.size()])
+	denetle(gorevli.size() <= int(piyade.size() * 0.5) + 4, "ordunun tamamı araçta değil (%d/%d)" % [gorevli.size(), piyade.size()])
+	denetle(KusatmaAraci.hepsi.filter(func(a): return a.takim == 0 and a.calisir()).all(func(a): return a.ekip > 0 or a.tur == "balista"), "ekip araçlara dağılır: " + KusatmaAraci.ozet())
+	# Sınır küçülünce ekip döner; surun üstündeki asker araca atanmaz
+	var ust: Asker = piyade.filter(func(x): return not x.govde.has_meta("koc"))[0].govde
+	ust.set_meta("arac", _arac("mancinik"))
+	ust.set_meta("arac_yer", 1)
+	ust.global_position = Vector3(8, 5.3, -26)
+	KusatmaAraci.ekip_dagit()
+	denetle(not ust.has_meta("arac"), "sur üstündeki ekipten çıkar")
+	for b in s.muttefik_birlikleri:
+		b.emir = Birlik.Emir.SALDIR
+	var kk := Dunya.kapi_kirik
+	Dunya.kapi_kirik = true
+	KusatmaAraci.ekip_dagit()
+	var kalan := piyade.filter(func(x): return x.savasiyor() and x.govde.has_meta("arac")).size()
+	denetle(kalan <= int(piyade.size() * 0.2) and kalan < gorevli.size(), "hücumda ekip orduya döner (%d)" % kalan)
+	Dunya.kapi_kirik = kk
+	for b in s.muttefik_birlikleri:
+		b.emir = Birlik.Emir.TUT
+	# Surlar dururken garnizon kaçmaz
+	denetle(s.dusman_kacan == 0 and not s._bozgun_duyuruldu[1], "garnizon savaşmadan dağılmaz")
 	# Kırılma ve onarım
 	var m := _arac("mancinik")
 	m.kirik = false
@@ -118,7 +138,9 @@ func _sahne(y: Dictionary) -> void:
 	s.oyuncu.global_position = m.global_position + Vector3(0, 0.1, 2.0)
 	await _bekle(2)
 	denetle(KusatmaAraci.yakin(s.oyuncu) == m, "araca uzanır")
+	s.oyuncu.savasci.blok_baslat(Savasci.Yon.TEPE)
 	m.gec(s.oyuncu)
+	denetle(s.oyuncu.savasci.durum != Savasci.Durum.BLOK, "araca geçince blok iner")
 	denetle(s.oyuncu.arac == m, "oyuncu araçta")
 	m.sayac = 0.0
 	var yon := Vector3(0.1, 0.05, -1).normalized()
@@ -128,6 +150,14 @@ func _sahne(y: Dictionary) -> void:
 	var hz := m.atis_hizi(yon)
 	var beklenen := m.dusus(hz)
 	denetle(beklenen.z < -10.0, "menzil sura yeter (%s)" % beklenen)
+	s.oyuncu._girdi_iptal()
+	denetle(m.guc == 0.0, "iptalde güç sıfırlanır")
+	m.guc = 1.0
+	# Halka, taşın gerçekten çarptığı yerde
+	var asagi := Vector3(0, -0.34, -0.94).normalized()
+	m.guc = 0.8
+	denetle(m.dusus(m.atis_hizi(asagi)).y < 4.0, "sur yüzüne çarpan atışın halkası surun üstünde değil")
+	m.guc = 1.0
 	var sayi := KusatmaAraci.gulleler.size()
 	m.kullan(yon, false, true, 1.0 / 60.0)
 	denetle(KusatmaAraci.gulleler.size() == sayi + 1 and m.sayac > 0.0, "atış")
@@ -152,6 +182,29 @@ func _sahne(y: Dictionary) -> void:
 		denetle(hedef.can < can, "balista isabet eder")
 		b.global_position = kendi
 	denetle(KusatmaAraci.ozet().length() > 10 and KusatmaAraci.ozet().length() < 90, "özet satırı")
+	# Oyuncu balistası nişan noktasını, mürettebat sur balistasını vurur
+	b.gec(s.oyuncu)
+	b.guc = 1.0
+	await _bekle(1)
+	var sd: Savasci = Savasci.hepsi.filter(func(x): return x.takim == 1 and x.savasiyor() and Dunya.taraf(x.govde.global_position) == 1)[0]
+	var hd: Vector3 = sd.govde.global_position + Vector3.UP * 1.0
+	var by := (hd - s.oyuncu.kamera.global_position).normalized()
+	var hv := b.atis_hizi(by)
+	var bp := b.cikis()
+	while bp.z > hd.z:
+		hv.y -= KusatmaAraci.YERCEKIMI * 0.002
+		bp += hv * 0.002
+	denetle(bp.distance_to(hd) < 1.2, "balista nişan noktasına gider (%s)" % bp)
+	b.birak()
+	var sur := _arac("sur")
+	sur.kirik = false
+	sur.can = 1e5
+	for i in 12:
+		var hh := sur.global_position + Vector3.UP
+		b.rotation.y = atan2(-(hh - b.global_position).x, -(hh - b.global_position).z)
+		b._at(b._hiz_bul(hh))
+		await _bekle(90)
+	denetle(sur.can < 1e5 - 300.0, "balista sur balistasına ulaşır (%.0f)" % (1e5 - sur.can))
 	# Gedik
 	var a := _arac("agir")
 	if not a.bitti:
@@ -163,7 +216,7 @@ func _sahne(y: Dictionary) -> void:
 		await _bekle(20)
 	denetle(a.bitti and Dunya.gedik, "ağır mancınık gedik açar")
 	KusatmaAraci.ekip_dagit()
-	denetle(not Savasci.hepsi.any(func(x): return x.canli() and x.govde is Asker and x.govde.get_meta("arac", null) == a), "işi biten ekip döner")
+	denetle(not Savasci.hepsi.any(func(x): return x.canli() and x.govde is Asker and x.govde.has_meta("arac") and x.govde.get_meta("arac") == a), "işi biten ekip döner")
 	Engine.time_scale = 1.0
 	Engine.physics_ticks_per_second = 60
 	sahne.free()

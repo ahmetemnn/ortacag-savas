@@ -4,7 +4,7 @@
 
 - `kod/oyun/kusatma_araci.gd`: mancınık, balista, ağır mancınık (gedik), yürüyen kule ve garnizonun sur balistası. Koçbaşı ve merdivenlerle altı araç. Mürettebat piyadeden gelir, kırılan aracı onarır; oyuncu mancınık ve balistanın başına geçip kendisi atar.
 - Araçlar kuşatma kampında altınla yaptırılır (`Kusatma.ARACLAR`, kayıt: `kusatma.arac`, `kusatma.yapim`). Otomatik çözümde sur payını düşürür, sahnede kendileri savaşır.
-- Test: `arac_test`. Telefon yok. Sıradaki: 0.77 yıkılan sur, kule, sokak, iç kapı ve onarım.
+- Test: `arac_test` 36 denetim, 0 hata. Telefon yok. Sıradaki: 0.77 yıkılan sur, kule, sokak, iç kapı ve onarım.
 
 ## Önceki devam noktası
 

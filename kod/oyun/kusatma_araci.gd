@@ -154,43 +154,64 @@ func ekip_noktasi(i: int) -> Vector3:
 func calisir() -> bool:
 	return not bitti and takim == 0
 
-## Yarım saniyede bir (Savas çağırır): boş yerlere en yakın piyadeyi yollar, işi biten aracın ekibini salar.
+## Araçlarda beklemesine izin verilen en çok kişi (koçbaşı ekibi ayrı). Geçit açılıp
+## hücum emri verilince ekiplerin çoğu orduya döner.
+static func gorev_siniri(piyade: int) -> int:
+	var hucum := false
+	if Savas.ornek != null and (Dunya.kapi_kirik or Dunya.gedik or hepsi.any(func(a): return a.tur == "kule" and a.bitti)):
+		hucum = Savas.ornek.muttefik_birlikleri.any(func(b): return b.tur == "piyade" and b.emir == Birlik.Emir.SALDIR)
+	return int(piyade * (0.2 if hucum else 0.5))
+
+static func gorevi_birak(k: Node3D) -> void:
+	k.remove_meta("arac")
+	k.remove_meta("arac_yer")
+
+## Yarım saniyede bir (Savas çağırır): boş yerlere surun dışındaki en yakın piyadeyi yollar,
+## işi biten, dışarıdan ayrılan ya da sınırı aşan ekipleri salar.
 static func ekip_dagit() -> void:
 	var bos: Array = []
-	var gorevli := 0
+	var gorevli: Array = []
 	var piyade := 0
 	for s in Savasci.hepsi:
 		if s.takim != 0 or not s.savasiyor() or not s.govde is Asker:
 			continue
 		piyade += 1
-		if s.govde.has_meta("koc") and Dunya.koc != null and not Dunya.kapi_kirik:
-			gorevli += 1
-		elif s.govde.has_meta("arac"):
-			var a = s.govde.get_meta("arac")
-			if is_instance_valid(a) and a.calisir():
-				gorevli += 1
-			else:
-				s.govde.remove_meta("arac")
-				bos.append(s.govde)
-		else:
-			bos.append(s.govde)
-	for a in hepsi:
-		if not a.calisir():
+		var k: Asker = s.govde
+		if k.has_meta("koc") and Dunya.koc != null and not Dunya.kapi_kirik:
 			continue
-		var dolu := {}
-		for s in Savasci.hepsi:
-			if s.takim == 0 and s.savasiyor() and s.govde is Asker and s.govde.get_meta("arac", null) == a:
-				dolu[int(s.govde.get_meta("arac_yer"))] = true
-		for i in a.gereken():
-			# Ordunun yarısından çoğu araçlarda beklemez
-			if dolu.has(i) or bos.is_empty() or gorevli >= maxi(4, int(piyade * 0.6)):
+		var disarida := Dunya.taraf(k.global_position) == 0 and k.global_position.y < 0.6
+		if k.has_meta("arac"):
+			var a = k.get_meta("arac")
+			if is_instance_valid(a) and a.calisir() and disarida:
+				gorevli.append(k)
+				continue
+			gorevi_birak(k)
+		if disarida:
+			bos.append(k)
+	var sinir := gorev_siniri(piyade)
+	if gorevli.size() > sinir:
+		# Önce atıcı araçların ekibi döner; kule ve gedik yolu açar
+		gorevli.sort_custom(func(x, y): return int(x.get_meta("arac").atar()) > int(y.get_meta("arac").atar()))
+		while gorevli.size() > sinir:
+			gorevi_birak(gorevli.pop_front())
+		return
+	var dolu := {}
+	for k in gorevli:
+		dolu[[k.get_meta("arac"), int(k.get_meta("arac_yer"))]] = true
+	# Her araca önce bir kişi, sonra ikinci, üçüncü
+	for i in 3:
+		for a in hepsi:
+			if i >= a.gereken() or not a.calisir() or dolu.has([a, i]) or bos.is_empty() or gorevli.size() >= sinir:
 				continue
 			var n: Vector3 = a.ekip_noktasi(i)
-			bos.sort_custom(func(x, y): return x.global_position.distance_squared_to(n) < y.global_position.distance_squared_to(n))
-			var kisi: Asker = bos.pop_front()
-			kisi.set_meta("arac", a)
-			kisi.set_meta("arac_yer", i)
-			gorevli += 1
+			var en: Asker = bos[0]
+			for k in bos:
+				if k.global_position.distance_squared_to(n) < en.global_position.distance_squared_to(n):
+					en = k
+			bos.erase(en)
+			en.set_meta("arac", a)
+			en.set_meta("arac_yer", i)
+			gorevli.append(en)
 
 ## Askerin yürüyeceği yer; görevi yoksa ya da dibinde düşman varsa INF.
 static func gorev_yeri(k: Asker) -> Vector3:
@@ -207,7 +228,7 @@ static func gorev_yeri(k: Asker) -> Vector3:
 func _ekip_say() -> void:
 	ekip = 0
 	for s in Savasci.hepsi:
-		if s.takim == 0 and s.savasiyor() and s.govde is Asker and s.govde.get_meta("arac", null) == self and s.govde.global_position.distance_to(ekip_noktasi(int(s.govde.get_meta("arac_yer")))) < 1.6:
+		if s.takim == 0 and s.savasiyor() and s.govde is Asker and s.govde.has_meta("arac") and s.govde.get_meta("arac") == self and s.govde.global_position.distance_to(ekip_noktasi(int(s.govde.get_meta("arac_yer")))) < 1.6:
 			ekip += 1
 	if kullanan != null:
 		ekip = mini(gereken(), ekip + 2)
@@ -219,6 +240,10 @@ func oran() -> float:
 
 func _physics_process(delta: float) -> void:
 	if Savas.ornek == null or not Savas.ornek.savasiyor():
+		for g in gulleler:  # biten savaşta havada taş kalmasın
+			if is_instance_valid(g[0]):
+				g[0].queue_free()
+		gulleler.clear()
 		return
 	if hepsi.size() > 0 and hepsi[0] == self:
 		_gulle_tik(delta)
@@ -301,7 +326,7 @@ func _hedef_sec() -> Vector3:
 	elif randf() < 0.35:
 		for a in hepsi:
 			if a.takim == 1 and not a.kirik:
-				return a.global_position + Vector3.UP * 0.6
+				return a.global_position + Vector3.UP * 1.0
 	var en := Vector3.INF
 	var en_p := 0.0
 	var menzil: float = TUR[tur][6]
@@ -367,14 +392,7 @@ static func _gulle_tik(delta: float) -> void:
 		g[4] -= delta
 		var vurdu := false
 		var nokta := son
-		var q := PhysicsRayQueryParameters3D.create(once, son)
-		q.collide_with_areas = false
-		var ist: Array[RID] = []
-		for s in Savasci.hepsi:
-			if s.govde is CollisionObject3D:
-				ist.append((s.govde as CollisionObject3D).get_rid())
-		q.exclude = ist
-		var iz: Dictionary = a.get_world_3d().direct_space_state.intersect_ray(q)
+		var iz := _isin(once, son, a)
 		# Balista oku ince mazgal taşını kırıp geçer; surun gövdesinde durur.
 		if not iz.is_empty() and not (a.tur == "balista" and iz.position.y > Dunya.SUR_H - 0.05 and absf(iz.position.z - Dunya.SUR_Z) < 2.4):
 			vurdu = true
@@ -466,6 +484,7 @@ func gec(o: Oyuncu) -> void:
 	o.arac = self
 	guc = 0.0
 	o.velocity = Vector3.ZERO
+	o.savasci.blok_birak()
 	o.rotation.y = 0.0
 	rotation.y = 0.0
 	o.global_position = _oyuncu_yeri()
@@ -506,18 +525,54 @@ func atis_hizi(yon: Vector3) -> Vector3:
 		var yatay := Vector3(yon.x, 0, yon.z).normalized()
 		var aci := clampf(asin(clampf(yon.y, -1.0, 1.0)) + deg_to_rad(38.0), deg_to_rad(20.0), deg_to_rad(65.0))
 		return (yatay * cos(aci) + Vector3.UP * sin(aci)) * lerpf(11.0, 25.0, guc)
-	return yon * lerpf(28.0, 52.0, guc)
+	# Balista: nişan noktasının gösterdiği yere, düşüşü hesaba katarak
+	var v := lerpf(28.0, 52.0, guc)
+	var f := _bakilan(yon) - cikis()
+	var t := f.length() / v
+	return (f + Vector3.UP * 0.5 * YERCEKIMI * t * t).normalized() * v
 
-## Güllenin düşeceği yer (engelsiz hesap); mancınıkta yerde halka gösterilir.
+static func _isin(a: Vector3, b: Vector3, dugum: Node3D) -> Dictionary:
+	var q := PhysicsRayQueryParameters3D.create(a, b)
+	var ist: Array[RID] = []
+	for s in Savasci.hepsi:
+		if s.govde is CollisionObject3D and (s.govde as CollisionObject3D).collision_layer != 0:
+			ist.append((s.govde as CollisionObject3D).get_rid())
+	q.exclude = ist
+	return dugum.get_world_3d().direct_space_state.intersect_ray(q)
+
+## Ekranın ortasındaki noktanın dünyadaki yeri: önce savaşçı, sonra duvar.
+func _bakilan(yon: Vector3) -> Vector3:
+	var p: Vector3 = kullanan.kamera.global_position if kullanan != null else cikis()
+	var uc := p + yon * 70.0
+	var iz := _isin(p, uc, self)
+	if not iz.is_empty():
+		uc = iz.position
+	var en := p.distance_to(uc)
+	for s in Savasci.hepsi:
+		if s.takim == takim or not s.savasiyor():
+			continue
+		var m: Vector3 = s.govde.global_position + Vector3.UP * 1.0
+		var yakin_n := Geometry3D.get_closest_point_to_segment(m, p, p + yon * 70.0)
+		var d := p.distance_to(yakin_n)
+		if yakin_n.distance_to(m) < 0.8 and d < en + 2.0:
+			en = d
+			uc = yakin_n
+	return uc if uc.distance_to(cikis()) > 4.0 else cikis() + yon * 30.0
+
+## Güllenin çarpacağı yer; mancınıkta orada halka gösterilir.
 func dusus(hiz: Vector3) -> Vector3:
 	var p := cikis()
-	for i in 120:
-		hiz.y -= YERCEKIMI * 0.05
-		p += hiz * 0.05
-		var taban := Dunya.SUR_H if absf(p.z - Dunya.SUR_Z) < 2.0 else 0.0
-		if p.y <= taban and hiz.y < 0.0:
-			p.y = taban
-			break
+	for i in 60:
+		hiz.y -= YERCEKIMI * 0.1
+		var son := p + hiz * 0.1
+		# Yalnız sur yakınında ışın at: açık alanda zemin denklemi yeter
+		if minf(p.z, son.z) < Dunya.SUR_Z + 6.0 and p.y < 12.0:
+			var iz := _isin(p, son, self)
+			if not iz.is_empty():
+				return iz.position
+		if son.y <= 0.0 and hiz.y < 0.0:
+			return Vector3(son.x, 0.0, son.z)
+		p = son
 	return p
 
 func _nisan_ciz(hiz: Vector3) -> void:

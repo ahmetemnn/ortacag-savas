@@ -247,6 +247,8 @@ func kamera_modu(ucuncu: bool) -> void:
 func _girdi_iptal() -> void:
 	_bekleyen = false
 	savasci.hazirligi_iptal_et()
+	if arac != null:
+		arac.guc = 0.0
 	if evre == Okcu.Evre.CEK or evre == Okcu.Evre.NISAN:
 		_yay_evre(Okcu.Evre.HAZIR)
 
@@ -284,7 +286,7 @@ func _physics_process(delta: float) -> void:
 		kamera_modu(not ucuncu_sahis)
 	if g.silah_degisti and arac == null and savasci.hareket_edebilir() and not Savas.ornek.kurulum.get("turnuva", false):
 		yay_kus(not yay_elde)
-	var yakin_arac: KusatmaAraci = KusatmaAraci.yakin(self) if arac == null and not atta and not KusatmaAraci.hepsi.is_empty() else null
+	var yakin_arac: KusatmaAraci = KusatmaAraci.yakin(self) if arac == null and not atta and not ata_yakin() and not KusatmaAraci.hepsi.is_empty() else null
 	g.binek_gorunur = atta or ata_yakin() or arac != null or yakin_arac != null
 	if g.binek_degisti and savasci.hareket_edebilir():
 		if arac != null:

@@ -292,6 +292,7 @@ func baslat() -> void:
 		if s.takim == 1 and kurulum.get("pusu", false):
 			s.moral -= 25.0  # pusuya düşen düşman dağınık başlar
 		if s.takim == 1:
+			s.moral -= float(kurulum.get("d_aclik", 0))  # aç garnizon çabuk yılar
 			s.zorluk_uygula(zorluk_profili)
 		s.oldu.connect(_birisi_oldu)
 	if not turnuva and not kurulum.get("egitim", false):
@@ -892,7 +893,7 @@ func plan_adi() -> String:
 		return "%s: %s · %s" % [kurulum.get("tur_adi", "Turnuva"), kurulum["t_aciklama"], kurulum["t_set_adi"]]
 	if kurulum.get("turnuva", false):
 		return "%s: %s karşında!" % [kurulum.get("tur_adi", "Turnuva"), kurulum.get("dusman_adi", "Rakip")]
-	return ["Düşman hücuma geçiyor!", "Düşman kalkan duvarı kurup bekliyor", "Düşman süvarisi geride bekliyor: kanatlara dikkat", "Mancınık sağ suru dövüyor! Koçbaşını koru veya sura tırman." if Dunya.araclar.is_empty() or int(Dunya.araclar.get("agir", 0)) > 0 else "Araçları koru, koçbaşıyla kapıyı kır ya da sura tırman."][dusman_plani]
+	return ["Düşman hücuma geçiyor!", "Düşman kalkan duvarı kurup bekliyor", "Düşman süvarisi geride bekliyor: kanatlara dikkat", "Mancınık sağ suru dövüyor! Koçbaşını koru veya sura tırman." if Dunya.araclar.is_empty() or int(Dunya.araclar.get("agir", 0)) > 0 else ("Araçları koru, koçbaşıyla kapıyı kır ya da sura tırman." if Dunya.koc != null else "Koçbaşın yok, merdivenlerden sura tırman.")][dusman_plani]
 
 ## Yarım saniyede bir: düşman birliklerine durum gereği emir ver.
 func _dusman_komutani() -> void:
@@ -1339,7 +1340,9 @@ func _moral_tik() -> void:
 		if kurulum.get("kusatma", false):
 			# Kuşatmada saldıranlar kalabalık garnizona hazırlıklı gelir
 			onlar *= 0.6 if takim == 0 else 1.0
-			biz *= 1.0 if takim == 0 else 0.8
+			if takim == 1:
+				# Surlar durdukça garnizon azlığını düşünmez; içeri girilince de yerini bilir
+				biz = maxf(biz, onlar) if not sur_gecildi() else biz * 1.3
 		var oran := biz / maxf(1.0, onlar)
 		var kalan := biz / float(_baslangic[takim])
 		var degisim := 0.0
@@ -1367,6 +1370,15 @@ func _moral_tik() -> void:
 	if not _bozgun_duyuruldu[0] and kacan_sayisi[0] + muttefik_kacan >= 3:
 		_bozgun_duyuruldu[0] = true
 		_duyur("Askerlerimiz kaçıyor!")
+
+## Saldıranlar içeri girebiliyor mu: kapı, gedik ya da surun üstüne çıkmış biri
+func sur_gecildi() -> bool:
+	if Dunya.kapi_kirik or Dunya.gedik:
+		return true
+	for s in Savasci.hepsi:
+		if s.takim == 0 and s.savasiyor() and Dunya.taraf(s.govde.global_position) != 0:
+			return true
+	return false
 
 func _process(delta: float) -> void:
 	if oyuncu == null or mevzi != null:

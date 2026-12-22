@@ -2122,7 +2122,7 @@ func kusatma_kurulumu(y: Dictionary) -> Dictionary:
 		"m_boluk": _boluk(o), "d_boluk": kd["piyade"], "d_beceri": maxf(0.1, float(kd["beceri"]) + 0.05 + (Yapi.sur_carpani(y) * Casusluk.plan_carpani(y) - SUR_CARPANI) * 0.25 - Yoldas.etki("muhendis") * 0.004 - (1.0 - Beceri.sur()) * 0.4 - (1.0 - Kusatma.hucum_carpani(y, false)) * 0.45), "m_dal": Yoldas.savas_dallari(),
 		"m_kadro": kadro, "m_komutan": Birlikler.etkin_komutan(o),
 		"m_beceri": 0.36 + ortalama_kademe(o) * 0.17, "m_moral": moral, "m_can": can_yuzde,
-		"biyom": biyom(y["konum"].x, y["konum"].y), "dusman_adi": y["ad"] + " garnizonu", "kusatma": true, "araclar": Kusatma.sahne_araclari(y), "m_onarim": 1.0 + Yoldas.etki("muhendis") / 50.0,
+		"biyom": biyom(y["konum"].x, y["konum"].y), "dusman_adi": y["ad"] + " garnizonu", "kusatma": true, "araclar": Kusatma.sahne_araclari(y), "d_aclik": mini(40, 6 * int(Kusatma.abluka(y).get("ac", 0))), "m_onarim": 1.0 + Yoldas.etki("muhendis") / 50.0,
 		"sur_turu": y["tur"]}
 
 ## Oyuncu kuşatmayı kazandı: krallığa bağlıysa yerleşim onun olur, değilse yağmalar.

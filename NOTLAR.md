@@ -988,4 +988,7 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 ### 0.76.0 · Kuşatma araçları
 - `Dunya.araclar` boşsa eski sabit düzen (iki sabit kule, batarya) kurulur; `gedik_test` ve `koc_test` onu kullanır. Kampanya kuşatması her zaman dolu sözlük yollar.
 - Yürüyen kule yanaşana kadar çarpışması kapalıdır ve `Dunya.cikis_acik(x)` yanlış döner; saldıran asker ardında bekler.
-- Araçlarda en çok piyadenin %60'ı görev alır (en az dört kişi). Balista oku mazgal taşını deler, surun gövdesinde durur.
+- Koçbaşı ekibi dışında piyadenin en çok yarısı araçlarda çalışır; geçit açılıp SALDIR emri verilince beşte bire iner. Sur üstündeki ya da avludaki asker araca atanmaz.
+- Surlar geçilene kadar garnizon sayıca az diye moral kaybetmez (`Savas.sur_gecildi`); aç garnizon düşük moralle başlar.
+- `get_meta(ad, null)` metasız düğümde motor hatası basar, önce `has_meta` denetlenir.
+- Balista oku mazgal taşını deler, surun gövdesinde durur.
