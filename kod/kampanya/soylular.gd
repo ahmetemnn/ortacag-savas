@@ -513,7 +513,9 @@ static func varisler() -> Array:
 	for n in 2:
 		var sira := ilk.get_slice(" ", ilk.get_slice_count(" ") - 1)
 		l.append(["%s %s" % [adlar[(i + n * 3) % adlar.size()], sira] if sira.is_valid_int() else adlar[(i + n * 3) % adlar.size()], huylar[r.randi() % huylar.size()]])
-	return l
+	# Yetişkin çocukların kuzenlerden önce gelir, en büyüğü başta
+	var c: Array = K.Aile.yetiskinler().map(func(x): return [x["ad"], K.Aile.huy(x["ad"])])
+	return c + l
 
 static func secili_varis() -> int:
 	var l := varisler()

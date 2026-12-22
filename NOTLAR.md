@@ -959,3 +959,7 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 ### 0.71.0 · Beceri ve yetenek
 - `PERKLER` artık beceri başına 2, 3 ya da 4 basamaktır; `perk_secim` dizisi eski biçimde dört elemanlı kalır.
 - Puan başına etki `Beceri.KAT` içindedir. Teçhizat satış fiyatı alışın en çok %90'ıdır; indirimler birikse de al-sat kazandırmaz.
+
+### 0.72.0 · Aile ve miras
+- Çocuk evlilikten 12 gün sonra günde %5 olasılıkla, en çok dört; 15 yaşında yetişkin. Hoca 5-15 yaş arasında 80 altına tutulur, tam bilgi üç beceriye 12'şer puan verir.
+- Elli yaşından sonra yaş başına 1,5 can eksilir (en çok 25), lord ikna şansı 0,4 puan artar (en çok 6). Kalıcı ölümde yenilgi %5, 60 yaşından sonra günlük küçük olasılık.

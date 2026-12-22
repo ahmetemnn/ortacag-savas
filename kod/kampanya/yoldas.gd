@@ -102,7 +102,7 @@ static func dogrula(l) -> Array:
 		if g != "":
 			dolu[g] = true
 		s.append({"ad": x["ad"], "beceri": clampf(sayi.call("beceri", 0.6), 0.1, 1.0), "sadakat": clampf(sayi.call("sadakat", BASLANGIC), 0.0, 100.0),
-			"gorev": g, "bolum": clampi(int(sayi.call("bolum", 0.0)), 0, 2), "gun": int(sayi.call("gun", 0.0)), "yemin": x.get("yemin") == true, "gorev_gun": int(sayi.call("gorev_gun", -100.0))})
+			"gorev": g, "bolum": clampi(int(sayi.call("bolum", 0.0)), 0, 2), "gun": int(sayi.call("gun", 0.0)), "yemin": (x.get("yemin") is bool and x["yemin"]), "gorev_gun": int(sayi.call("gorev_gun", -100.0))})
 	return s
 
 static func bul(ad: String) -> Dictionary:

@@ -122,6 +122,7 @@ var altin := 0:
 var taht := {}  # yönetim biçimi, başkent, meşruiyet, kanunlar: yonetim.gd
 var soylular := {}  # lordların bağlılığı, saray koltukları, istekler, veraset: soylular.gd
 var diplomasi := {}  # güven, saldırmazlık, haraç, savaş nedeni, teklifler: diplomasi.gd
+var aile := {}  # yaş, çocuklar, soy ağacı: aile.gd
 var gecmis := ""  # 0.70 başlangıç geçmişi (gecmis.gd); eski kayıtta boş
 var icsavas := {}  # lord hizipleri, iç savaş, kopuş, sürgünler: icsavas.gd
 var casusluk := {}  # casuslar, karşı istihbarat, komplo: casusluk.gd
@@ -631,6 +632,7 @@ func yeni_oyun(bas: String, krallik := -1, hemen_kaydet := true, gecmis_ := "") 
 	maliye = {}
 	casusluk = {}
 	icsavas = {}
+	Aile.baslat()
 	taht = {}
 	soylular = {}
 	diplomasi = {}
@@ -1167,7 +1169,7 @@ func yenildi(o: Dictionary) -> void:
 # ---------------------------------------------------------------- kayıt
 
 func _kayit_verisi() -> Dictionary:
-	return {"gecmis": gecmis, "meslek": meslek, "mizac": mizac, "ustalik": ustalik,
+	return {"gecmis": gecmis, "aile": aile, "meslek": meslek, "mizac": mizac, "ustalik": ustalik,
 		"yasa": yasa, "destek": destek, "oylama_gunu": oylama_gunu, "soy": soy, "es": es, "oyuncu_adi": oyuncu_adi, "oyuncu_model": oyuncu_model, "oyuncu_renk": oyuncu_renk, "oyuncu_renk2": oyuncu_renk2, "oyuncu_simge": oyuncu_simge,
 		"oyuncu_gorunus": oyuncu_gorunus, "oyuncu_hikaye": oyuncu_hikaye, "oyuncu_koken": oyuncu_koken, "gorevler": gorevler, "kesif": kesif, "ikmal": ikmal, "sifa": sifa, "ticaret": ticaret, "maliye": maliye, "taht": taht, "soylular": soylular, "diplomasi": diplomasi, "casusluk": casusluk, "icsavas": icsavas,
 		"ozet": {"ad": oyuncu_adi, "gun": gun(), "altin": altin, "asker": toplam(oyuncu()["birlik"]) if not ordular.is_empty() else 0, "baslangic": baslangic, "gecmis": gecmis, "seviye": seviye},
@@ -1370,6 +1372,7 @@ func yukle(y := -1) -> bool:
 	diplomasi = Diplomasi.dogrula(d["diplomasi"]) if d.get("diplomasi") is Dictionary and not d["diplomasi"].is_empty() else {}
 	casusluk = Casusluk.dogrula(d["casusluk"]) if d.get("casusluk") is Dictionary and not d["casusluk"].is_empty() else {}
 	icsavas = IcSavas.dogrula(d.get("icsavas"))
+	aile = Aile.dogrula(d.get("aile"))
 	yerlesimler = d["yerlesimler"]
 	_kultur_doygunluk = PackedFloat32Array()
 	ordular = d["ordular"]
@@ -1591,6 +1594,7 @@ func yenilgi_uygula(d: Dictionary) -> String:
 	o["yol"] = PackedVector2Array()
 	moral = maxf(0.0, moral - 15.0)
 	saat_ekle(24.0)
+	Aile.yenilgi()
 	haber("Gün %d: %s seni yendi." % [gun(), d["ad"]])
 	return "YENİLGİ. %s seni yendi.\nOrdunun çoğu dağıldı (%d → %d asker, %d yaralı), %d altın kaybettin.%s\nYaralı halde %s yakınlarına çekildin; bir gün geçti." % [
 		d["ad"], once, toplam(o["birlik"]), yarali, kayip_altin, ("\nYükünün yarısı yağmalandı (~%d altınlık mal)." % kayip_mal) if kayip_mal > 0 else "", en.get("ad", "güvenli bir yer")]
@@ -1947,6 +1951,7 @@ func _gun_gecti() -> void:
 	var isletmeden := _atolye_gunu()
 	Maliye.isle("isletme", isletmeden)
 	Beceri.gunluk()
+	Aile.gunluk()
 	var m := gunluk_maas()
 	Maliye.maasi_tamamla(m)
 	Maliye.kalem = "maas"
@@ -2668,6 +2673,7 @@ func atolye_sayisi() -> int:
 
 const Uretim := preload("res://kod/kampanya/uretim.gd")
 
+const Aile := preload("res://kod/kampanya/aile.gd")
 const Beceri := preload("res://kod/kampanya/beceri.gd")
 const Gecmis := preload("res://kod/kampanya/gecmis.gd")
 const IcSavas := preload("res://kod/kampanya/icsavas.gd")
@@ -3384,7 +3390,7 @@ func esir_ikna(d: Dictionary) -> String:
 	if d.get("ikna_denendi", false):
 		return "Zaten reddetti."
 	d["ikna_denendi"] = true
-	if randf() < (0.6 if Sifa.agirlandi(d) else 0.45) + (Yoldas.etki("elci") + Yonetim.etki("ikna") + Gecmis.etki("ikna") + Beceri.ikna()) / 100.0:
+	if randf() < (0.6 if Sifa.agirlandi(d) else 0.45) + (Yoldas.etki("elci") + Yonetim.etki("ikna") + Gecmis.etki("ikna") + Beceri.ikna() + Aile.ikna()) / 100.0:
 		_lord_katil(d)
 		_serbest(d, 12.0)
 		return ""
@@ -3424,7 +3430,7 @@ func ikna_sansi(d: Dictionary) -> float:
 	for s in savaslar:
 		if s[0] == d["krallik"]: yorg += s[3]
 		elif s[1] == d["krallik"]: yorg += s[4]
-	return clampf(0.55 - fief + 0.04 * yorg + 0.004 * float(iliski[d["krallik"]]) + Aileler.ikna_etkisi(d["ad"]) + Casusluk.nifak_payi(d["ad"]) + (Yoldas.etki("elci") + Yonetim.etki("ikna") + Gecmis.etki("ikna") + Beceri.ikna()) / 100.0, 0.05, 0.85)
+	return clampf(0.55 - fief + 0.04 * yorg + 0.004 * float(iliski[d["krallik"]]) + Aileler.ikna_etkisi(d["ad"]) + Casusluk.nifak_payi(d["ad"]) + (Yoldas.etki("elci") + Yonetim.etki("ikna") + Gecmis.etki("ikna") + Beceri.ikna() + Aile.ikna()) / 100.0, 0.05, 0.85)
 
 func lord_ikna(d: Dictionary) -> String:
 	if statu != "kral":
@@ -3621,7 +3627,7 @@ func ogrenme_siniri(y: String) -> int:
 
 func ogrenme_hizi(y: String) -> float:
 	var h := 0.55 + ozellik_al(yetenek_ozelligi(y)) * 0.12 + odak_al(y) * 0.35
-	h *= Meslek.carpan(meslek, y, yetenek_al(y)) * (1.0 + Yapi.ogrenme() / 100.0)
+	h *= Aile.ogrenme() * Meslek.carpan(meslek, y, yetenek_al(y)) * (1.0 + Yapi.ogrenme() / 100.0)
 	if yetenek_al(y) >= ogrenme_siniri(y):
 		h *= 0.1
 	return h
@@ -3752,7 +3758,7 @@ func oyuncu_gelisimi(arena_silahi := "") -> Dictionary:
 		"hasar": hasar * (1.0 + yetenek_al(sy) * 0.004) * (1.0 + perk(sy + "_hasar") + ozellik_al("kuvvet") * 0.015),
 		"koruma": koruma,
 		"zirh_malzeme": zirh_malzeme,
-		"can": zirh + kalkan * 0.1 + perk("can") + yetenek_al("savunma") * 0.2 + ozellik_al("dayaniklilik") * 4.0,
+		"can": zirh + kalkan * 0.1 + perk("can") + yetenek_al("savunma") * 0.2 + Aile.can() + ozellik_al("dayaniklilik") * 4.0,
 		"at": at * (1.0 + yetenek_al("binicilik") * 0.0015) * (1.0 + perk("at_hiz")),
 		"ok": yay * (1.0 + yetenek_al("okculuk") * 0.005) * (1.0 + perk("ok_hasar")),
 		"ok_sayisi": ok + int(perk("ok_sayisi")),
@@ -4228,7 +4234,8 @@ func evlen(k: int) -> String:
 		return t.hata
 	var adlar := ["Ayla", "Bora", "Selin", "Alp", "Derya", "Yiğit", "Umay", "Eren"]
 	var varis := "%s %d" % [adlar[(k + soy.size()) % adlar.size()], soy.size() + 2]
-	es = {"ad": t.ad, "gun": gun(), "varis": varis, "krallik": k}
+	es = {"ad": t.ad, "gun": gun(), "varis": varis, "krallik": k, "yas": t.yas}
+	Aile._varis_tazele()  # yetişkin çocuk varsa varis odur
 	if Yonetim.kral():
 		Diplomasi.guven_ekle(k, 15.0)
 	altin -= t.altin
@@ -4239,23 +4246,31 @@ func evlen(k: int) -> String:
 func miras_engeli() -> String:
 	if statu == "kral" and not isyanci().is_empty():
 		return "Önce taht mücadelesini sonuçlandır."
-	if es.is_empty():
+	if es.is_empty() and Aile.yetiskinler().is_empty():
 		return "Önce bir evlilik bağı kur."
 	if not bekleyen_savas.is_empty() or not turnuva.is_empty():
 		return "Önce savaşı veya turnuvayı bitir."
-	var kalan := int(es.gun) + 14 - gun()
+	var kalan := 0 if es.is_empty() else int(es.gun) + 14 - gun()
 	return "Devir için %d gün kaldı." % kalan if kalan > 0 else ""
 
 func miras_devret() -> String:
 	var engel := miras_engeli()
 	if engel != "":
 		return engel
-	soy.append("%s ve %s · %d. gün" % [oyuncu_adi, es.ad, gun()])
+	_miras_uygula(Aile.varis_adi(), "emekli")
+	return ""
+
+## Klanın başına yeni kişi geçer; mülk, ordu ve beceriler kalır. son: "emekli" ya da "öldü"
+func _miras_uygula(ad: String, son: String) -> void:
+	soy.append("%s ve %s · %d. gün" % [oyuncu_adi, es.ad, gun()] if not es.is_empty() else "%s · %d. gün" % [oyuncu_adi, gun()])
 	_kimlik_yukle({})
 	if statu == "kral":
 		destek = maxi(0, destek - 15)
 	var ek := Soylular.devral()
-	oyuncu_adi = es.varis
+	if not es.is_empty():
+		ad = es.varis  # meclis düzeninde son sözü lordlar söyler
+	Aile.devral(ad, son)
+	oyuncu_adi = ad
 	if statu == "kral":
 		if not taht.is_empty():
 			taht["tac"] = 0  # varis kendi törenini yapar
@@ -4263,7 +4278,6 @@ func miras_devret() -> String:
 	un -= ceili(un * 0.2)
 	es = {}
 	haber("%s klan reisliğini ve tüm mülkleri devraldı.%s" % [oyuncu_adi, ek])
-	return ""
 
 # Konsey ve taht
 const Oylama := preload("res://kod/kampanya/oylama.gd")
