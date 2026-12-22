@@ -4,7 +4,7 @@
 
 - Köy, kale ve şehirlerde "İş ilanları": 30 şablon, 100 görev. Görevler adımlardan kurulur (getir, götür, git, dön, ara, avla, devriye, asker, koru, zafer, karar). En çok dört iş taşınır, ilanlar altı günde bir değişir.
 - Kod: `is_listesi.gd` (metin ve şablonlar), `isler.gd` (kurallar), `isler_arayuz.gd` (pencereler).
-- Test: `isler_test` 100 görevi baştan sona oynar. Telefonda denenmedi. Sıradaki: 0.82 oyuncusuz uzun dünya simülasyonu.
+- Test: `isler_test` 1984 denetim, 0 hata; 100 görevi baştan sona oynar. Telefonda denenmedi. Sıradaki: 0.82 oyuncusuz uzun dünya simülasyonu.
 
 ## Önceki devam noktası
 

@@ -1925,7 +1925,7 @@ func _dokun(ekran: Vector2) -> void:
 		_hedef_ordu = -1
 		_hedef_nokta = {}
 		_hedef_yer = yer
-		K.oyuncu()["yol"] = K.yol_bul(K.oyuncu()["konum"], yer["konum"] + Vector2(0, 4))
+		K.oyuncu()["yol"] = K.yol_bul(K.oyuncu()["konum"], K.kapi_onu(yer))
 		if K.oyuncu()["yol"].is_empty():
 			_hedef_yer = {}
 			_arayuz.yerlesim_ac(yer)

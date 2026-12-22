@@ -1032,3 +1032,6 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 - İlan ve hedefler yer adı ile dönemden türeyen tohumla seçilir: pencere kapatılıp açılınca değişmez.
 - Taşınan yük için malın tam bedeli güvence alınır, yükü satmak kâr bırakmaz.
 - Yerinden kıpırdamayan hikâye ve görev orduları ortak `sabit` işaretini taşır.
+- Yer kendi ürettiği malı istemez; ilanla aradığı mal da kendi pazarından alınamaz (`Isler.aranan`). Haydut başlangıcı pazara giremediği için getirme işi görmez.
+- Garnizona bırakılan askerler acemi yayadan başlar ve garnizona eklenir.
+- `kapi_onu`: beş ada yerleşiminde kapının önü suya düşüyor, ordu 30-80 birim uzakta duruyordu. Artık yerin kendisine yürünür.

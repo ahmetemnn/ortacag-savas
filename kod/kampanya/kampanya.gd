@@ -2399,8 +2399,15 @@ func yuk_degeri(o: Dictionary) -> int:
 		t += int(yk[m]) * int(MALLAR[m][1])
 	return t
 
+## Yerleşime yürürken varılacak nokta: ada kıyısında kapı önü suya düşüyorsa yerin kendisi.
+func kapi_onu(y: Dictionary) -> Vector2:
+	var p: Vector2 = y["konum"] + Vector2(0, 4)
+	return p if gecilir_mi(p) else y["konum"]
+
 func mal_al(y: Dictionary, m: String, n := 1) -> String:
 	var o := oyuncu()
+	if Isler.aranan(y, m):
+		return "Bu mal burada tükendi, halk da onu arıyor. Başka bir pazara bak."
 	for i in n:
 		if not alinabilir(y, m):
 			return "Pazarda %s kalmadı." % MALLAR[m][0]

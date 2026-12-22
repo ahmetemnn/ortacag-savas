@@ -74,7 +74,7 @@ const LISTE := {
 	"kacak": {"kim": "kale", "adim": ["ara", "avla", "karar"], "sure": 18, "oran": 0.6, "karar": "kacak", "gorev": [
 		["Kapıyı açan", "Kuşatma gecesi kapıyı içeriden açan subay hâlâ kayıp. Köylerde saklanıyor, yanında da silahlı adamlar var.", {"cete": "Hain subayın adamları", "bulunan": "Hancı subayı mühürlü yüzüğünden tanımış. Geceyi yakındaki kampta geçiriyor."}],
 		["Kasayı alan", "Üç aylık maaşla birlikte kasadar da gitti. Askerler ikisini de geri istiyor.", {"cete": "Kasadarın korumaları", "bulunan": "Bir çocuk yolda bulduğu gümüşü gösterdi. İz ormana gidiyor."}],
-		["Silah bırakan bölük", "Bir bölük emre uymadı, silahıyla birlikte gitti. Neden gittiğini kimse söylemiyor.", {"cete": "Firari bölük", "bulunan": "Köylüler askerlere ekmek vermiş. Çekinerek kamplarını gösterdiler."}]]},
+		["Silah bırakan bölük", "Bir çavuş emre uymadı, bölüğünü silahıyla birlikte götürdü. Nedenini kimse söylemiyor.", {"cete": "Firari bölük", "bulunan": "Köylüler çavuşa ve askerlerine ekmek vermiş. Çekinerek kamplarını gösterdiler."}]]},
 	"ulak": {"kim": "kale", "adim": ["git"], "sure": 0, "gorev": [
 		["At çatlatan", "Bu mektup {hedef} kalesine {gun} gün içinde varmazsa hiç varmasın.", {"hedef": "kale"}],
 		["Bozulan ateşkes", "Ateşkes {gun} gün sonra bitiyor, {hedef} kalesinin haberi yok.", {"hedef": "kale"}],
@@ -143,7 +143,7 @@ const LISTE := {
 const KARARLAR := {
 	"reis": ["Reis diz çökmüş, elleri bağlı. Gözü yerde değil, sende.", [
 		["Köye teslim et", "Köy onu yargıladı. Karar ağırdı ama karardı.", {"un": 4}, 1.0],
-		["Fidyesini al ve bırak", "Kesesi beklediğinden ağırdı. Köyde ise kimse kapısını açmadı.", {"altin": 160, "un": -4}, 0.4],
+		["Fidyesini al ve bırak", "Kesesi beklediğinden ağırdı. Köyde ise kimse kapısını açmadı.", {"altin": 320, "un": -4}, 0.4],
 		["Adamlarıyla ordunda çalıştır", "Borcunu askerin olarak ödeyecek. Bir gözün üstünde olsun.", {"asker": 4}, 0.7]]],
 	"kacak": ["Aradığın adam kaçmayı bırakmış. \"Götürürsen asarlar,\" diyor. \"Ama nedenini bir dinle.\"", [
 		["Dinle ve kaleye teslim et", "Anlattıkların yargıda okundu. Ceza hafifledi, söz sende kaldı.", {"un": 3}, 1.0],
@@ -157,8 +157,8 @@ const KARARLAR := {
 		["Parayı zorla al", "Masayı, tabureleri ve ineği aldın. Hesap tuttu.", {"un": -3}, 1.3],
 		["Taksite bağla", "İlk taksit üç yumurta ve bir söz oldu. Tüccar homurdandı, kabul etti.", {"un": 3}, 0.8],
 		["Borcu cebinden öde", "Senedi ocağa attın. Ateşi küçüktü, ama yetti.", {"altin": -100, "un": 9}, 1.0]]],
-	"mektup": ["Mühür gevşek. Bir tırnak darbesiyle açılır, kimse de anlamaz.", [
-		["Açmadan teslim et", "Alan kişi önce mühre, sonra sana baktı. Başını eğdi.", {"un": 3}, 1.0],
+	"mektup": ["Kâğıt gevşek katlanmış. Açıp okusan kimse anlamaz.", [
+		["Açmadan teslim et", "Alan kişi önce katlara, sonra sana baktı. Başını eğdi.", {"un": 3}, 1.0],
 		["Oku, sonra teslim et", "Okuduğun sana bir süre yeter. Bilgiyi pazarda sattın, mektubu yine teslim ettin.", {"altin": 140, "un": -2}, 0.9],
 		["Yak ve boş dön", "Kimi haberler yolda ölmeli. Seni yollayan bir daha selam vermedi.", {"moral": 5}, 0.0]]],
 }

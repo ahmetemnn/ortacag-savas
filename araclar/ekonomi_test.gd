@@ -79,6 +79,10 @@ func _arbitraj() -> void:
 				K.altin = 100000
 				K.yuk(o).erase(m)
 				var hata_al: String = K.mal_al(y, m, 5)
+				if K.Isler.aranan(y, m):  # 0.81: yerin iş ilanıyla aradığı mal orada satılmaz
+					denetle(hata_al != "" and K.altin == 100000, "Aranan mal satılmaz %s/%s" % [y.ad, m])
+					y.stok[m] = eski_stok
+					continue
 				var hata_sat: String = K.mal_sat(y, m, 5)
 				denetle(hata_al == "" and hata_sat == "", "Al-sat yapılabildi %s/%s" % [y.ad, m])
 				denetle(K.altin < 100000, "Al-geri sat zarar (ticaret %d) %s/%s: %d" % [d[0], y.ad, m, K.altin - 100000])

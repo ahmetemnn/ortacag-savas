@@ -23,6 +23,7 @@ func _ready() -> void:
 	for k in I.tumu():
 		_oyna(k)
 	_ilan()
+	_inceleme()
 	_basarisiz()
 	_kayit()
 	await _pencere()
@@ -119,6 +120,40 @@ func _ilan() -> void:
 	g["guvence"] = 0
 	denetle(I.al(g) == "" and not I.ilanlar(y).has(k), "alınan ilan kalkar")
 	denetle(I.al(I.hazirla(y, k)) != "", "aynı iş iki kez alınmaz")
+
+func _inceleme() -> void:
+	_yeni()
+	for y in K.yerlesimler:
+		var h: Vector2 = K.kapi_onu(y)
+		var yol: PackedVector2Array = K.yol_bul(K.oyuncu()["konum"], h)
+		if yol.is_empty() or yol[-1].distance_to(y["konum"]) >= 9.0:
+			denetle(false, "kapı önüne varılır: " + y["ad"])
+		for k in I.ilanlar(y):
+			var mal: String = I._gorev(k)[2].get("mal", "") if I._sablon(k)["adim"].has("getir") else ""
+			if mal != "" and K.pazar_var(y):
+				denetle(not y["uretim"].has(mal), "yer kendi ürününü aramaz")
+				denetle(K.mal_al(y, mal).contains("tükendi"), "aranan mal burada satılmaz")
+	var y := _veren("takviye/1")
+	K.oyuncu()["birlik"] = {"piyade": 20, "okcu": 0, "suvari": 10, "atli_okcu": 0}
+	K.kademe_esitle(K.oyuncu())
+	var once: int = K.toplam(K.garnizon(y))
+	var g := I.hazirla(y, "takviye/1")
+	I.al(g)
+	I.teslim(g, y)
+	denetle(K.oyuncu()["birlik"]["suvari"] == 10 and K.oyuncu()["birlik"]["piyade"] == 12, "önce piyade kalır")
+	denetle(K.toplam(K.garnizon(y)) == once + 8 and g["durum"] == "tamam", "garnizon artar")
+	# Ordu doluyken asker katan seçenek kapalı
+	y = _veren("kan/0")
+	g = I.hazirla(y, "kan/0")
+	I.al(g)
+	I.yendin({"is": "kan/0", "tur": "haydut"})
+	K.oyuncu()["birlik"]["piyade"] = K.ordu_siniri()
+	denetle(I.karar_ver(g, 2) == "" and I.adim(g) == "karar", "dolu ordu asker alamaz")
+	K.yeni_oyun("haydut", 0, false)
+	for z in K.yerlesimler:
+		for k in I.ilanlar(z):
+			if I._sablon(k)["adim"].has("getir"):
+				denetle(false, "haydut mal getirme işi görmez")
 
 func _basarisiz() -> void:
 	_yeni()

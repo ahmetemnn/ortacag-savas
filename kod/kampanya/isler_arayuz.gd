@@ -46,7 +46,7 @@ static func karar(a: HaritaArayuz, g: Dictionary) -> void:
 	var d: Array = []
 	var not_ := ""
 	for i in k[1].size():
-		var e: String = Kampanya.Kesif.secim_engeli({"altin": int(k[1][i][2].get("altin", 0))})
+		var e: String = Kampanya.Kesif.secim_engeli(k[1][i][2])
 		if e != "":
 			not_ += "\n(%s: %s)" % [k[1][i][0], e]
 			continue

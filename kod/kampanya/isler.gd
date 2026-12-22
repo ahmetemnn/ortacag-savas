@@ -39,7 +39,12 @@ static func ilanlar(y: Dictionary) -> Array:
 	var donem := K.gun() / YENILEME
 	var r := RandomNumberGenerator.new()
 	r.seed = hash("%s/%d" % [y["ad"], donem])
-	var adaylar := tumu().filter(func(k): return _sablon(k)["kim"] == y["tur"])
+	var uretim: Array = []
+	if K.pazar_var(y):
+		K.pazar_hazirla(y)
+		uretim = y["uretim"]
+	# Yer kendi ürettiğini aramaz; pazara giremeyen haydut da mal getiremez
+	var adaylar := tumu().filter(func(k): return _sablon(k)["kim"] == y["tur"] and (not _sablon(k)["adim"].has("getir") or (K.baslangic != "haydut" and not uretim.has(_gorev(k)[2]["mal"]))))
 	var secilen: Array = []
 	var alinan := K.gorevler.filter(func(g): return g["tur"] == "is" and g.get("veren", "") == y["ad"] and int(g.get("donem", -1)) == donem).map(func(g): return g["kimlik"])
 	for deneme in 2:
@@ -49,6 +54,11 @@ static func ilanlar(y: Dictionary) -> Array:
 			continue
 		secilen.append(k)
 	return secilen
+
+## Yerin ilanla ya da süren bir işle aradığı mal kendi pazarından alınamaz.
+static func aranan(y: Dictionary, m: String) -> bool:
+	return etkin().any(func(g): return g["veren"] == y["ad"] and g["mal"] == m and adim(g) == "getir") \
+		or ilanlar(y).any(func(k): return _sablon(k)["adim"].has("getir") and _gorev(k)[2]["mal"] == m)
 
 static func _komsular(y: Dictionary, tur: String, az: float) -> Array:
 	var K := Kampanya
@@ -311,12 +321,27 @@ static func teslim(g: Dictionary, y: Dictionary) -> String:
 		if t[2] != "":
 			return t[2]
 		if adim(g) == "asker":
-			K._kayip(K.oyuncu(), int(g["n"]))
-			K.kademe_esitle(K.oyuncu())
+			_asker_birak(y, int(g["n"]))
 		else:
 			_mal(String(g["mal"]), -int(g["n"]))
 		return _ilerle(g)
 	return ""
+
+## Önce acemi yayalar kalır; süvari ve seçkinler ancak başkası yoksa gider.
+static func _asker_birak(y: Dictionary, n: int) -> void:
+	var K := Kampanya
+	var o: Dictionary = K.oyuncu()
+	var g: Dictionary = K.garnizon(y)
+	K.Birlikler.garnizon_kadrosu(y)
+	K.kademe_esitle(o)
+	for kd in 3:
+		for t in ["piyade", "okcu", "suvari", "atli_okcu"]:
+			if n <= 0:
+				break
+			var c: int = K.asker_cikar(o, t, kd, n)
+			n -= c
+			g[t] = int(g[t]) + c
+	K.Birlikler.garnizon_kadrosu(y)
 
 ## Savaş kazanıldı.
 static func yendin(d: Dictionary) -> void:
@@ -363,7 +388,7 @@ static func karar_ver(g: Dictionary, i: int) -> String:
 		return ""
 	var K := Kampanya
 	var s: Array = karar(g)[1][i]
-	if K.Kesif.secim_engeli({"altin": int(s[2].get("altin", 0))}) != "":
+	if K.Kesif.secim_engeli(s[2]) != "":
 		return ""
 	g["carpan"] = float(s[3])
 	K.Maliye.kalem = "diger"
@@ -372,15 +397,18 @@ static func karar_ver(g: Dictionary, i: int) -> String:
 
 # ---------------------------------------------------------------- metin
 
+static func _yere(ad: String) -> String:
+	return "%s %s" % [ad, {"koy": "köyüne", "kale": "kalesine", "sehir": "şehrine"}[_yer(ad)["tur"]]]
+
 static func adim_metni(g: Dictionary) -> String:
 	var K := Kampanya
 	match adim(g):
-		"getir": return "%d birim %s bul ve %s yerine getir" % [int(g["n"]), String(K.MALLAR[g["mal"]][0]).to_lower(), g["veren"]]
-		"gotur": return "Yükü %s yerine teslim et" % _hedef(g)
-		"git": return "%s yerine git" % _hedef(g)
-		"don": return "%s yerine dön" % g["veren"]
+		"getir": return "%d birim %s bul ve %s getir" % [int(g["n"]), String(K.MALLAR[g["mal"]][0]).to_lower(), _yere(g["veren"])]
+		"gotur": return "Yükü %s teslim et" % _yere(_hedef(g))
+		"git": return "%s git" % _yere(_hedef(g))
+		"don": return "%s dön" % _yere(g["veren"])
 		"ara": return "Şu köylerde sor: %s" % ", ".join(g["hedefler"].slice(0, 3).filter(func(a): return not g["gezilen"].has(a)))
-		"avla": return "%s çetesini yen" % _ek(g).get("cete", "Eşkıya")
+		"avla": return "Yakındaki çeteyi yen: %s" % _ek(g).get("cete", "Eşkıya")
 		"devriye": return "Uğranacak yerler: %s" % ", ".join(g["hedefler"].filter(func(a): return not g["gezilen"].has(a)))
 		"asker": return "%s garnizonuna %d asker bırak" % [g["veren"], int(g["n"])]
 		"koru": return "%s yakınında bekle: %d/%d gün" % [g["veren"], int(g["sayac"]), int(_sablon(g["kimlik"])["gun"])]
