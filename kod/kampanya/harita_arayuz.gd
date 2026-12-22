@@ -627,6 +627,7 @@ func ordu_bilgisi(d: Dictionary) -> void:
 func yerlesim_ac(y: Dictionary) -> void:
 	var K = Kampanya
 	K.Hikaye.vardi(y["ad"])
+	var is_haberi: Array[String] = K.Isler.vardi(y)
 	var kr: Dictionary = K.kr(y["krallik"])
 	var tur: String = {"sehir": "Şehir", "kale": "Kale", "koy": "Köy"}[y["tur"]]
 	var metin: String = "%s · %s · Sahibi: %s\n%s" % [tur, K.IcSavas.ulke(int(y["krallik"])), y["sahip"], kr["tarif"]]
@@ -666,6 +667,12 @@ func yerlesim_ac(y: Dictionary) -> void:
 		dugmeler.append(["Mektubu teslim et", func():
 			kisa_mesaj(K.gorev_tamamla("mektup"))
 			yerlesim_ac(y), "haber"])
+	if not is_haberi.is_empty():
+		metin += "\n\n" + "\n".join(is_haberi)
+	for t in K.Isler.teslimler(y):
+		dugmeler.append(["%s: %s" % [t[0]["ad"], t[1]], func():
+			kisa_mesaj(K.Isler.teslim(t[0], y), 4.0)
+			yerlesim_ac(y), "yuk"])
 	if y["tur"] == "koy":
 		metin += "\n" + K.KoyYasami.ozet(y)
 	var ng: Dictionary = K.gorev("nakliye")
@@ -709,6 +716,7 @@ func yerlesim_ac(y: Dictionary) -> void:
 			elif String(K.Halk.deger(y, "dilekce")) != "":
 				metin += "\nBir dilekçe yanıtını bekliyor: %s." % K.Halk.Dilekce.LISTE[K.Halk.deger(y, "dilekce")]["ad"]
 			dugmeler.append(["Şehir yönetimi", func(): _sehir_yonet(y), "kale"])
+		dugmeler.append(["İş ilanları", func(): load("res://kod/kampanya/isler_arayuz.gd").ac(self, y), "haber"])
 		if K.pazar_var(y) and K.baslangic != "haydut":
 			dugmeler.append(["Pazar", func(): _pazar_penceresi(y), "pazar"])
 		if K.Maliye.banker_engeli(y) == "":

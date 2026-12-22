@@ -153,7 +153,7 @@ func _inceleme() -> void:
 	denetle(H.durum()["sayac"] == 1, "kuşatanı surların önünde yenmek savunmadır")
 	# Pusu, sığmayan asker, saray, ordu boyu
 	K.Kesif.durum()["hal"] = "pusu"
-	denetle(not K.Kesif.pusuya_dustu({"hikaye": 8, "tur": "haydut"}) and K.Kesif.pusuya_dustu({"tur": "haydut"}), "yerinden kıpırdamayan ordu pusuya düşmez")
+	denetle(not K.Kesif.pusuya_dustu({"hikaye": 8, "sabit": true, "tur": "haydut"}) and K.Kesif.pusuya_dustu({"tur": "haydut"}), "yerinden kıpırdamayan ordu pusuya düşmez")
 	K.Kesif.durum()["hal"] = ""
 	H.durum()["bolum"] = 1
 	H.durum()["asama"] = "karar"
