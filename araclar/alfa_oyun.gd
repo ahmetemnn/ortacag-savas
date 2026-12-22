@@ -201,6 +201,11 @@ func _gun_isi() -> void:
 			l.sort_custom(func(x, z): return K.krallik_gucu(x) < K.krallik_gucu(z))
 			K.savas_ilan_et(l[0])
 	elif K.statu == "bagimsiz":
+		if K.un < K.VASAL_UN and K.altin < 600:  # parasız başlangıç: kılıcını kiraya verir
+			for k in 8:
+				if K.yasiyor(k) and K.krallik_savasta(k) and K.parali_ol(k) == "":
+					_tas("paralı asker")
+					break
 		if K.un >= K.VASAL_UN and K.gun() % 5 == 0:
 			for k in 8:
 				if K.yasiyor(k) and K.vasal_ol(k) == "":
@@ -210,6 +215,9 @@ func _gun_isi() -> void:
 			var y := _yakin(K.yerlesimler, func(v): return v["tur"] == "kale" and K.yer_krallik(v) >= 0)
 			if not y.is_empty():
 				K.savas_ilan_et(K.yer_krallik(y))
+	elif K.statu == "parali":
+		if K.un >= K.VASAL_UN and K.vasal_ol(K.oyuncu_krallik) == "":
+			_tas("vasal")
 	elif K.statu == "vasal":
 		if K.yerlesimler.filter(func(y): return y["sahip"] == "Sen").size() >= 4 and K.un >= 150:
 			K.ayril()
