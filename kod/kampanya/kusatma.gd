@@ -17,6 +17,13 @@ const ISLER := {
 	"siper": ["Kazıklı siper", "Huruçta az kayıp verdirir. Yardım ordusu gelince garnizon dışarı çıkamaz, sen de siperden savaşırsın."],
 	"cember": ["Kuşatma çemberi", "Kaçak erzakı ve ulakları keser: ambar hızlı boşalır, yardım ordusu geç toplanır."],
 }
+## 0.76 araçlar: ad, iş, altın, en çok, hücuma katkı, açıklama
+const ARACLAR := {
+	"balista": ["Balista", 45.0, 110, 2, 0.03, "Uzun demir oklarla sur üstündekileri tek tek düşürür."],
+	"mancinik": ["Mancınık", 70.0, 160, 2, 0.04, "Taşı kalabalığın ortasına düşürür, sur balistalarını susturur."],
+	"kule": ["Yürüyen kule", 100.0, 210, 2, 0.06, "Üç kişi surun dibine iter. Yanaşınca askerin rahatça sura çıkar."],
+	"agir": ["Ağır mancınık", 130.0, 280, 1, 0.08, "Üç isabetle sağ surda gedik açar."],
+}
 const KOSULLAR := {
 	"serbest": ["Silahlarıyla çıksınlar", "En kolay kabul edilen koşul. Askerlerin yarısı en yakın lordlarına katılır, sahibi sana saygı duyar.", -18.0],
 	"can": ["Canları bağışlansın", "Silahlarını bırakıp dağılırlar.", -6.0],
@@ -82,7 +89,7 @@ static func kur(y: Dictionary) -> String:
 	K.Hafiza.saldirdin(y["sahip"])
 	abluka_tut(y)
 	K.kusatma = {"yer": y["ad"], "basla": K.saat, "is": "merdiven", "isler": {"merdiven": 0.0, "siper": 0.0, "cember": 0.0},
-		"cagri": -99, "huruc": K.gun(), "azik": -99, "koyler": {}, "yardim": {}, "kirilan": 0, "bilgi": false, "haber": ""}
+		"cagri": -99, "huruc": K.gun(), "azik": -99, "koyler": {}, "yardim": {}, "kirilan": 0, "bilgi": false, "haber": "", "arac": {}, "yapim": {}}
 	K.Kesif.hal_sec("kamp")
 	K.haber("Gün %d: %s surlarının önünde kuşatma kampı kurdun." % [K.gun(), y["ad"]])
 	return ""
@@ -111,6 +118,41 @@ static func is_hizi() -> float:
 static func ilerleme(ne: String) -> float:
 	return float(Kampanya.kusatma["isler"][ne]) if etkin() else 0.0
 
+static func arac_sayisi(t: String) -> int:
+	return int(Kampanya.kusatma.get("arac", {}).get(t, 0))
+
+static func yapim_engeli(t: String) -> String:
+	var K := Kampanya
+	if not etkin():
+		return "Önce kuşatma kampı kur."
+	if not K.kusatma["yapim"].is_empty():
+		return "Ustalar başka bir araçla uğraşıyor."
+	if arac_sayisi(t) >= ARACLAR[t][3]:
+		return "Bundan daha fazlası kullanılamaz."
+	return "" if K.altin >= ARACLAR[t][2] else "%d altın gerekiyor." % ARACLAR[t][2]
+
+static func arac_yap(t: String) -> String:
+	var e := yapim_engeli(t)
+	if e != "":
+		return e
+	Kampanya.Maliye.kalem = "ordu"
+	Kampanya.altin -= ARACLAR[t][2]
+	Kampanya.kusatma["yapim"] = {"tur": t, "is": 0.0}
+	return ""
+
+static func arac_payi() -> float:
+	var p := 0.0
+	for t in ARACLAR:
+		p += arac_sayisi(t) * float(ARACLAR[t][4])
+	return p
+
+## Savaş sahnesine giden araçlar; "sur" garnizonun kendi balistalarıdır.
+static func sahne_araclari(y: Dictionary) -> Dictionary:
+	var d := {"sur": 2 if y["tur"] == "sehir" else 1, "koc": 1 if ilerleme("merdiven") >= 35.0 or not burada(y) else 0}
+	for t in ARACLAR:
+		d[t] = arac_sayisi(t) if burada(y) else 0
+	return d
+
 ## Haritada zaman aktıkça. false: kuşatma bu adımda kalktı.
 static func ilerle(dt: float) -> bool:
 	var K := Kampanya
@@ -123,6 +165,15 @@ static func ilerle(dt: float) -> bool:
 		return false
 	abluka_tut(y)
 	var i: Dictionary = K.kusatma["isler"]
+	var ya: Dictionary = K.kusatma["yapim"]
+	if not ya.is_empty():  # araç yapımı bitene kadar ustalar başka işe bakmaz
+		ya["is"] = float(ya["is"]) + is_hizi() * dt / 24.0
+		if ya["is"] >= ARACLAR[ya["tur"]][1]:
+			K.kusatma["arac"][ya["tur"]] = arac_sayisi(ya["tur"]) + 1
+			K.haber("Gün %d: Kampta %s hazır." % [K.gun(), ARACLAR[ya["tur"]][0].to_lower()])
+			K.kusatma["haber"] += ("\n" if K.kusatma["haber"] != "" else "") + "%s hazır." % ARACLAR[ya["tur"]][0]
+			K.kusatma["yapim"] = {}
+		return true
 	var ne: String = K.kusatma["is"]
 	if i[ne] >= 100.0:
 		for x in ISLER:  # biten işten sonrakine kendiliğinden geç
@@ -182,7 +233,14 @@ static func huruc(y: Dictionary) -> String:
 	K.kusatma["huruc"] = K.gun()
 	var i: Dictionary = K.kusatma["isler"]
 	i["merdiven"] = maxf(0.0, float(i["merdiven"]) - 40.0 * (1.0 - s))
-	return "Garnizon gece kampa saldırdı. %d askerin vuruldu, onlardan %d kişi düştü.%s" % [biz, onlar, "" if s >= 1.0 else " Merdivenlerin bir kısmı yandı."]
+	var yanan := ""
+	if s < 1.0 and randf() < 0.35:
+		for t in ["agir", "kule", "mancinik", "balista"]:
+			if arac_sayisi(t) > 0:
+				K.kusatma["arac"][t] -= 1
+				yanan = " Bir %s kül oldu." % ARACLAR[t][0].to_lower()
+				break
+	return "Garnizon gece kampa saldırdı. %d askerin vuruldu, onlardan %d kişi düştü.%s%s" % [biz, onlar, "" if s >= 1.0 else " Merdivenlerin bir kısmı yandı.", yanan]
 
 # ---------------------------------------------------------------- hücum ve savaş etkisi
 
@@ -193,10 +251,11 @@ static func hucum_engeli(y: Dictionary) -> String:
 	return "" if kalan <= 0.0 else "Merdivenler %d saat sonra hazır." % ceili(kalan)
 
 ## Surların payı: hazırlık ve açlık düşürür.
-static func hucum_carpani(y: Dictionary) -> float:
+## Sahnede araçlar kendileri savaşır (aracli = false).
+static func hucum_carpani(y: Dictionary, aracli := true) -> float:
 	if y.is_empty() or not burada(y):
 		return 1.0
-	return lerpf(1.15, 0.85, ilerleme("merdiven") / 100.0) * aclik_carpani(y)
+	return lerpf(1.15, 0.85, ilerleme("merdiven") / 100.0) * aclik_carpani(y) - (arac_payi() if aracli else 0.0)
 
 ## Karşıdaki ordunun payı: siperden savaşırız; surları kuşatan düşman iki ateş arasında kalır.
 static func savas_carpani(d: Dictionary) -> float:
@@ -459,7 +518,13 @@ static func dogrula(v) -> Dictionary:
 	var d := {"yer": v["yer"], "basla": _f(v.get("basla"), 0.0, s, s), "is": v.get("is") if v.get("is") is String and ISLER.has(v.get("is")) else "merdiven",
 		"isler": {}, "cagri": int(_f(v.get("cagri"), -99, g, -99)), "huruc": int(_f(v.get("huruc"), -99, g, g)), "azik": int(_f(v.get("azik"), -99, g, -99)),
 		"koyler": {}, "yardim": {}, "kirilan": int(_f(v.get("kirilan"), 0, 9, 0)), "bilgi": v.get("bilgi") is bool and v["bilgi"],
-		"haber": v.get("haber") if v.get("haber") is String else ""}
+		"haber": v.get("haber") if v.get("haber") is String else "", "arac": {}, "yapim": {}}
+	for t in ARACLAR:
+		if v.get("arac") is Dictionary and v["arac"].has(t):
+			d["arac"][t] = int(_f(v["arac"][t], 0, ARACLAR[t][3], 0))
+	var ya = v.get("yapim")
+	if ya is Dictionary and ya.get("tur") is String and ARACLAR.has(ya["tur"]):
+		d["yapim"] = {"tur": ya["tur"], "is": _f(ya.get("is"), 0.0, 200.0, 0.0)}
 	for i in ISLER:
 		d["isler"][i] = _f(v["isler"].get(i), 0.0, 100.0, 0.0) if v.get("isler") is Dictionary else 0.0
 	if v.get("koyler") is Dictionary:

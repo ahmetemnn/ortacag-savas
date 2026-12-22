@@ -209,6 +209,7 @@ func baslat() -> void:
 	_birlik_ekle(muttefik_birlikleri, _okcular(0, m["okcu"], Vector3(0, 0, 21), 0.0, m_renk, "Müttefik okçu", m_beceri + 0.05))
 	var kusatma: bool = kurulum.get("kusatma", false)
 	if kusatma:
+		KusatmaAraci.onarim_carpani = float(kurulum.get("m_onarim", 1.0))
 		# Garnizon: yarısı sur tepesinde, yarısı kapının ardında
 		var ust := mini(Birlik.SUR_KAPASITE, ceili(d["piyade"] * 0.5))
 		var sp := _piyade(1, ust, Vector3(0, 0, Dunya.SUR_Z + 0.8), PI, d_model, d_renk, d_ad + " sur", d_beceri)
@@ -891,7 +892,7 @@ func plan_adi() -> String:
 		return "%s: %s · %s" % [kurulum.get("tur_adi", "Turnuva"), kurulum["t_aciklama"], kurulum["t_set_adi"]]
 	if kurulum.get("turnuva", false):
 		return "%s: %s karşında!" % [kurulum.get("tur_adi", "Turnuva"), kurulum.get("dusman_adi", "Rakip")]
-	return ["Düşman hücuma geçiyor!", "Düşman kalkan duvarı kurup bekliyor", "Düşman süvarisi geride bekliyor: kanatlara dikkat", "Mancınık sağ suru dövüyor! Koçbaşını koru veya sura tırman."][dusman_plani]
+	return ["Düşman hücuma geçiyor!", "Düşman kalkan duvarı kurup bekliyor", "Düşman süvarisi geride bekliyor: kanatlara dikkat", "Mancınık sağ suru dövüyor! Koçbaşını koru veya sura tırman." if Dunya.araclar.is_empty() or int(Dunya.araclar.get("agir", 0)) > 0 else "Araçları koru, koçbaşıyla kapıyı kır ya da sura tırman."][dusman_plani]
 
 ## Yarım saniyede bir: düşman birliklerine durum gereği emir ver.
 func _dusman_komutani() -> void:
@@ -1420,7 +1421,7 @@ func _process(delta: float) -> void:
 				if Vector2(fark.x, fark.z).length() >= 2.0:
 					_ders_ilerle()
 			_say()
-			if kurulum.get("kusatma", false) and is_instance_valid(Dunya.batarya) and Dunya.batarya.ilerle(delta):
+			if kurulum.get("kusatma", false) and Dunya.araclar.is_empty() and is_instance_valid(Dunya.batarya) and Dunya.batarya.ilerle(delta):
 				Dunya.gedik = true
 				_duyur("Sağ surda gedik açıldı! Avluya ilerle.", 3.0)
 			if Dunya.koc != null and not Dunya.kapi_kirik:
@@ -1433,6 +1434,8 @@ func _process(delta: float) -> void:
 			_komuta_sayac -= delta
 			if _komuta_sayac <= 0.0:
 				_komuta_sayac = 0.5
+				if not KusatmaAraci.hepsi.is_empty():
+					KusatmaAraci.ekip_dagit()
 				_dusman_komutani()
 			_moral_sayac -= delta
 			if _moral_sayac <= 0.0:

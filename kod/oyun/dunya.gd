@@ -61,6 +61,9 @@ const MERDIVEN_L := 6.5
 const Mancinik := preload("res://kod/oyun/mancinik.gd")
 const GEDIK := 18.0
 static var batarya: Mancinik
+## Kampta yapılan araçlar {"kule": 2, ...}; boşsa eski sabit düzen (araçsız denemeler) kurulur.
+static var araclar := {}
+static var kuleler := {}  # merdiven x -> henüz yanaşmamış olabilecek KusatmaAraci
 static var gedik := false
 const KAPI_AZAMI := 600.0
 const DARBE_SURESI := 2.2
@@ -137,6 +140,8 @@ static func engelde(p: Vector3) -> bool:
 func kur(tohum: int) -> void:
 	batarya = null
 	gedik = false
+	kuleler.clear()
+	KusatmaAraci.sifirla()
 	_vitrin = vitrin
 	vitrin = false
 	_arazi_tohumu = tohum
@@ -1026,9 +1031,10 @@ func _surlar() -> void:
 	for dx in [-1.5, 0.5]:
 		var dis := _kutu(Vector3(1, 1.2, 0.6), Vector3(GEDIK + dx, SUR_H + 0.6, SUR_Z + 1.7), _m(tas))
 		dis.reparent(parca)
-	batarya = Mancinik.new()
-	add_child(batarya)
-	batarya.kur(parca, _ahsap_malzeme())
+	if araclar.is_empty() or int(araclar.get("agir", 0)) > 0:
+		batarya = Mancinik.new()
+		add_child(batarya)
+		batarya.kur(parca, _ahsap_malzeme())
 	for sinir in [Vector2(-uzun, -KAPI), Vector2(KAPI, GEDIK - 2), Vector2(GEDIK + 2, uzun)]:
 		var orta := Vector3((sinir.x + sinir.y) * 0.5, SUR_H * 0.5, SUR_Z)
 		var b := Vector3(sinir.y - sinir.x, SUR_H, d)
@@ -1075,7 +1081,10 @@ func _surlar() -> void:
 	var boy := sqrt(SUR_H * SUR_H + MERDIVEN_L * MERDIVEN_L)
 	var on_yuz := SUR_Z + d * 0.5
 	for lx: float in MERDIVENLER:
-		if absf(lx) == 13.0:
+		if absf(lx) == 13.0 and not araclar.is_empty() and int(araclar.get("kule", 0)) > (0 if lx < 0.0 else 1):
+			kuleler[lx] = KusatmaAraci.kur(self, "kule", Vector3(lx, 0, on_yuz + KusatmaAraci.KULE_YOL))
+			continue
+		if absf(lx) == 13.0 and araclar.is_empty():
 			var kule := preload("res://kod/oyun/kusatma_kulesi.gd").kur()
 			kule.position = Vector3(lx, 0, on_yuz)
 			add_child(kule)
@@ -1132,6 +1141,7 @@ func _surlar() -> void:
 		demir.material_override = dmat
 		kapi.add_child(demir)
 	_kapi = kapi
+	_araclari_kur()
 	# Koçbaşı: çatılı, tekerlekli kütük
 	koc = Node3D.new()
 	koc.position = Vector3(0, 0, 4.0)
@@ -1173,6 +1183,9 @@ func _surlar() -> void:
 	kutuk.material_override = _ahsap_malzeme()
 	koc.add_child(kutuk)
 	_kutuk = kutuk
+	if not araclar.is_empty() and int(araclar.get("koc", 1)) == 0:
+		koc.free()
+		koc = null
 	# Surların ardında şehir
 	var catilar := [Color(0.55, 0.25, 0.18), Color(0.45, 0.22, 0.16), Color(0.35, 0.28, 0.22)]
 	if biyom == "col":
@@ -1201,6 +1214,23 @@ func _surlar() -> void:
 	var renk: Color = Kampanya.bekleyen_savas.get("kurulum", {}).get("d_renk", Savas.KIRMIZI)
 	for sx: float in [-24.0, 24.0]:
 		_sancak(Vector3(sx, SUR_H + 4.0, SUR_Z), renk, 4.0)
+
+## Kampta yapılan mancınık ve balistalar ile garnizonun sur balistaları
+func _araclari_kur() -> void:
+	if araclar.is_empty():
+		return
+	if is_instance_valid(batarya):
+		KusatmaAraci.kur(self, "agir", batarya.position)
+	for i in mini(2, int(araclar.get("mancinik", 0))):
+		KusatmaAraci.kur(self, "mancinik", Vector3(-8.0 if i == 0 else 8.0, 0, 9.0))
+	for i in mini(2, int(araclar.get("balista", 0))):
+		KusatmaAraci.kur(self, "balista", Vector3(-19.0 if i == 0 else 24.0, 0, 3.0))
+	for i in mini(2, int(araclar.get("sur", 0))):
+		KusatmaAraci.kur(self, "sur", Vector3(-24.0 if i == 0 else 24.0, SUR_H + 4.0, SUR_Z)).rotation.y = PI
+
+## Kule yanaşmadan bu noktadan sura çıkılmaz.
+static func cikis_acik(lx: float) -> bool:
+	return not kuleler.has(lx) or not is_instance_valid(kuleler[lx]) or kuleler[lx].bitti
 
 var _ahsap: StandardMaterial3D
 
@@ -1321,11 +1351,17 @@ static func kusatma_yolu(p: Vector3, hedef: Vector3) -> Vector3:
 	var en := 0.0
 	var en_d := INF
 	for lx: float in MERDIVENLER:
+		if th != 1 and not cikis_acik(lx):
+			continue
 		# Sur parçaları kulelerle ayrılır. Hedefin merdivenini kullan.
 		var dd := absf(lx - hedef.x) if th == 1 else absf(lx - p.x) + absf(lx - hedef.x) * 0.5
 		if dd < en_d:
 			en_d = dd
 			en = lx
+	if not cikis_acik(en):  # kule yürürken ardında bekle
+		var ard := Vector3(en + clampf(p.x - en, -2.0, 2.0), 0, kuleler[en].position.z + MERDIVEN_L + 3.0) - p
+		ard.y = 0
+		return ard.normalized() if ard.length() > 1.0 else Vector3.ZERO
 	var taban := Vector3(en, 0, on_yuz + MERDIVEN_L + 0.8)
 	if absf(p.x - en) < 1.0 and p.z < taban.z + 0.5:
 		return Vector3(clampf((en - p.x) * 2.0, -0.4, 0.4), 0, -1).normalized()  # tırman

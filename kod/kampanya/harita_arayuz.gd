@@ -1068,6 +1068,18 @@ func _kusatma_penceresi(y: Dictionary, kaydirma := 0) -> void:
 			K.kusatma["is"] = ne
 			_kusatma_penceresi(y, _kayma()))
 		b.disabled = oran >= 100.0 or K.kusatma["is"] == ne
+	var ya: Dictionary = K.kusatma["yapim"]
+	for t: String in Ku.ARACLAR:
+		var ar: Array = Ku.ARACLAR[t]
+		var sa := _kart_kutusu(ic)
+		var surer: bool = ya.get("tur", "") == t
+		_isletme_yazisi(sa, "%s · %d/%d%s\n%s" % [ar[0], Ku.arac_sayisi(t), ar[3], " · yapılıyor %%%d" % int(100.0 * float(ya["is"]) / ar[1]) if surer else "", ar[5]])
+		var ye: String = Ku.yapim_engeli(t)
+		_dugme(sa, "Sürüyor" if surer else "Yap · %d altın" % ar[2], func():
+			var hata: String = Ku.arac_yap(t)
+			_kusatma_penceresi(y, _kayma())
+			if hata != "":
+				kisa_mesaj(hata)).disabled = ye != ""
 	var s := _kart_kutusu(ic)
 	var he: String = Ku.hucum_engeli(y)
 	_isletme_yazisi(s, "Hücum et" + ("\n" + he if he != "" else "\nSurlara merdiven dayanır, kapı koçbaşıyla dövülür."))

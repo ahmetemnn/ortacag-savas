@@ -266,6 +266,8 @@ func _physics_process(delta: float) -> void:
 		velocity.y = -0.5
 
 	if _olum >= 0.0:
+		if arac != null:
+			arac.birak()
 		_olum += delta
 		velocity.x = 0; velocity.z = 0
 		move_and_slide()
@@ -280,11 +282,19 @@ func _physics_process(delta: float) -> void:
 
 	if g.kamera_degisti:
 		kamera_modu(not ucuncu_sahis)
-	if g.silah_degisti and savasci.hareket_edebilir() and not Savas.ornek.kurulum.get("turnuva", false):
+	if g.silah_degisti and arac == null and savasci.hareket_edebilir() and not Savas.ornek.kurulum.get("turnuva", false):
 		yay_kus(not yay_elde)
-	g.binek_gorunur = atta or ata_yakin()
+	var yakin_arac: KusatmaAraci = KusatmaAraci.yakin(self) if arac == null and not atta and not KusatmaAraci.hepsi.is_empty() else null
+	g.binek_gorunur = atta or ata_yakin() or arac != null or yakin_arac != null
 	if g.binek_degisti and savasci.hareket_edebilir():
-		if atta:
+		if arac != null:
+			arac.birak()
+		elif yakin_arac != null:
+			if yay_elde:
+				yay_kus(false)
+			_girdi_iptal()
+			yakin_arac.gec(self)
+		elif atta:
 			if absf(at_hiz) < 2.5:
 				attan_in()
 		elif ata_yakin():
@@ -295,12 +305,15 @@ func _physics_process(delta: float) -> void:
 	# --- Bakış
 	rotation.y -= deg_to_rad(g.bakis.x)
 	_egim = clampf(_egim - deg_to_rad(g.bakis.y), deg_to_rad(-70), deg_to_rad(70))
-	if not yay_elde and not atta:
+	if not yay_elde and not atta and arac == null:
 		rotation.y += _nisan_yardimi(delta)
 	else:
 		hedef_kilit = null
 
-	if atta:
+	if arac != null:
+		velocity.x = 0.0
+		velocity.z = 0.0
+	elif atta:
 		_at_sur(g, delta, savasiyor)
 	else:
 		_yuru(g, savasiyor, delta)
@@ -310,7 +323,9 @@ func _physics_process(delta: float) -> void:
 		if _toplama_bekle <= 0:
 			_toplama_bekle = 0.25
 			_ok_topla()
-		if yay_elde:
+		if arac != null:
+			arac.kullan(-kamera.global_transform.basis.z, g.saldiri_tutuluyor, g.saldiri_birakildi, delta)
+		elif yay_elde:
 			_yay_dovus(g, delta)
 		else:
 			_dovus(g, delta)
@@ -661,6 +676,8 @@ func _at_oldu() -> void:
 	_sars(1.0)
 	Ayarlar.titret(150)
 	bildir("Atın öldü! Yere düştün.", Color(1.0, 0.5, 0.4))
+
+var arac: KusatmaAraci = null  # başında durduğu mancınık ya da balista
 
 func ata_yakin() -> bool:
 	return at != null and not atta and is_instance_valid(at) and not at.olu \
