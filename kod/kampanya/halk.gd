@@ -77,6 +77,7 @@ static func kalemler(y: Dictionary, zumre: String) -> Array:
 	for tur in YAPI[zumre]:
 		yapi += YAPI[zumre][tur] * K.bina_seviye(y, tur)
 	k.append(["Yapılar", yapi])
+	k.append(["Yönetim ve kanunlar", K.Yonetim.etki(zumre)])
 	match zumre:
 		"halk":
 			if K.krallik_savasta(y["krallik"]):

@@ -292,6 +292,12 @@ static func _gelir(a, sayfa: VBoxContainer) -> void:
 		gelir.append(["%s imtiyazı" % ad, K.Ticaret.imtiyaz_geliri(ad)])
 	if K.statu == "parali":
 		gelir.append(["Paralı asker ücreti", K.parali_ucret()])
+	# Yönetim, yasa, isyan ve hazinedarın toplam gelire etkisi
+	var fark: int = K.gunluk_gelir()
+	for g in gelir:
+		fark -= int(g[1])
+	if absi(fark) > 1:
+		(gelir if fark > 0 else isletme_gideri).append(["Yönetim, yasa ve hazinedar", absi(fark)])
 	for y in K.yerlesimler:
 		if y.has("atolye") and not K.atolye_kapali(y):
 			# Kârı mal olarak alınan işletmenin altını yoktur; eksiye düşen gider sayılır
@@ -319,7 +325,7 @@ static func _gelir(a, sayfa: VBoxContainer) -> void:
 	var tg := 0
 	for g in gelir:
 		tg += int(g[1])
-	var tm: int = K.gunluk_maas() + pay
+	var tm: int = K.gunluk_maas() + pay - mini(0, fark if absi(fark) > 1 else 0)
 	var en := 1
 	for g in gelir + gider:
 		en = maxi(en, absi(int(g[1])))
@@ -465,6 +471,22 @@ static func _cubuk_satir(a, sayfa: VBoxContainer, ad: String, deger: int, en: in
 	d.add_theme_color_override("font_color", renk)
 	h.add_child(d)
 
+## 0.65: tahtın özeti; ayrıntı ve kararlar a._taht_penceresi'nde
+static func _taht(a, sayfa: VBoxContainer) -> void:
+	var K = Kampanya
+	var T = K.Yonetim
+	var d: Dictionary = T.durum()
+	var g := _izgara(a, sayfa)
+	if not d["kuruldu"]:
+		var v0 := _kart(a, _hucre(g), Ikon.kutu("krallik", a.u * 0.7), "Tahtın boş", "Adını, başkentini ve yönetimini seç", [["Tahtını kur", func(): a._taht_kur()]])
+		_kucuk(a, v0, "Kurana kadar krallığın yönetim etkisi olmadan sürer.")
+		return
+	var v := _kart(a, _hucre(g), Ikon.kutu("krallik", a.u * 0.7), T.BICIMLER[d["bicim"]]["ad"], "Başkent %s · meşruiyet %d/100" % [d["baskent"] if d["baskent"] != "" else "yok", roundi(d["mesruiyet"])], [["Taht ve kanunlar", func(): a._taht_penceresi()]])
+	if T.secim_kalan() >= 0:
+		_kucuk(a, v, "Seçime %d gün · gücün %d, rakibin %d" % [T.secim_kalan(), roundi(T.secim_gucu()), roundi(T.rakip_gucu())])
+	elif int(d["tac"]) == 0:
+		_kucuk(a, v, "Henüz taç giymedin.")
+
 static func _krallik(a, sayfa: VBoxContainer) -> void:
 	var K = Kampanya
 	var u: float = a.u
@@ -482,6 +504,8 @@ static func _krallik(a, sayfa: VBoxContainer) -> void:
 	var kd: Dictionary = K.kr(k)
 	Ansiklopedi._ust(a, sayfa, Arma.yeni(k, u * 1.3), kd["ad"], a._statu_metni(), kd["renk"].lightened(0.45))
 	var topr: Array = K.yerlesimler.filter(func(y): return K.yer_krallik(y) == k)
+	if K.Yonetim.kral():
+		_taht(a, sayfa)
 	Ansiklopedi._satir(a, sayfa, "sehir", "Topraklar", "%d şehir · %d kale · %d köy" % [topr.filter(func(y): return y["tur"] == "sehir").size(),
 		topr.filter(func(y): return y["tur"] == "kale").size(), topr.filter(func(y): return y["tur"] == "koy").size()])
 	Ansiklopedi._satir(a, sayfa, "kalkan", "Toplam güç", str(int(K.krallik_gucu(k))))
