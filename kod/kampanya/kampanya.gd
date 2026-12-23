@@ -1128,7 +1128,7 @@ func haber(metin: String) -> void:
 # ---------------------------------------------------------------- otomatik çözüm
 
 ## İki ordu arasında savaşı hesaplar; kayıpları uygular. Kazanan a ise true.
-func otomatik_coz(a: Dictionary, b: Dictionary, b_carpan := 1.0) -> bool:
+func otomatik_coz(a: Dictionary, b: Dictionary, b_carpan := 1.0, oyuncunun := false) -> bool:
 	var ga := guc(a)
 	var gb := guc(b) * b_carpan
 	var ba := toplam(a["birlik"])
@@ -1136,7 +1136,8 @@ func otomatik_coz(a: Dictionary, b: Dictionary, b_carpan := 1.0) -> bool:
 	var tur := 0
 	# Her turda yukarı yuvarlamak küçük savaşta kaybı ikiye katlıyordu; oyuncunun savaşlarında kesirler birikir.
 	# Lordlar arası savaş aynı kalır: dünya dengesi 10.000 günlük simülasyonla buna göre ölçüldü.
-	var biriktir: bool = a["tur"] == "oyuncu" or b["tur"] == "oyuncu"
+	# oyuncunun: oyuncu ordusu lord ya da garnizon kılığında (sur savunması, isyan bastırma) dövüşüyorsa.
+	var biriktir: bool = oyuncunun or a["tur"] == "oyuncu" or b["tur"] == "oyuncu"
 	var artik := [0.0, 0.0]
 	while tur < 40:
 		tur += 1
@@ -3254,14 +3255,19 @@ func _krallik_yikildi(k: int) -> void:
 ## Kral, toprağı az lorduna gündelik verir: biat eden, paralı askerlikte aldığından yoksul kalmasın.
 const LORD_ODENEGI := 45
 
+## Büyük ordunun ödeneği paralı ücretiyle artar, buraya kadar.
+const ODENEK_UST := 70
+
+## Toprağın olağan vergisinin yarısı ödenekten düşer: her yeni toprak geliri artırır.
+## İsyan ve vergi kademesi hesaba girmez; ayaklanan ya da az vergi alan şehrin farkını kral ödemez.
 func lord_odenegi() -> int:
 	if statu != "vasal":
 		return 0
-	var t := 0
+	var t := 0.0
 	for y in yerlesimler:
 		if y["sahip"] == "Sen":
-			t += vergi_geliri(y)
-	return maxi(0, LORD_ODENEGI - t)
+			t += GELIR[y.tur] * (clampf(refah(y) / 4000.0, 0.4, 1.6) if y.tur == "sehir" else 1.0)
+	return maxi(0, clampi(parali_ucret(), LORD_ODENEGI, ODENEK_UST) - int(t * 0.5))
 
 ## Bağlı olduğun taçtan her gün gelen para
 func hizmet_ucreti() -> int:
@@ -4091,9 +4097,17 @@ func esya_sat(y: Dictionary, id: String) -> String:
 ## Yenilen ordudan çıkan altın. Çeteler yağmaladıklarını üstlerinde taşır: avlamak kaybı ve azığı karşılar.
 const GANIMET_ER := 6
 const GANIMET_HAYDUT := 11
+const GANIMET_CETE := 20  # çetenin ilk yirmi kişisi: büyük çete aynı boydaki lorddan zengin olmasın
+## Haydut gibi dolaşan ama yağma taşımayanlar: köy milisi, kervan koruması, ödül avcısı, bekçi, isyancı.
+const YAGMASIZ := ["soygun", "avci", "siginak_baskini", "ayaklanma", "eyalet_isyani", "taht"]
+
+func cete_mi(d: Dictionary) -> bool:
+	return d["tur"] == "haydut" and not YAGMASIZ.any(func(a): return d.has(a))
 
 func savas_ganimeti(d: Dictionary) -> int:
-	return int((20 + toplam(d["birlik"]) * (GANIMET_HAYDUT if d["tur"] == "haydut" else GANIMET_ER) + (150 if d["tur"] == "lord" else 0)) * ganimet_carpani())
+	var n: int = toplam(d["birlik"])
+	var er := n * GANIMET_ER + (mini(n, GANIMET_CETE) * (GANIMET_HAYDUT - GANIMET_ER) if cete_mi(d) else 0)
+	return int((20 + er + (150 if d["tur"] == "lord" else 0)) * ganimet_carpani())
 
 func ganimet_carpani() -> float:
 	return (1.0 + perk("ganimet")) * Gecmis.artis("ganimet") * Zafer.ganimet()
