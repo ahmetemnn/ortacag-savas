@@ -1,5 +1,14 @@
 # Devam noktası
 
+**0.99.0 · claude/0.99-surum-adayi → geliştirme dalı**
+
+- Özellikler donduruldu: 1.0'a kadar yalnız hata düzeltmesi.
+- Ayarlar → Hakkında: atıflar (simgeler CC BY 3.0), motor lisansı, gizlilik. Belgeler: [LISANSLAR.md](LISANSLAR.md), [GIZLILIK.md](GIZLILIK.md).
+- Web paketi Chromium'da: İngilizce, kayıt dışa ve içe aktarma çalıştı. iPhone'da denenmedi.
+- Açık riskler: telefonda kare hızı, ısınma ve pil ölçülmedi (0.97 yapılmadı); Mixamo koşulları mağaza başvurusundan önce yeniden okunmalı. Sıradaki: 1.0 son kabul ve web yayını.
+
+## Önceki devam noktası
+
 **0.98.0 · claude/0.98-kayit → geliştirme dalı**
 
 - Kayıt dosyasının sonunda sha256 imzası var; tek bit bozulsa ana dosya reddedilir ve yedek açılır. İmzasız eski kayıtlar da okunur.
@@ -8,8 +17,6 @@
 - Dosyaya aktarma ve dosyadan alma (`KayitAktar`); web'de tarayıcının kendi indirme ve dosya seçme yolu. iPhone'da denenmedi.
 - `araclar/kayitlar`: 0.28, 0.38, 0.50, 0.60, 0.70, 0.80 ve 0.90'ın kendi koduyla 45 gün oynanıp kaydedilmiş 21 gerçek kayıt.
 - Test: `kayit_test` (100 döngü, 200 bozuk bayt, yarıda kesilme, yedek, aktarma, eski sürümler). 0.97 (cihaz ölçümü) telefon gerektirdiği için yapılmadı. Sıradaki: 0.99 dondurma, lisans, gizlilik.
-
-## Önceki devam noktası
 
 **0.96.0 · claude/0.96-ingilizce → geliştirme dalı**
 
