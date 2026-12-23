@@ -41,6 +41,7 @@ func _ready() -> void:
 	k.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	v.add_child(k)
 	_yazi = Label.new()
+	_yazi.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # rapor her dilde aynı
 	_yazi.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_yazi.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	k.add_child(_yazi)

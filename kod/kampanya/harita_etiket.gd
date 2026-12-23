@@ -63,6 +63,7 @@ func _draw() -> void:
 		var ad: String = y["ad"]
 		if not y.has("kesif_gunu"):
 			ad = "? " + ad
+		ad = Ceviri.y(ad)
 		var gw := f.get_string_size(ad, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var kr_ := u * (0.17 if not koy else 0.12)
 		var top := gw + kr_ * 2.6 + u * 0.2
@@ -85,7 +86,7 @@ func _draw() -> void:
 			draw_texture_rect(Ikon.doku("kalkan"), Rect2(alt + Vector2(u * 0.06, u * 0.03), Vector2(u * 0.24, u * 0.24)), false, Ikon.renk("kalkan"))
 			draw_string(gf, alt + Vector2(u * 0.34, u * 0.23), str(Kampanya.toplam(K.garnizon(y))), HORIZONTAL_ALIGNMENT_LEFT, -1, gs, Tema.YAZI)
 			draw_texture_rect(Ikon.doku("altin"), Rect2(alt + Vector2(u * 0.86, u * 0.03), Vector2(u * 0.24, u * 0.24)), false, Ikon.renk("altin"))
-			draw_string(gf, alt + Vector2(u * 1.14, u * 0.23), K.refah_adi(y), HORIZONTAL_ALIGNMENT_LEFT, -1, gs, Tema.YAZI)
+			draw_string(gf, alt + Vector2(u * 1.14, u * 0.23), Ceviri.y(K.refah_adi(y)), HORIZONTAL_ALIGNMENT_LEFT, -1, gs, Tema.YAZI)
 		if K.turnuva_var_mi(y):
 			draw_texture_rect(Ikon.doku("kupa"), Rect2(sol + Vector2(top + u * 0.04, 0), Vector2(yuk, yuk)), false, Tema.ALTIN_ACIK)
 	_kesif_ciz(h, alan, gf)
@@ -106,7 +107,7 @@ func _draw() -> void:
 			continue
 		var oy: bool = o["tur"] == "oyuncu"
 		var fs := int(u * 0.23)
-		var ad: String = "Sen" if oy else String(o["ad"])
+		var ad: String = Ceviri.y("Sen" if oy else String(o["ad"]))
 		var sayi := str(Kampanya.toplam(o["birlik"]))
 		var gw := gf.get_string_size(ad, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var sw := gf.get_string_size(sayi, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
@@ -161,6 +162,7 @@ func _nokta_yaz(h: HaritaSahne, alan: Rect2, gf: Font, q: Vector2, ad: String, f
 	var a := h.kamera.unproject_position(a3)
 	if not alan.has_point(a):
 		return
+	ad = Ceviri.y(ad)
 	var g := gf.get_string_size(ad, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var r := Rect2(a - Vector2(g * 0.5 + u * 0.08, fs), Vector2(g + u * 0.16, fs * 1.4))
 	if _dolu.any(func(q: Rect2): return q.intersects(r)):

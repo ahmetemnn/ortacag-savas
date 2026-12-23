@@ -52,7 +52,11 @@ func _yuvarlak(m: Vector2, r: float, aktif: bool, aktif_renk: Color) -> void:
 	draw_arc(m, r * 0.86, 0, TAU, 48, Color(Tema.ALTIN, 0.3), 1.0, true)
 
 func _baslik_yazi(metin: String, konum: Vector2, boyut: int, renk: Color, genislik: float) -> void:
+	metin = Ceviri.y(metin)
 	var f := Tema.baslik_fontu()
+	if Ceviri.ingilizce() and genislik > 0.0:
+		var en := f.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boyut).x
+		boyut = mini(boyut, maxi(8, int(boyut * genislik / maxf(1.0, en))))
 	draw_string_outline(f, konum, metin, HORIZONTAL_ALIGNMENT_CENTER, genislik, boyut, maxi(3, boyut / 6), Color(0, 0, 0, 0.75))
 	draw_string(f, konum, metin, HORIZONTAL_ALIGNMENT_CENTER, genislik, boyut, renk)
 
@@ -146,7 +150,11 @@ func _cift_halka(m: Vector2, r: float, can_oran: float, can_renk: Color, guc_ora
 	_yazi(etiket, m + Vector2(-r * 1.6, r + u * 0.17), int(u * 0.14), etiket_renk, HORIZONTAL_ALIGNMENT_CENTER, r * 3.2)
 
 func _yazi(metin: String, konum: Vector2, boyut: int, renk := Color.WHITE, hiza := HORIZONTAL_ALIGNMENT_LEFT, genislik := -1.0) -> void:
+	metin = Ceviri.y(metin)
 	var f := get_theme_default_font()
+	if Ceviri.ingilizce() and genislik > 0.0:  # İngilizcesi uzunsa kutusuna sığdır
+		var en := f.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boyut).x
+		boyut = mini(boyut, maxi(8, int(boyut * genislik / maxf(1.0, en))))
 	if Ayarlar.yazi_boyu > 1.0:  # büyük yazı: verilen genişliğe sığdığı kadar büyür
 		var buyuk := Tema.boy(boyut)
 		if genislik > 0.0:
@@ -329,6 +337,7 @@ func _draw() -> void:
 			return renkler[mini(t, 1)]
 		var parcalar := [[k[2], trk.call(k[3])], [" › ", Color(1, 1, 1, a)], [k[0], trk.call(k[1])]]
 		for p in parcalar:
+			p[0] = Ceviri.y(p[0])
 			var w := font.get_string_size(p[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 			x -= w
 			_yazi(p[0], Vector2(x, ky), fs, p[1])
