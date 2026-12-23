@@ -26,22 +26,49 @@ func _ready() -> void:
 	o.global_position.x += 3
 	s._process(0.05)
 	denetle(s.ders == 1, "Hareket")
+	for k in 4:
+		o.global_rotation.y += 0.3
+		s._process(0.05)
+	denetle(s.ders == 2, "Etrafa bakma")
 	sv.blok_baslat(Savasci.Yon.TEPE)
-	denetle(s.ders == 2, "Blok")
+	denetle(s.ders == 3, "Blok")
 	sv.blok_birak()
 	var rakip: Asker = s.dusman_birlikleri[0].uyeler[0]
 	denetle(not rakip.is_physics_processing(), "Eğitmen bekliyor")
+	denetle(o.at == null and not Dokunmatik.ornek.binek_gorunur, "Eğitimde at yok")
+	# Yanındaki eğitmen dersler bitmeden yıkılmaz
+	rakip.savasci.can = 1.0
+	rakip.savasci.darbe_al(sv, 500.0)
+	denetle(rakip.savasci.canli(), "Eğitmen ölmez")
+	for yon in [Savasci.Yon.TEPE, Savasci.Yon.TEPE, Savasci.Yon.SOL]:
+		o.son_kaydirmali = yon == Savasci.Yon.SOL
+		sv.saldiri_baslat(yon)
+		sv.saldiri_birak()
+		sv._process(1.0)
+		for k in 8:
+			sv._process(0.3)
+		denetle(s.ders == (4 if yon == Savasci.Yon.TEPE else 5), "Vuruş yönü %d" % yon)
+	sv.tekme()
+	denetle(s.ders == 6 and rakip.is_physics_processing() and s.dusman_birlikleri[0].emir == Birlik.Emir.SALDIR, "Tekmeden sonra düello başlar")
+	for k in 8:
+		sv._process(0.3)
 	rakip.global_position = o.global_position - o.global_basis.z * 1.2
 	var can := rakip.savasci.can
 	sv.saldiri_baslat(Savasci.Yon.TEPE)
 	sv.saldiri_birak()
 	sv._process(1.0)
-	denetle(s.ders == 3 and rakip.is_physics_processing() and s.dusman_birlikleri[0].emir == Birlik.Emir.SALDIR, "Düello başlar")
 	sv._process(1.0)
 	denetle(rakip.savasci.can < can, "Darbe hasarı")
-	denetle(s.ders == 4 and "tamam" in s.ders_metni(), "İsabet")
+	denetle(s.ders == Talim.SON and "tamam" in s.ders_metni(), "İsabet")
+	for i in Talim.SON:
+		denetle(Talim.metin(i, true) != "" and (Talim.dugme(i) in ["joystick", "bakis"] or DugmeDuzeni.ADLAR.has(Talim.dugme(i))), "adım %d düğme gösterir" % i)
 	s._bitir(true)
+	Ayarlar.blok_kilit = true
+	denetle("dokun" in Talim.metin(2, true) and not "basılı" in Talim.metin(2, true), "Kilitli blok metni")
+	Ayarlar.blok_kilit = false
+	Dokunmatik.ornek.blok_tutuluyor = true
 	s.baslat()
+	denetle(not Dokunmatik.ornek.blok_tutuluyor, "Blok yeni talime taşınmaz")
 	denetle(s.ders == 0 and Kampanya.altin == once and Kampanya.bekleyen_savas.is_empty(), "Yeniden başlat")
 	print("TALİM · %d denetim · %d hata" % [sayi, hata])
 	get_tree().quit(1 if hata else 0)

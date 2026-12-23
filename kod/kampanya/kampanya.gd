@@ -3445,6 +3445,7 @@ func baris_teklif(k: int, harac_ode: bool) -> String:
 
 ## Oyuncu bir orduyu yendi: ilişkiler ve savaş yorgunluğu değişir.
 func oyuncu_yendi(d: Dictionary) -> void:
+	Rehber.oldu("zafer")
 	Yoldas.oldu("zafer", 1.0 if d["tur"] == "lord" else 0.4)
 	Kesif.komutan_tanindi(d)
 	Hafiza.yendin(d)

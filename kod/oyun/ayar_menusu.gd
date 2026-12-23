@@ -26,7 +26,8 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var b := get_viewport().get_visible_rect().size
 	_u = DugmeDuzeni.birim(b)
-	var yazi := int(_u * 0.2)
+	Tema.olustur(GuvenliAlan.arayuz_birimi(b))
+	var yazi := Tema.boy(_u * 0.2)
 
 	var perde := ColorRect.new()
 	perde.color = Color(0, 0, 0, 0.55)
@@ -105,6 +106,20 @@ func _ready() -> void:
 	yerler.custom_minimum_size = Vector2(_u * 2.4, _u * 0.55)
 	yerler.pressed.connect(func(): add_child(DugmeYerlesimi.new()))
 	_satir("Düğmelerin yeri").add_child(yerler)
+	_bolum("Görme ve kolaylık")
+	_kaydirici("Yazı boyu (yeni açılan ekranda)", "yazi_boyu", 1.0, 1.3, 0.1, "%d%%", 100.0)
+	_kademe("Renkler", "renk_paleti", ["Olağan", "Kırmızı-yeşil", "Mavi-sarı"])
+	_secim("Taraf işaretleri (dost halka, düşman üçgen)", "takim_isareti")
+	_secim("Blok tek dokunuşla açılıp kapansın", "blok_kilit")
+	_secim("Hasarda ekran kızarması", "parlama")
+	var rehber := Button.new()
+	rehber.name = "RehberBasla"
+	rehber.text = "Baştan başlat"
+	rehber.custom_minimum_size = Vector2(_u * 1.8, _u * 0.55)
+	rehber.pressed.connect(func():
+		Ayarlar.ata("rehber_adim", 0)
+		rehber.text = "Haritada görünecek")
+	_satir("Harita rehberi").add_child(rehber)
 	_bolum("Grafik")
 	var profil := OptionButton.new()
 	profil.name = "GrafikProfili"
@@ -219,7 +234,7 @@ func _bolum(ad: String) -> void:
 	var l := Label.new()
 	l.text = Turkce.buyuk(ad)
 	l.add_theme_color_override("font_color", Color(0.95, 0.75, 0.4))
-	l.add_theme_font_size_override("font_size", int(_u * 0.22))
+	l.add_theme_font_size_override("font_size", Tema.boy(_u * 0.22))
 	_kutu.add_child(l)
 	var ayrac := HSeparator.new()
 	_kutu.add_child(ayrac)

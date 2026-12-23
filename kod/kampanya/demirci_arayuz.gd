@@ -80,7 +80,7 @@ static func _secim(a: HaritaArayuz, ic: Control, baslik: String, l: Array, anaht
 	var ad := Label.new()
 	ad.text = baslik
 	ad.custom_minimum_size.x = a.u * 2.0
-	ad.add_theme_font_size_override("font_size", int(a.u * 0.27))
+	ad.add_theme_font_size_override("font_size", Tema.boy(a.u * 0.27))
 	ad.add_theme_color_override("font_color", Tema.SOLUK)
 	h.add_child(ad)
 	var f := HFlowContainer.new()
@@ -95,7 +95,7 @@ static func _secim(a: HaritaArayuz, ic: Control, baslik: String, l: Array, anaht
 		b.button_pressed = _t[anahtar] == x[0]
 		b.focus_mode = Control.FOCUS_NONE
 		b.custom_minimum_size = Vector2(0, a.u * 0.6)
-		b.add_theme_font_size_override("font_size", int(a.u * 0.24))
+		b.add_theme_font_size_override("font_size", Tema.boy(a.u * 0.24))
 		b.pressed.connect(func(): tazele.call(anahtar, x[0]))
 		f.add_child(b)
 
@@ -111,7 +111,7 @@ static func sonuc(a: HaritaArayuz, y: Dictionary, geri: Callable, id: String, on
 	l.text = x["ad"]
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.add_theme_font_override("font", Tema.baslik_fontu())
-	l.add_theme_font_size_override("font_size", int(a.u * 0.55))
+	l.add_theme_font_size_override("font_size", Tema.boy(a.u * 0.55))
 	l.add_theme_color_override("font_color", D.NITELIK_RENK[x["nitelik"]])
 	ic.add_child(l)
 	a._bos_satir(ic, "%s · %.1f kg\n%s" % [Esyalar.aciklama(id), Esyalar.agirlik(id), ["Usta yüzünü buruşturdu, bir şey demedi.", "İş görür. Türküsü yazılmaz.", "Usta başparmağıyla ağzını yokladı, başını salladı.", "Usta kendi mührünü vurmak istedi.", "Ocağın başındaki herkes işini bıraktı, baktı.", "Usta uzun süre sustu. Sonra önlüğünü çıkarıp astı."][x["nitelik"]]])

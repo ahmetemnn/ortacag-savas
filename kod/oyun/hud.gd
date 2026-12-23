@@ -12,8 +12,10 @@ var _kutular := {}
 var _kutu_u := 0.0
 var _skor_acik := false
 var _skor_alani := Rect2()
-const MUTTEFIK_RENK := Color("5a77a3")
-const DUSMAN_RENK := Color("a3473a")
+static var MUTTEFIK_RENK: Color:
+	get: return Tema.taraf_rengi(true)
+static var DUSMAN_RENK: Color:
+	get: return Tema.taraf_rengi(false)
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -145,6 +147,13 @@ func _cift_halka(m: Vector2, r: float, can_oran: float, can_renk: Color, guc_ora
 
 func _yazi(metin: String, konum: Vector2, boyut: int, renk := Color.WHITE, hiza := HORIZONTAL_ALIGNMENT_LEFT, genislik := -1.0) -> void:
 	var f := get_theme_default_font()
+	if Ayarlar.yazi_boyu > 1.0:  # büyük yazı: verilen genişliğe sığdığı kadar büyür
+		var buyuk := Tema.boy(boyut)
+		if genislik > 0.0:
+			var en := f.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, buyuk).x
+			if en > genislik:
+				buyuk = int(buyuk * genislik / en)
+		boyut = maxi(boyut, buyuk)
 	draw_string_outline(f, konum, metin, hiza, genislik, boyut, maxi(2, boyut / 7), Color(0, 0, 0, 0.6))
 	draw_string(f, konum, metin, hiza, genislik, boyut, renk)
 
@@ -200,7 +209,7 @@ func _draw() -> void:
 	var R := u * (0.62 if binik else 0.56)
 	var cm := DugmeDuzeni.alan("can", b).get_center()
 	var oran := o.can / o.azami_can
-	var can_renk := Color("9e3a2e").lerp(Color("6a9a4a"), oran)
+	var can_renk := Tema.can_rengi(oran)
 	var dor := o.dayaniklilik / Savasci.AZAMI_DAYANIKLILIK
 	var dr_renk := Color(0.85, 0.72, 0.38) if not o.yorgun() else Color(1.0, 0.4, 0.2, 0.6 + 0.4 * sin(Time.get_ticks_msec() / 1000.0 * 10.0))
 	var uc_oran := -1.0
@@ -239,6 +248,8 @@ func _draw() -> void:
 	if not s.bitti():
 		_sancaklar(s, u)
 		_can_cubuklari(s, u)
+		if Ayarlar.takim_isareti and not s.kurulum.has("t_takimlar"):
+			_takim_isaretleri(s, u)
 	if not s.kurulum.get("turnuva", false) and not g.komut_acik and Ayarlar.mini_harita > 0:
 		_mini_harita(s, u, DugmeDuzeni.alan("mini", b))
 
@@ -331,8 +342,8 @@ func _draw() -> void:
 	_kutu(ka, "normal", u)
 	_yazi("3. şahıs" if not s.oyuncu.ucuncu_sahis else "1. şahıs", ka.position + Vector2(0, ka.size.y * 0.65), int(u * 0.16), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, ka.size.x)
 
-	# Silah düğmesi
-	if not s.kurulum.get("turnuva", false):
+	# Silah düğmesi (eğitimde yok: dersler kılıçla)
+	if not s.kurulum.get("turnuva", false) and not s.kurulum.get("egitim", false):
 		var sl := g.silah_alani()
 		_kutu(sl, "secili" if s.oyuncu.yay_elde else "normal", u)
 		_yazi("Kılıç" if s.oyuncu.yay_elde else "Menzil", sl.position + Vector2(0, sl.size.y * 0.45), int(u * 0.17), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, sl.size.x)
@@ -416,6 +427,7 @@ func _draw() -> void:
 
 	if s.savasiyor() and s.kurulum.get("egitim", false):
 		var bolge := Rect2(b.x * 0.18, b.y * 0.21, b.x * 0.64, u * 0.56)
+		_talim_isareti(g, u, Talim.dugme(s.ders))
 		draw_rect(bolge, Color(0.05, 0.04, 0.03, 0.85))
 		_yazi(s.ders_metni(), bolge.position + Vector2(0, u * 0.38), int(u * 0.26), Tema.ALTIN_ACIK, HORIZONTAL_ALIGNMENT_CENTER, bolge.size.x)
 	elif s.duyuru_suresi > 0.0 and s.duyuru != "":
@@ -441,7 +453,7 @@ func _draw() -> void:
 		_baslik_yazi(str(n) if n > 0 else "Savaş!", Vector2(0, b.y * 0.4), int(u * 0.75), Tema.ALTIN_ACIK, b.x)
 		var ipucu := "Darbe gelmeden hemen önce blok yap. Kusursuz blok, hızlı karşı saldırı fırsatı verir."
 		if s.kurulum.get("egitim", false):
-			ipucu = "Önce yürü ve blok yap. Rakibin ilk saldırıdan sonra harekete geçer."
+			ipucu = "Ekrandaki parlak halkayı izle. Rakibin son derse kadar bekler."
 		elif s.kurulum.has("t_takimlar"):
 			if s.kurulum.get("t_cesit", "meydan") == "meydan":
 				ipucu = "Mavi takımdasın. " + ("Son iki takım tur atlar." if s.kurulum.t_gecen == 2 else "Finalde son ayakta kalan kazanır.")
@@ -468,7 +480,7 @@ func _draw() -> void:
 		_baslik_yazi(baslik, Vector2(0, pr.position.y + u * 0.95), int(u * 0.7), Tema.ALTIN_ACIK if s.kazandi or s.ok_sirasi() in [0, 1, 2] else Color(0.95, 0.45, 0.38), b.x)
 		var alt_m := "Öldürdüğün düşman: %d" % s.oldurulen
 		if s.kurulum.get("egitim", false):
-			alt_m = "Tamamlanan adım %d/4 · Kampanya kaydı değişmedi" % s.ders
+			alt_m = "Tamamlanan adım %d/%d · Kampanya kaydı değişmedi" % [s.ders, Talim.SON]
 		if s.kurulum.has("t_takimlar"):
 			alt_m = "%s  ·  %s  ·  %d rakip eledin" % [s.kurulum.tur_adi, s.kurulum.t_set_adi, s.oldurulen]
 			if s.kazandi:
@@ -533,8 +545,8 @@ func _isaretler(m: Vector2, r: float, u: float) -> void:
 func _kenar_kizilligi(b: Vector2, o: Savasci) -> void:
 	var dusuk := 0.0
 	if o.canli():
-		dusuk = clampf(1.0 - o.can / o.azami_can / 0.35, 0.0, 1.0) * (0.25 + 0.1 * sin(Time.get_ticks_msec() / 1000.0 * 4.0))
-	var a := maxf(_kirmizi * 0.7, dusuk)
+		dusuk = clampf(1.0 - o.can / o.azami_can / 0.35, 0.0, 1.0) * (0.25 + (0.1 * sin(Time.get_ticks_msec() / 1000.0 * 4.0) if Ayarlar.parlama else 0.0))
+	var a := maxf(_kirmizi * 0.7 if Ayarlar.parlama else 0.0, dusuk)
 	if a <= 0.01:
 		return
 	var k := minf(b.x, b.y) * 0.22
@@ -761,7 +773,10 @@ func _mini_harita(s: Savas, u: float, r: Rect2) -> void:
 					continue
 				var nk: Vector2 = donustur.call(uy.savasci.govde.global_position)
 				var rr := u * (0.055 if bl.tur == "suvari" else 0.04)
-				draw_circle(nk, rr, Color(renk, 0.5) if uy.savasci.kaciyor else renk)
+				if taraf == 1 and Ayarlar.takim_isareti:
+					_ucgen(nk, rr * 1.5, Color(renk, 0.5) if uy.savasci.kaciyor else renk)
+				else:
+					draw_circle(nk, rr, Color(renk, 0.5) if uy.savasci.kaciyor else renk)
 	# Oyuncu: sarı ok ucu, yukarı bakar
 	var ou := u * 0.13
 	draw_colored_polygon(PackedVector2Array([m + Vector2(0, -ou), m + Vector2(ou * 0.7, ou * 0.7), m + Vector2(0, ou * 0.3), m + Vector2(-ou * 0.7, ou * 0.7)]), Tema.ALTIN_ACIK)
@@ -837,8 +852,70 @@ func _can_cubuklari(s: Savas, u: float) -> void:
 			var cr := Rect2(e.x - w * 0.5, e.y, w, u * 0.06)
 			draw_rect(cr.grow(1.0), Color(0, 0, 0, 0.7))
 			var oran := sv.can / sv.azami_can
-			draw_rect(Rect2(cr.position, Vector2(cr.size.x * oran, cr.size.y)), Color("9e3a2e").lerp(Color("6a9a4a"), oran))
+			draw_rect(Rect2(cr.position, Vector2(cr.size.x * oran, cr.size.y)), Tema.can_rengi(oran))
 			sayac += 1
+
+func _ucgen(m: Vector2, r: float, renk: Color) -> void:
+	draw_colored_polygon(PackedVector2Array([m + Vector2(-r, -r), m + Vector2(r, -r), m + Vector2(0, r)]), renk)
+
+## Renge bakmadan taraf ayrımı: dostun üstünde halka, düşmanın üstünde üçgen (yakındaki en çok 40 asker).
+func _takim_isaretleri(s: Savas, u: float) -> void:
+	var kam := get_viewport().get_camera_3d()
+	if kam == null:
+		return
+	var ekran := Rect2(Vector2.ZERO, get_viewport_rect().size)
+	var sayac := 0
+	for taraf in 2:
+		for bl in (s.gorunen_dusman() if taraf == 0 else s.muttefik_birlikleri):
+			for uy in bl.uyeler:
+				if sayac >= 40:
+					return
+				if not is_instance_valid(uy) or not uy.savasci.canli():
+					continue
+				var sv: Savasci = uy.savasci
+				var p := sv.govde.global_position + Vector3.UP * (sv.govde_ust + 0.55)
+				var uz := p.distance_to(kam.global_position)
+				if uz > 28.0 or kam.is_position_behind(p):
+					continue
+				var e := kam.unproject_position(p)
+				if not ekran.has_point(e):
+					continue
+				var r := u * clampf(0.15 - uz * 0.003, 0.06, 0.14)
+				if taraf == 0:
+					_ucgen(e, r * 1.25, Color.BLACK)
+					_ucgen(e, r, Tema.harita_rengi(false))
+				else:
+					draw_arc(e, r, 0, TAU, 16, Color.BLACK, r * 0.75)
+					draw_arc(e, r, 0, TAU, 16, Tema.harita_rengi(true), r * 0.45)
+				sayac += 1
+
+## Eğitimde basılacak düğmenin çevresinde büyüyüp küçülen halka.
+func _talim_isareti(g: Dokunmatik, u: float, id: String) -> void:
+	if id == "" or not g.dokunmatik_mi():
+		return
+	var b := get_viewport_rect().size
+	var zaman := fmod(Time.get_ticks_msec() / 1000.0, 1.6) / 1.6
+	var m := Vector2.ZERO
+	var r := u
+	match id:
+		"joystick":
+			m = Vector2(b.x - u * 1.7 if Ayarlar.solak else u * 1.7, b.y - u * 1.7)
+			if g.joy_aktif:
+				return
+			_parmak(m + Vector2(0, -u * 0.8 * zaman), u)
+		"bakis":
+			m = Vector2(b.x * (0.36 if Ayarlar.solak else 0.64), b.y * 0.5)
+			_parmak(m + Vector2(lerpf(-u, u, zaman), 0), u)
+			return
+		_:
+			var a := DugmeDuzeni.alan(id, b)
+			m = a.get_center()
+			r = a.size.x * 0.5
+	draw_arc(m, r + u * 0.25 * zaman, 0, TAU, 48, Color(Tema.ALTIN_ACIK, 1.0 - zaman * 0.7), maxf(4.0, u * 0.06))
+
+func _parmak(p: Vector2, u: float) -> void:
+	draw_circle(p, u * 0.24, Color(Tema.ALTIN_ACIK, 0.75))
+	draw_arc(p, u * 0.32, 0, TAU, 24, Color(1, 1, 1, 0.8), maxf(2.0, u * 0.03))
 
 ## Takım numarası tek gerçek kaynak. Bir kişilik turda oyuncuya ait Birlik olmayabilir.
 func _arena_sayilari(s: Savas) -> Array[int]:

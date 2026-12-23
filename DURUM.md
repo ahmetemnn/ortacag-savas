@@ -1,5 +1,15 @@
 # Devam noktası
 
+**0.94.0 · claude/0.94-erisim → geliştirme dalı**
+
+- Ayarlar → Görme ve kolaylık: yazı boyu (%100-130), iki renk körlüğü paleti, taraf işaretleri (dost halka, düşman üçgen), tek dokunuşla blok, ekran kızarmasını kapatma.
+- Yazı boyu `Tema.boy()` üstünden geçer: küçük yazı büyür, başlık büyümez. Sığmayan pencere `_sigdir` ile küçülür. Yeni ekran yazılarında `int(u * …)` yerine `Tema.boy(u * …)` kullanılmalı.
+- Renkler `Tema.PALETLER`: KIRMIZI, YESIL, taraf_rengi, harita_rengi, can_rengi.
+- Eğitim 7 adım (`Talim`), basılacak düğmeyi parlak halkayla gösterir. Haritada ilk günlerin rehberi (`Rehber`, 6 iş); ilerleme Ayarlar'da, eski oyuncuya kendiliğinden açılmaz.
+- Test: `erisim_test`, `talim_test`. Telefonda ve renk körü bir oyuncuyla denenmedi. Sıradaki: 0.95 beta hazırlığı.
+
+## Önceki devam noktası
+
 **0.93.0 · claude/0.93-duzen → geliştirme dalı**
 
 - Savaş düğmelerinin yeri tek yerden gelir: `kod/oyuncu/dugme_duzeni.gd`. Solak ayna, düğme boyu (%80-120), mini harita boyu (kapalı/normal/büyük) ve sürüklenen yerler dokunma ile çizimde aynıdır.
@@ -7,8 +17,6 @@
 - `GuvenliAlan`: çentik payı. Web'de `viewport-fit=cover` ve `env(safe-area-inset-*)`, telefonda `get_display_safe_area`. Savaş, harita, şehir, ana menü ve karakter ekranı kullanır. Elle ek boşluk ayarı var.
 - Tablet: düğme ve pencere birimi genişlikle sınırlı.
 - Test: `duzen_test` (5 ekran, 3 çentik, 2 el, 3 boy, 3 mini harita). iPhone'da çentik payı denenmedi. Sıradaki: 0.94 erişilebilirlik ve rehberli eğitim.
-
-## Önceki devam noktası
 
 **0.92.0 · claude/0.92-denge → geliştirme dalı**
 

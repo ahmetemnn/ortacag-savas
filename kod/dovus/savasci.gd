@@ -234,6 +234,7 @@ var govde: Node3D  # konum ve yön için (CharacterBody3D)
 var binek: AtModeli = null
 ## Tekme: hasarı az ama bloğu deler, kalkanın arkasına saklanan rakibi sendeletir.
 var tekmeliyor := false
+var olmez := false  # eğitmen, düello dersine kadar yıkılmaz
 var _birakildi := false
 var _isabet_cozuldu := false
 var _sersem := 0.0
@@ -722,7 +723,7 @@ func kalkan_yipran(m: float) -> void:
 func darbe_al(saldiran: Savasci, miktar: float, sersem := -1.0) -> void:
 	if not canli():
 		return
-	can -= miktar
+	can = can - miktar if not olmez else maxf(1.0, can - miktar)
 	hasar_aldi.emit(saldiran, miktar)
 	if can <= 0.0:
 		can = 0.0

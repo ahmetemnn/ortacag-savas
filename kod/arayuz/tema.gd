@@ -11,14 +11,46 @@ const TABAN := 60.0
 const YOL := "res://arayuz/ortacag_tema.tres"
 const YAZI := Color(0.93, 0.88, 0.76)
 const SOLUK := Color(0.72, 0.66, 0.55)
-const KIRMIZI := Color(0.8, 0.36, 0.28)
-const YESIL := Color(0.58, 0.76, 0.44)
+## Renk paletleri: [kötü, iyi, dost, düşman, dolu can, boş can, haritada dost, haritada düşman].
+## Kırmızı-yeşil ve mavi-sarı renk körlüğünde de ayrılan çiftler; durum yalnız renkle anlatılmaz.
+const PALETLER := [
+	[Color(0.8, 0.36, 0.28), Color(0.58, 0.76, 0.44), Color("5a77a3"), Color("a3473a"), Color("6a9a4a"), Color("9e3a2e"), Color("74c4ff"), Color("fa8374")],
+	[Color(0.95, 0.5, 0.1), Color(0.42, 0.74, 0.96), Color("2f7fc4"), Color("d9730d"), Color("4a9fd8"), Color("d9730d"), Color("74c4ff"), Color("ff9a3c")],
+	[Color(0.9, 0.3, 0.32), Color(0.3, 0.8, 0.74), Color("1f8f86"), Color("b5303a"), Color("2f9f94"), Color("b5303a"), Color("5fe0d2"), Color("ff7d86")],
+]
+static var KIRMIZI: Color:
+	get: return _palet()[0]
+static var YESIL: Color:
+	get: return _palet()[1]
+
+static func _palet() -> Array:
+	return PALETLER[palet]
+
+static func taraf_rengi(dost: bool) -> Color:
+	return _palet()[2 if dost else 3]
+
+static func harita_rengi(dost: bool) -> Color:
+	return _palet()[6 if dost else 7]
+
+static func can_rengi(oran: float) -> Color:
+	return (_palet()[5] as Color).lerp(_palet()[4], oran)
+
+## Yazı boyu: küçük yazılar ayarlanan oranda büyür, zaten iri başlıklar neredeyse aynı kalır ki pencereler taşmasın.
+static func boy(px: float) -> int:
+	var k := yazi
+	if k <= 1.0 or _tema_u <= 0.0:
+		return int(px)
+	return int(px * lerpf(k, 1.0, clampf((px / _tema_u - 0.26) / 0.24, 0.0, 1.0)))
 
 static var _baslik_font: FontVariation
 static var _govde_font: FontFile
 static var _kalin_font: FontFile
 static var _tema: Theme
 static var _tema_u := 0.0
+static var _tema_yazi := 1.0
+# Ayarlar.uygula() yazar: bu sınıf tema kaynağıyla birlikte, Ayarlar'dan önce yüklenir.
+static var yazi := 1.0
+static var palet := 0
 
 # Kutular dokunun yalnız RID'sini kullanır: başvuru burada tutulmazsa doku bellekten atılır ve beyaz çizilir.
 static var _ahsap: Texture2D
@@ -87,21 +119,22 @@ static func _olcekle(kutu: StyleBox, o: float) -> StyleBox:
 	return k
 
 static func olustur(u: float) -> Theme:
-	if _tema != null and is_equal_approx(_tema_u, u):
+	if _tema != null and is_equal_approx(_tema_u, u) and _tema_yazi == yazi:
 		return _tema
+	_tema_u = u
+	_tema_yazi = yazi
 	var a := kaynak()
 	var t: Theme = a.duplicate()
 	var o := u / TABAN
 	govde_fontu()  # yedek yazı tipi bağlansın
-	t.default_font_size = int(a.default_font_size * o)
+	t.default_font_size = boy(a.default_font_size * o)
 	for tur in a.get_stylebox_type_list():
 		for ad in a.get_stylebox_list(tur):
 			t.set_stylebox(ad, tur, _olcekle(a.get_stylebox(ad, tur), o))
 	for tur in a.get_font_size_type_list():
 		for ad in a.get_font_size_list(tur):
-			t.set_font_size(ad, tur, int(a.get_font_size(ad, tur) * o))
+			t.set_font_size(ad, tur, boy(a.get_font_size(ad, tur) * o))
 	_tema = t
-	_tema_u = u
 	return t
 
 ## Başlık etiketi (Cinzel, altın)
@@ -109,7 +142,7 @@ static func baslik(metin: String, u: float, olcek := 0.5) -> Label:
 	var l := Label.new()
 	l.text = metin
 	l.add_theme_font_override("font", baslik_fontu())
-	l.add_theme_font_size_override("font_size", int(u * olcek))
+	l.add_theme_font_size_override("font_size", Tema.boy(u * olcek))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if olcek >= 0.45:
 		# Büyük pencere başlığı: parşömen şerit üstünde mürekkep

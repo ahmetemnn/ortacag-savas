@@ -1108,3 +1108,7 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 - Çentik payı iki yanda eşittir (büyük olan), telefon ters çevrilince arayüz kaymaz. iOS yatayda zaten iki yana eşit pay verir.
 - Tablet ayrımı en-boy oranıyla (1,62'nin altı) yapılır; web'de güvenilir dpi yoktur.
 - Kamera sütunu kısa ekranda ya da büyük düğmede yukarı kayar, yoksa can halkasıyla çakışır (`duzen_test` yakalar).
+
+### 0.94.0 · Erişilebilirlik
+- `Tema` tema kaynağıyla birlikte Ayarlar'dan önce yüklenir, bu yüzden Ayarlar'a başvuramaz; `Ayarlar.uygula()` değerleri `Tema.yazi` ve `Tema.palet` alanlarına yazar.
+- Başsız testlerde pencere kare (1600×1600) açılır ve tablet sayılır; arayüz ölçen test önce `get_window().size` vermeli.
