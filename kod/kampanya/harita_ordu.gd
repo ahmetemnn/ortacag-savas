@@ -58,8 +58,10 @@ func _model_kur() -> void:
 		for i in mi.mesh.get_surface_count():
 			var m = mi.get_active_material(i)
 			if m is StandardMaterial3D:
+				AskerGorsel._orm_bagla(m)
 				var d: StandardMaterial3D = m.duplicate()
-				d.albedo_color = Color.WHITE.lerp(_renk, 0.5)
+				d.albedo_color = Color.WHITE.lerp(_renk, 0.1 if _model_adi == "sovalye" else 0.5)
+				AskerGorsel._kumas_boya(d, _renk)
 				mi.set_surface_override_material(i, d)
 	oynatici = model.find_children("*", "AnimationPlayer", true, false)[0]
 	oynatici.add_animation_library("a", Anims.kutuphane)

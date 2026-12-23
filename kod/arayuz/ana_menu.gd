@@ -2,6 +2,7 @@ extends Node3D
 ## Ana menü: gün batımında canlı bir ordugâh (ateş başında oturan askerler, nöbetçiler,
 ## dalgalanan sancaklar) ve solda menü. Kayıt yuvaları, yeni kampanya, hızlı savaş, ayarlar.
 
+const KarakterOlustur := preload("res://kod/arayuz/karakter_olustur.gd")
 const ATES := Vector3(-14, 0, 31)
 const MERKEZ := Vector3(-13.0, 0.9, 32.5)
 
@@ -370,7 +371,15 @@ func _onay(soru: String, evet: Callable, hayir: Callable) -> void:
 	_dugme("Vazgeç", "", hayir)
 
 func _yeni_basla(y: int) -> void:
-	# Yuva ancak karakter tamamlanıp ilk kayıt doğrulanınca değişir.
+	_temizle()
+	_aciklama("Hemen oynamak ister misin, yoksa karakterini kendin mi kurarsın?")
+	for k in [["Hızlı başla", "Hazır karakter, doğrudan haritaya", true], ["Karakterini yarat", "Köken, geçmiş, yüz ve sancak seç", false]]:
+		_dugme(k[0], k[1], _karaktere_git.bind(y, k[2]))
+	_dugme("Geri", "", _yeni_sayfa)
+
+## Yuva ancak karakter tamamlanıp ilk kayıt doğrulanınca değişir.
+func _karaktere_git(y: int, hizli: bool) -> void:
+	KarakterOlustur.hizli = hizli
 	Kampanya.yuva = y
 	Kampanya.aktif = false
 	get_tree().change_scene_to_file("res://sahneler/karakter_olustur.tscn" if ResourceLoader.exists("res://sahneler/karakter_olustur.tscn") else "res://sahneler/harita.tscn")

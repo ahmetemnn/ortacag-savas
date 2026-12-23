@@ -1137,3 +1137,8 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 - Önce düz "Saldır" eşit savaşların 25/25'ini, "Tut" 0/15'ini kazanıyordu: tutan asker 4 m dışındaki komşusuna yardım etmiyor, düşman parça parça geliyordu.
 - `savas_olc.tscn` sayı verir, test değildir; değerler tohuma göre oynar, 8'den az savaşla karar verme.
 - Bot (120 gün, tek tohum): lord 22. günde kral olup çökerken artık 120. günde 3 yerli vasal. Bot görev ve turnuva oynamaz.
+
+### 1.4.0 · Görünüm
+- At ağı ve koşum `at_gorunum.gd` önbelleğinde paylaşılır. Örtü `_yuzey(z, açı, pay)` ile gövde kesitinden çıkar; yeni koşum parçaları da bunu kullanmalı.
+- `knight_0.png` kumaşı renksizdir: modeli doğrudan yükleyen her yer `AskerGorsel._orm_bagla` ve `_kumas_boya` çağırmalı.
+- 60 kişilik savaşın başında çizim çağrısı 652 → 491 (sunucu, yazılımsal çizim). Sekiz kültür hâlâ üç gövde modelini paylaşır.
