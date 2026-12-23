@@ -192,7 +192,7 @@ func devralinacak() -> Asker:
 ## Askerin bedenine geç: oyuncu onun yerinde, onun canıyla savaşa döner.
 func devral(a: Asker) -> void:
 	call_deferred("_interp_sifirla")
-	var oran := a.savasci.can / a.savasci.azami_can
+	var asker_cani := a.savasci.can  # onun canıyla: zırhının can payı her geçişte yeniden dolmaz
 	var konum := a.global_position
 	var yon := a.rotation.y
 	a.queue_free()
@@ -207,7 +207,7 @@ func devral(a: Asker) -> void:
 	kamera_modu(ucuncu_sahis)
 	if yay_elde:
 		yay_kus(false)
-	savasci.dirilt(savasci.azami_can * oran)
+	savasci.dirilt(minf(asker_cani, savasci.azami_can))
 	gorsel._anim = ""
 	gorsel._onceki_durum = -1
 	bildir("Bir askerinin yerine geçtin", Color(0.6, 0.85, 1.0))

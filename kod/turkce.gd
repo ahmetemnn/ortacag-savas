@@ -20,7 +20,7 @@ static func ek(ad: String, hal: String) -> String:
 	var son := k.right(1)
 	var sesli := "aâeıiîoöuûü".contains(son)
 	# Tamlama biçimindeki yer adları (… Kalesi, … Pazarı) araya n alır
-	var tamlama := sesli and k.contains(" ") and "ıiuü".contains(son) and not k.ends_with("köprü") and not k.ends_with("kuyu")
+	var tamlama := sesli and k.contains(" ") and "ıiuü".contains(son) and not k.ends_with("köprü") and not k.ends_with("kuyu") and not k.ends_with(" banu")
 	var sert := "çfhkpsşt".contains(son)
 	match hal:
 		"i": return ad + "'" + (("n" if tamlama else "y") if sesli else "") + dar

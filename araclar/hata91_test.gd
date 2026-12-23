@@ -30,7 +30,7 @@ func _ready() -> void:
 func _turkce() -> void:
 	denetle(Turkce.buyuk("klan reisi") == "KLAN REİSİ" and Turkce.buyuk("ışık") == "IŞIK", "büyük harf")
 	for x in [["Zahrun", "i", "Zahrun'u"], ["Zahrun", "e", "Zahrun'a"], ["Drakmor", "in", "Drakmor'un"], ["Aldrenhal", "den", "Aldrenhal'dan"], ["Ilwen", "i", "Ilwen'i"], ["Kurultay Kalesi", "i", "Kurultay Kalesi'ni"],
-			["Kurultay Kalesi", "den", "Kurultay Kalesi'nden"], ["Sereth", "de", "Sereth'te"], ["Halvenia", "e", "Halvenia'ya"], ["Taş Köprü", "i", "Taş Köprü'yü"], ["Halvenia", "in", "Halvenia'nın"], ["Karvhal", "i", "Karvhal'ı"]]:
+			["Kurultay Kalesi", "den", "Kurultay Kalesi'nden"], ["Sereth", "de", "Sereth'te"], ["Halvenia", "e", "Halvenia'ya"], ["Taş Köprü", "i", "Taş Köprü'yü"], ["Layla Banu", "i", "Layla Banu'yu"], ["Halvenia", "in", "Halvenia'nın"], ["Karvhal", "i", "Karvhal'ı"]]:
 		denetle(Turkce.ek(x[0], x[1]) == x[2], "ek %s (%s)" % [Turkce.ek(x[0], x[1]), x[2]])
 
 func _surlu(k: int) -> Dictionary:
@@ -45,6 +45,31 @@ func _kampanya() -> void:
 		denetle(s.get("oyuncu", {}) == K.oyuncu_gelisimi(), "kurulum oyuncunun gelişimini taşır")
 	var ks: Dictionary = K.kusatma_kurulumu(kl)
 	denetle(ks["d_kultur"] == 3 and ks["d_renk2"] == K.kr(3)["renk2"] and ks["m_kultur"] == K.kultur(K.oyuncu()), "kuşatmada kıyafetler kendi krallığının")
+	# Seçilen silah elinde başlar; en iyi eşya bile tek vuruşta öldürmez
+	var eski: int = Ayarlar.oyuncu_silah
+	for i in Ayarlar.SILAH_SINIFLARI.size():
+		Ayarlar.oyuncu_silah = i
+		K.yeni_oyun("parali", -1, false)
+		denetle(Esyalar.tur(K.kusanilan["silah1"]) == K.SILAH_YETENEGI[Ayarlar.SILAH_SINIFLARI[i]] and K.oyuncu_gelisimi()["hasar"] > 0.95, "başlangıç silahı " + Ayarlar.SILAH_SINIFLARI[i])
+	Ayarlar.oyuncu_silah = Ayarlar.SILAH_SINIFLARI.find("kilic")
+	K.yeni_oyun("lord", 0, false)
+	var bas_h: float = K.oyuncu_gelisimi()["hasar"]
+	for a in K.YETENEKLER:
+		K.yetenek[a] = 150
+	for a in K.OZELLIKLER:
+		K.ozellik[a] = 10
+	K.kusanilan["silah1"] = "efsanevi_kilic#5"
+	K.kusanilan["govde"] = "levha_zirh#5"
+	var en: Dictionary = K.oyuncu_gelisimi()
+	denetle(en["hasar"] > bas_h * 1.35 and en["hasar"] * 40.0 < 95.0, "azalan getiri: hasar %.2f → %.2f" % [bas_h, en["hasar"]])
+	Ayarlar.oyuncu_silah = eski
+	# Vasallıktan kalma düşmanlık yeni tahta taşınmaz
+	K.yeni_oyun("tuccar", -1, false)
+	K.kisisel_dusman = [3]
+	K.statu = "vasal"
+	K.oyuncu_krallik = 2
+	K.krallik_kur("Deneme")
+	denetle(not K.savasta(3, K.OYUNCU_K), "eski düşmanlık canlanmaz")
 	# Yenilen dost yere çekilir (tüccardan vasal olan)
 	K.yeni_oyun("tuccar", -1, false)
 	K.statu = "vasal"
