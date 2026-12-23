@@ -13,6 +13,7 @@ var kalite := 1              # 0 düşük, 1 orta, 2 yüksek
 var cozunurluk := 1.0        # 3B görüntü ölçeği (0.5 - 1.0)
 var cimen := 1.0             # çimen yoğunluğu (0 - 1.5)
 var golgeler := true
+var muzik := 0.7             # müzik düzeyi (0 - 1), ana sesin altında
 var ses := 0.8               # ana ses (0 - 1)
 var fps_goster := true
 var kare_siniri := 0
@@ -76,7 +77,7 @@ func silah_indisi() -> int:
 	return oyuncu_silah if oyuncu_silah >= 0 and oyuncu_silah < SILAH_SINIFLARI.size() else 0
 
 
-const ALANLAR := ["hassasiyet", "dikey_ters", "kalite", "cozunurluk", "cimen", "golgeler", "ses",
+const ALANLAR := ["hassasiyet", "dikey_ters", "kalite", "cozunurluk", "cimen", "golgeler", "ses", "muzik",
 	"fps_goster", "kare_siniri", "otomatik_olcek", "asker_sayisi", "titresim", "kamera_sarsinti", "kolay_kontrol", "oyuncu_silah",
 	"kan_efekti", "kivilcim", "hasar_yonu", "dost_atesi", "menzilli_silah", "binek_turu", "zorluk", "taktik_yavas",
 	"solak", "dugme_boyu", "dugme_yerleri", "mini_harita", "kenar_payi",

@@ -4,6 +4,7 @@ extends PanelContainer
 
 const BOLUMLER := [
 	["Gizlilik", "Oyun hesap istemez, reklam göstermez, izleme yapmaz ve hiçbir yere veri göndermez. Kayıtların, ayarların ve hata raporun yalnız bu cihazda durur. Raporu ya da kayıt dosyasını ancak sen dışarı çıkarırsın. Sayfayı sunan GitHub Pages, her web sitesi gibi bağlantı kayıtları tutabilir."],
+	["Sesler ve müzik", "OpenGameArt yapımcıları, hepsi CC0: RandomMind (müzikler), StarNinjas, HaelDB, rubberduck, artisticdude, TinyWorlds, thebardofblasphemy, ezduzziteh, eXpl0it3r, yd. Kırpıldı ve düzeyleri değiştirildi."],
 	["Simgeler", "game-icons.net yapımcıları (Lorc, Delapouite ve katkı verenler), CC BY 3.0. Renkleri değiştirildi.\ncreativecommons.org/licenses/by/3.0"],
 	["Karakterler ve hareketler", "Adobe Mixamo"],
 	["At modeli", "Quaternius, CC0"],

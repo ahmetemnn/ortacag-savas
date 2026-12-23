@@ -1,5 +1,4 @@
 extends Node
-const OM := preload("res://kod/oyun/ortam_muzik.gd")
 var sayi := 0
 var hata := 0
 func d(ok: bool, ad: String) -> void:
@@ -9,15 +8,25 @@ func d(ok: bool, ad: String) -> void:
 		printerr("BAŞARISIZ · ", ad)
 func _ready() -> void:
 	Ses.set_process(false)
-	d(Ses._katmanlar.size() == 2 and Ses._donguler.size() == 6, "iki katman, altı önbellek")
-	var bellek := 0
+	d(Ses._katmanlar.size() == 2 and Ses._donguler.size() == Ses.ORTAM_TURLERI.size(), "iki katman, ortam önbelleği")
 	for ad in Ses._donguler:
-		var akis: AudioStreamWAV = Ses._donguler[ad]
-		var kaynak := OM.ortam(ad.trim_prefix("ortam_")) if ad.begins_with("ortam_") else OM.muzik(ad.trim_prefix("muzik_"))
-		d(akis.data == kaynak.data and akis.mix_rate == kaynak.mix_rate, ad + " çevrimdışı birebir PCM")
-		d(akis.loop_mode == AudioStreamWAV.LOOP_FORWARD and akis.loop_end == akis.data.size() / 2, ad + " döngü")
-		bellek += akis.data.size()
-	d(bellek <= 1600000, "PCM bellek sınırı")
+		var akis = Ses._donguler[ad]
+		d(akis != null and (akis.loop if akis is AudioStreamOggVorbis else akis.loop_mode == AudioStreamWAV.LOOP_FORWARD), ad + " döngü")
+	for ad in Ses.EFEKTLER:
+		d(Ses._akislar[ad].size() == Ses.EFEKTLER[ad].size() and not Ses._akislar[ad].is_empty(), ad + " efekti yüklü")
+	for tur in Ses.MUZIKLER:
+		for f in Ses.MUZIKLER[tur]:
+			var a: AudioStream = Ses._yukle(f)
+			d(a != null and a.get_length() > 60.0 and a.get_length() < 260.0, "%s gerçek uzunlukta parça" % f)
+	Ses._calanlar[1] = "sakin"
+	Ses._parca["sakin"] = [0, 12.0]
+	Ses._parca_bitti()
+	d(Ses._parca["sakin"] == [1, 0.0] and Ses._katmanlar[1].stream != null, "parça bitince sıradaki başlar")
+	Ses._calanlar[1] = ""
+	Ses.sehirde = true
+	Ses.ortam_muzik("sehir", "sakin")
+	d(Ses._hedefler[1] == "sehir", "şehirde yol müziğine dönülmez")
+	Ses.sehirde = false
 	Ses.ortam_muzik("kamp", "sakin")
 	Ses._process(0.1)
 	Ses._process(Ses.GECIS_SN)
@@ -33,7 +42,7 @@ func _ready() -> void:
 	Ses._process(Ses.GECIS_SN / 2.0)
 	d(Ses._calanlar == ["pazar", "savas"] and Ses._agirliklar == [0.0, 0.0], "son istek sessizde")
 	Ses._process(Ses.GECIS_SN)
-	d(Ses._katmanlar[0].stream == Ses._donguler["ortam_pazar"] and is_equal_approx(Ses._katmanlar[1].volume_db, Ses.MUZIK_DB), "önbellek ve kazanç")
+	d(Ses._katmanlar[0].stream == Ses._donguler["ortam_pazar"] and absf(Ses._katmanlar[1].volume_db - Ses.MUZIK_DB - linear_to_db(Ayarlar.muzik)) < 0.01, "önbellek ve kazanç")
 	Ses.ortam_muzik("?", "?")
 	Ses._process(Ses.GECIS_SN)
 	d(Ses._calanlar == ["", ""] and Ses._katmanlar[0].stream == null, "geçersiz hedef sessizlik")

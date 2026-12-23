@@ -23,7 +23,7 @@ func _ready() -> void:
 			var h := hash(a.data)
 			d(not hashler.has(h), "ayrı örnek")
 			hashler[h] = true
-		d(Ses._akislar["temas_" + m].size() == 2, "havuz kaynağı")
+		d(Ses._akislar["temas_" + m].size() == 3, "havuz kaynağı")
 	d(T.uret("?", 0) == null and T.efekt("?", "ok_yer") == "ok_yer", "fallback")
 	var eski := Kampanya.kusanilan.duplicate(true)
 	Kampanya.kusanilan = {"govde": "zincir_gomlek", "bas": "kece_baslik", "eldiven": "levha_eldiven", "bacak": "deri_cizme"}

@@ -96,6 +96,7 @@ func _ready() -> void:
 	arayuz = SehirArayuz.new()
 	arayuz.sahne = self
 	katman.add_child(arayuz)
+	Ses.sehirde = true
 	Ses.ortam_muzik("sehir", "sakin")
 	K.pazar_hazirla(y)
 
@@ -828,10 +829,14 @@ func sadaka_ver() -> String:
 		K.iliski_degistir(k, 1)
 	return ""
 
+func _exit_tree() -> void:
+	Ses.sehirde = false
+
 func cik() -> void:
 	if _cikiyor:
 		return
 	_cikiyor = true
 	Kampanya.kaydet()
+	Ses.sehirde = false
 	Ses.ortam_muzik("", "sakin")
 	get_tree().change_scene_to_file(HARITA)

@@ -2,17 +2,23 @@ extends Node
 ## Ses yöneticisi (autoload: Ses).
 ## Efektleri önceden yükler, 3D konumlu ses için bir oynatıcı havuzu tutar ve
 ## her çalışta rastgele varyant + hafif perde farkı seçer ki tekrar eden sesler bıktırmasın.
-## Ses dosyaları araclar/ses_uret.py ile sentezlenir.
+## 1.3: gerçek kayıtlar (CC0, kaynaklar assets/ses/KAYNAK.md); boru, yay, ok ve rüzgâr araclar/ses_uret.py ile sentezlenir.
 
-const KLASOR := "res://assets/ses/%s.wav"
+const KLASOR := "res://assets/ses/%s"
 
 ## ad -> varyant dosyaları
 const Temas := preload("res://kod/oyun/temas_sesi.gd")
 const EFEKTLER := {
-	"temas_tahta": [], "temas_deri": [], "temas_zincir": [], "temas_levha": [], "temas_tas": [],
-	"savur": ["savur1", "savur2", "savur3"],
-	"celik": ["celik1", "celik2", "celik3"],
+	"temas_tahta": ["temas_tahta1", "temas_tahta2", "temas_tahta3"], "temas_deri": ["temas_deri1", "temas_deri2", "temas_deri3"],
+	"temas_zincir": ["temas_zincir1", "temas_zincir2", "temas_zincir3"], "temas_levha": ["temas_levha1", "temas_levha2", "temas_levha3"],
+	"temas_tas": ["temas_tas1", "temas_tas2", "temas_tas3"],
+	"savur": ["savur1", "savur2", "savur3", "savur4", "savur5"],
+	"celik": ["celik1", "celik2", "celik3", "celik4", "celik5"],
 	"darbe": ["darbe1", "darbe2", "darbe3"],
+	"bagir": ["bagir1", "bagir2", "bagir3", "bagir4", "bagir5", "bagir6"],
+	"aci": ["aci1", "aci2", "aci3", "aci4", "aci5"],
+	"olum": ["olum1", "olum2", "olum3", "olum4", "olum5"],
+	"hucum": ["hucum"], "alkis": ["alkis"],
 	"dusme": ["dusme1", "dusme2"],
 	"yay": ["yay1", "yay2"],
 	"ok_vizilti": ["ok_vizilti"],
@@ -21,27 +27,31 @@ const EFEKTLER := {
 	"ok_kalkan": ["ok_kalkan"],
 	"boru": ["boru"],
 	"zafer": ["zafer"],
-	"toynak": ["toynak1", "toynak2", "toynak3"],
+	"toynak": ["toynak1", "toynak2", "toynak3", "toynak4"],
 	"yenilgi": ["yenilgi"],
 }
 
 ## Efekt başına ses seviyesi (dB)
 const SEVIYE := {
-	"temas_tahta": -3.0, "temas_deri": -3.0, "temas_zincir": -5.0, "temas_levha": -3.0, "temas_tas": -6.0,
-	"savur": -6.0, "celik": -3.0, "darbe": -2.0, "dusme": -5.0,
+	"temas_tahta": -5.0, "temas_deri": -5.0, "temas_zincir": -6.0, "temas_levha": -6.0, "temas_tas": -6.0,
+	"savur": -8.0, "celik": -6.5, "darbe": -4.0, "dusme": -5.0,
 	"yay": -6.0, "ok_vizilti": -4.0, "ok_beden": -3.0, "ok_yer": -9.0, "ok_kalkan": -3.0,
+	"bagir": -9.0, "aci": -9.0, "olum": -7.0, "hucum": -8.0, "alkis": -10.0,
 	"boru": -4.0, "toynak": -7.0, "zafer": -3.0, "yenilgi": -3.0,
 }
 
 const Denge := preload("res://kod/oyun/ses_dengesi.gd")
 const HAVUZ_3D := 24
-const ORTAM_TURLERI := ["sehir", "pazar", "kamp"]
-const MUZIK_TURLERI := ["sakin", "savas", "gerilim"]
-const ORTAM_DB := -22.0
-const MUZIK_DB := -26.0
+const ORTAM_TURLERI := ["sehir", "pazar", "kamp", "han", "arena"]
+const ORTAM_DOSYASI := {"sehir": ["kalabalik", -12.0], "pazar": ["kalabalik", -5.0], "arena": ["kalabalik", 0.0], "kamp": ["ortam_kamp", 0.0], "han": ["ortam_han", 0.0]}  # [dosya, ek dB]
+## Tür başına parçalar sırayla çalar; tür değişince kaldığı yer hatırlanır.
+const MUZIKLER := {"sakin": ["muzik_yol1", "muzik_yol2"], "sehir": ["muzik_sehir1", "muzik_sehir2"], "savas": ["muzik_savas1"], "gerilim": ["muzik_gerilim1"], "senlik": ["muzik_senlik1"]}
+const ORTAM_DB := -20.0
+const MUZIK_DB := -5.0
 const GECIS_SN := 0.65
-## Altı önceden sentezlenmiş mono akış; sahne geçişinde DSP yok.
-var _donguler := {}
+var _donguler := {}  # "ortam_<tür>" -> akış
+var _parca := {}  # müzik türü -> [sıradaki parça, saniye]
+var _insan_son := -1000
 var _katmanlar: Array[AudioStreamPlayer] = []
 var _hedefler: Array[String] = ["", ""]
 var _calanlar: Array[String] = ["", ""]
@@ -65,12 +75,9 @@ func _ready() -> void:
 	for ad in EFEKTLER:
 		var liste: Array[AudioStream] = []
 		for dosya in EFEKTLER[ad]:
-			var a: AudioStream = load(KLASOR % dosya)
+			var a := _yukle(dosya)
 			if a != null:
 				liste.append(a)
-		if ad.begins_with("temas_"):
-			for i in 2:
-				liste.append(Temas.uret(ad.trim_prefix("temas_"), i))
 		_akislar[ad] = liste
 	_telefon = OS.has_feature("web") or OS.has_feature("mobile")
 	_havuz_boy = 10 if _telefon else HAVUZ_3D
@@ -90,52 +97,87 @@ func _ready() -> void:
 	_arayuz = AudioStreamPlayer.new()
 	add_child(_arayuz)
 	_ruzgar = _dongu("ruzgar", -16.0)
-	_ugultu = _dongu("savas_ugultusu", -80.0)
+	_ugultu = _dongu("kalabalik", -80.0)
+	_ugultu.pitch_scale = 0.8  # uzaktan boğuk gelsin
+	for tur in ORTAM_TURLERI:
+		_donguler["ortam_" + tur] = _dongulu(ORTAM_DOSYASI[tur][0])
 	for i in 2:
-		var turler := ORTAM_TURLERI if i == 0 else MUZIK_TURLERI
-		var onek := "ortam_" if i == 0 else "muzik_"
-		for tur in turler:
-			var akis := load(KLASOR % (onek + tur)) as AudioStreamWAV
-			if akis != null:
-				akis = akis.duplicate()
-				akis.loop_mode = AudioStreamWAV.LOOP_FORWARD
-				akis.loop_begin = 0
-				akis.loop_end = int(round(akis.get_length() * akis.mix_rate))
-				_donguler[onek + tur] = akis
 		var p := AudioStreamPlayer.new()
 		p.volume_db = -80.0
 		add_child(p)
 		_katmanlar.append(p)
+	_katmanlar[1].finished.connect(_parca_bitti)
+
+func _yukle(dosya: String) -> AudioStream:
+	for uzanti in [".ogg", ".wav"]:
+		var yol := KLASOR % (dosya + uzanti)
+		if ResourceLoader.exists(yol):
+			return load(yol)
+	push_warning(dosya)
+	return null
+
+func _dongulu(dosya: String) -> AudioStream:
+	var a := _yukle(dosya)
+	if a == null:
+		return null
+	a = a.duplicate()
+	if a is AudioStreamWAV:
+		a.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		a.loop_begin = 0
+		a.loop_end = int(a.get_length() * a.mix_rate)
+	else:
+		a.loop = true
+	return a
+
+## Müzik yalnız sırası gelince yüklenir: beş dakikalık parçalar bellekte durmasın
+func _parca_akisi(tur: String) -> AudioStream:
+	if not MUZIKLER.has(tur):
+		return null
+	var l: Array = MUZIKLER[tur]
+	if not _parca.has(tur):
+		_parca[tur] = [randi() % l.size(), 0.0]
+	return _yukle(l[_parca[tur][0] % l.size()])
+
+func _parca_bitti() -> void:
+	var tur := _calanlar[1]
+	if tur.is_empty() or not _parca.has(tur):
+		return
+	_parca[tur] = [(int(_parca[tur][0]) + 1) % (MUZIKLER[tur] as Array).size(), 0.0]
+	_katmanlar[1].stream = _parca_akisi(tur)
+	if DisplayServer.get_name() != "headless":
+		_katmanlar[1].play()
 
 ## İki sabit oynatıcı: eski akışı sessizleştir, sonra yenisini aç.
 ## Aynı hedefler yeniden seçildiğinde akış başa dönmez; son istek geçerlidir.
+## Şehirde ya da köyde gezerken pencereler "sakin" isteyince yol müziğine dönülmez.
+var sehirde := false
+
 func ortam_muzik(ortam: String, muzik: String) -> void:
+	if sehirde and muzik == "sakin":
+		muzik = "sehir"
 	_hedefler[0] = ortam if ortam in ORTAM_TURLERI else ""
-	_hedefler[1] = muzik if muzik in MUZIK_TURLERI else ""
+	_hedefler[1] = muzik if MUZIKLER.has(muzik) else ""
 
 func _katman_adimi(i: int, delta: float) -> void:
 	var p := _katmanlar[i]
 	var ayni := _calanlar[i] == _hedefler[i]
 	var hedef := 1.0 if ayni and not _calanlar[i].is_empty() else 0.0
 	_agirliklar[i] = move_toward(_agirliklar[i], hedef, delta / GECIS_SN)
-	var db := ORTAM_DB if i == 0 else MUZIK_DB
+	var db: float = ORTAM_DB + float(ORTAM_DOSYASI.get(_calanlar[0], ["", 0.0])[1]) if i == 0 else MUZIK_DB + linear_to_db(maxf(Ayarlar.muzik, 0.0001))
 	p.volume_db = db + linear_to_db(maxf(_agirliklar[i], 0.0001))
 	if not ayni and _agirliklar[i] <= 0.0:
+		if i == 1 and _parca.has(_calanlar[1]) and p.playing:
+			_parca[_calanlar[1]][1] = p.get_playback_position()
 		p.stop()
 		_calanlar[i] = _hedefler[i]
-		p.stream = _donguler.get(("ortam_" if i == 0 else "muzik_") + _calanlar[i])
+		p.stream = _donguler.get("ortam_" + _calanlar[0]) if i == 0 else _parca_akisi(_calanlar[1])
 		if p.stream != null and DisplayServer.get_name() != "headless":
-			p.play()
+			p.play(0.0 if i == 0 else float(_parca[_calanlar[1]][1]))
 
 
 func _dongu(dosya: String, db: float) -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new()
-	var a: AudioStream = load(KLASOR % dosya)
-	if a is AudioStreamWAV:
-		a = a.duplicate()
-		a.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		a.loop_begin = 0
-		a.loop_end = int(a.get_length() * a.mix_rate)
+	var a := _dongulu(dosya)
 	p.stream = a
 	p.volume_db = db
 	add_child(p)
@@ -187,6 +229,14 @@ func _konumlu_cal(ad: String, konum: Vector3, ek_db: float, perde: float, simdi:
 	p.global_position = konum
 	p.play()
 
+## İnsan sesi: seyrek ve sırayla. Kalabalık savaşta herkes birden bağırmaz.
+func insan(ad: String, konum: Vector3, sans: float) -> void:
+	var simdi := Time.get_ticks_msec()
+	if simdi - _insan_son < (260 if _telefon else 160) or randf() > sans:
+		return
+	_insan_son = simdi
+	cal(ad, konum, 0.0, randf_range(0.9, 1.08))
+
 ## Konumsuz (arayüz / müzik) efekt çal.
 func cal_2d(ad: String, ek_db := 0.0) -> void:
 	if DisplayServer.get_name() == "headless": return
@@ -199,7 +249,7 @@ func cal_2d(ad: String, ek_db := 0.0) -> void:
 
 ## Uzaktan gelen savaş uğultusunu aç / kapat (yumuşak geçiş).
 func savas_ugultusu(acik: bool) -> void:
-	_ugultu_hedef = -14.0 if acik else -80.0
+	_ugultu_hedef = -20.0 if acik else -80.0
 
 func _process(delta: float) -> void:
 	for i in _katmanlar.size():
