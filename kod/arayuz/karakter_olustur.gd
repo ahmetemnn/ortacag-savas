@@ -109,6 +109,9 @@ var _arma: Arma
 var _ad_etiket: Label
 var _pay := Vector3.ZERO  # çentik payı
 
+## "Hızlı başla": hazır bir karakterle doğrudan haritaya (ana menü ayarlar, bir kez okunur).
+static var hizli := false
+
 func _ready() -> void:
 	Ses.savas_ugultusu(false)
 	Ses.ortam_muzik("", "sakin")
@@ -122,6 +125,11 @@ func _ready() -> void:
 		_ek[o] = 0
 	_ad = _rastgele_ad()
 	_kardes = ADLAR[randi() % ADLAR.size()]
+	if hizli:
+		hizli = false
+		_hizli_hazirla()
+		if await _hizli_basla():
+			return  # yer yoksa aşağıdaki ekran açılır, karakter hazır durur
 	var zemin := TextureRect.new()
 	zemin.texture = Tema.ahsap_dokusu()
 	zemin.stretch_mode = TextureRect.STRETCH_TILE
@@ -1054,7 +1062,20 @@ func _onizleme() -> void:
 	_ozet_guncelle()
 	_hikaye_etiket.text = _hikaye(_adim) if _adim >= 2 else ("%s kökenli · %s" % [K.KRALLIKLAR[_koken]["ad"], Gecmis.LISTE[_gecmis]["ad"]])
 
-func _basla() -> void:
+## Dengeli bir savaşçı: rastgele kültür ve yüz, iki puan da dağıtılmış.
+func _hizli_hazirla() -> void:
+	_koken = randi() % K.KRALLIKLAR.size()
+	_hazir_gorunum(1)
+	_rutbe_onizleme = -1
+	_kokene_gore_renk()
+	_ek["kuvvet"] = 1
+	_ek["dayaniklilik"] = 1
+
+func _hizli_basla() -> bool:
+	await get_tree().process_frame
+	return _basla()
+
+func _basla() -> bool:
 	if _ad == "":
 		_ad = _rastgele_ad()
 	K.oyuncu_adi = _ad
@@ -1085,5 +1106,6 @@ func _basla() -> void:
 	K.gorev_baslat(_evre["olay"], {"kardes": _kardes})
 	if not K.yeni_kampanya_kaydet():  # yer yoksa yuvadaki eski kampanyanın üstüne yazma
 		K._kayit_hatasi()
-		return
+		return false
 	get_tree().change_scene_to_file("res://sahneler/harita.tscn")
+	return true

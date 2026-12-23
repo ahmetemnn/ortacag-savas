@@ -5,6 +5,12 @@ extends Node3D
 ## oyuncunun bindiği at bunu kullanır.
 
 const OLCEK := 0.42
+const AtGorunum := preload("res://kod/dovus/at_gorunum.gd")
+
+var _kaynak: Mesh
+var _govde_mi: MeshInstance3D
+var _kosum_mi: MeshInstance3D
+var _takim_renk := Color.WHITE
 
 var model: Node3D
 var oynatici: AnimationPlayer
@@ -58,6 +64,7 @@ func profil_uygula(tur: String) -> void:
 	dayaniklilik = dayaniklilik_azami
 	camur_hizi = p.camur
 	yokus_hizi = p.yokus
+	kosum_tak(2 if zirh >= 0.25 else (1 if zirh >= 0.1 else 0))
 
 func dayaniklilik_orani() -> float:
 	return clampf(dayaniklilik / maxf(1.0, dayaniklilik_azami), 0.0, 1.0)
@@ -137,7 +144,7 @@ func _devril(delta: float) -> void:
 	if t >= 1.0:
 		set_process(false)
 
-static func olustur(renk: Color) -> AtModeli:
+static func olustur(renk: Color, don := "") -> AtModeli:
 	var a := AtModeli.new()
 	_sayac += 1
 	a._bekleme = _sayac % 4  # güncellemeleri karelere yay
@@ -160,7 +167,6 @@ static func olustur(renk: Color) -> AtModeli:
 	# Uzaktaki atların iskeleti birkaç karede bir güncellenir (askerlerdeki gibi)
 	a.oynatici.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	a.iskelet = a.model.find_children("*", "Skeleton3D", true, false)[0]
-	a._boya()
 
 	var ek := BoneAttachment3D.new()
 	ek.bone_name = "Torso2"
@@ -170,55 +176,30 @@ static func olustur(renk: Color) -> AtModeli:
 	a.eyer = Node3D.new()
 	ek.add_child(a.eyer)
 	a.eyer.transform = kemik.affine_inverse() * istenen
-	a._eyer_ortusu(renk)
+	a._giydir(renk, don)
 	a._toz = Efekt.toz_bulutu(a)
 	a.anim(0.0)
 	return a
 
-## Atın rengi (doru, yağız, kır); dokudaki açık/koyu ayrımı korunur.
-func _boya() -> void:
-	var tonlar := [Color("5b3a24"), Color("2d2420"), Color("8a6a4a"), Color("6e4a2f"), Color("b9b2a6")]
-	var ton: Color = tonlar[randi() % tonlar.size()]
-	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
-		for i in mi.mesh.get_surface_count():
-			var m = mi.get_active_material(i)
-			if m is StandardMaterial3D:
-				var d: StandardMaterial3D = m.duplicate()
-				var parlak := d.albedo_color.get_luminance()
-				d.albedo_color = ton.lerp(Color(0.12, 0.1, 0.09), 0.0 if parlak > 0.3 else 0.6)
-				d.roughness = 0.6
-				mi.set_surface_override_material(i, d)
+## Kürk rengi, nişane ve koşum (AtGorunum). don boşsa rastgele seçilir.
+func _giydir(renk: Color, don: String) -> void:
+	var sayi := randi()
+	_takim_renk = renk
+	_govde_mi = model.find_children("*", "MeshInstance3D", true, false)[0]
+	_kaynak = _govde_mi.mesh
+	_govde_mi.mesh = AtGorunum.govde(_kaynak, don if don != "" else AtGorunum.don_sec(sayi), (sayi / 16) % 4)
+	_kosum_mi = MeshInstance3D.new()
+	_kosum_mi.name = "Kosum"
+	_kosum_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # gövdenin gölgesi yeter
+	_govde_mi.get_parent().add_child(_kosum_mi)
+	_kosum_mi.skin = _govde_mi.skin
+	_kosum_mi.skeleton = _govde_mi.skeleton
+	kosum_tak(0)
 
-## Eyer ve at örtüsü (takım renginde, kenarları sarkık).
-func _eyer_ortusu(renk: Color) -> void:
-	var kumas := Silahlar.malzeme(renk.darkened(0.15), 0.9)
-	var deri := Silahlar.malzeme(Color("4a3020"), 0.7)
-	var ust := MeshInstance3D.new()
-	var b := BoxMesh.new(); b.size = Vector3(0.62, 0.05, 0.95)
-	ust.mesh = b
-	ust.material_override = kumas
-	ust.position = Vector3(0, -0.04, 0.0)
-	eyer.add_child(ust)
-	for x in [-1, 1]:
-		var yan := MeshInstance3D.new()
-		var yb := BoxMesh.new(); yb.size = Vector3(0.03, 0.55, 0.95)
-		yan.mesh = yb
-		yan.material_override = kumas
-		yan.position = Vector3(x * 0.33, -0.3, 0.0)
-		yan.rotation.z = x * 0.12
-		eyer.add_child(yan)
-	var eyer_m := MeshInstance3D.new()
-	var e := BoxMesh.new(); e.size = Vector3(0.36, 0.1, 0.5)
-	eyer_m.mesh = e
-	eyer_m.material_override = deri
-	eyer_m.position = Vector3(0, 0.03, 0.05)
-	eyer.add_child(eyer_m)
-	var kas := MeshInstance3D.new()
-	var k := BoxMesh.new(); k.size = Vector3(0.3, 0.2, 0.08)
-	kas.mesh = k
-	kas.material_override = deri
-	kas.position = Vector3(0, 0.1, -0.2)
-	eyer.add_child(kas)
+## Koşumun görünüşü zırha göre: hafif atta eyer örtüsü, savaş atında yarım, ağır atta tam örtü.
+func kosum_tak(tur: int) -> void:
+	if _kosum_mi != null:
+		_kosum_mi.mesh = AtGorunum.kosum(_kaynak, _govde_mi.skin, iskelet, tur, _takim_renk.darkened(0.1), _takim_renk.lightened(0.5))
 
 ## Hıza göre adım animasyonu (m/s); geri giderken yürüyüş tersten oynar.
 func anim(hiz: float, delta := 0.0) -> void:

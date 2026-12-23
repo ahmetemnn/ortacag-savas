@@ -33,11 +33,12 @@ static func _birlestir(n: Node3D, anahtar: String) -> Node3D:
 					var a := mi.mesh.surface_get_arrays(yi)
 					var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 					var nr: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+					var kr: PackedColorArray = a[Mesh.ARRAY_COLOR] if a[Mesh.ARRAY_COLOR] != null else PackedColorArray()
 					var bas := kv.size()
 					for i in v.size():
 						kv.append(dz * v[i])
 						nv.append((dz.basis * nr[i]).normalized() if i < nr.size() else Vector3.UP)
-						rv.append(mat.albedo_color)
+						rv.append(kr[i] * mat.albedo_color if i < kr.size() else mat.albedo_color)
 					var ix = a[Mesh.ARRAY_INDEX]
 					if ix == null or (ix as PackedInt32Array).is_empty():
 						for i in v.size():

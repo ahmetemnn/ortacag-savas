@@ -1,0 +1,4 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://araclar/gorunum14_test.gd" id="1"]
+[node name="Gorunum14Test" type="Node"]
+script = ExtResource("1")

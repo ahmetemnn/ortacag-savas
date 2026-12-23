@@ -1,13 +1,21 @@
 # Devam noktası
 
+**1.4.0 · claude/1.4-gorunum → geliştirme dalı**
+
+- Atlar (`at_gorunum.gd`): sekiz don, nişaneler, benek ve tüy izi köşe renginde; dokuz yüzey tek yüzeye indi. Gövde kesitinden örülen, omurgayla bükülen koşum: hafif atta eyer örtüsü, savaş atında yarım, ağır atta tam örtü. Kampanyada oyuncunun atı hep aynı renk.
+- Şövalyenin kumaşı krallık renginde (`karakter_doku.kumas_ayir`, ORM'nin R kanalı maske). Kültüre göre altı giysi biçimi (`Kiyafet` `giysi`), gövdeyi saran önlük, etek, kürk yaka ve kıvrımlı pelerin. İskelet ve animasyonlara dokunulmadı.
+- Sivri kalkanlar ters duruyordu, düzeldi (`KALKAN_Z`).
+- Yeni kampanya: "Hızlı başla" hazır karakterle doğrudan haritaya, "Karakterini yarat" eski on adıma gider.
+- Test: `gorunum14_test`. Telefonda denenmedi.
+
+## Önceki devam noktası
+
 **1.3.0 · claude/1.3-sesler → geliştirme dalı**
 
 - Gerçek kayıtlar (OpenGameArt, CC0; liste `assets/ses/KAYNAK.md`): 7 ortaçağ parçası (79-236 sn), kılıç, darbe, zırh, at, bağırış, acı, ölüm, hücum narası, kalabalık, han, alkış.
 - `Ses`: tür başına parça sırası, kaldığı yerden sürme, şehirde ayrı müzik (`sehirde`), turnuvada şenlik ve kalabalık. `Ses.insan` insan seslerini seyrek tutar. Ayarlar'da Müzik düzeyi.
 - Çıkış `--write-movie` ile kaydedilip ölçüldü: savaş -21,5 LUFS. Sesler kulakla dinlenmedi, telefonda denenmedi.
 - Test: `ses_ortam_test`. Sıradaki 1.4: modeller ve hızlı başlangıç.
-
-## Önceki devam noktası
 
 **1.2.0 · claude/1.2-telefon → geliştirme dalı**
 

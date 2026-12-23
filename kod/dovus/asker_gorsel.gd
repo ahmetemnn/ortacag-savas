@@ -97,6 +97,8 @@ func kur(model_adi: String, takim_rengi: Color, boya := 0.3, kafa_gizle := false
 	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		for i in mi.mesh.get_surface_count():
 			_orm_bagla(mi.get_active_material(i))
+	if model_adi == "sovalye":
+		boya = minf(boya, 0.1)  # krallık rengini kumaş taşır, zırh ve ten boyanmaz
 	if boya > 0.0:
 		for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 			for i in mi.mesh.get_surface_count():
@@ -104,6 +106,7 @@ func kur(model_adi: String, takim_rengi: Color, boya := 0.3, kafa_gizle := false
 				if m is StandardMaterial3D:
 					var d: StandardMaterial3D = m.duplicate()
 					d.albedo_color = Color.WHITE.lerp(takim_rengi, boya)
+					_kumas_boya(d, takim_rengi)
 					mi.set_surface_override_material(i, d)
 
 	if model_adi != "okcu":
@@ -156,6 +159,23 @@ static func _orm_bagla(m: Material) -> void:
 	m.roughness = 1.0
 	m.roughness_texture = t
 	m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+
+## Şövalyenin renksiz kumaşı (karakter_doku.kumas_ayir) krallık rengini ayrıntı katmanından alır.
+static var _kumas_doku := {}
+static func _kumas_boya(d: StandardMaterial3D, renk: Color) -> void:
+	if d.albedo_texture == null or d.albedo_texture.resource_path.get_file() != "knight_0.png":
+		return
+	var a := renk.to_html(false)
+	if not _kumas_doku.has(a):
+		var im := Image.create(4, 4, false, Image.FORMAT_RGB8)
+		im.fill(renk)
+		_kumas_doku[a] = ImageTexture.create_from_image(im)
+	d.detail_enabled = true
+	d.detail_mask = d.metallic_texture
+	d.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+	d.detail_albedo = _kumas_doku[a]
+	d.detail_normal = d.normal_texture
+	d.set_meta(&"kumas", renk)
 
 ## Zırh kademesi (0 paslı, 1 bakımlı, 2+ parlak) metal parçaların ışıltısını ayarlar.
 static func _parlaklik(d: StandardMaterial3D, kademe: int) -> void:
@@ -773,9 +793,14 @@ func gorunum_uygula(kultur: int, rutbe: int, renk: Color, renk2: Color, ton_uygu
 			m.scale = Kiyafet.KUKULETA_OLCEK[model_adi]  # kukuletayı da içine alır
 		ek.name = "MigferEk"
 	# Tabard (göğüs + etek) asker ve elitlerde
-	if k["tabard"] and rutbe >= 1 and not okcu_mu:
-		_tak("mixamorig_Spine2", _hafiflet(Kiyafet.tabard_gogus(renk, renk2), 30.0), Vector3.ZERO, Vector3.ZERO)
-		_tak("mixamorig_Hips", _hafiflet(Kiyafet.tabard_etek(renk, renk2), 30.0), Vector3.ZERO, Vector3.ZERO)
+	if rutbe >= 1 and not okcu_mu and model_adi != "sovalye":  # şövalyenin kendi cübbesi var
+		var bicim: String = k["giysi"]
+		if bicim in ["onluk", "sivri", "capraz"]:
+			_tak("mixamorig_Spine2", _hafiflet(Kiyafet.tabard_gogus(renk, renk2, bicim), 30.0), Vector3.ZERO, Vector3.ZERO)
+		if bicim == "kurk":
+			_tak("mixamorig_Spine2", _hafiflet(Kiyafet.kurk_yaka(), 30.0), Vector3.ZERO, Vector3.ZERO)
+		if bicim != "":
+			_tak("mixamorig_Hips", _hafiflet(Kiyafet.tabard_etek(renk, renk2, bicim), 30.0), Vector3.ZERO, Vector3.ZERO)
 	# Pelerin elitlerde
 	if rutbe == 2 and k["pelerin"] != "" and not binici:
 		_tak("mixamorig_Spine2", _hafiflet(Kiyafet.pelerin(k["pelerin"], renk), 35.0), Vector3.ZERO, Vector3.ZERO)
@@ -906,6 +931,10 @@ func beden_uygula(g: Dictionary) -> void:
 				sm.set_shader_parameter("yara", int(g.get("yara", 0)))
 				sm.set_shader_parameter("dovme", int(g.get("dovme", 0)))
 				sm.set_shader_parameter("kirisik", 1.0 if yas == 2 else 0.0)
+			if mat.has_meta(&"kumas"):
+				sm.set_shader_parameter("kumas", mat.get_meta(&"kumas"))
+			else:
+				sm.set_shader_parameter("kumas", Color.WHITE)
 			sm.set_shader_parameter("metal", mat.metallic)
 			sm.set_shader_parameter("puruz", mat.roughness)
 			if mat.metallic_texture != null:

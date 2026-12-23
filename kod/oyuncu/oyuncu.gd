@@ -676,7 +676,7 @@ func _yay_at() -> void:
 ## Oyuncunun yanına binilmeyi bekleyen bir at koy.
 func yedek_at_koy(konum: Vector3, yon: float, renk: Color) -> void:
 	call_deferred("_interp_sifirla")
-	at = AtModeli.olustur(renk)
+	at = AtModeli.olustur(renk, AtModeli.AtGorunum.don_sec(Kampanya.oyuncu_adi.hash()) if Kampanya.aktif else "")  # kampanyada atın hep aynı renk
 	at.yakin_ses = true
 	get_parent().add_child(at)
 	at.global_position = konum

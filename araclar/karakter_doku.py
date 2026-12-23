@@ -77,3 +77,20 @@ for n, a in [(4, .10), (8, .07), (16, .05), (64, .03), (256, .03)]:
     p += (b[256:512, 256:512] - .5) * a * 2
 b = np.array([.86, .78, .60]); k = np.clip(b[None, None] * (1 + p[..., None] * np.array([.8, 1, 1.4])), 0, 1)
 Image.fromarray((k * 255).astype(np.uint8)).save("arayuz/parsomen.png", optimize=True)
+
+# 1.4: şövalyenin kırmızı kumaşı renksizleştirilir, yeri ORM'nin R kanalına yazılır; krallık rengi oyunda verilir.
+def kumas_ayir():
+    c = np.asarray(Image.open(C + "knight_0.png").convert("RGB")).astype(np.float32) / 255
+    y = np.maximum(bolge(.495, .155, .957, .53), bolge(0, .44, .39, 1.0) * (1 - bolge(.085, .935, 1, 1)))
+    # Sarı şeritte yeşil kırmızıya yakındır; kırmızı bezde geride kalır
+    m = yumusat(adim(1.18, 1.4, c[..., 0] / np.maximum(c[..., 1], 1e-3)) * adim(.12, .24, c[..., 0]) * y, .8) * y
+    g = c @ np.array([.4, .4, .2], np.float32)
+    ort = float((g * m).sum() / m.sum())
+    gri = np.clip(g / ort * .86, 0, 1)[..., None]
+    n = c * (1 - m[..., None]) + gri * m[..., None]
+    Image.fromarray((np.clip(n, 0, 1) * 255).astype(np.uint8)).save(C + "knight_0.png", optimize=True)
+    o = np.asarray(Image.open(C + "knight_orm.png").convert("RGB")).copy()
+    o[..., 0] = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).resize((512, 512), Image.LANCZOS))
+    Image.fromarray(o).save(C + "knight_orm.png", optimize=True)
+    print("kumas", float(m.mean()))
+kumas_ayir()

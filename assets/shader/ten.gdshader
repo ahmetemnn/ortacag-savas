@@ -29,6 +29,7 @@ uniform float metal = 0.0;
 uniform float puruz = 0.85;
 uniform sampler2D orm : hint_default_white, filter_linear_mipmap, repeat_enable; // G pürüz, B metal
 uniform bool orm_var = false;
+uniform vec3 kumas : source_color = vec3(1.0); // ORM R kanalındaki renksiz kumaşın boyası (şövalye)
 
 float gurultu(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 
@@ -144,7 +145,9 @@ void fragment() {
 		c = mix(c, mix(gz, c, bebek), iris);
 	}
 	ALBEDO = pow(c, vec3(2.2)) * boya.rgb;
-	vec2 pm = orm_var ? texture(orm, UV).gb : vec2(1.0);
+	vec3 om = orm_var ? texture(orm, UV).rgb : vec3(0.0, 1.0, 1.0);
+	ALBEDO *= mix(vec3(1.0), kumas, om.r);
+	vec2 pm = om.gb;
 	METALLIC = metal * pm.y;
 	ROUGHNESS = clamp(puruz * pm.x, 0.05, 1.0);
 	if (normal_var) {
