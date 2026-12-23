@@ -240,6 +240,7 @@ func _ready() -> void:
 			if kampanyada and Kampanya.aktif:
 				if not Kampanya.kaydet():
 					return
+			_fare_kilitliydi = false  # ana menüde imleç gerekir
 			_kapat()
 			Kampanya.aktif = false
 			get_tree().change_scene_to_file("res://sahneler/ana_menu.tscn"))

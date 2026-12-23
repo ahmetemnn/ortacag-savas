@@ -435,7 +435,7 @@ func _draw() -> void:
 		_talim_isareti(g, u, Talim.dugme(s.ders))
 		draw_rect(bolge, Color(0.05, 0.04, 0.03, 0.85))
 		_yazi(s.ders_metni(), bolge.position + Vector2(0, u * 0.38), int(u * 0.26), Tema.ALTIN_ACIK, HORIZONTAL_ALIGNMENT_CENTER, bolge.size.x)
-	elif s.duyuru_suresi > 0.0 and not Dokunmatik.ornek.kisayol_acik and s.duyuru != "":
+	elif s.duyuru_suresi > 0.0 and not (Dokunmatik.ornek.kisayol_acik and not Dokunmatik.ornek.dokunmatik_mi()) and s.duyuru != "":
 		var a := clampf(s.duyuru_suresi * 2.0, 0.0, 1.0)
 		_baslik_yazi(s.duyuru, Vector2(0, b.y * 0.27), int(u * 0.3), Color(Tema.ALTIN_ACIK, a), b.x)
 

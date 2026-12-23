@@ -64,3 +64,8 @@ Fiziksel cihazda kanat ve koruma emirleri henüz doğrulanmadı. [Kontrol adıml
 ### 1.4.2
 - Harita ve şehir yapılarının yüzleri güneşi ters yönden alıyordu: çizici arka yüzde normali çevirir, `_yuz` köşe sırasını denetlemiyordu (`derinlik_test`).
 - Birleşmeden önce: düz damlı binaların üstü açık kalmıştı; temas lekesi sıra değişince askerden askere kayıyordu; gece yakındakiler lekesizdi; kar ve kül zemini sararmıştı.
+
+### 1.4.3 (birleşmeden önce düzeltildi, `dovus143_test`, `talim_test`)
+- Aldanan asker süre dolunca da eski yöne kilitli kalıyordu; yorgunken sınırsız sahte hamle acemileri donduruyordu.
+- BLOK erken basılınca ya da blok kilitliyken sahte hamle kayboluyordu; eğitmen karşı vuruş dersinden önce ölebiliyordu.
+- Dokunmatik ekranlı bilgisayarda klavyeye geçiş çalışmıyordu; ayarlardan ana menüye dönünce fare kilitli kalıyordu.

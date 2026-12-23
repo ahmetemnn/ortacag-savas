@@ -381,6 +381,9 @@ func sahteye_kapil(yapan: Savasci) -> void:
 	if randf() < 0.85 - 0.75 * beceri:
 		savasci.blok_baslat(Savasci.dogru_blok(yapan.yon))
 		savasci.aldandi = Savasci.ALDANMA_SURESI
+		_tehdit = null  # toparlanınca yeni vuruşu baştan değerlendirsin
+		_tehdit_karar = false
+		_tehdit_sure = 0.0
 	else:
 		savasci.blok_birak()
 		_saldiri_bekleme = minf(_saldiri_bekleme, 0.15)

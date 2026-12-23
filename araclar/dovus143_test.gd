@@ -80,6 +80,11 @@ func _sahte() -> void:
 		s.sahte_hamle()
 		denetle(d.savasci.aldandi == 0.0, "arkası dönük görmez")
 		d.free()
+	s.dayaniklilik = 0.0
+	s._gec(Savasci.Durum.BOSTA)
+	s.saldiri_baslat(Savasci.Yon.SOL)
+	s._process(0.2)
+	denetle(not s.sahte_hamle(), "yorgunken sahte hamle yok")
 	denetle(sonuc[0] > 140 and sonuc[1] < 60, "acemi %d, usta %d / 200 aldandı" % sonuc)
 	a.free()
 
@@ -190,6 +195,24 @@ func _oyuncu() -> void:
 	o._dovus(g, 0.03)
 	denetle(sv.durum == Savasci.Durum.BLOK, "parmak kalkınca gard sürer")
 	g.kare_sonu()
+	# BLOK erken basılırsa istek bekler
+	sv._gec(Savasci.Durum.BOSTA)
+	sv.dayaniklilik = 100.0
+	g.saldiri_tutuluyor = true
+	g.blok_tutuluyor = false
+	o._dovus(g, 0.03)
+	sv.saldiri_baslat(Savasci.Yon.SAG)
+	g.blok_tutuluyor = true
+	o._dovus(g, 0.03)
+	denetle(sv.durum == Savasci.Durum.KALDIR, "vuruş henüz görünmedi")
+	sv._process(0.2)
+	o._dovus(g, 0.03)
+	denetle(sv.durum == Savasci.Durum.BLOK, "erken BLOK kaybolmaz")
+	g.sifirla()
+	o._dovus(g, 0.03)
+	g.kare_sonu()
+	g.blok_tutuluyor = true
+	o._dovus(g, 0.03)
 	# Blok önceden kilitliyse saldırı kendiliğinden bozulmaz
 	sv._gec(Savasci.Durum.BOSTA)
 	sv.saldiri_baslat(Savasci.Yon.SAG)
@@ -197,6 +220,9 @@ func _oyuncu() -> void:
 	g.saldiri_tutuluyor = true
 	o._dovus(g, 0.03)
 	denetle(sv.durum == Savasci.Durum.KALDIR, "önceden basılı blok sahte sayılmaz")
+	g.blok_basildi = true
+	o._dovus(g, 0.03)
+	denetle(sv.durum == Savasci.Durum.BLOK, "kilitli blokta yeni dokunuş sahte hamledir")
 	g.sifirla()
 	sv._gec(Savasci.Durum.BOSTA)
 	# Duraksama yalnız ağır vuruşta
@@ -228,7 +254,10 @@ func _oyuncu() -> void:
 	_tus(KEY_ESCAPE)
 	denetle(not g.kisayol_acik and not g.ayar_istendi, "Esc önce listeyi kapatır")
 	g._dokunma_var = true
-	_tus(KEY_W)
+	var w := InputEventKey.new()
+	w.keycode = KEY_W
+	w.pressed = true
+	g._input(w)
 	denetle(not g.dokunmatik_mi(), "klavyeye geçince parmak düğmeleri kalkar")
 	ana.free()
 

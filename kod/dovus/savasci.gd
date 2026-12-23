@@ -423,7 +423,7 @@ var aldandi := 0.0
 
 ## Kaldırılmış vuruşu bozar. Vuruşu izleyen becerisiz rakip gardını o yönde bırakır.
 func sahte_hamle() -> bool:
-	if durum != Durum.KALDIR or _birakildi or tekmeliyor or durum_suresi < SAHTE_EN_AZ:
+	if durum != Durum.KALDIR or _birakildi or tekmeliyor or durum_suresi < SAHTE_EN_AZ or yorgun():
 		return false
 	harca(SAHTE_BEDEL)
 	_karsi_atak = false

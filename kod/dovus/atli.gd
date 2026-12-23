@@ -439,7 +439,7 @@ func _kargi(delta: float) -> void:
 		Efekt.kan(s._ses_noktasi(1.25), ileri)
 	s.darbe_al(savasci, miktar, 0.5 if kalkanla else 0.9)
 	savasci.isabet_etti.emit(s, miktar)
-	if s.govde is CharacterBody3D and not s.govde is Atli:
+	if s.govde is CharacterBody3D and not s.govde is Atli and not (s.govde is Oyuncu and s.govde.atta):
 		s.savrulma = ileri * (3.0 if kalkanla else 5.0)
 	hiz *= 0.85
 

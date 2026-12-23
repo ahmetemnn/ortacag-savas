@@ -456,7 +456,12 @@ func _dovus(g: Dokunmatik, delta: float) -> void:
 		savasci.saldiri_birak()
 
 	# --- Sahte hamle: vuruş kaldırılmışken BLOK'a yeni basılırsa vuruş bozulur, gard alınır
-	if g.blok_tutuluyor and not _blok_onceki and not atta and savasci.sahte_hamle():
+	if not g.saldiri_tutuluyor or atta or savasci.yorgun():
+		_sahte_istek = false
+	elif g.blok_basildi or (g.blok_tutuluyor and not _blok_onceki):
+		_sahte_istek = true
+	if _sahte_istek and savasci.sahte_hamle():
+		_sahte_istek = false
 		_sahte = true
 	_blok_onceki = g.blok_tutuluyor
 
@@ -488,6 +493,7 @@ func _akilli_yon() -> int:
 ## Kilitlenilen hedef (HUD'da işaretlenir).
 var hedef_kilit: Savasci = null
 var _blok_onceki := false
+var _sahte_istek := false  # BLOK erken basıldı, vuruş yeterince kalkınca bozulacak
 var _sahte := false  # SALDIR hâlâ basılı ama vuruş bozuldu
 
 func _saldiriyor() -> bool:

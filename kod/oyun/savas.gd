@@ -43,6 +43,10 @@ func _ders_ilerle() -> void:
 			b.emir_ver(Birlik.Emir.SALDIR)
 			for a in b.uyeler:
 				a.set_physics_process(true)
+				a.savasci.can = a.savasci.azami_can
+	elif ders >= Talim.SON:  # eğitmen ancak bütün dersler bitince yenilebilir
+		for b in dusman_birlikleri:
+			for a in b.uyeler:
 				a.savasci.olmez = false
 				a.savasci.can = a.savasci.azami_can
 	elif Talim.kimlik(ders) == "blok" and oyuncu.savasci.durum == Savasci.Durum.BLOK:
@@ -1776,7 +1780,7 @@ func emir_ver(e: int) -> void:
 		emir = e
 	if e == Birlik.Emir.SALDIR and savasiyor() and hedef.any(func(b): return b._canli_sayisi() >= 3):
 		Ses.nara()
-	elif e == Birlik.Emir.TUT and savasiyor():
+	elif e == Birlik.Emir.TUT and savasiyor() and hedef.any(func(b): return b._canli_sayisi() >= 3):
 		Ses.birlik("dur")
 	for b in hedef:
 		b.emir_ver(e)
@@ -2110,7 +2114,7 @@ func _process(delta: float) -> void:
 			if evre_suresi >= 3.0:
 				evre = Evre.SAVAS
 				evre_suresi = 0.0
-				if g != null and not g.dokunmatik_mi() and not Ayarlar.kisayol_goruldu:
+				if g != null and not g.dokunmatik_mi() and not Ayarlar.kisayol_goruldu and not kurulum.get("egitim", false):
 					Ayarlar.kisayol_goruldu = true
 					Ayarlar.kaydet()
 					_duyur("Yeni tuşlar: F1-F4 emir, 1-2 silah, 3 at. H: bütün kısayollar", 6.0)

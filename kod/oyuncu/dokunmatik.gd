@@ -248,8 +248,10 @@ func sifirla() -> void:
 	_joy = -1; _bak = -1; _saldiri = -1; _blok = -1
 	joy_aktif = false; hareket = Vector2.ZERO
 	saldiri_tutuluyor = false; blok_tutuluyor = false
+	kisayol_acik = false
 
 var _blok_kilitliydi := false
+var blok_basildi := false  # bu karede BLOK düğmesine dokunuldu
 
 ## Kilit yalnız kılıçta geçerli: yayda aynı düğme nefes tutar ve basılı tutulur.
 func blok_kilitli() -> bool:
@@ -273,6 +275,7 @@ func kare_sonu() -> void:
 	kamera_degisti = false
 	silah_degisti = false
 	silah_istegi = -1
+	blok_basildi = false
 	binek_degisti = false
 	tekme_basildi = false
 	bakis = Vector2.ZERO
@@ -319,7 +322,9 @@ func _input(e: InputEvent) -> void:
 	elif e is InputEventScreenDrag:
 		_dokunma_var = true
 		_surukleme(e)
-	elif not _dokunma_var:
+	else:
+		_masaustune_don(e)
+	if not _dokunma_var and not (e is InputEventScreenTouch or e is InputEventScreenDrag):
 		_fare_klavye(e)
 
 func _dokunus(e: InputEventScreenTouch) -> void:
@@ -375,7 +380,8 @@ func _dokunus(e: InputEventScreenTouch) -> void:
 			saldiri_basildi = true; saldiri_tutuluyor = true; saldiri_kaydirma = Vector2.ZERO
 		elif _blok < 0 and blok_alani().grow(birim() * 0.15).has_point(p):
 			_blok = e.index; _blok_bas = p
-			_blok_kilitliydi = blok_tutuluyor
+			blok_basildi = true
+			_blok_kilitliydi = blok_tutuluyor and not saldiri_tutuluyor  # vuruş sırasında dokunuş sahte hamledir
 			blok_tutuluyor = true; blok_kaydirma = Vector2.ZERO
 		elif _joy < 0 and joy_bolgesinde(p):
 			_joy = e.index; joy_merkez = p; joy_topuz = p; joy_aktif = true
@@ -441,7 +447,6 @@ func fare_serbest() -> bool:
 	return not dokunmatik_mi() and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED
 
 func _fare_klavye(e: InputEvent) -> void:
-	_masaustune_don(e)
 	if e is InputEventMouseMotion:
 		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 			bakis += e.relative * 0.12 * Ayarlar.hassasiyet

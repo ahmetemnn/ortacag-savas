@@ -311,6 +311,10 @@ const YAYLIM := 5
 var _ok_an := PackedInt32Array()
 var _yaylim_son := -10000
 func ok_atildi(konum: Vector3) -> bool:
+	if _telefon:  # duyulmayacak kadar uzak oklar sırayı tüketmesin
+		var kam := get_viewport().get_camera_3d()
+		if kam != null and kam.global_position.distance_squared_to(konum) > 45.0 * 45.0:
+			return false
 	var simdi := Time.get_ticks_msec()
 	while not _ok_an.is_empty() and simdi - _ok_an[0] > 700:
 		_ok_an.remove_at(0)

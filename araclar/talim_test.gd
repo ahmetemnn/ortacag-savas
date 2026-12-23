@@ -66,12 +66,14 @@ func _ready() -> void:
 	sv._process(1.0)
 	denetle(rakip.savasci.can < can, "Darbe hasarı")
 	denetle(s.ders == 8 and Talim.kimlik(8) == "karsi", "İsabet")
+	denetle(rakip.savasci.olmez, "Karşı vuruş dersinde eğitmen ayakta")
 	for k in 8:
 		sv._process(0.3)
 	sv.karsi_firsat = 1.0
 	sv.saldiri_baslat(Savasci.Yon.TEPE)
 	sv.saldiri_birak()
 	sv._process(0.5)
+	denetle(not rakip.savasci.olmez, "Dersler bitince eğitmen yenilebilir")
 	denetle(s.ders == Talim.SON and "tamam" in s.ders_metni(), "Karşı vuruş")
 	for i in Talim.SON:
 		denetle(Talim.metin(i, true) != "" and (Talim.dugme(i) in ["joystick", "bakis"] or DugmeDuzeni.ADLAR.has(Talim.dugme(i))), "adım %d düğme gösterir" % i)
