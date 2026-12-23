@@ -2,6 +2,7 @@
 
 Godot 4.8 ile yapılan, telefonda (iPhone web) oynanan birinci şahıs ortaçağ savaş ve kampanya oyunu.
 Deneyecekler için: [beta rehberi](BETA.md).
+1.0 test sonuçları ve açık riskler: [kabul raporu](KABUL_1_0.md).
 Gerçekçi Mixamo karakterleri ve animasyonları kullanır.
 
 Güncel çalışma için [devam noktasını](DURUM.md) ve [çalışma talimatlarını](AGENTS.md) okuyun.
