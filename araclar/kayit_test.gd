@@ -108,7 +108,46 @@ func _yedek() -> void:
 		gunler[x[0]] = x[2]
 	denetle(gunler.get(".elle") == 3 and gunler.get(".yedek") == 8 and gunler.has(".eski") and gunler[".eski"] <= 8, "yedek günleri %s" % gunler)
 	denetle(K.yedege_don(Y, ".elle") and K.yukle(Y) and K.gun() == 3 and K.altin == 300, "elle kayda dönülür")
-	denetle(K.yedege_don(Y, ".yedek") and K.yukle(Y) and K.gun() == 12, "geri dönüş de geri alınır")
+	# "Bıraktığın ilerleme" otomatik kayıtlarla silinmez
+	for i in 4:
+		K.saat += 48.0
+		K.kaydet()
+	denetle(K.yedekler(Y).any(func(x): return x[0] == ".onceki" and x[2] == 12), "bırakılan 12. gün dört kayıttan sonra da durur")
+	denetle(K.yedege_don(Y, ".onceki") and K.yukle(Y) and K.gun() == 12, "geri dönüş de geri alınır")
+	denetle(K.yedekler(Y).any(func(x): return x[0] == ".onceki" and x[2] == 11), "bu kez bırakılan da saklanır: %s" % [K.yedekler(Y)])
+	# Aynı dosyayı iki kez almak kaybettirmez
+	var on := K.kayit_baytlari(Y)
+	K.yedege_don(Y, ".elle")
+	K.yedege_don(Y, ".elle")
+	denetle(K.yedekler(Y).any(func(x): return x[2] == 12), "iki kez alınca 12. gün kalır")
+	denetle(K.kayit_al(Y, on) == "" and K.yukle(Y), "geri konur")
+	# Tek güncel kopya .yeni iken alma onu ezmez
+	var ana := FileAccess.get_file_as_bytes(K.yuva_yolu(Y))
+	K.kayit_sil(Y)
+	_yaz(".yeni", ana)
+	K.saat = 24.0
+	denetle(K.kayit_al(Y, K._paketle(K._kayit_verisi())) == "" and K.yedekler(Y).any(func(x): return x[2] == 12), "kurtarılan geçici kayıt saklanır")
+	# Aynı yuvada yeni kampanya: eskisi adıyla ayrı durur, kopyaları karışmaz
+	K.kayit_al(Y, ana)
+	K.yukle(Y)
+	K.oyuncu_adi = "Eski"
+	K.elle_kaydet()
+	K.yeni_oyun("tuccar", -1, false)
+	K.oyuncu_adi = "Yeni"
+	denetle(K.yeni_kampanya_kaydet(), "yeni kampanya kaydı")
+	for i in 3:
+		K.kaydet()
+	var yl := K.yedekler(Y)
+	denetle(yl.filter(func(x): return x[5] == "Eski").size() == 1 and yl[0][0] == ".onceki" and yl[0][2] == 12, "eski kampanya tek ve adıyla durur: %s" % [yl])
+	# Yanlış türde alanlar
+	for boz in [["altin", "x"], ["yerlesimler", [1]], ["ordular", [K.ordular[0], 7]], ["saat", null], ["iliski", 7], ["ekipman", []], ["ozet", 5], ["un", INF]]:
+		var bz := K._kayit_verisi().duplicate()
+		bz[boz[0]] = boz[1]
+		denetle(K.kayit_al(Y, K._paketle(bz)) != "", "bozuk alan: %s" % boz[0])
+	K.kayit_al(Y, ana)
+	K.yukle(Y)
+	K.saat = 11 * 24.0 + 8.0
+	K.kaydet()
 	denetle(not K.yedege_don(Y, "../x") and not K.yedege_don(Y, ""), "bilinmeyen uzantı")
 	# Aktarma
 	var v := K.kayit_baytlari(Y)

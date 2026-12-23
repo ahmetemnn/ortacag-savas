@@ -323,7 +323,7 @@ func _yukle_sayfa() -> void:
 		sil.disabled = oz.is_empty()
 		sil.custom_minimum_size = Vector2(_u * 1.0, _u * 1.15)
 		var yd := Button.new()
-		yd.text = "Yedek"
+		yd.text = "Yedekler"
 		yd.focus_mode = Control.FOCUS_NONE
 		yd.custom_minimum_size = Vector2(_u * 1.25, _u * 1.15)
 		yd.pressed.connect(_yedek_sayfa.bind(y))
@@ -340,11 +340,11 @@ func _yedek_sayfa(y: int, haber := "") -> void:
 	var oz := Kampanya.yuva_ozeti(y)
 	_aciklama(haber if haber != "" else "Yuva %d. Kaydını dosyaya aktarırsan telefon değişse ya da tarayıcı verisi silinse bile geri alabilirsin." % y)
 	for k in Kampanya.yedekler(y):
-		_dugme(k[1], "Gün %d · %d altın" % [k[2], k[3]], func(): _onay("%d. güne dönülsün mü? Şimdiki kayıt bir önceki kayıt olarak saklanır." % k[2], func():
+		_dugme(k[1], "%s · Gün %d · %d altın" % [k[5], k[2], k[3]], func(): _onay("%d. güne dönülsün mü? Şimdiki kaydın \"Bıraktığın ilerleme\" olarak bu sayfada kalır." % k[2], func():
 			_yedek_sayfa(y, "Kayıt geri alındı." if Kampanya.yedege_don(y, k[0]) else "Kayıt geri alınamadı."), _yedek_sayfa.bind(y)))
 	_dugme("Dosyaya aktar", "", func(): _yedek_sayfa(y, KayitAktar.cikar(y)), oz.get("uyumlu", false))
 	var al := func(): KayitAktar.al(self, y, func(h: String): _yedek_sayfa(y, h if h != "" else "Kayıt yuvaya alındı."))
-	_dugme("Dosyadan al", "", al if oz.is_empty() else func(): _onay("Dosyadaki kayıt Yuva %d'ye konsun mu? Şimdiki kayıt bir önceki kayıt olarak saklanır." % y, func():
+	_dugme("Dosyadan al", "", al if oz.is_empty() else func(): _onay("Dosyadaki kayıt bu yuvaya (Yuva %d) konsun mu? Şimdiki kaydın \"Bıraktığın ilerleme\" olarak bu sayfada kalır." % y, func():
 		_yedek_sayfa(y)
 		al.call(), _yedek_sayfa.bind(y)))
 	_dugme("Geri", "", _yukle_sayfa)
@@ -359,7 +359,7 @@ func _yeni_sayfa() -> void:
 			if oz.is_empty():
 				_yeni_basla(y)
 			else:
-				_onay("Yuva %d'deki kayıt silinip yerine yeni kampanya başlasın mı?" % y, func(): _yeni_basla(y), _yeni_sayfa))
+				_onay("Yuva %d dolu. Yerine yeni kampanya başlasın mı? Eski kaydın Yedekler sayfasında kalır." % y, func(): _yeni_basla(y), _yeni_sayfa))
 		b.custom_minimum_size = Vector2(_u * 5.6, _u * 1.15)
 	_dugme("Geri", "", _ana_sayfa)
 
