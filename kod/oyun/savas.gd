@@ -29,7 +29,6 @@ var ders := 0
 var ders_baslangic := Vector3.ZERO
 var ders_aci := 0.0  # bu adımda dönülen toplam açı
 var ders_son_aci := 0.0
-var ders_yon := -1  # ilk vuruşun yönü
 
 func ders_metni() -> String:
 	return Talim.metin(ders, Dokunmatik.ornek != null and Dokunmatik.ornek.dokunmatik_mi())
@@ -44,6 +43,10 @@ func _ders_ilerle() -> void:
 			b.emir_ver(Birlik.Emir.SALDIR)
 			for a in b.uyeler:
 				a.set_physics_process(true)
+				a.savasci.olmez = false
+				a.savasci.can = a.savasci.azami_can
+	elif Talim.kimlik(ders) == "blok" and oyuncu.savasci.durum == Savasci.Durum.BLOK:
+		_ders_ilerle()  # kilitli blokla zaten kalkanı kalkık
 
 func _ders_durumu(d: int) -> void:
 	var sv := oyuncu.savasci
@@ -54,10 +57,9 @@ func _ders_durumu(d: int) -> void:
 				_ders_ilerle()
 		"vur":
 			if vurdu:
-				ders_yon = sv.yon
 				_ders_ilerle()
 		"yon":
-			if vurdu and sv.yon != ders_yon:
+			if vurdu and oyuncu.son_kaydirmali:
 				_ders_ilerle()
 		"tekme":
 			if sv.tekmeliyor:
@@ -142,6 +144,7 @@ func baslat() -> void:
 	Ses.ortam_muzik("", "gerilim" if not kurulum.get("egitim", false) else "sakin")
 	if is_instance_valid(Dokunmatik.ornek):
 		Dokunmatik.ornek.harita_kapat()
+		Dokunmatik.ornek.sifirla()  # kilitli blok yeni savaşa taşınmasın
 	for ton in zirh_tonlari:
 		ton.clear()
 	if _kok != null:
@@ -198,7 +201,7 @@ func baslat() -> void:
 	if turnuva:
 		oyuncu.global_position = Dunya.ARENA_MERKEZ + Vector3(0, 0.1, 7.0)
 		oyuncu.rotation.y = 0.0
-	else:
+	elif not kurulum.get("egitim", false):  # at üstünde tekme dersi yapılamaz
 		oyuncu.yedek_at_koy(Vector3(1.8, 0.0, 12.2), 0.0, m_renk)
 	oyuncu.savasci.isabet_etti.connect(func(h: Savasci, _m): if h.oldu_mu(): oldurulen += 1)
 
@@ -254,6 +257,7 @@ func baslat() -> void:
 			b.emir_ver(Birlik.Emir.TUT)
 			for a in b.uyeler:
 				a.set_physics_process(false)
+				a.savasci.olmez = true
 	_kok.call_deferred("reset_physics_interpolation")
 	emir = Birlik.Emir.TUT
 

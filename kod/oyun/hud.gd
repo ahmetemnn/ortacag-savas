@@ -342,8 +342,8 @@ func _draw() -> void:
 	_kutu(ka, "normal", u)
 	_yazi("3. şahıs" if not s.oyuncu.ucuncu_sahis else "1. şahıs", ka.position + Vector2(0, ka.size.y * 0.65), int(u * 0.16), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, ka.size.x)
 
-	# Silah düğmesi
-	if not s.kurulum.get("turnuva", false):
+	# Silah düğmesi (eğitimde yok: dersler kılıçla)
+	if not s.kurulum.get("turnuva", false) and not s.kurulum.get("egitim", false):
 		var sl := g.silah_alani()
 		_kutu(sl, "secili" if s.oyuncu.yay_elde else "normal", u)
 		_yazi("Kılıç" if s.oyuncu.yay_elde else "Menzil", sl.position + Vector2(0, sl.size.y * 0.45), int(u * 0.17), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, sl.size.x)

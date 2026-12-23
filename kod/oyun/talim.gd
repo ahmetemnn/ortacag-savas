@@ -7,7 +7,7 @@ const ADIMLAR := [
 	["bak", "bakis", "Ekranın boş yerinde parmağını yana sürükle, etrafına bak", "Fareyi oynat, etrafına bak"],
 	["blok", "blok", "BLOK düğmesini basılı tut, kalkanını kaldır", "Sağ tuşu basılı tut, kalkanını kaldır"],
 	["vur", "saldiri", "SALDIR düğmesini tut, sonra bırak. Uzun tutarsan daha sert vurursun", "Sol tuşu tut, sonra bırak. Uzun tutarsan daha sert vurursun"],
-	["yon", "saldiri", "SALDIR düğmesini tutarken yana kaydır, başka yönden vur", "Sol tuşu tutarken fareyi yana oynat, başka yönden vur"],
+	["yon", "saldiri", "SALDIR düğmesine basar basmaz yana kaydır, vuruşun yönünü sen seç", "Sol tuşa basar basmaz fareyi yana oynat, vuruşun yönünü sen seç"],
 	["tekme", "tekme", "TEKME düğmesine bas. Kalkanının ardına saklanan rakibi sendeletir", "E ile tekme at. Kalkanının ardına saklanan rakibi sendeletir"],
 	["isabet", "saldiri", "Rakip geliyor! Darbesini blokla, sonra vur", "Rakip geliyor! Darbesini blokla, sonra vur"],
 ]
@@ -17,7 +17,10 @@ const BAKIS_ACISI := 0.8  # radyan
 static func metin(adim: int, dokunmatik: bool) -> String:
 	if adim >= SON:
 		return "Talim tamam. Şimdi düelloyu kazan"
-	return "%d/%d · %s" % [adim + 1, SON, ADIMLAR[adim][2 if dokunmatik else 3]]
+	var m: String = ADIMLAR[adim][2 if dokunmatik else 3]
+	if dokunmatik and Ayarlar.blok_kilit and ADIMLAR[adim][0] == "blok":
+		m = "BLOK düğmesine dokun, kalkanını kaldır"
+	return "%d/%d · %s" % [adim + 1, SON, m]
 
 static func kimlik(adim: int) -> String:
 	return ADIMLAR[adim][0] if adim < SON else ""

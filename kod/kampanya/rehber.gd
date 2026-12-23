@@ -7,7 +7,7 @@ const ADIMLAR := [
 	["yerlesim", "Yakındaki bir köye ya da şehre dokun. Ordun varınca kapısı açılır."],
 	["asker", "Bir köyden asker topla. Her asker her gün maaş ve yemek ister."],
 	["ordu", "Alttaki Ordu düğmesine bas. Askerlerini, maaşlarını ve moralini gör."],
-	["zaman", "Alttaki çift oka bas, zamanı hızlandır. Durdurmak için yanındaki düğme var."],
+	["zaman", "Alttaki çift oka bas, zamanı hızlandır. İki çizgili düğme zamanı durdurur."],
 	["zafer", "Küçük bir haydut çetesi bul ve yen. Önce mevcutlarına bak: senden az olsunlar."],
 ]
 const BITTI := 99
@@ -19,6 +19,12 @@ var _metin: Label
 var _adim := -1
 var _konum := Vector2.ZERO
 var _asker := 0
+
+## Haydut statüsünde çeteler dosttur: hedef başka bir ordudur.
+static func metin(adim: int) -> String:
+	if ADIMLAR[adim][0] == "zafer" and Kampanya.statu == "haydut":
+		return "Yolda zayıf bir kervan ya da ordu bul ve yen. Önce mevcutlarına bak: senden az olsunlar."
+	return ADIMLAR[adim][1]
 
 static func acik() -> bool:
 	return Ayarlar.rehber_adim < ADIMLAR.size()
@@ -67,6 +73,8 @@ func _ready() -> void:
 	_metin.custom_minimum_size = Vector2(u * 5.8, 0)
 	_metin.add_theme_font_size_override("font_size", Tema.boy(u * 0.27))
 	v.add_child(_metin)
+	for c in [self, v, h, _baslik, _metin]:  # altındaki harita dokunulabilir kalsın
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_goster()
 
 func _goster() -> void:
@@ -74,7 +82,7 @@ func _goster() -> void:
 	if not acik():
 		return
 	_baslik.text = "Rehber %d/%d" % [_adim + 1, ADIMLAR.size()]
-	_metin.text = ADIMLAR[_adim][1]
+	_metin.text = metin(_adim)
 	reset_size()
 	if not Kampanya.ordular.is_empty():
 		_konum = Kampanya.oyuncu()["konum"]
