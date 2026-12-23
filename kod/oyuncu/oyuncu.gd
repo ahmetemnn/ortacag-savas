@@ -676,7 +676,7 @@ func _yay_at() -> void:
 ## Oyuncunun yanına binilmeyi bekleyen bir at koy.
 func yedek_at_koy(konum: Vector3, yon: float, renk: Color) -> void:
 	call_deferred("_interp_sifirla")
-	at = AtModeli.olustur(renk, AtModeli.AtGorunum.don_sec(Kampanya.oyuncu_adi.hash()) if Kampanya.aktif else "")  # kampanyada atın hep aynı renk
+	at = AtModeli.olustur(renk, "", Kampanya.oyuncu_adi.hash() if Kampanya.aktif else -1)  # kampanyada atın hep aynı renk
 	at.yakin_ses = true
 	get_parent().add_child(at)
 	at.global_position = konum
@@ -684,6 +684,7 @@ func yedek_at_koy(konum: Vector3, yon: float, renk: Color) -> void:
 	at.profil_uygula(Ayarlar.binek_turu)
 	at.can_ayarla(at.azami_can + maxf(0.0, float(gelisim.get("at_can", 120.0)) - 120.0))
 	at.zirh = clampf(at.zirh + float(gelisim.get("at_zirh", 0.0)), 0.0, 0.6)
+	at.kosum_yenile()  # kuşanılan at zırhı görünsün
 	at.oldu.connect(_at_oldu)
 	at.hasar_aldi.connect(func(_m):
 		if atta:

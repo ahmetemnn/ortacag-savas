@@ -56,6 +56,7 @@ static func _bez_malzeme() -> StandardMaterial3D:
 		_bez.vertex_color_use_as_albedo = true
 		_bez.vertex_color_is_srgb = true
 		_bez.roughness = 0.88
+		_bez.disable_receive_shadows = true  # gövdenin gölgesi beze çizgi çizgi düşüyordu
 		_bez.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return _bez
 
@@ -98,10 +99,21 @@ static func govde(kaynak: Mesh, don: String, nisan: int) -> ArrayMesh:
 	dizi[Mesh.ARRAY_WEIGHTS] = wv
 	dizi[Mesh.ARRAY_INDEX] = iv
 	var am := ArrayMesh.new()
-	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dizi)
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dizi, [], _uzak_agi(dizi))
 	am.surface_set_material(0, _kurk_malzeme())
 	_govdeler[anahtar] = am
 	return am
+
+## Uzaktaki atın seyrek ağları. Şekil bütün donlarda aynı olduğundan bir kez hesaplanır.
+static var _uzak := {}
+static func _uzak_agi(dizi: Array) -> Dictionary:
+	if _uzak.is_empty():
+		var im := ImporterMesh.new()
+		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, dizi)
+		im.generate_lods(25.0, 60.0, [])
+		for i in im.get_surface_lod_count(0):
+			_uzak[im.get_surface_lod_size(0, i)] = im.get_surface_lod_indices(0, i)
+	return _uzak
 
 static func _renk(ad: String, p: Vector3, n: Vector3, d: Array, nisan: int) -> Color:
 	var g := _gurultu(p.snapped(Vector3.ONE * 0.02))
@@ -131,34 +143,77 @@ static func _renk(ad: String, p: Vector3, n: Vector3, d: Array, nisan: int) -> C
 		c = c.lerp(d[3], smoothstep(3.05, 3.35, p.z) * 0.8)
 	return c.lerp(c.darkened(0.12), g)
 
-## Gövde kesiti: z boyunca [z, sırt yüksekliği, yarı genişlik, genişliğin olduğu yükseklik]
+## Gövde kesiti: her z diliminde sırt yüksekliği, yarı genişlik ve merkezden (0, KESIT_Y) çevreye
+## gerçek uzaklıklar (0 yukarı, 90 yana). Örtü bu ölçülere oturur, gövde bezi delmez.
+const KESIT_Y := 2.5
+const KESIT_Z0 := -1.86
+const KESIT_ADIM := 0.12
+const KESIT_ACI := 10
 static var _kesit := []
 static func _kesit_cikar(kaynak: Mesh) -> void:
 	var a := kaynak.surface_get_arrays(0)
 	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
-	for k in 15:
-		var z := -1.8 + k * 0.24
+	var ham := []
+	for k in 29:
+		var z := KESIT_Z0 + k * KESIT_ADIM
 		var ust := 0.0
 		var gen := 0.0
-		# Üçgen kenarlarının z düzlemiyle kesişimi: seyrek köşelerde de doğru
+		var isin := PackedFloat32Array()
+		isin.resize(KESIT_ACI)
 		for t in range(0, ix.size(), 3):
+			# Üçgenin z düzlemiyle kesişimi: en çok iki uçlu bir doğru parçası
+			var uc := []
 			for e in 3:
 				var p := v[ix[t + e]]
 				var q := v[ix[t + (e + 1) % 3]]
-				if (p.z - z) * (q.z - z) > 0.0 or is_equal_approx(p.z, q.z):
-					continue
-				var r := p.lerp(q, (z - p.z) / (q.z - p.z))
+				if (p.z - z) * (q.z - z) <= 0.0 and not is_equal_approx(p.z, q.z):
+					uc.append(p.lerp(q, (z - p.z) / (q.z - p.z)))
+			for r: Vector3 in uc:
 				if r.y > 1.95:
 					gen = maxf(gen, absf(r.x))
 				if absf(r.x) < 0.12:
 					ust = maxf(ust, r.y)
-		_kesit.append([z, ust, gen])
+			if uc.size() < 2:
+				continue
+			var m := Vector2(0, KESIT_Y)
+			for n in KESIT_ACI:
+				var aci := maxf(PI * 0.5 * n / (KESIT_ACI - 1), 0.04)  # tam orta çizgi dikişe denk gelip boşa düşer
+				var c = Geometry2D.segment_intersects_segment(m, m + Vector2(sin(aci), cos(aci)) * 1.45, Vector2(uc[0].x, uc[0].y), Vector2(uc[1].x, uc[1].y))
+				if c != null:
+					isin[n] = maxf(isin[n], m.distance_to(c))
+		for n in KESIT_ACI:  # boyun hizasında ışın boşa çıkarsa komşu ölçü
+			if isin[n] == 0.0:
+				isin[n] = isin[n - 1] if n > 0 and isin[n - 1] > 0.0 else 0.8
+		ham.append([ust, gen, isin])
+	# Komşu dilimlerin en genişi: iki dilim arasında kalan kabarıklık da örtülür
+	for k in ham.size():
+		var enb: Array = [ham[k][0], ham[k][1], ham[k][2].duplicate()]
+		for d in [maxi(k - 1, 0), mini(k + 1, ham.size() - 1)]:
+			for n in KESIT_ACI:
+				enb[2][n] = maxf(enb[2][n], lerpf(ham[k][2][n], ham[d][2][n], 0.6))
+		_kesit.append(enb)
 
+static func _dilim(z: float) -> Vector2:
+	var f := clampf((z - KESIT_Z0) / KESIT_ADIM, 0.0, _kesit.size() - 1.001)
+	return Vector2(int(f), f - int(f))
+
+## x: sırt yüksekliği, y: yarı genişlik
 static func _kesit_al(z: float) -> Vector2:
-	var f := clampf((z + 1.8) / 0.24, 0.0, _kesit.size() - 1.001)
-	var i := int(f)
-	return Vector2(lerpf(_kesit[i][1], _kesit[i + 1][1], f - i), lerpf(_kesit[i][2], _kesit[i + 1][2], f - i))
+	var d := _dilim(z)
+	return Vector2(lerpf(_kesit[int(d.x)][0], _kesit[int(d.x) + 1][0], d.y), lerpf(_kesit[int(d.x)][1], _kesit[int(d.x) + 1][1], d.y))
+
+## Gövde yüzeyinin pay kadar dışında nokta; aci 0 sırt, 1 yan
+static func _yuzey(z: float, aci: float, pay: float) -> Vector3:
+	var d := _dilim(z)
+	var f := clampf(aci, 0.0, 1.0) * (KESIT_ACI - 1)
+	var n := mini(int(f), KESIT_ACI - 2)
+	var r := 0.0
+	for k in 2:
+		var s: PackedFloat32Array = _kesit[int(d.x) + k][2]
+		r += lerpf(s[n], s[n + 1], f - n) * (d.y if k == 1 else 1.0 - d.y)
+	r += pay
+	return Vector3(sin(aci * PI * 0.5) * r, KESIT_Y + cos(aci * PI * 0.5) * r, z)
 
 ## Gövde kemikleri boyunca ağırlık: örtü dörtnalda sırtla birlikte bükülür
 const OMURGA := [[-1.43, &"Back"], [-0.72, &"Torso"], [0.09, &"Torso2"], [1.02, &"Torso3"]]
@@ -186,7 +241,7 @@ class Orucu:
 ## Sırtı saran bez yüzey. z0..z1 arası; etek: sırttan aşağı inen yükseklik (dilim başına dalgalı kenar)
 static func _ortu(o: Orucu, z0: float, z1: float, alt: float, pay: float, renk: Color, renk2: Color, disli: float, SZ: int) -> void:
 	# Yarı yaydaki sıralar; son üçü keskin kenar şeridi için
-	var yay := [0.0, 0.15, 0.3, 0.45, 0.58, 0.72, 0.86, 0.93, 0.931, 1.0]
+	var yay := [0.0, 0.08, 0.16, 0.24, 0.32, 0.4, 0.49, 0.58, 0.72, 0.86, 0.93, 0.931, 1.0]
 	var SA := yay.size() - 1
 	var ilk := o.kv.size()
 	for i in SZ + 1:
@@ -199,12 +254,12 @@ static func _ortu(o: Orucu, z0: float, z1: float, alt: float, pay: float, renk: 
 			var h: float = yay[absi(j - SA)]
 			var p: Vector3
 			if h <= 0.58:  # sırtın kavisi
-				var aci := h / 0.58 * PI * 0.5
-				var bol := pay + 0.05 * smoothstep(-0.7, -1.3, z)  # sağrı dörtnalda kabarır
-				p = Vector3(sin(aci) * (k.y + bol), lerpf(k.x - 0.62, k.x + bol, cos(aci)), z)
+				p = _yuzey(z, h / 0.58, pay + 0.07 * smoothstep(-0.2, -1.2, z))  # sağrı dörtnalda kabarır
 			else:  # yanlardan dökülen etek, hafif dalgalı
 				var t := (h - 0.58) / 0.42
-				p = Vector3(k.y + pay + 0.05 * smoothstep(-0.7, -1.3, z) + t * 0.06 + sin(u * 23.0) * 0.025 * t, lerpf(k.x - 0.62, y1, t), z)
+				var bol := pay + 0.07 * smoothstep(-0.2, -1.2, z)
+				var yan := _yuzey(z, 1.0, bol)
+				p = Vector3(lerpf(yan.x, maxf(yan.x, k.y + bol), minf(t * 2.0, 1.0)) + t * 0.06 + sin(u * 23.0) * 0.025 * t, lerpf(yan.y, y1, t), z)
 			p.x *= signf(w)
 			var c := renk
 			if h > 0.9305:
@@ -223,9 +278,14 @@ static func _kusak(o: Orucu, z: float, en: float, renk: Color) -> void:
 	var ilk := o.kv.size()
 	for i in 17:
 		var a := TAU * i / 16.0
-		var y := lerpf(2.02, k.x, 0.5 + 0.5 * cos(a))
 		for s in 2:
-			o.kose(Vector3(sin(a) * (k.y + 0.035), y + 0.03 * cos(a), z + (s - 0.5) * en), renk)
+			var zs := z + (s - 0.5) * en
+			var p := _yuzey(zs, 1.0 - absf(1.0 - absf(wrapf(a, -PI, PI)) / (PI * 0.5)), 0.075)
+			if cos(a) < 0.0:  # karın altı
+				p.y = lerpf(KESIT_Y, 1.98, -cos(a))
+				p.x = maxf(k.y, _yuzey(zs, 1.0, 0.0).x) * absf(sin(a)) + 0.05 * absf(sin(a))
+			p.x *= signf(sin(a)) if absf(sin(a)) > 0.001 else 0.0
+			o.kose(p, renk)
 	for i in 16:
 		var a := ilk + i * 2
 		o.dortgen(a, a + 1, a + 2, a + 3)
@@ -245,12 +305,14 @@ static func _eyer(o: Orucu, renk: Color) -> void:
 			var a := ilk + i * 9 + j
 			o.dortgen(a, a + 9, a + 1, a + 10)
 	for x in [-1.0, 1.0]:  # yan kanat ve üzengi kayışı
-		var k := _kesit_al(0.05)
 		var f := o.kv.size()
-		for pq in [[-0.36, 0.2, 0.0], [0.44, 0.2, 0.0], [-0.34, 0.62, 0.1], [0.42, 0.62, 0.1], [-0.2, 0.98, 0.13], [0.26, 0.98, 0.13], [-0.04, 1.08, 0.13], [0.1, 1.08, 0.13]]:
-			var gen := (k.y + float(pq[2])) if float(pq[1]) > 0.5 else k.y * 0.8
-			o.kose(Vector3(x * gen, k.x - float(pq[1]), pq[0]), renk.darkened(0.06 + 0.12 * float(pq[1])))
-		for r in 3:
+		for pq in [[-0.4, 0.28], [0.44, 0.28], [-0.38, 0.52], [0.44, 0.52], [-0.34, 0.76], [0.4, 0.76], [-0.2, 1.0], [0.26, 1.0], [-0.04, 1.18], [0.1, 1.18]]:
+			var p := _yuzey(pq[0], pq[1], 0.13)
+			if float(pq[1]) > 1.0:  # yandan sonra düz sarkar
+				p = _yuzey(pq[0], 1.0, 0.14) - Vector3(0, float(pq[1]) - 1.0, 0)
+			p.x *= x
+			o.kose(p, renk.darkened(0.04 + 0.12 * float(pq[1])))
+		for r in 4:
 			o.dortgen(f + r * 2, f + r * 2 + 1, f + r * 2 + 2, f + r * 2 + 3)
 
 ## Koşum ağı: tur 0 küçük eyer örtüsü, 1 yarım örtü, 2 dizlere inen savaş örtüsü

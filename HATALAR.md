@@ -48,3 +48,10 @@ Fiziksel cihazda kanat ve koruma emirleri henüz doğrulanmadı. [Kontrol adıml
 - Web'de her müzik değişiminde parça baştan sona çözülüyor, oyun yarım saniye donup 80 MB bellek ayırıyordu; uzun sesler artık akışla çalar.
 - İnsan sesleri savaşın ortak rastgele sayılarını tüketip sonuçları tekrarlanamaz yapıyordu.
 - Zafer parçası yol müziğiyle üst üste biniyor, hücum narası boruyu kesiyordu.
+
+### 1.4.0 (birleşmeden önce düzeltildi, `gorunum14_test`)
+- At gövdesi örtüyü deliyordu; örtü artık gövdenin ölçülen kesitine oturur. Tek yüzeye inen atın uzak ağları (LOD) kaybolmuştu, yeniden üretilir.
+- Kampanyada atın nişanesi her savaşta değişiyordu; kuşanılan at zırhı koşuma yansımıyordu.
+- Etekler koşarken ve atta bacağın içinden geçiyordu; artık uyluk kemiklerini izler. Haritadaki şövalyelerin kumaşı renksizdi.
+- Hızlı başlangıç her kültürde aynı yüzü veriyordu; başarısız kayıttan sonra klan adı ilk soyada kilitleniyordu.
+- Eskiden beri: sivri kalkanlar ters duruyordu, binicinin bacakları atın gövdesinde kalıyordu.

@@ -254,7 +254,42 @@ static func tabard_etek(renk: Color, renk2: Color, bicim := "onluk") -> Node3D:
 	var bel := 0.1 if bicim in ["kusak", "kaftan"] else 0.045
 	var br := (renk2 if bicim in ["kusak", "kaftan"] else Color("3d281a"))
 	n.add_child(_p(_bez([[0.03 + bel, 0.186, 0.178, 0.0], [0.03, 0.192, 0.192, 0.0]], 0.0, 180.0, func(_u, _v): return br, Callable(), 20), deri))
-	return Silahlar._birlestir(n, "tabard_e_%s_%s_%s" % [bicim, renk.to_html(), renk2.to_html()])
+	var a := "tabard_e_%s_%s_%s" % [bicim, renk.to_html(), renk2.to_html()]
+	var yeni := not Silahlar._aglar.has(a)
+	var b := Silahlar._birlestir(n, a)
+	if yeni:
+		Silahlar._aglar[a] = _bacaga_bagla(Silahlar._aglar[a])
+	(b.get_child(0) as MeshInstance3D).mesh = Silahlar._aglar[a]
+	return b
+
+## Eteğin kemikleri (etek_derisi sırası): 0 kalça, 1 sol uyluk (+X), 2 sağ uyluk. Aşağı indikçe bacağı izler.
+static func _bacaga_bagla(m: ArrayMesh) -> ArrayMesh:
+	var am := ArrayMesh.new()
+	for s in m.get_surface_count():
+		var d := m.surface_get_arrays(s)
+		var v: PackedVector3Array = d[Mesh.ARRAY_VERTEX]
+		var bv := PackedInt32Array()
+		var wv := PackedFloat32Array()
+		for p in v:
+			var bacak := 0.85 * smoothstep(0.02, -0.28, p.y) * (1.0 if p.z > 0.0 else 0.4)
+			var sol := smoothstep(-0.1, 0.1, p.x)
+			bv.append_array([0, 1, 2, 0])
+			wv.append_array([1.0 - bacak, bacak * sol, bacak * (1.0 - sol), 0.0])
+		d[Mesh.ARRAY_BONES] = bv
+		d[Mesh.ARRAY_WEIGHTS] = wv
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, d)
+		am.surface_set_material(s, m.surface_get_material(s))
+	return am
+
+static var _etek_deri := {}
+static func etek_derisi(model_adi: String, isk: Skeleton3D) -> Skin:
+	if not _etek_deri.has(model_adi):
+		var sk := Skin.new()
+		var kalca := isk.get_bone_global_rest(isk.find_bone("mixamorig_Hips"))
+		for ad in ["mixamorig_Hips", "mixamorig_LeftUpLeg", "mixamorig_RightUpLeg"]:
+			sk.add_named_bind(ad, isk.get_bone_global_rest(isk.find_bone(ad)).affine_inverse() * kalca)
+		_etek_deri[model_adi] = sk
+	return _etek_deri[model_adi]
 
 ## Kuzeylilerin omuz kürkü (Spine2 uzayında)
 static func kurk_yaka() -> Node3D:

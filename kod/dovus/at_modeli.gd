@@ -64,6 +64,9 @@ func profil_uygula(tur: String) -> void:
 	dayaniklilik = dayaniklilik_azami
 	camur_hizi = p.camur
 	yokus_hizi = p.yokus
+	kosum_yenile()
+
+func kosum_yenile() -> void:
 	kosum_tak(2 if zirh >= 0.25 else (1 if zirh >= 0.1 else 0))
 
 func dayaniklilik_orani() -> float:
@@ -144,7 +147,8 @@ func _devril(delta: float) -> void:
 	if t >= 1.0:
 		set_process(false)
 
-static func olustur(renk: Color, don := "") -> AtModeli:
+## kimlik: aynı sayı hep aynı atı verir (don ve nişane); -1 rastgele
+static func olustur(renk: Color, don := "", kimlik := -1) -> AtModeli:
 	var a := AtModeli.new()
 	_sayac += 1
 	a._bekleme = _sayac % 4  # güncellemeleri karelere yay
@@ -176,14 +180,14 @@ static func olustur(renk: Color, don := "") -> AtModeli:
 	a.eyer = Node3D.new()
 	ek.add_child(a.eyer)
 	a.eyer.transform = kemik.affine_inverse() * istenen
-	a._giydir(renk, don)
+	a._giydir(renk, don, kimlik)
 	a._toz = Efekt.toz_bulutu(a)
 	a.anim(0.0)
 	return a
 
 ## Kürk rengi, nişane ve koşum (AtGorunum). don boşsa rastgele seçilir.
-func _giydir(renk: Color, don: String) -> void:
-	var sayi := randi()
+func _giydir(renk: Color, don: String, kimlik: int) -> void:
+	var sayi := kimlik if kimlik >= 0 else randi()
 	_takim_renk = renk
 	_govde_mi = model.find_children("*", "MeshInstance3D", true, false)[0]
 	_kaynak = _govde_mi.mesh

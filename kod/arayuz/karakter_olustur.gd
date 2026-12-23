@@ -1065,6 +1065,7 @@ func _onizleme() -> void:
 ## Dengeli bir savaşçı: rastgele kültür ve yüz, iki puan da dağıtılmış.
 func _hizli_hazirla() -> void:
 	_koken = randi() % K.KRALLIKLAR.size()
+	_hazir_no = randi() % 1000
 	_hazir_gorunum(1)
 	_rutbe_onizleme = -1
 	_kokene_gore_renk()
@@ -1083,6 +1084,7 @@ func _basla() -> bool:
 	K.oyuncu_renk = _renk
 	K.oyuncu_renk2 = _renk2
 	K.oyuncu_simge = _desen
+	var klan_yazili := String(_gorunus.get("klan", "")) != ""
 	_gorunus["klan"] = _klan()
 	K.oyuncu_gorunus = GorunumProfili.duzelt(_gorunus, _model)
 	K.oyuncu_koken = _koken
@@ -1106,6 +1108,8 @@ func _basla() -> bool:
 	K.gorev_baslat(_evre["olay"], {"kardes": _kardes})
 	if not K.yeni_kampanya_kaydet():  # yer yoksa yuvadaki eski kampanyanın üstüne yazma
 		K._kayit_hatasi()
+		if not klan_yazili:
+			_gorunus.erase("klan")  # klan yine soyadı izlesin
 		return false
 	get_tree().change_scene_to_file("res://sahneler/harita.tscn")
 	return true

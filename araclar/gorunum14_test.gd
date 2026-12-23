@@ -44,7 +44,34 @@ func _at() -> void:
 	denetle(x._kosum_mi.mesh == y._kosum_mi.mesh, "aynı koşum paylaşılır")
 	x.free()
 	y.free()
+	# Bez her dilimde gövdenin dışında: örtünün üstünden gövdeye inen yön ağa önce bezden girer
+	var govde: PackedVector3Array = x_govde()
+	var delik := 0
+	for p in govde:
+		if p.z > -1.5 and p.z < 1.0 and p.y > 2.5 and p.y < 3.5 and absf(p.x) < 0.75:
+			var pay := 0.045 + 0.07 * smoothstep(-0.2, -1.2, p.z)
+			var a := atan2(absf(p.x), p.y - G.KESIT_Y) / (PI * 0.5)
+			if Vector2(p.x, p.y - G.KESIT_Y).length() > Vector2(G._yuzey(p.z, a, pay).x, G._yuzey(p.z, a, pay).y - G.KESIT_Y).length():
+				delik += 1
+	denetle(delik == 0, "gövde örtüyü delmez (%d)" % delik)
+	var u := AtModeli.olustur(Color.RED, "", 77)
+	var w := AtModeli.olustur(Color.RED, "", 77)
+	denetle(u._govde_mi.mesh == w._govde_mi.mesh, "aynı kimlik aynı at")
+	denetle(G._uzak.size() >= 2 and G._uzak.values().all(func(q): return q.size() < 2100 * 3), "uzak at seyrek ağla çizilir %s" % [G._uzak.values().map(func(q): return q.size() / 3)])
+	u.profil_uygula("bozkir_ati")
+	u.zirh = 0.3
+	u.kosum_yenile()
+	w.profil_uygula("agir_savas_ati")
+	denetle(u._kosum_mi.mesh == w._kosum_mi.mesh, "kuşanılan zırh koşuma yansır")
+	u.free()
+	w.free()
 	denetle(G.don_sec(-7) in G.DONLAR and G.don_sec(12345) == G.don_sec(12345), "don seçimi")
+
+func x_govde() -> PackedVector3Array:
+	var a: Node = load("res://assets/at/at.glb").instantiate()
+	var v: PackedVector3Array = a.find_children("*", "MeshInstance3D", true, false)[0].mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	a.free()
+	return v
 
 func _giysi() -> void:
 	var ucgen := 0
@@ -63,7 +90,22 @@ func _giysi() -> void:
 				var m = mi.get_active_material(0)
 				if model == "sovalye" and m is StandardMaterial3D and m.albedo_texture != null and m.albedo_texture.resource_path.ends_with("knight_0.png"):
 					denetle(m.detail_enabled and m.get_meta(&"kumas") == renk, "şövalye kumaşı krallık renginde")
+			var e := g.iskelet.find_children("Etek*", "", false, false)
+			if not e.is_empty():
+				var em: MeshInstance3D = e[0].get_child(0)
+				denetle(em.skin != null and em.skin.get_bind_count() == 3 and em.get_node(em.skeleton) == g.iskelet, "etek bacağı izler")
 			g.free()
+	var o := preload("res://kod/kampanya/harita_ordu.gd").new()
+	add_child(o)
+	o._model_adi = "sovalye"
+	o._renk = Color.GREEN
+	o._model_kur()
+	var harita_boya := false
+	for mi: MeshInstance3D in o.model.find_children("*", "MeshInstance3D", true, false):
+		var m = mi.get_active_material(0)
+		harita_boya = harita_boya or (m is StandardMaterial3D and m.detail_enabled and m.get_meta(&"kumas") == Color.GREEN)
+	denetle(harita_boya, "haritadaki şövalye krallık renginde")
+	o.free()
 	denetle(ucgen > 0 and ucgen < 700, "etek hafif (%d)" % ucgen)
 	var g2 := AskerGorsel.new()
 	add_child(g2)

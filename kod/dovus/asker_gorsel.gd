@@ -19,7 +19,7 @@ var _onceki_durum := -1
 var okcu_mu := false
 ## Atlı: bacaklar eyerde oturma pozuna sabitlenir, üst gövde animasyonları oynar.
 var binici := false
-var binici_acilar := [72.0, 22.0, -95.0, 25.0]  # uyluk ileri, uyluk dışa, diz, ayak
+var binici_acilar := [42.0, 62.0, -62.0, 15.0]  # uyluk ileri, uyluk dışa, diz, ayak
 var _kemikler := {}
 const AyakIK := preload("res://kod/dovus/ayak_ik.gd")
 var _ayak_ik: SkeletonModifier3D
@@ -800,7 +800,11 @@ func gorunum_uygula(kultur: int, rutbe: int, renk: Color, renk2: Color, ton_uygu
 		if bicim == "kurk":
 			_tak("mixamorig_Spine2", _hafiflet(Kiyafet.kurk_yaka(), 30.0), Vector3.ZERO, Vector3.ZERO)
 		if bicim != "":
-			_tak("mixamorig_Hips", _hafiflet(Kiyafet.tabard_etek(renk, renk2, bicim), 30.0), Vector3.ZERO, Vector3.ZERO)
+			var etek := _hafiflet(Kiyafet.tabard_etek(renk, renk2, bicim), 30.0)
+			iskelet.add_child(etek)
+			var em: MeshInstance3D = etek.get_child(0)
+			em.skin = Kiyafet.etek_derisi(model_adi, iskelet)
+			em.skeleton = em.get_path_to(iskelet)
 	# Pelerin elitlerde
 	if rutbe == 2 and k["pelerin"] != "" and not binici:
 		_tak("mixamorig_Spine2", _hafiflet(Kiyafet.pelerin(k["pelerin"], renk), 35.0), Vector3.ZERO, Vector3.ZERO)
