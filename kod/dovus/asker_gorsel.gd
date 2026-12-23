@@ -306,6 +306,7 @@ func _process(delta: float) -> void:
 			_bekleme = 0
 		if _bekleme <= 0:
 			_son_aralik = _aralik()
+			_golge_ayari()
 			_bekleme = _son_aralik
 			ilerletme_sayaci += 1
 			if _yeni_anim:
@@ -317,6 +318,30 @@ func _process(delta: float) -> void:
 			_biriken = 0.0
 	else:
 		_atak_hizi(delta)  # otomatik oynatıcı bu karede aynı süre kadar ilerler
+
+## Telefonda uzaktaki askerin gölgesi çizilmez: 60 kişilik savaşta çizimin yüzde kırkı gölgeydi.
+const GOLGE_UZAK := 16.0
+var _golgeli := true
+var _golge_agi: Array = []
+
+func _golge_ayari() -> void:
+	if not _kam_var:
+		return
+	var esik := GOLGE_UZAK + (1.5 if _golgeli else -1.5)
+	var ac := not _telefon or Ayarlar.kalite == 2 or _kam_konum.distance_squared_to(global_position) < esik * esik
+	if ac == _golgeli:
+		return
+	_golgeli = ac
+	if ac:
+		for mi in _golge_agi:
+			if is_instance_valid(mi):
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		_golge_agi.clear()
+	else:
+		for mi: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+			if mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				_golge_agi.append(mi)
 
 ## Seyrek askerde sıradaki güncellemeyi beklemek yanlış poz gösterecekse true.
 ## Görüş dışındaki asker (aralık 8) görüşe girdiği karede güncellenir; görünen askerde

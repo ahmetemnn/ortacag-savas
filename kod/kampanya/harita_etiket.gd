@@ -32,6 +32,7 @@ func _levha(sol: Vector2, gen: float, yuk: float, vurgu: bool) -> void:
 
 func _draw() -> void:
 	_dolu.clear()
+	_yer_sayisi = 0
 	var h := HaritaSahne.ornek
 	var K = Kampanya
 	if h == null or h.kamera == null or not K.aktif:
@@ -44,8 +45,18 @@ func _draw() -> void:
 	var yakin: bool = h.mesafe < 150.0
 	if h.etiket_filtre == HaritaSahne.EtiketFiltre.TICARET:
 		_ticaret_baglari(h, alan)
-	# Yerleşimler
-	for y in K.yerlesimler:
+	# Panellerin ve düğmelerin altına etiket yazılmaz
+	if h._arayuz != null:
+		for c in h._arayuz.get_children() + ([Rehber.ornek] if is_instance_valid(Rehber.ornek) else []):
+			if c is Control and c.is_visible_in_tree() and c.size.x > 1.0 and c.size.x < ekran.size.x * 0.95 and c.mouse_filter != MOUSE_FILTER_IGNORE:
+				_dolu.append(c.get_global_rect())
+	# Önce ordular yer tutar, sonra şehir, kale ve köyler; çakışan küçük etiket çizilmez, yaklaşınca görünür
+	_ordulari_olc(h, kam, ekran, gf)
+	if _sira.size() != K.yerlesimler.size():
+		_sira = K.yerlesimler.duplicate()
+		var onem := {"sehir": 0, "kale": 1, "koy": 2}
+		_sira.sort_custom(func(a, b): return onem[a["tur"]] < onem[b["tur"]])
+	for y in _sira:
 		if not h.yer_etiketi(y):
 			continue
 		var koy: bool = y["tur"] == "koy"
@@ -58,43 +69,59 @@ func _draw() -> void:
 		if not alan.has_point(m):
 			continue
 		var kd: Dictionary = K.kr(y["krallik"])
-		var fs := int(u * (0.3 if not koy else 0.22))
+		var fs := int(u * (0.33 if not koy else 0.26))
 		var f: Font = bf if not koy else gf
 		var ad: String = y["ad"]
-		if not y.has("kesif_gunu"):
-			ad = "? " + ad
 		ad = Ceviri.y(ad)
 		var gw := f.get_string_size(ad, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var kr_ := u * (0.17 if not koy else 0.12)
 		var top := gw + kr_ * 2.6 + u * 0.2
-		var yuk := u * (0.44 if not koy else 0.34)
+		var yuk := u * (0.46 if not koy else 0.38)
 		var sol := m - Vector2(top * 0.5, yuk * 0.5)
+		var ayrinti: bool = not koy and h.mesafe < 95.0
+		var kap := Rect2(sol, Vector2(top, yuk + (u * 0.38 if ayrinti else 0.0)))
+		if y["sahip"] != "Sen" and _dolu.any(func(q: Rect2): return q.intersects(kap)):
+			continue
 		var dusman: bool = K.oyuncuya_dusman(K.yer_krallik(y))
 		_levha(sol, top, yuk, y["sahip"] == "Sen")
+		_yer_sayisi += 1
 		if y.get("bagimsiz", false):
 			_kalkan(sol + Vector2(kr_ + u * 0.08, yuk * 0.42), kr_, Color(0.5, 0.5, 0.52), Color(0.82, 0.82, 0.84))
 		else:
 			_kalkan(sol + Vector2(kr_ + u * 0.08, yuk * 0.42), kr_, kd["renk"], kd.get("renk2", Tema.ALTIN))
 		var yr := Color(1, 0.7, 0.62) if dusman else (Tema.ALTIN_ACIK if not koy else Tema.YAZI)
+		if not y.has("kesif_gunu"):
+			yr = yr.darkened(0.14)  # henüz girilmemiş yer soluk yazılır
 		draw_string_outline(f, sol + Vector2(kr_ * 2.3 + u * 0.12, yuk * 0.72), ad, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(2, fs / 6), Color(0, 0, 0, 0.8))
 		draw_string(f, sol + Vector2(kr_ * 2.3 + u * 0.12, yuk * 0.72), ad, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, yr)
-		if not koy and yakin:
+		if ayrinti:
 			# Alt satır: garnizon ve refah
-			var gs := int(u * 0.19)
-			var alt := sol + Vector2(top * 0.5 - u * 0.95, yuk + u * 0.04)
-			draw_rect(Rect2(alt, Vector2(u * 1.9, u * 0.3)), Color(0.05, 0.04, 0.03, 0.7))
-			draw_texture_rect(Ikon.doku("kalkan"), Rect2(alt + Vector2(u * 0.06, u * 0.03), Vector2(u * 0.24, u * 0.24)), false, Ikon.renk("kalkan"))
-			draw_string(gf, alt + Vector2(u * 0.34, u * 0.23), str(Kampanya.toplam(K.garnizon(y))), HORIZONTAL_ALIGNMENT_LEFT, -1, gs, Tema.YAZI)
-			draw_texture_rect(Ikon.doku("altin"), Rect2(alt + Vector2(u * 0.86, u * 0.03), Vector2(u * 0.24, u * 0.24)), false, Ikon.renk("altin"))
-			draw_string(gf, alt + Vector2(u * 1.14, u * 0.23), Ceviri.y(K.refah_adi(y)), HORIZONTAL_ALIGNMENT_LEFT, -1, gs, Tema.YAZI)
+			var gs := int(u * 0.245)
+			var alt := sol + Vector2(top * 0.5 - u * 1.1, yuk + u * 0.04)
+			_dolu.append(Rect2(alt, Vector2(u * 2.2, u * 0.34)))
+			draw_rect(Rect2(alt, Vector2(u * 2.2, u * 0.34)), Color(0.05, 0.04, 0.03, 0.7))
+			draw_texture_rect(Ikon.doku("kalkan"), Rect2(alt + Vector2(u * 0.06, u * 0.05), Vector2(u * 0.24, u * 0.24)), false, Ikon.renk("kalkan"))
+			draw_string(gf, alt + Vector2(u * 0.34, u * 0.26), str(Kampanya.toplam(K.garnizon(y))), HORIZONTAL_ALIGNMENT_LEFT, -1, gs, Tema.YAZI)
+			draw_texture_rect(Ikon.doku("altin"), Rect2(alt + Vector2(u * 0.94, u * 0.05), Vector2(u * 0.24, u * 0.24)), false, Ikon.renk("altin"))
+			draw_string(gf, alt + Vector2(u * 1.22, u * 0.26), Ceviri.y(K.refah_adi(y)), HORIZONTAL_ALIGNMENT_LEFT, -1, gs, Tema.YAZI)
 		if K.turnuva_var_mi(y):
 			draw_texture_rect(Ikon.doku("kupa"), Rect2(sol + Vector2(top + u * 0.04, 0), Vector2(yuk, yuk)), false, Tema.ALTIN_ACIK)
 	_kesif_ciz(h, alan, gf)
-	# Ordular
-	for o in K.ordular:
-		if not h.ordu_etiketi(o):
-			continue
-		if o.get("durum", "") == "yenik" or not h._figurler.has(o["id"]):
+	for k in _ordu_kap:
+		_ordu_ciz(k, gf)
+
+var _yer_sayisi := 0  # bu karede yazılan yerleşim
+var _sira: Array = []
+var _ordu_kap: Array = []  # [ordu, levha köşesi, genişlik, yükseklik, ad, ad genişliği]
+
+func _ordulari_olc(h: HaritaSahne, kam: Camera3D, ekran: Rect2, gf: Font) -> void:
+	var K := Kampanya
+	_ordu_kap.clear()
+	var sira: Array = K.ordular.duplicate()
+	var p: Vector2 = K.oyuncu()["konum"]
+	sira.sort_custom(func(a, b): return (a["konum"] as Vector2).distance_squared_to(p) < (b["konum"] as Vector2).distance_squared_to(p))
+	for o in sira:
+		if not h.ordu_etiketi(o) or o.get("durum", "") == "yenik" or not h._figurler.has(o["id"]):
 			continue
 		var fig: Node3D = h._figurler[o["id"]]
 		if not fig.visible:
@@ -106,23 +133,32 @@ func _draw() -> void:
 		if not ekran.has_point(m):
 			continue
 		var oy: bool = o["tur"] == "oyuncu"
-		var fs := int(u * 0.23)
+		var fs := int(u * 0.26)
 		var ad: String = Ceviri.y("Sen" if oy else String(o["ad"]))
-		var sayi := str(Kampanya.toplam(o["birlik"]))
 		var gw := gf.get_string_size(ad, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		var sw := gf.get_string_size(sayi, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		var kr_ := u * 0.11
-		var top := kr_ * 2.4 + gw + sw + u * 0.3
-		var yuk := u * 0.34
-		var sol := m - Vector2(top * 0.5, yuk * 0.5)
-		_levha(sol, top, yuk, oy)
-		var renk: Color = K.renk(o)
-		_kalkan(sol + Vector2(kr_ + u * 0.06, yuk * 0.42), kr_, renk, Tema.ALTIN if o["tur"] != "haydut" else Color(0.5, 0.5, 0.5))
-		var dusman: bool = o["tur"] == "haydut" or (not oy and K.oyuncuya_dusman(o["krallik"]))
-		var yr := Tema.ALTIN_ACIK if oy else (Color(1, 0.62, 0.55) if dusman else Tema.YAZI)
-		var x := sol.x + kr_ * 2.2 + u * 0.1
-		draw_string(gf, Vector2(x, sol.y + yuk * 0.76), ad, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, yr)
-		draw_string(gf, Vector2(x + gw + u * 0.1, sol.y + yuk * 0.76), sayi, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.75))
+		var sw := gf.get_string_size(str(Kampanya.toplam(o["birlik"])), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var top := u * 0.264 + gw + sw + u * 0.3
+		var kap := Rect2(m - Vector2(top * 0.5, u * 0.19), Vector2(top, u * 0.38))
+		if not oy and _dolu.any(func(q: Rect2): return q.intersects(kap)):
+			continue
+		_dolu.append(kap)
+		_ordu_kap.append([o, kap.position, top, u * 0.38, ad, gw])
+
+func _ordu_ciz(k: Array, gf: Font) -> void:
+	var K := Kampanya
+	var o: Dictionary = k[0]
+	var sol: Vector2 = k[1]
+	var yuk: float = k[3]
+	var oy: bool = o["tur"] == "oyuncu"
+	var fs := int(u * 0.26)
+	var kr_ := u * 0.11
+	_levha(sol, k[2], yuk, oy)
+	_kalkan(sol + Vector2(kr_ + u * 0.06, yuk * 0.42), kr_, K.renk(o), Tema.ALTIN if o["tur"] != "haydut" else Color(0.5, 0.5, 0.5))
+	var dusman: bool = o["tur"] == "haydut" or (not oy and K.oyuncuya_dusman(o["krallik"]))
+	var yr := Tema.ALTIN_ACIK if oy else (Color(1, 0.62, 0.55) if dusman else Tema.YAZI)
+	var x := sol.x + kr_ * 2.2 + u * 0.1
+	draw_string(gf, Vector2(x, sol.y + yuk * 0.74), k[4], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, yr)
+	draw_string(gf, Vector2(x + k[5] + u * 0.1, sol.y + yuk * 0.74), str(Kampanya.toplam(o["birlik"])), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.75))
 
 
 ## İzler (ok uçları) ve bilinen kalıntı/kamp adları.
@@ -149,7 +185,7 @@ func _kesif_ciz(h: HaritaSahne, alan: Rect2, gf: Font) -> void:
 			draw_line(uc, uc - yon.rotated(0.6 * s) * u * 0.16, renk, maxf(2.0, u * 0.035), true)
 	if h.mesafe > 170.0 or h.etiket_filtre in [HaritaSahne.EtiketFiltre.ORDU, HaritaSahne.EtiketFiltre.TICARET]:
 		return
-	var fs := int(u * 0.2)
+	var fs := int(u * 0.245)
 	for n in K.Kesif.bilinen_noktalar():
 		_nokta_yaz(h, alan, gf, n["konum"], n["ad"], fs, Tema.SOLUK if K.Kesif.nokta_secildi(n) else Tema.ALTIN_ACIK)
 	for k in K.Kesif.bilinen_kamplar():

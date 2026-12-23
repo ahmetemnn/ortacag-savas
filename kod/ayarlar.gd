@@ -228,6 +228,8 @@ func uygula() -> void:
 		filtre = RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW
 	RenderingServer.directional_soft_shadow_filter_set_quality(filtre)
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	# Uzaktaki askerler telefonda daha erken hafif örgüye geçer
+	vp.mesh_lod_threshold = [6.0, 4.0, 1.5][kalite] if telefon() else 1.0
 	var bus := AudioServer.get_bus_index("Master")
 	AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(ses, 0.001)))
 	AudioServer.set_bus_mute(bus, ses <= 0.001)
