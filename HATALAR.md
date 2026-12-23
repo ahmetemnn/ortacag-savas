@@ -27,3 +27,9 @@ Fiziksel cihazda kanat ve koruma emirleri henüz doğrulanmadı. [Kontrol adıml
 - Savaş sahnesi yeniden açılırken silinmiş efekt kökü hata veriyordu.
 - Bilinen sınır: denizaşırı hedefi kovalayan ordu kıyıda gidip gelebilir.
 - Sonuç ekranında kapanan oyunda savaş raporu penceresi haritada çıkmıyordu; rapor da kayda girer.
+
+### 1.0.1 (düzeltildi, `hata101_test`)
+- Kukuleta ve sivri miğferin zinciri yüzü tamamen kapatıyordu; haydutlar ve Velmira, Drakmor acemileri yüzsüzdü.
+- `_kure` yarım kürede yüksekliği iki kat veriyordu; miğferler yumurta gibi uzuyordu.
+- Harita gecesi neredeyse siyahtı.
+- Başlangıçtaki "Tut" emrinde kalan birlikler eşit savaşların hepsini kaybediyordu.

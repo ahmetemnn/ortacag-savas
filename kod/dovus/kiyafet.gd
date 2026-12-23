@@ -39,7 +39,7 @@ static func _p(mesh: Mesh, m: Material, konum := Vector3.ZERO, aci := Vector3.ZE
 static func _kure(r: float, yarim := false, segment := 14) -> SphereMesh:
 	var s := SphereMesh.new()
 	s.radius = r
-	s.height = r * 2.0
+	s.height = r if yarim else r * 2.0  # yarım kürede yükseklik yarıçaptır
 	s.is_hemisphere = yarim
 	s.radial_segments = segment
 	s.rings = 6
@@ -53,6 +53,36 @@ static func _silindir(r1: float, r2: float, boy: float, segment := 14) -> Cylind
 	c.radial_segments = segment
 	c.rings = 1
 	return c
+
+## Yüzü açık başlık: tepeden enseye ve yanaklara inen, önü boş, iki yüzlü kumaş ya da zincir örgü.
+static func _yuz_acik(yari: Vector3, aci_max: float, ust: float, alt: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var SU := 16
+	var SV := 10
+	for ic in 2:
+		var kat := 1.0 - ic * 0.05
+		for j in SV + 1:
+			# Tepede sık halkalar: kubbe köşeli durmasın
+			var v := float(j) / SV
+			var y := lerpf(ust, alt, v * v)
+			var k := sqrt(maxf(0.0, 1.0 - pow((y - 0.08) / yari.y, 2))) if y > 0.08 else 1.0
+			# Alın hizasının üstünde öne kapanır, yüz hizasında açılır
+			var aci := lerpf(180.0, aci_max, smoothstep(0.0, 1.0, clampf((ust - y) / maxf(ust - 0.125, 0.001), 0.0, 1.0))) if ust > 0.15 else aci_max
+			for i in SU + 1:
+				var rad := deg_to_rad(lerpf(-aci, aci, float(i) / SU))
+				var n := Vector3(sin(rad), (y - 0.08) / yari.y if y > 0.08 else 0.0, -cos(rad)).normalized()
+				st.set_normal(n if ic == 0 else -n)
+				st.add_vertex(Vector3(sin(rad) * yari.x * k * kat, y, -cos(rad) * yari.z * k * kat))
+	for ic in 2:
+		var b := ic * (SU + 1) * (SV + 1)
+		for j in SV:
+			for i in SU:
+				var a0 := b + j * (SU + 1) + i
+				var b0 := a0 + SU + 1
+				for x in ([a0, a0 + 1, b0, a0 + 1, b0 + 1, b0] if ic == 0 else [a0, b0, a0 + 1, a0 + 1, b0, b0 + 1]):
+					st.add_index(x)
+	return st.commit()
 
 ## Miğfer: baş kemiğinin uzayında (Y yukarı, +Z yüz). Boş tip için null.
 static func migfer(tip: String, renk: Color, renk2: Color) -> Node3D:
@@ -77,10 +107,10 @@ static func migfer(tip: String, renk: Color, renk2: Color) -> Node3D:
 			var hac := BoxMesh.new(); hac.size = Vector3(0.022, 0.12, 0.01)
 			n.add_child(_p(hac, _m(renk2, 0.7), Vector3(0, 0.05, r * 1.08)))
 		"sivri":
-			n.add_child(_p(_silindir(0.0, r * 1.03, 0.2), demir, Vector3(0, 0.19, 0.0)))
-			n.add_child(_p(_silindir(r * 1.03, r * 1.03, 0.05), koyu, Vector3(0, 0.075, 0.0)))
+			n.add_child(_p(_silindir(0.0, r * 1.03, 0.18), demir, Vector3(0, 0.215, 0.0)))
+			n.add_child(_p(_silindir(r * 1.03, r * 1.03, 0.035), koyu, Vector3(0, 0.11, 0.0)))
 			# Zincir zırh perdesi: ense ve yanakları örter
-			n.add_child(_p(_silindir(r * 1.04, r * 1.2, 0.12), _m(Color("5c5f63"), 0.7, 0.6), Vector3(0, -0.01, -0.012)))
+			n.add_child(_p(_yuz_acik(Vector3(0.122, 0.13, 0.122), 112.0, 0.1, -0.07), _m(Color("5c5f63"), 0.7, 0.6)))
 		"sarik":
 			n.add_child(_p(_kure(r * 1.08, true), _m(renk2.lerp(BEZ, 0.55), 0.95), Vector3(0, 0.09, 0.0), Vector3.ZERO, Vector3(1.05, 1.2, 1.05)))
 			var t := TorusMesh.new(); t.inner_radius = r * 0.88; t.outer_radius = r * 1.22; t.rings = 14; t.ring_segments = 8
@@ -88,13 +118,13 @@ static func migfer(tip: String, renk: Color, renk2: Color) -> Node3D:
 		"sarikli":
 			var t2 := TorusMesh.new(); t2.inner_radius = r * 0.9; t2.outer_radius = r * 1.25; t2.rings = 14; t2.ring_segments = 8
 			n.add_child(_p(t2, _m(BEZ, 0.95), Vector3(0, 0.1, 0.0), Vector3(-8, 0, 0)))
-			n.add_child(_p(_silindir(0.0, r * 0.95, 0.19), demir, Vector3(0, 0.2, 0.0)))
+			n.add_child(_p(_silindir(0.0, r * 1.12, 0.21), demir, Vector3(0, 0.205, 0.0)))  # kukuleta önden taşmasın
 		"kurk":
-			n.add_child(_p(_silindir(r * 1.12, r * 1.15, 0.1), _m(KURK, 1.0), Vector3(0, 0.1, 0.0)))
-			n.add_child(_p(_kure(r * 1.0, true), _m(renk.darkened(0.3), 0.95), Vector3(0, 0.14, 0.0), Vector3.ZERO, Vector3(1, 0.6, 1)))
+			n.add_child(_p(_silindir(r * 1.12, r * 1.15, 0.075), _m(KURK, 1.0), Vector3(0, 0.135, 0.0)))
+			n.add_child(_p(_kure(r * 1.0, true), _m(renk.darkened(0.3), 0.95), Vector3(0, 0.16, 0.0), Vector3.ZERO, Vector3(1, 0.65, 1)))
 		"kukulete":
 			var kum := _m(renk.darkened(0.25).lerp(BEZ, 0.15), 1.0)
-			n.add_child(_p(_kure(r * 1.2), kum, Vector3(0, 0.075, -0.02), Vector3.ZERO, Vector3(1, 1.18, 1.1)))
+			n.add_child(_p(_yuz_acik(Vector3(0.108, 0.135, 0.125), 122.0, 0.215, -0.04), kum))
 			# Omuzlara inen yaka
 			n.add_child(_p(_silindir(r * 1.3, r * 2.0, 0.12), kum, Vector3(0, -0.07, -0.015)))
 		"sapka":
@@ -107,8 +137,8 @@ static func migfer(tip: String, renk: Color, renk2: Color) -> Node3D:
 			n.add_child(_p(yanak, demir, Vector3(-r * 0.98, 0.065, 0.03)))
 			var ense := BoxMesh.new(); ense.size = Vector3(0.18, 0.05, 0.012)
 			n.add_child(_p(ense, demir, Vector3(0, 0.07, -r * 1.02), Vector3(-25, 0, 0)))
-			var sorguc := BoxMesh.new(); sorguc.size = Vector3(0.025, 0.07 if tip == "sorguclu" else 0.03, 0.24)
-			n.add_child(_p(sorguc, _m(renk2 if tip == "sorguclu" else KOYU_DEMIR, 0.9), Vector3(0, 0.23 if tip == "sorguclu" else 0.215, 0.0)))
+			var sorguc := BoxMesh.new(); sorguc.size = Vector3(0.025, 0.07 if tip == "sorguclu" else 0.03, 0.17)
+			n.add_child(_p(sorguc, _m(renk2 if tip == "sorguclu" else KOYU_DEMIR, 0.9), Vector3(0, 0.235 if tip == "sorguclu" else 0.22, 0.0)))
 	return Silahlar._birlestir(n, "migfer_%s_%s_%s" % [tip, renk.to_html(), renk2.to_html()])
 
 ## Tabard göğüs kısmı (Spine2 kemiği uzayında): önde ve arkada krallık renginde bez.
@@ -142,8 +172,8 @@ static func pelerin(tur: String, renk: Color) -> Node3D:
 	var kum := _m(KURK if tur == "kurk" else renk.darkened(0.2), 1.0)
 	var arka := BoxMesh.new(); arka.size = Vector3(0.5, 1.0, 0.015)
 	n.add_child(_p(arka, kum, Vector3(0, -0.36, -0.17), Vector3(10, 0, 0)))
-	var yaka := _silindir(0.17, 0.26, 0.1, 12)
-	n.add_child(_p(yaka, _m(KURK, 1.0) if tur == "kurk" else kum, Vector3(0, 0.16, -0.01)))
+	var yaka := _silindir(0.13, 0.21, 0.1, 12)
+	n.add_child(_p(yaka, _m(KURK, 1.0) if tur == "kurk" else kum, Vector3(0, 0.12, -0.02)))
 	return Silahlar._birlestir(n, "pelerin_%s_%s" % [tur, renk.to_html()])
 
 ## Kalkan şekilleri (sol ön kol uzayında, Silahlar.kalkan ile aynı yerleşim: yüz +Z).
@@ -193,7 +223,8 @@ static func kalkan(sekil: String, renk: Color, renk2: Color, uzun := false) -> N
 const KALKAN_Z := 90.0
 
 ## Modele göre takma noktaları (kemik uzayında konum düzeltmesi).
-const BAS_KAYMA := {"paladin": Vector3(0, 0.0, 0.01), "sovalye": Vector3(0, 0.0, 0.0), "okcu": Vector3(0, -0.01, 0.0)}
+const KUKULETA_OLCEK := {"sovalye": Vector3(1.2, 1.2, 1.32), "okcu": Vector3(1.12, 1.12, 1.2)}
+const BAS_KAYMA := {"paladin": Vector3(0, 0.0, 0.01), "sovalye": Vector3(0, -0.045, 0.015), "okcu": Vector3(0, -0.02, 0.005)}
 
 # ---------------------------------------------------------------- oyuncunun saçı ve sakalı (baş kemiği uzayı, paladin başı)
 

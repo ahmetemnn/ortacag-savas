@@ -1,13 +1,22 @@
 # Devam noktası
 
+**1.0.1 · claude/1.0.1-duzeltme → geliştirme dalı**
+
+- Yüzü kapatan kukuleta ve zincir perde önden açıldı, miğfer kubbeleri başa oturdu (yarım küre iki kat yüksek çiziliyordu).
+- Haritada gece okunur; sis pozlamaya göre kısılır, alacakaranlıkta parlamaz.
+- Birinci şahısta blok yokken kalkan iner (yalnız görüntü).
+- Açık alanda hiç emir almamış birlikler düşman 8 m'ye girince saldırır; elle verilen emir, düzen ve seçilen mevzi korunur. Eşit 16'ya 16'da emirsiz savaş 0/10 → 10/10.
+- Test: `hata101_test`. Telefonda denenmedi.
+- Sıradaki 1.1: savaş dengesi (düz "Saldır" 25/25 kazanıyor, savunma yetersiz), kampanya temposu (lord başlangıcı 22. günde kral, sonra çöküyor). Sonra 1.2 telefon kullanımı ve çizim yükü (haritada 1.333 ağaç hep çiziliyor), 1.3 gerçek sesler, 1.4 modeller ve hızlı başlangıç.
+
+## Önceki devam noktası
+
 **1.0.0 · claude/1.0-son-kabul → geliştirme dalı**
 
 - Son kabul: kanıtlar, açık riskler ve bilinen eksikler [KABUL_1_0.md](KABUL_1_0.md) içinde.
 - Tam test turu: 130 test ve `alfa_test` (300 denetim) hatasız, betik hatası yok.
 - Web yayını `ahmetemnn/ortacag-savas-oyna` deposundan yapılır; yayının durumu o deponun son kaydından okunur. `main` güncellenmedi.
 - Sıradaki: kullanıcının iPhone'dan göndereceği Sorun bildir raporuna göre hata düzeltmesi (1.0.x).
-
-## Önceki devam noktası
 
 **0.99.0 · claude/0.99-surum-adayi → geliştirme dalı**
 

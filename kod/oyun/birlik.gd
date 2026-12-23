@@ -19,6 +19,7 @@ var _temel_sira := -1.0
 
 var takim := 0
 var emir := Emir.TUT
+var emirli := false  # oyuncu bu birliğe elle emir ya da düzen verdi
 var korunan: Birlik
 var kanat := false
 var _sure := 0.0
