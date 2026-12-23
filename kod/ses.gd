@@ -116,10 +116,33 @@ func _ready() -> void:
 	_katmanlar[1].finished.connect(_parca_bitti)
 	_nara = AudioStreamPlayer.new()
 	add_child(_nara)
+	_muzik_bekle()
 	_arayuz.finished.connect(func():
 		if _bitis:
 			_bitis = false
 			ortam_muzik("", "sakin"))
+
+## Web: müzik ana pakette yoktur; sayfa (araclar/web/yukle.js) oyun açıldıktan sonra indirip buraya yazar.
+const MUZIK_PAKETI := "/muzik.pck"
+func _muzik_bekle() -> void:
+	if ResourceLoader.exists(KLASOR % (MUZIKLER["sakin"][0] + ".ogg")):
+		return
+	var t := Timer.new()
+	t.wait_time = 1.0
+	t.autostart = true
+	add_child(t)
+	t.timeout.connect(func():
+		if FileAccess.file_exists(MUZIK_PAKETI):
+			t.queue_free()
+			muzik_paketi_ac(MUZIK_PAKETI))
+
+func muzik_paketi_ac(yol: String) -> bool:
+	if not ProjectSettings.load_resource_pack(yol, false):
+		return false
+	if _katmanlar[1].stream == null:  # sessiz geçen tür baştan başlasın
+		_calanlar[1] = ""
+		_agirliklar[1] = 0.0
+	return true
 
 func _yukle(dosya: String) -> AudioStream:
 	for uzanti in [".ogg", ".wav"]:
@@ -149,7 +172,8 @@ func _parca_akisi(tur: String) -> AudioStream:
 	var l: Array = MUZIKLER[tur]
 	if not _parca.has(tur):
 		_parca[tur] = [randi() % l.size(), 0.0]
-	return _yukle(l[_parca[tur][0] % l.size()])
+	var ad: String = l[_parca[tur][0] % l.size()]
+	return _yukle(ad) if ResourceLoader.exists(KLASOR % (ad + ".ogg")) else null
 
 func _parca_bitti() -> void:
 	var tur := _calanlar[1]

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Web sürümünü derler, 3 MB'lık parçalara böler ve ortacag-savas-oyna deposunun çalışma kopyasına yazar.
+"""Web sürümünü derler, motoru, oyunu ve müziği gzip'li 3 MB'lık parçalara böler ve ortacag-savas-oyna deposunun çalışma kopyasına yazar.
 Kullanım: python3 araclar/web_yayinla.py <godot> <hedef klasör>
 Yalnız dosyaları hazırlar; commit ve push ayrıca yapılır. Hedefte yayındaki son sürümün parçaları da
 kalır ki sayfayı o sırada açmış oyuncunun indirmesi yarım kalmasın."""
-import glob, os, re, shutil, subprocess, sys, tempfile
+import gzip, hashlib, json, os, re, shutil, subprocess, sys, tempfile
 
 BOY = 3000000
 KOK = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -27,41 +27,51 @@ degis('src="index.js"', 'src="index.js?v=%s-%s"' % (surum, kimlik))
 degis('"args":[]', '"args":["--main-pack","index.pck"]')
 bas = s.index("engine.startGame({")
 son = s.index("}).then(() => {", bas)
-s = s[:bas] + """async function loadPack() {
-			const pack = new Uint8Array(GODOT_CONFIG.fileSizes['index.pck']);
-			const size = %d;
-			let next = 0, loaded = 0;
-			async function worker() {
-				while (next * size < pack.length) {
-					const n = next++;
-					const path = 'game-%s-' + String(n).padStart(2, '0');
-					const response = await fetch(path);
-					if (!response.ok) throw new Error('Oyun indirilemedi. Sayfayı yenile.');
-					const part = new Uint8Array(await response.arrayBuffer());
-					if (part.length !== Math.min(size, pack.length - n * size)) throw new Error('Eksik indirme. Sayfayı yenile.');
-					pack.set(part, n * size);
-					loaded += part.length;
-					statusProgress.max = pack.length;
-					statusProgress.value = loaded;
-				}
-			}
-			await Promise.all([worker(), worker(), worker()]);
-			return engine.preloadFile(pack.buffer, 'index.pck');
-		}
-		Promise.all([engine.init('index'), loadPack()]).then(() => engine.start()).then(() => {""" % (BOY, kimlik) + s[son + len("}).then(() => {"):]
+s = s[:bas] + "oyunuYukle().then(() => {" + s[son + len("}).then(() => {"):]
+degis("const GODOT_THREADS_ENABLED", "const PARCALAR = %s;\nconst GODOT_THREADS_ENABLED")
+degis('<progress id="status-progress"></progress>', '<div id="yukleme"><div id="yukleme-ad">ORTAÇAĞ SAVAŞ</div><div id="yukleme-yol"><div id="yukleme-dolu"></div></div><div id="yukleme-yazi"></div><div id="yukleme-ipucu"></div></div>\n\t\t\t<progress id="status-progress" hidden></progress>')
+degis("\t\t</style>", open(os.path.join(KOK, "araclar/web/yukle.css"), encoding="utf-8").read() + "\t\t</style>")
+degis("statusProgress.style.display = mode === 'progress' ? 'block' : 'none';", "document.getElementById('yukleme').style.display = mode === 'progress' ? 'block' : 'none';")
+yukle = open(os.path.join(KOK, "araclar/web/yukle.js"), encoding="utf-8").read()
+ekran = open(os.path.join(KOK, "araclar/web/ekran.js"), encoding="utf-8").read()
+degis("(function () {\n\tconst statusOverlay", yukle.split("if (typeof module")[0] + ekran + "\n(function () {\n\tconst statusOverlay")
 
+# Müzik ana pakette değildir; küçük bir ek paket olarak oyun açıldıktan sonra iner
+muzik = os.path.join(gecici, "muzik.pck")
+subprocess.run([godot, "--headless", "--path", KOK, "-s", "araclar/muzik_paketi.gd", "--", muzik], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
+assert b"assets/ses/muzik_" not in paket, "müzik ana pakette kalmış (filtre_guncelle.py)"
+
+def parcala(ad, veri):
+    """gzip'ler (başlık zamansız: aynı içerik aynı ad), içerik özetiyle adlandırıp parçalar."""
+    g = gzip.compress(veri, 9, mtime=0)
+    ad = "%s-%s" % (ad, hashlib.sha256(g).hexdigest()[:8])
+    n = -(-len(g) // BOY)
+    for i in range(n):
+        yol = os.path.join(hedef, "%s-%02d" % (ad, i))
+        if not os.path.exists(yol):
+            open(yol, "wb").write(g[i * BOY:(i + 1) * BOY])
+    return {"ad": ad, "adet": n, "gz": len(g), "boy": len(veri), "parca": BOY}
+
+# Yayındaki sürümün dosyaları kalır, daha eskiler ve kullanılmayanlar silinir
 eski = ""
 if os.path.exists(os.path.join(hedef, "index.html")):
-    m = re.search(r"game-([0-9a-f]{7})-", open(os.path.join(hedef, "index.html"), encoding="utf-8").read())
-    eski = m.group(1) if m else ""
-for f in glob.glob(os.path.join(hedef, "game-*")):
-    if not os.path.basename(f).startswith("game-%s-" % eski) or not eski:
-        os.remove(f)
+    eski = open(os.path.join(hedef, "index.html"), encoding="utf-8").read()
+eski_adlar = set(re.findall(r"game-[0-9a-f]{7}|(?:motor|oyun|muzik)-[0-9a-f]{8}", eski))
+liste = {"motor": parcala("motor", open(os.path.join(gecici, "index.wasm"), "rb").read()), "oyun": parcala("oyun", paket), "muzik": parcala("muzik", open(muzik, "rb").read())}
+yeni_adlar = {p["ad"] for p in liste.values()}
+for f in sorted(os.listdir(hedef)):
+    m = re.fullmatch(r"((?:game|motor|oyun|muzik)-[0-9a-f]+)-\d\d", f)
+    if f == "index.pck" or (m and m.group(1) not in eski_adlar | yeni_adlar):
+        os.remove(os.path.join(hedef, f))
+if "PARCALAR" in eski and os.path.exists(os.path.join(hedef, "index.wasm")):
+    os.remove(os.path.join(hedef, "index.wasm"))  # yalnız 1.4.0 ve öncesinin sayfası ister
+s = s.replace("const PARCALAR = %s;", "const PARCALAR = %s;" % json.dumps(liste))
+s = re.sub(r'"fileSizes":\{[^}]*\}', '"fileSizes":{}', s)
 for f in os.listdir(gecici):
-    if f not in ("index.pck", "index.html"):
+    if f not in ("index.pck", "index.html", "index.wasm", "muzik.pck"):
         shutil.copy(os.path.join(gecici, f), hedef)
-for i in range(0, len(paket), BOY):
-    open(os.path.join(hedef, "game-%s-%02d" % (kimlik, i // BOY)), "wb").write(paket[i:i + BOY])
 open(os.path.join(hedef, "index.html"), "w", encoding="utf-8").write(s)
 shutil.rmtree(gecici)
-print("hazır: %s (%s), paket %.1f MB, %d parça, önceki %s" % (surum, kimlik, len(paket) / 1e6, -(-len(paket) // BOY), eski or "yok"))
+shutil.copy(os.path.join(KOK, "araclar/web/README.md"), hedef)
+mb = lambda n: "%.1f MB" % (n / 1e6)
+print("hazır: %s (%s), oyun %s → %s, motor %s, müzik %s; açılışta inen %s" % (surum, kimlik, mb(len(paket)), mb(liste["oyun"]["gz"]), mb(liste["motor"]["gz"]), mb(liste["muzik"]["gz"]), mb(liste["oyun"]["gz"] + liste["motor"]["gz"])))

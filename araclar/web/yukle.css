@@ -1,0 +1,59 @@
+
+#status {
+	background: radial-gradient(ellipse at 50% 40%, #3a2c1d, #14100c 75%);
+}
+
+#status #status-splash {
+	display: none;
+}
+
+#yukleme-ad {
+	position: fixed;
+	left: 0;
+	right: 0;
+	top: 30%;
+	font-size: clamp(30px, 7vw, 64px);
+	letter-spacing: 0.06em;
+	color: #d9b566;
+}
+
+#yukleme {
+	display: none;
+	position: absolute;
+	left: 8%;
+	right: 8%;
+	bottom: calc(7% + env(safe-area-inset-bottom));
+	max-width: 620px;
+	margin: 0 auto;
+	font-family: Georgia, 'Times New Roman', serif;
+	text-align: center;
+	color: #e8dcc0;
+	text-shadow: 0 1px 3px #000;
+}
+
+#yukleme-yol {
+	height: 14px;
+	background: #1c1712;
+	border: 2px solid #9c7b3f;
+	box-shadow: 0 0 0 2px #1c1712;
+}
+
+#yukleme-dolu {
+	height: 100%;
+	width: 0;
+	background: #b3913f;
+}
+
+#yukleme-yazi {
+	margin-top: 10px;
+	font-size: 15px;
+	font-variant-numeric: tabular-nums;
+}
+
+#yukleme-ipucu {
+	margin-top: 8px;
+	min-height: 2.6em;
+	font-size: 16px;
+	line-height: 1.3;
+	color: #cdbf9d;
+}
