@@ -4462,7 +4462,7 @@ func _turnuva_kazanildi(t: Dictionary, taban: int) -> String:
 		Turnuva._yeni_sezon()
 	else:
 		Turnuva.bitti(0, t["katilimci"])
-	var metin := "%s %s turnuvasını kazandın.\nÖdül: %d altın%s · +%d ün" % ["BÜYÜK ŞAMPİYON!" if buyuk else "TURNUVA ŞAMPİYONU!", t["yer"], odul, (" (bahsin 4 katı dahil)" if t["bahis"] > 0 else ""), unu]
+	var metin := "%s\n%s turnuvasını kazandın.\nÖdül: %d altın%s · +%d ün" % ["BÜYÜK ŞAMPİYON!" if buyuk else "TURNUVA ŞAMPİYONU!", t["yer"], odul, (" (bahsin 4 katı dahil)" if t["bahis"] > 0 else ""), unu]
 	if atilan > 0:
 		metin += "\nSeyirci ilgisi %%%d: arenaya %d altın attılar." % [ilgi, atilan]
 	var armagan := Esyalar.rastgele(3, 4, [], -1, 1.0)

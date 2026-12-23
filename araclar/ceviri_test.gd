@@ -72,11 +72,38 @@ func _motor() -> void:
 			["123", "123"], ["%100", "100%"], ["Sazlı Geçit haydut kampı", "Sazlı Geçit bandit camp"], ["12 gün kaldı   30 asker", "12 days left   30 troops"], ["", ""], ["{1}", "{1}"], ["Bilinmeyen söz", "Bilinmeyen söz"], ["Kayıt yok. 3 gün kaldı", "No save. 3 days left"]]:
 		denetle(c.cevir(x[0]) == x[1], "motor: %s → %s" % [x[0], c.cevir(x[0])])
 
+## Bütün yer tutuculu kalıplar: örnek değerle doldurulan kaynak, beklenen İngilizceyi verir.
+func _kaliplar() -> void:
+	var v: Array = JSON.parse_string(FileAccess.get_file_as_string(Ceviri.DOSYA))
+	var c := Ceviri.new()
+	c.kur(v)
+	var ad := ["Zorvek", "Qualdar", "Wixom", "Xandra", "Quorin", "Zephyx", "Wexley", "Xorath", "Quenby"]
+	var kotu := 0
+	var n := 0
+	for x in v:
+		if x[2] == "":
+			continue
+		n += 1
+		var a: String = x[0]
+		var b: String = x[1]
+		for i in x[2].length():
+			var d: String = ad[i % 9] if x[2][i] == "s" else str(20 + i * 7)
+			a = a.replace("{%d}" % (i + 1), d)
+			b = b.replace("{%d}" % (i + 1), d)
+		var s := c.cevir(a)
+		if s.strip_edges() != Ceviri._yuzde(b).strip_edges():
+			kotu += 1
+			if "dok" in OS.get_cmdline_user_args() or kotu < 6:
+				print("KALIP\t", JSON.stringify(a), "\t", JSON.stringify(s), "\tbeklenen\t", JSON.stringify(b))
+	print("KALIPLAR %d · uyuşmayan %d" % [n, kotu])
+	denetle(kotu <= n / 100, "kalıplar doğru dolar (%d uyuşmadı)" % kotu)
+
 func _ready() -> void:
 	get_window().size = Vector2i(1600, 738)
 	await _bekle()
 	var eski: String = Ayarlar.dil
 	_motor()
+	_kaliplar()
 	denetle(Ayarlar.dil == "tr" and tr("Pazar") == "Pazar", "başta Türkçe")
 	Ayarlar.ata("dil", "en")
 	denetle(Ceviri.ingilizce(), "İngilizceye geçer")
@@ -94,6 +121,26 @@ func _ready() -> void:
 	K.yuva = 902182
 	K.yeni_oyun("lord", 0, false)
 	K.altin = 50000
+	# İncelemede yarı Türkçe ya da bozuk çıkan gerçek metinler
+	var lord: String = K.ordular.filter(func(o): return o["tur"] == "lord" and " " in o["ad"])[0]["ad"]
+	var yerler: Array = K.yerlesimler.filter(func(v): return " " in v["ad"])
+	var yer: String = yerler[0]["ad"]
+	for x in [["BÜYÜK ŞAMPİYON!\n%s turnuvasını kazandın.\nÖdül: 2000 altın · +40 ün" % yer, "GRAND CHAMPION!\nYou won the %s tournament.\nPrize: 2000 gold · +40 renown" % yer],
+			["Gün 4: %s'in %s kuşatması başarısız oldu." % [lord, yer], "Day 4: %s failed in the siege of %s." % [Ceviri.y(lord), yer]],
+			["» +1500 altın şimdi · Görev: 40 günde 2000 altın öde", "» +1500 gold now · Quest: repay 2000 gold in 40 days"],
+			["[color=#94c270]Tek elli 10 (+10)[/color] · İki elli 5", "[color=#94c270]One-handed 10 (+10)[/color] · Two-handed 5"],
+			["+%10 sur savunması", "+10% wall defense"], ["Zırh 15,6", "Armor 15.6"], ["Aldrenor ile Karvhal", "Aldrenor and Karvhal"]]:
+		denetle(Ceviri.y(x[0]) == x[1], "%s → %s" % [x[0], Ceviri.y(x[0])])
+	var teklif := Ceviri.y("%s elçisi: \"Sınırımızda ikimizin de işi çok. 20 gün birbirimize kılıç çekmeyelim.\"" % "Aldrenor")
+	denetle(teklif.begins_with("Envoy of Aldrenor: \"") and not "kılıç" in teklif and teklif.ends_with("\""), "elçi teklifi: %s" % teklif)
+	for h in ["Gün 47: Marcellia sarayında düğün var, gümüş aranıyor."]:
+		denetle(Ceviri.y(h).begins_with("Day 47: "), "tarih başta: %s" % Ceviri.y(h))
+	var ad_ := K.oyuncu_adi
+	K.oyuncu_adi = "Demir"
+	Ceviri._tek._ad_an = -100000
+	denetle(Ceviri.y("Gün 3: Demir sana yemin etti.").contains("Demir") and Ceviri.y("Demir klanı") == "Demir clan", "oyuncunun adı çevrilmez: %s" % Ceviri.y("Demir klanı"))
+	K.oyuncu_adi = ad_
+	Ceviri._tek._ad_an = -100000
 	Ceviri._tek.denetim = true
 	var ui := HaritaArayuz.new()
 	add_child(ui)

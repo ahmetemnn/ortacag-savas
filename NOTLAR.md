@@ -1124,3 +1124,8 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 - 7.435 metin. Birleştirilen cümleler kalıp eşleme ve ayraçtan bölme ile çevrilir; koddan çıkmayan kısa parçalar `ceviri/en_ek.json`'da.
 - Aynı Türkçe sözcüğün İngilizcesi yere göre değişiyorsa kodda `Ceviri.sec("Al", "Take")`.
 - Motorun yedek dili "en"dir: Türkçedeyken çeviri TranslationServer'dan çıkarılır, yoksa Türkçe arayüz de İngilizce olur.
+
+### 0.98.0 · Kayıt
+- İmzalı dosyayı 0.96 ve öncesi açamaz (boy denetimi); sürüm geriye alınırsa yeni kayıtlar okunmaz.
+- Eski sürüm kaydı üretmek için o sürümün ağacı geçici worktree'de açılıp harita ilerletilir; dosya adı `sürüm_kampanya_n.gz`.
+- `ceviri/en.json` çakışırsa iki yanın anahtarları birleştirilir, `assets/ceviri_en.json` `--derle` ile yeniden üretilir.

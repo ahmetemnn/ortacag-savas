@@ -70,7 +70,7 @@ func kopyala() -> void:
 
 ## Pano ve indirme engellenirse: telefonun kendi seçimiyle kopyalanabilen tarayıcı metin kutusu.
 func metni_sec() -> void:
-	JavaScriptBridge.eval("(function(){var k=document.createElement('div');k.style.cssText='position:fixed;inset:0;z-index:9999;background:#1a120b;padding:12px 60px;display:flex;flex-direction:column;gap:8px';var b=document.createElement('button');b.textContent='Kapat';b.style.cssText='font-size:18px;padding:10px';b.onclick=function(){k.remove()};var t=document.createElement('textarea');t.readOnly=true;t.style.cssText='flex:1;font-size:16px;background:#f0e2c0;user-select:text;-webkit-user-select:text';t.value=%s;k.appendChild(b);k.appendChild(t);document.body.appendChild(k);t.focus();t.select()})()" % JSON.stringify(_metin), true)
+	JavaScriptBridge.eval("(function(){var k=document.createElement('div');k.style.cssText='position:fixed;inset:0;z-index:9999;background:#1a120b;padding:12px 60px;display:flex;flex-direction:column;gap:8px';var b=document.createElement('button');b.textContent=%s;b.style.cssText='font-size:18px;padding:10px';b.onclick=function(){k.remove()};var t=document.createElement('textarea');t.readOnly=true;t.style.cssText='flex:1;font-size:16px;background:#f0e2c0;user-select:text;-webkit-user-select:text';t.value=%s;k.appendChild(b);k.appendChild(t);document.body.appendChild(k);t.focus();t.select()})()" % [JSON.stringify(Ceviri.y("Kapat")), JSON.stringify(_metin)], true)
 
 func dosyaya() -> void:
 	var ad := "ortacag-savas-rapor-%s.txt" % AnaSahne.SURUM
