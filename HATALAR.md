@@ -69,3 +69,4 @@ Fiziksel cihazda kanat ve koruma emirleri henüz doğrulanmadı. [Kontrol adıml
 - Aldanan asker süre dolunca da eski yöne kilitli kalıyordu; yorgunken sınırsız sahte hamle acemileri donduruyordu.
 - BLOK erken basılınca ya da blok kilitliyken sahte hamle kayboluyordu; eğitmen karşı vuruş dersinden önce ölebiliyordu.
 - Dokunmatik ekranlı bilgisayarda klavyeye geçiş çalışmıyordu; ayarlardan ana menüye dönünce fare kilitli kalıyordu.
+- Yeni sesler `ses_dengesi` tablosuna eklenmeden birleşmişti (test düşmüştü); fare kilitlenince bakış sıçrıyordu. İkisi de yayından önce düzeltildi.
