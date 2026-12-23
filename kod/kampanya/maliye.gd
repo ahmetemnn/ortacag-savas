@@ -4,7 +4,7 @@ extends RefCounted
 ## Kesedeki her değişim Kampanya.altin ayarlayıcısından deftere düşer; kalemi `kalem` söyler.
 
 const KALEMLER := {
-	"vergi": "Vergi ve haraç", "sozlesme": "Paralı asker ücreti", "ticaret": "İmtiyaz ve ambargo", "isletme": "İşletmeler",
+	"vergi": "Vergi ve haraç", "sozlesme": "Ücret, ödenek ve ödüller", "ticaret": "İmtiyaz ve ambargo", "isletme": "İşletmeler",
 	"kervan": "Kervanlar", "pazar": "Pazar alım satımı", "savas": "Ganimet ve fidye", "maas": "Maaşlar",
 	"asker": "Asker alma ve terfi", "ordu": "İkmal ve hekim", "sehir": "Şehir ve inşaat", "techizat": "Teçhizat",
 	"casus": "Casusluk", "diplomasi": "Haraç ve anlaşmalar", "borc": "Borç ve faiz", "kasa": "Kasa ve hazine aktarımı", "diger": "Öteki",

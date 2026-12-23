@@ -1745,6 +1745,8 @@ func savas_sec(d: Dictionary, nasil: String) -> void:
 			var once_g: float = K.guc(d)
 			var once_o: Dictionary = {"birlik": o["birlik"].duplicate()}
 			var d_once: Dictionary = d["birlik"].duplicate()
+			var tam: Dictionary = d.duplicate()  # ganimet, savaştan önceki mevcuda göre
+			tam["birlik"] = d_once
 			K._savas_once = K.Sifa.cek(o)
 			var pusu: bool = K.Kesif.pusuya_dustu(d)
 			var kazandi: bool = K.otomatik_coz(o, d, (0.72 - K.Beceri.deger("gizlilik") * 0.6 if pusu else 1.0) * K.Kusatma.savas_carpani(d))
@@ -1758,11 +1760,11 @@ func savas_sec(d: Dictionary, nasil: String) -> void:
 				var yarali: int = K.Sifa.yarali_ayir(o, K._savas_once, true)
 				metin = "ZAFER! %s yenildi.\nKaybın: %d ölü, %d yaralı · Düşman kaybı: %d asker" % [d["ad"], kayip - yarali, yarali, once_d]
 				K.tecrube_ver(o, once_g)
-				var pay: int = K.Sifa.paylas(_ganimet(d))
+				var pay: int = K.Sifa.paylas(_ganimet(tam))
 				K.Maliye.kalem = "savas"
 				K.altin += pay
 				metin += "\nGanimet: %d altın" % pay + K.Sifa.saha(d["krallik"], d_once)
-				var ge: Array = K.ganimet_esyasi(d)
+				var ge: Array = K.ganimet_esyasi(tam)
 				if not ge.is_empty():
 					metin += "\nEşya: " + ", ".join(ge)
 				K.oyuncu_yendi(d)
@@ -1807,7 +1809,7 @@ func ordu_kovala(d: Dictionary) -> void:
 	takip_et = true
 
 func _ganimet(d: Dictionary) -> int:
-	return int((20 + Kampanya.toplam(d["birlik"]) * 6 + (150 if d["tur"] == "lord" else 0)) * K.ganimet_carpani())
+	return K.savas_ganimeti(d)
 
 # ---------------------------------------------------------------- kamera ve girdi
 
