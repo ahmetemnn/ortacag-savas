@@ -55,3 +55,8 @@ Fiziksel cihazda kanat ve koruma emirleri henüz doğrulanmadı. [Kontrol adıml
 - Etekler koşarken ve atta bacağın içinden geçiyordu; artık uyluk kemiklerini izler. Haritadaki şövalyelerin kumaşı renksizdi.
 - Hızlı başlangıç her kültürde aynı yüzü veriyordu; başarısız kayıttan sonra klan adı ilk soyada kilitleniyordu.
 - Eskiden beri: sivri kalkanlar ters duruyordu, binicinin bacakları atın gövdesinde kalıyordu.
+
+### 1.4.1 (birleşmeden önce düzeltildi, `web_yukle_test.js`)
+- İndirme hatasında ana ekrandan açılan oyunda çıkış yolu yoktu: "Yeniden dene" düğmesi eklendi, bağlantı gelince sayfa kendiliğinden yenilenir.
+- Eski sürümü açık sekme, yeni sürümün sakladığı dosyaları siliyordu.
+- `web_yayinla.py` yayımlanmadan iki kez çalışınca yayındaki sürümün parçalarını siliyordu; artık son commit esas alınır.

@@ -7,12 +7,16 @@ const Yukle = (function () {
 	const DENEME = 4;
 	const SESSIZLIK_MS = 30000;
 	let kova = null;
+	let eskiler = [];  // sayfa açılırken saklı olanlar; başka sekmenin sonradan indirdiği yeni sürüm silinmez
 	const bekle = (ms) => new Promise((r) => { setTimeout(r, ms); });
 	const adlar = (p) => Array.from({ length: p.adet }, (_, i) => p.ad + '-' + String(i).padStart(2, '0'));
 	const boyu = (p, i) => Math.min(p.parca, p.gz - i * p.parca);
 
 	async function kovaAc() {
-		try { kova = await caches.open(KOVA); } catch (e) { kova = null; }  // gizli sekme, kapalı depolama
+		try {
+			kova = await caches.open(KOVA);
+			eskiler = await kova.keys();
+		} catch (e) { kova = null; }  // gizli sekme, kapalı depolama
 	}
 
 	async function kovadan(ad, boy) {
@@ -206,7 +210,7 @@ const Yukle = (function () {
 	async function temizle(liste) {
 		if (!kova) { return; }
 		const kalan = new Set(liste.flatMap(adlar));
-		for (const istek of await kova.keys()) {
+		for (const istek of eskiler) {
 			if (!kalan.has(istek.url.split('/').pop())) { await kova.delete(istek); }
 		}
 	}

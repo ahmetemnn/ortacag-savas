@@ -53,11 +53,17 @@ def parcala(ad, veri):
     return {"ad": ad, "adet": n, "gz": len(g), "boy": len(veri), "parca": BOY}
 
 # Yayındaki sürümün dosyaları kalır, daha eskiler ve kullanılmayanlar silinir
-eski = ""
-if os.path.exists(os.path.join(hedef, "index.html")):
+# "Yayındaki" son commit'tir: betik yayımlanmadan yeniden çalışırsa ara deneme yayın sayılmaz
+def git(*a):
+    return subprocess.run(["git", *a], cwd=hedef, capture_output=True, text=True)
+eski = git("show", "HEAD:./index.html").stdout if os.path.exists(os.path.join(hedef, ".git")) else ""
+if not eski and os.path.exists(os.path.join(hedef, "index.html")):
     eski = open(os.path.join(hedef, "index.html"), encoding="utf-8").read()
 eski_adlar = set(re.findall(r"game-[0-9a-f]{7}|(?:motor|oyun|muzik)-[0-9a-f]{8}", eski))
 liste = {"motor": parcala("motor", open(os.path.join(gecici, "index.wasm"), "rb").read()), "oyun": parcala("oyun", paket), "muzik": parcala("muzik", open(muzik, "rb").read())}
+for f in git("ls-files", "--deleted").stdout.split("\n"):  # önceki denemenin sildiği yayın dosyaları
+    if f and f != "index.pck" and (f == "index.wasm" or f.rsplit("-", 1)[0] in eski_adlar):
+        git("checkout", "-q", "HEAD", "--", f)
 yeni_adlar = {p["ad"] for p in liste.values()}
 for f in sorted(os.listdir(hedef)):
     m = re.fullmatch(r"((?:game|motor|oyun|muzik)-[0-9a-f]+)-\d\d", f)

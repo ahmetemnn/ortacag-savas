@@ -66,6 +66,8 @@ async function olagan(b) {
 	await p.waitForTimeout(9000);
 	const kalan = await p.evaluate(async () => (await (await caches.open('ortacag-savas-dosyalar')).keys()).map((k) => k.url.split('/').pop()));
 	denetle(kalan.length === adet && !kalan.includes('oyun-00000000-00'), 'eski sürümün parçası silinir ' + kalan.length);
+	await p.evaluate(async () => { const k = await caches.open('ortacag-savas-dosyalar'); await k.put('oyun-11111111-00', new Response('yeni')); await Yukle.temizle(Object.values(PARCALAR)); });
+	denetle(await p.evaluate(async () => !!(await (await caches.open('ortacag-savas-dosyalar')).match('oyun-11111111-00'))), 'başka sekmenin yeni dosyası silinmez');
 	const once2 = parcaIstegi(s), t2 = Date.now();
 	await p.reload();
 	denetle(await basladi(p), 'ikinci açılış');
@@ -89,10 +91,12 @@ async function olmayan(b) {
 	await p.goto(s.adres);
 	await p.waitForFunction(() => document.getElementById('status-notice').textContent.length > 0, null, { timeout: 60000 }).catch(() => {});
 	denetle(/Oyun indirilemedi/.test(await p.textContent('#status-notice')), 'inmeyen dosyada açık hata');
+	await p.screenshot({ path: '/tmp/ss/yukle_hata.png' });
 	const once = parcaIstegi(s);
 	s.ayar.boz = null;
-	await p.reload();
-	denetle(await basladi(p), 'yenileyince sürer');
+	await p.click('#yeniden-dene');
+	await p.waitForSelector('#yukleme');
+	denetle(await basladi(p), 'Yeniden dene düğmesiyle sürer');
 	denetle(parcaIstegi(s) - once <= P.oyun.adet + P.muzik.adet, 'inmiş parçalar yeniden inmez ' + (parcaIstegi(s) - once));
 	await c.close(); s.srv.close();
 }

@@ -70,12 +70,23 @@ async function oyunuYukle() {
 		await Promise.all([motor, paket]);
 	} catch (e) {
 		console.error(e);
-		throw new Error(TURKCE ? 'Oyun indirilemedi. Bağlantını denetleyip sayfayı yenile; inen bölüm yeniden inmez.' : 'The download failed. Check your connection and reload; finished parts are kept.');
+		setTimeout(yenidenDene, 0);
+		throw new Error(TURKCE ? 'Oyun indirilemedi. Bağlantını denetleyip yeniden dene. İnen bölüm yeniden inmez.' : 'The download failed. Check your connection and try again. Finished parts are kept.');
 	} finally {
 		clearInterval(saat);
 	}
 	await engine.start();
 	setTimeout(muzigiYukle, 3000);
+}
+
+/* Ana ekrandan açılan oyunda tarayıcının yenile düğmesi yoktur */
+function yenidenDene() {
+	const d = document.createElement('button');
+	d.id = 'yeniden-dene';
+	d.textContent = TURKCE ? 'Yeniden dene' : 'Try again';
+	d.onclick = () => window.location.reload();
+	document.getElementById('status-notice').appendChild(d);
+	window.addEventListener('online', d.onclick);
 }
 
 /* Müzik oyunu bekletmez. İnmezse oyun müziksiz sürer, sonraki açılışta yeniden denenir. */
