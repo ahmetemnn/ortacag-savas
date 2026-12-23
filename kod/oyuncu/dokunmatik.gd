@@ -437,10 +437,13 @@ func _masaustune_don(e: InputEvent) -> void:
 
 ## Tarayıcı Esc ile fare kilidini kendisi çözer: basılı kalan saldırı ve blok bırakılır.
 var _kilitliydi := false
+var _kilit_an := 0
 func _kilit_izle() -> void:
 	var kilitli := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	if _kilitliydi and not kilitli and not dokunmatik_mi():
 		sifirla()
+	elif kilitli and not _kilitliydi:
+		_kilit_an = Time.get_ticks_msec()
 	_kilitliydi = kilitli
 
 func fare_serbest() -> bool:
@@ -448,7 +451,8 @@ func fare_serbest() -> bool:
 
 func _fare_klavye(e: InputEvent) -> void:
 	if e is InputEventMouseMotion:
-		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		# Kilit anında tarayıcı imlecin eski yerinden farkı da hareket diye yollar: bakış sıçramasın
+		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and _kilitliydi and Time.get_ticks_msec() - _kilit_an > 150:
 			bakis += e.relative * 0.12 * Ayarlar.hassasiyet
 		_fare_yon = _fare_yon.lerp(e.relative, 0.35)
 		if blok_tutuluyor and _fare_yon.length() > 2.0:
