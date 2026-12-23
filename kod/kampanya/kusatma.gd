@@ -846,7 +846,7 @@ static func savunma_otomatik(d: Dictionary, y: Dictionary) -> String:
 	var n_b: int = K.toplam(hepsi)
 	# Rütbe, birlik ve yetenek gücü sayıya indirgenmesin
 	var gercek: float = (K.guc(o) + K.guc(K.garnizon_ordusu(y))) / maxf(1.0, K.guc(b))
-	var dustu: bool = K.otomatik_coz(a, b, gercek * K.Yapi.sur_carpani(y) * aclik_carpani(y))
+	var dustu: bool = K.otomatik_coz(a, b, gercek * K.Yapi.sur_carpani(y) * aclik_carpani(y), true)
 	hasar_ver(y, 0.15)
 	return savunma_sonucu(d, y, not dustu, 1.0 - float(K.toplam(b["birlik"])) / maxf(1.0, n_b), 1.0 - float(K.toplam(a["birlik"])) / maxf(1.0, n_a))
 

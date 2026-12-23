@@ -364,7 +364,7 @@ static func garnizonla_dagit(y: Dictionary) -> String:
 		return "Ortada dağıtılacak kalabalık yok."
 	var g: Dictionary = K.garnizon_ordusu(y)
 	K.Birlikler.garnizon_kadrosu(y)
-	var kazandi: bool = K.otomatik_coz(g, o, 1.0)
+	var kazandi: bool = K.otomatik_coz(g, o, 1.0, true)
 	y["garnizon"] = g["birlik"]
 	K.Birlikler.garnizon_kadrosu(y)  # düşenler ocak askerleriyle milis arasında oranlanır
 	if kazandi or K.toplam(o["birlik"]) <= 0:
