@@ -60,12 +60,18 @@ func _govde() -> void:
 		var a := m.surface_get_arrays(0)
 		var alt := 1.0
 		var orta := 0.0
+		var disa := true
 		for i in a[Mesh.ARRAY_VERTEX].size():
 			var y: float = a[Mesh.ARRAY_VERTEX][i].y
 			var p: float = a[Mesh.ARRAY_COLOR][i].r
-			denetle((a[Mesh.ARRAY_VERTEX][i] - Vector3(0, y, 0)).dot(a[Mesh.ARRAY_NORMAL][i]) > 0.0, "normal dışa") if i == 0 else null
+			disa = disa and (a[Mesh.ARRAY_VERTEX][i] - Vector3(0, 1.5, 0)).dot(a[Mesh.ARRAY_NORMAL][i]) > 0.0
 			if y < 0.01: alt = minf(alt, p)
 			elif y < 2.0: orta = maxf(orta, p)
+		var tavan := false
+		for i in a[Mesh.ARRAY_VERTEX].size():
+			tavan = tavan or (a[Mesh.ARRAY_NORMAL][i].y > 0.9 and absf(a[Mesh.ARRAY_VERTEX][i].y - 3.0) < 0.01)
+		denetle(disa, "normaller dışa")
+		denetle(tavan, "gövdenin üstü kapalı")
 		denetle(alt < 0.55 and orta > 0.95, "duvar dibi koyu, ortası açık (%.2f %.2f)" % [alt, orta])
 
 func _sehirler() -> void:
@@ -126,8 +132,14 @@ func _temas() -> void:
 	g.savasci.durum = Savasci.Durum.OLU
 	denetle(t.koyuluk(g, 10.0, 0.0) == 0.0, "ölen askerin lekesi söner")
 	g.savasci.free()
+	denetle(t.physics_interpolation_mode == Node.PHYSICS_INTERPOLATION_MODE_OFF, "leke askerden askere kaymaz")
 	Ayarlar.golgeler = true
 	Ayarlar.kalite = 1
+	var gunes := DirectionalLight3D.new()
+	add_child(gunes)
+	t._gunes = gunes
+	denetle(t._gercek_menzil() == 0.0, "gece güneş gölgesizken herkes lekeli")
+	gunes.shadow_enabled = true
 	g._golgeli = true
 	denetle(t.koyuluk(g, 10.0, t._gercek_menzil()) == 0.0, "gerçek gölge varken leke yok")
 	g._golgeli = false

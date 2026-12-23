@@ -175,17 +175,20 @@ func _k(s: SurfaceTool, yan: float, y: float, ileri: float, boyut: Vector3, c: C
 	var p := _m + _sag * yan + _on * ileri + Vector3(0, y + boyut.y * 0.5, 0)
 	HaritaSahne.kutu(s, p, boyut if absf(_on.z) > 0.5 else Vector3(boyut.z, boyut.y, boyut.x), c)
 
-## Köşe rengiyle gölgelenen gövde: dipte ve saçak altında kararır. Görünmeyen alt ve üst yüz çizilmez.
+## Köşe rengiyle gölgelenen gövde: dipte ve saçak altında kararır. Görünmeyen alt yüz çizilmez.
 ## alt/ust: o kenardaki parlaklık (1 kararma yok), serit: geçişin yüksekliği
 func _govde(s: SurfaceTool, yan: float, y: float, ileri: float, boyut: Vector3, c: Color, alt: float, ust: float, serit := 0.9) -> void:
 	var kat := [[0.0, alt]]
-	if boyut.y > serit * 2.5:
+	serit = minf(serit, boyut.y * 0.35)  # alçak duvarın da ortası açık kalsın
+	if boyut.y > 1.2:
 		if alt < 1.0:
 			kat.append([serit, 1.0])
 		if ust < 1.0:
 			kat.append([boyut.y - serit * 0.8, 1.0])
 	kat.append([boyut.y, ust])
 	var k := [Vector2(-1, 1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, -1)]
+	# Üst yüz: düz dam, mazgallı yapı ve hamam çatısızdır; üstü açık gövde güneşi de geçirir
+	HaritaSahne._yuz(s, k.map(func(q): return _nokta(yan + q.x * boyut.x * 0.5, y + boyut.y, ileri + q.y * boyut.z * 0.5)), c, _nokta(yan, y, ileri))
 	for i in 4:
 		var a: Vector2 = k[i]
 		var e: Vector2 = k[(i + 1) % 4]
@@ -293,12 +296,14 @@ func _cephe(en: float, der: float, h: float, genis_kapi: bool) -> void:
 				continue
 			_k(sa, x, py, f + 0.04, Vector3(0.95, 1.05, 0.12), Color(0.33, 0.23, 0.14))
 			_k(st, x, py + 0.12, f + 0.09, Vector3(0.68, 0.8, 0.08), Color(0.12, 0.11, 0.1))
-			_pervaz(x, py, f)
+			_pervaz(x, py, f, en)
 
 ## Pencere altlığı, orta kayıt ve açık kepenkler
-func _pervaz(x: float, py: float, f: float) -> void:
+func _pervaz(x: float, py: float, f: float, en: float) -> void:
 	_k(sa, x, py - 0.07, f + 0.12, Vector3(1.15, 0.1, 0.24), AHSAP.lightened(0.12))
 	for i in [-1.0, 1.0]:
+		if absf(x + i * 0.86) > en * 0.5 - 0.05:  # köşeyi aşan kepenk havada kalırdı
+			continue
 		var v := [_nokta(x + i * 0.49, py + 0.08, f + 0.13), _nokta(x + i * 0.86, py + 0.08, f + 0.07), _nokta(x + i * 0.86, py + 0.96, f + 0.07), _nokta(x + i * 0.49, py + 0.96, f + 0.13)]
 		HaritaSahne._yuz(sa, v, renk.lerp(AHSAP, 0.55), _nokta(x, py, f - 2.0))
 	var o := [_nokta(x - 0.035, py + 0.12, f + 0.14), _nokta(x + 0.035, py + 0.12, f + 0.14), _nokta(x + 0.035, py + 0.92, f + 0.14), _nokta(x - 0.035, py + 0.92, f + 0.14)]
@@ -357,7 +362,6 @@ func _bina(p: Dictionary, r: RandomNumberGenerator) -> void:
 	var gs: SurfaceTool = st if tur in ["zindan", "saray", "kisla"] else (sa if b["ev"] == "uzun" else sv)
 	# Taş temel ve gövde
 	_govde(st, 0, 0, 0, Vector3(en + 0.2, 0.5, der + 0.2), b["tas"].darkened(0.05), 0.55, 1.0)
-	HaritaSahne._yuz(st, [_nokta(-en * 0.5 - 0.1, 0.5, der * 0.5 + 0.1), _nokta(en * 0.5 + 0.1, 0.5, der * 0.5 + 0.1), _nokta(en * 0.5 + 0.1, 0.5, -der * 0.5 - 0.1), _nokta(-en * 0.5 - 0.1, 0.5, -der * 0.5 - 0.1)], b["tas"].lightened(0.05), _m)
 	# Düz damda ve mazgallı taş yapıda saçak yoktur
 	var ust := 1.0 if b["ev"] == "duz" or tur in ["zindan", "saray"] else 0.55
 	_govde(gs, 0, 0.4, 0, Vector3(en, h - 0.4, der), b["tas"] if tur in ["zindan", "saray"] else duvar, 0.7, ust)

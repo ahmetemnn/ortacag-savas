@@ -414,12 +414,12 @@ func kampanya_isigi(saat: float) -> void:
 
 
 func _ayarlar_uygula() -> void:
+	if _zemin_mat != null:
+		_zemin_mat.set_shader_parameter("hafif", Ayarlar.kalite == 0)
 	if _vitrin and Ayarlar.kalite == 2:
 		_vitrin_uygula()
 		return
 	var k: int = Ayarlar.kalite
-	if _zemin_mat != null:
-		_zemin_mat.set_shader_parameter("hafif", k == 0)
 	gunes.shadow_enabled = Ayarlar.golgeler
 	gunes.directional_shadow_blend_splits = false
 	gunes.shadow_blur = 1.0

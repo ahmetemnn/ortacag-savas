@@ -13,6 +13,7 @@ static var _mlz: ShaderMaterial
 var _uyeler: Array = []
 var _kare := 0
 var _sayi := 0
+var _gunes: DirectionalLight3D
 
 static func malzeme() -> ShaderMaterial:
 	if _mlz == null:
@@ -23,6 +24,8 @@ static func malzeme() -> ShaderMaterial:
 
 func _ready() -> void:
 	name = "TemasGolgesi"
+	# Sıra her karede değişir: ara değerleme lekeyi bir askerden ötekine kaydırırdı
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	process_priority = 50  # askerler yerini aldıktan sonra
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var q := QuadMesh.new()
@@ -38,11 +41,13 @@ func _ready() -> void:
 
 ## Gerçek gölge bu uzaklığa kadar düşer (gölge ayarı kapalıysa 0)
 func _gercek_menzil() -> float:
-	if not Ayarlar.golgeler:
+	if not Ayarlar.golgeler or (is_instance_valid(_gunes) and not _gunes.shadow_enabled):  # gece ve yoğun siste güneş gölgesizdir
 		return 0.0
 	return [24.0, 29.0, 55.0][Ayarlar.kalite]
 
 func _topla() -> void:
+	if not is_instance_valid(_gunes):
+		_gunes = get_parent().find_children("*", "DirectionalLight3D", true, false).pop_front()
 	_uyeler.clear()
 	var dunya := get_world_3d()
 	for g: Node3D in get_tree().get_nodes_in_group(GRUP):
@@ -84,7 +89,8 @@ func _process(delta: float) -> void:
 	for g in _uyeler:
 		if not is_instance_valid(g) or not g.is_inside_tree():
 			continue
-		var p: Vector3 = g.global_position
+		var yer: Transform3D = g.get_global_transform_interpolated()
+		var p := yer.origin
 		var fark := p - goz
 		if fark.dot(ileri) < -3.0:
 			continue
@@ -96,7 +102,7 @@ func _process(delta: float) -> void:
 		var b: CharacterBody3D = g.get_parent() as CharacterBody3D
 		var ust := b.get_floor_normal() if b != null and b.is_on_floor() else Vector3.UP
 		var boy: Vector2 = AT if g is AtModeli else ASKER
-		var on: Vector3 = g.global_basis.z
+		var on := yer.basis.z
 		var sag := ust.cross(on).normalized()
 		if sag.is_zero_approx():
 			continue

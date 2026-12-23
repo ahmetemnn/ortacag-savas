@@ -78,9 +78,10 @@ void fragment() {
 	a *= mix(0.85, 1.1, m.g) * renk_ayar * vec3(0.84, 0.94, 0.8);
 	// Geniş ölçek: yer yer sararmış, yer yer nemli ve koyu
 	vec3 ton = (1.0 + 0.09 * genis.y) * mix(vec3(0.88, 0.97, 0.92), vec3(1.15, 1.03, 0.82), genis.x * 0.5 + 0.5);
+	a *= ton;  // bölge renginden önce: kar ve kül sararmasın
 	float parlak = dot(a, vec3(0.333)) * 2.6;
 	a = mix(a, bolge_renk * mix(0.75, 1.1, parlak), bolge_karisim);
-	ALBEDO = a * ton;
+	ALBEDO = a;
 	NORMAL_MAP = n;
 	NORMAL_MAP_DEPTH = 1.2;
 	ROUGHNESS = 0.96;

@@ -63,3 +63,4 @@ Fiziksel cihazda kanat ve koruma emirleri henüz doğrulanmadı. [Kontrol adıml
 
 ### 1.4.2
 - Harita ve şehir yapılarının yüzleri güneşi ters yönden alıyordu: çizici arka yüzde normali çevirir, `_yuz` köşe sırasını denetlemiyordu (`derinlik_test`).
+- Birleşmeden önce: düz damlı binaların üstü açık kalmıştı; temas lekesi sıra değişince askerden askere kayıyordu; gece yakındakiler lekesizdi; kar ve kül zemini sararmıştı.
