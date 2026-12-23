@@ -1103,3 +1103,8 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 - Bot 80 günde (tohum 1): lord ün 70 → 115 ve ilk toprak 21. günde; önce 80 günde toprak yoktu. Haydut 24 → 174 altın, 1 → 15 asker. Paralı 60. günde 16-28 asker, önce 81. günde 9-11. Bot görev ve turnuva oynamaz; sayılar yalnız karşılaştırma içindir.
 - 20'ye 10 savaşta ortalama kayıp 4,6 → 1,6; 30'a 30'da 15,8 → 13. Kesir biriktirme yalnız oyuncunun savaşlarında çalışır; lordlar arası sonuçlar 10.000 günlük simülasyona göre ayarlı olduğundan aynı bırakıldı.
 - Botta çeteler günde bir tamamlanır (`_gun_isi`); oyunda kare başına şansla çıkar. Bu satır olmadan bot rakip bulamaz.
+
+### 0.93.0 · Ekran düzeni
+- Çentik payı iki yanda eşittir (büyük olan), telefon ters çevrilince arayüz kaymaz. iOS yatayda zaten iki yana eşit pay verir.
+- Tablet ayrımı en-boy oranıyla (1,62'nin altı) yapılır; web'de güvenilir dpi yoktur.
+- Kamera sütunu kısa ekranda ya da büyük düğmede yukarı kayar, yoksa can halkasıyla çakışır (`duzen_test` yakalar).

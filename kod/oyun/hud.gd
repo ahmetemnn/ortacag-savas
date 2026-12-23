@@ -195,11 +195,10 @@ func _draw() -> void:
 	_kenar_kizilligi(b, o)
 
 	# Can, güç ve kalkan tek yuvarlakta: dış halka can, ortası güç, içi kalkan (yay elde iken ok)
-	var sa := g.saldiri_alani()
 	var r := u * 0.36
 	var binik: bool = s.oyuncu.atta and is_instance_valid(s.oyuncu.at)
 	var R := u * (0.62 if binik else 0.56)
-	var cm := Vector2(sa.get_center().x, sa.position.y - R - u * 0.24)
+	var cm := DugmeDuzeni.alan("can", b).get_center()
 	var oran := o.can / o.azami_can
 	var can_renk := Color("9e3a2e").lerp(Color("6a9a4a"), oran)
 	var dor := o.dayaniklilik / Savasci.AZAMI_DAYANIKLILIK
@@ -240,14 +239,14 @@ func _draw() -> void:
 	if not s.bitti():
 		_sancaklar(s, u)
 		_can_cubuklari(s, u)
-	if not s.kurulum.get("turnuva", false) and not g.komut_acik:
-		_mini_harita(s, u, Rect2(u * 0.3, u * 1.78, u * 1.95, u * 1.95))
+	if not s.kurulum.get("turnuva", false) and not g.komut_acik and Ayarlar.mini_harita > 0:
+		_mini_harita(s, u, DugmeDuzeni.alan("mini", b))
 
 	# Ordu gücü çubuğu (üst orta): mavi müttefik, kırmızı düşman
 	if not s.kurulum.get("turnuva", false):
 		_emirler(g, u, s)
 	var cw := u * 4.6
-	var cr := Rect2(b.x * 0.5 - cw * 0.5, u * 0.22, cw, u * 0.5)
+	var cr := Rect2(b.x * 0.5 - cw * 0.5, DugmeDuzeni.ust(b) + u * 0.22, cw, u * 0.5)
 	_kutu(cr.grow(u * 0.08), "normal", u)
 	if s.kurulum.get("t_cesit", "") == "okculuk":
 		_yazi("%d puan  ·  %d ok  ·  %d sn" % [s.ok_puani, s.oyuncu.ok_sayisi, maxi(0, int(Kampanya.Turnuva.OK_SURE - s.evre_suresi)) if not s.geri_sayimda() else int(Kampanya.Turnuva.OK_SURE)], cr.position + Vector2(0, cr.size.y * 0.68), int(u * 0.24), Tema.ALTIN_ACIK, HORIZONTAL_ALIGNMENT_CENTER, cr.size.x)
@@ -296,16 +295,19 @@ func _draw() -> void:
 	var sayac := "" if s.kurulum.get("t_cesit", "") == "okculuk" else ("Eleme %d" if s.kurulum.has("t_takimlar") else "Etkisiz %d") % s.oldurulen
 	if Ayarlar.fps_goster:
 		sayac += "   %d fps" % roundi(_fps)
-	_yazi(sayac, Vector2(b.x - u * 2.6, u * 0.55), int(u * 0.17))
+	_yazi(sayac, Vector2(b.x - u * 2.3 - DugmeDuzeni.yan(b, 0.3), DugmeDuzeni.ust(b) + u * 0.55), int(u * 0.17))
 
 	# Öldürme listesi (sağ üst, ayarlar düğmesinin solunda): öldüren ⚔ ölen
 	var ky := u * (1.65 if s.kurulum.get("turnuva", false) else 1.2)  # turnuvada seyirci çubuğunun altı
 	var fs := int(u * 0.15)
 	var font := ThemeDB.fallback_font
+	var olum_x := (g.komut_alani() if Ayarlar.solak else g.ayar_alani()).position.x - u * 0.2
+	if olum_x < b.x * 0.6:  # düğme sürüklendiyse liste sağ kenardaki yerinde kalsın
+		olum_x = b.x - DugmeDuzeni.yan(b, 0.3) - u * (3.9 if Ayarlar.solak else 1.75)
 	for k in s.olumler:
 		var a := clampf(k[4], 0.0, 1.0)
 		var renkler := [Color(0.66, 0.74, 0.88, a), Color(0.9, 0.62, 0.56, a), Color(0.82, 0.8, 0.76, a)]
-		var x := g.ayar_alani().position.x - u * 0.2
+		var x := olum_x
 		var trk := func(t: int) -> Color:
 			if t < 0:
 				return renkler[2]
@@ -343,7 +345,7 @@ func _draw() -> void:
 		_yazi("Araçtan ayrıl" if s.oyuncu.arac != null else ("Attan in" if atta else ("Ata bin" if s.oyuncu.ata_yakin() else "Başına geç")), bl.position + Vector2(0, bl.size.y * 0.62), int(u * 0.16),
 			Color(1, 1, 1, 0.45 if hizli else 1.0), HORIZONTAL_ALIGNMENT_CENTER, bl.size.x)
 		if atta:
-			_yazi("%d km/sa" % roundi(absf(s.oyuncu.at_hiz) * 3.6), Vector2(u * 0.3, u * 3.2), int(u * 0.18))
+			_yazi("%d km/sa" % roundi(absf(s.oyuncu.at_hiz) * 3.6), Vector2(DugmeDuzeni.alan("binek", b).position.x - u, DugmeDuzeni.alan("binek", b).end.y + u * 0.22), int(u * 0.18), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, bl.size.x + u * 2.0)
 
 	# Nişangâh
 	var c := b * 0.5
@@ -495,7 +497,7 @@ func _kontroller(g: Dokunmatik, u: float, o: Savasci) -> void:
 		draw_circle(g.joy_merkez, g.joy_yaricap(), Color(1, 1, 1, 0.13))
 		draw_circle(g.joy_topuz, u * 0.36, Color(1, 1, 1, 0.42))
 	else:
-		draw_circle(Vector2(u * 1.7, get_viewport_rect().size.y - u * 1.7), g.joy_yaricap(), Color(1, 1, 1, 0.07))
+		draw_circle(Vector2(get_viewport_rect().size.x - u * 1.7 if Ayarlar.solak else u * 1.7, get_viewport_rect().size.y - u * 1.7), g.joy_yaricap(), Color(1, 1, 1, 0.07))
 
 	var sa := g.saldiri_alani()
 	var aktif := o.durum == Savasci.Durum.KALDIR

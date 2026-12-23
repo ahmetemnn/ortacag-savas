@@ -10,7 +10,7 @@ var _dolu: Array[Rect2] = []  # bu karede çizilen levhalar
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	u = get_viewport().get_visible_rect().size.y / 10.0
+	u = GuvenliAlan.arayuz_birimi(get_viewport().get_visible_rect().size)
 
 func _process(_d: float) -> void:
 	queue_redraw()

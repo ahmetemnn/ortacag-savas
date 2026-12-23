@@ -34,14 +34,15 @@ var _kesif_dugme := {}
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	u = get_viewport().get_visible_rect().size.y / 10.0
+	u = GuvenliAlan.arayuz_birimi(get_viewport().get_visible_rect().size)
+	var kenar := GuvenliAlan.pay(get_viewport().get_visible_rect().size)
 	_tema = Tema.olustur(u)
 	theme = _tema
 	add_child(HaritaEtiketleri.new())
 
 	# Sol üst: durum ve yük
 	_ust = Label.new()
-	_ust.position = Vector2(u * 0.25, u * 0.15)
+	_ust.position = Vector2(kenar.x + u * 0.25, kenar.y + u * 0.15)
 	_ust.add_theme_font_override("font", Tema.baslik_fontu())
 	_ust.add_theme_font_size_override("font_size", int(u * 0.28))
 	_ust.add_theme_color_override("font_color", Tema.ALTIN_ACIK)
@@ -68,7 +69,7 @@ func _ready() -> void:
 	add_child(_mesaj)
 	# Çubuk en az 20 birim ister; 16:9 ve daha kare ekranda küçülür ki Menü dışarıda kalmasın
 	var tam := u
-	u = minf(u, get_viewport().get_visible_rect().size.x / 21.0)
+	u = minf(u, (get_viewport().get_visible_rect().size.x - kenar.x * 2.0) / 21.0)
 	_alt_cubuk()
 	u = tam
 	_harita_kontrolu()
@@ -79,10 +80,11 @@ func _harita_kontrolu() -> void:
 	_harita_kontrol = HBoxContainer.new()
 	_harita_kontrol.anchor_left = 1.0
 	_harita_kontrol.anchor_right = 1.0
-	_harita_kontrol.offset_left = -u * 5.35
-	_harita_kontrol.offset_right = -u * 0.2
-	_harita_kontrol.offset_top = u * 0.15
-	_harita_kontrol.offset_bottom = u * 0.9
+	var kenar := GuvenliAlan.pay(get_viewport().get_visible_rect().size)
+	_harita_kontrol.offset_left = -u * 5.35 - kenar.x
+	_harita_kontrol.offset_right = -u * 0.2 - kenar.x
+	_harita_kontrol.offset_top = u * 0.15 + kenar.y
+	_harita_kontrol.offset_bottom = u * 0.9 + kenar.y
 	_harita_kontrol.add_theme_constant_override("separation", int(u * 0.08))
 	_harita_kontrol.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_harita_kontrol)
@@ -117,8 +119,8 @@ func _harita_kontrolu() -> void:
 	_kesif_kontrol.anchor_left = 1.0
 	_kesif_kontrol.anchor_right = 1.0
 	_kesif_kontrol.offset_left = -u * 11.0  # kuşatmada dördüncü düğme de sığar
-	_kesif_kontrol.offset_right = -u * 0.2
-	_kesif_kontrol.offset_top = u * 1.45
+	_kesif_kontrol.offset_right = -u * 0.2 - kenar.x
+	_kesif_kontrol.offset_top = u * 1.45 + kenar.y
 	_kesif_kontrol.alignment = BoxContainer.ALIGNMENT_END
 	_kesif_kontrol.add_theme_constant_override("separation", int(u * 0.08))
 	add_child(_kesif_kontrol)
@@ -172,18 +174,19 @@ func _hal(yeni: String) -> void:
 
 ## Alt çubuk: solda ordu durumu, ortada tarih ve zaman düğmeleri, sağda altın ve menü simgeleri.
 func _alt_cubuk() -> void:
+	var kenar := GuvenliAlan.pay(get_viewport().get_visible_rect().size)
 	var p := PanelContainer.new()
 	var st := Tema.panel(u, false, 0.94)
 	st.content_margin_top = u * 0.08
-	st.content_margin_bottom = u * 0.06
-	st.content_margin_left = u * 0.3
-	st.content_margin_right = u * 0.2
+	st.content_margin_bottom = u * 0.06 + kenar.z
+	st.content_margin_left = u * 0.3 + kenar.x
+	st.content_margin_right = u * 0.2 + kenar.x
 	p.add_theme_stylebox_override("panel", st)
 	p.anchor_left = 0.0
 	p.anchor_right = 1.0
 	p.anchor_top = 1.0
 	p.anchor_bottom = 1.0
-	p.offset_top = -u * 1.3
+	p.offset_top = -u * 1.3 - kenar.z
 	p.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(p)
 	_durum_panel = p
@@ -247,8 +250,8 @@ func _alt_cubuk() -> void:
 	od.anchor_right = 1.0
 	od.anchor_top = 1.0
 	od.anchor_bottom = 1.0
-	od.offset_left = -u * 1.15
-	od.offset_top = -u * 2.3
+	od.offset_left = -u * 1.15 - kenar.x
+	od.offset_top = -u * 2.3 - kenar.z
 	od.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(od)
 	_ordum = _simge_dugme(od, "hedef", "", func(): HaritaSahne.ornek.ordumu_goster(), u * 0.8)
@@ -367,7 +370,8 @@ func _process(delta: float) -> void:
 		_durum_yaz("yiyecek", str(K.yiyecek_gunu()), "gün yemek", K.Ikmal.toplam_gun(o) < 2)
 		_haber.text = "\n".join(K.olaylar.slice(0, 2))
 		var ey := get_viewport().get_visible_rect().size.y
-		_haber.position = Vector2(u * 0.3, ey - u * 1.35 - u * 0.4 * mini(2, K.olaylar.size()))
+		var kenar := GuvenliAlan.pay(get_viewport().get_visible_rect().size)
+		_haber.position = Vector2(kenar.x + u * 0.3, ey - kenar.z - u * 1.35 - u * 0.4 * mini(2, K.olaylar.size()))
 		var h := HaritaSahne.ornek
 		if h == null:
 			return

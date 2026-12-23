@@ -533,10 +533,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE:
 			arayuz._pencere_kapat()
 		return
-	var ekran := get_viewport().get_visible_rect().size
 	if e is InputEventScreenTouch:
 		if e.pressed and not e.canceled:
-			if e.position.x < ekran.x * 0.45 and _joy < 0:
+			if arayuz.joy_bolgesinde(e.position) and _joy < 0:
 				_joy = e.index
 				arayuz.joy_aktif = true
 				arayuz.joy_merkez = e.position

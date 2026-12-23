@@ -107,13 +107,15 @@ var _doner: Node3D
 var _gorsel: AskerGorsel
 var _arma: Arma
 var _ad_etiket: Label
+var _pay := Vector3.ZERO  # çentik payı
 
 func _ready() -> void:
 	Ses.savas_ugultusu(false)
 	Ses.ortam_muzik("", "sakin")
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var b := get_viewport().get_visible_rect().size
-	_u = b.y / 10.0
+	_u = GuvenliAlan.arayuz_birimi(b)
+	_pay = GuvenliAlan.pay(b)
 	theme = Tema.olustur(_u)
 	_silah = Ayarlar.silah_indisi()
 	for o in K.OZELLIKLER:
@@ -159,12 +161,12 @@ func _baslik_kur(b: Vector2) -> void:
 	l.add_theme_font_override("font", Tema.baslik_fontu())
 	l.add_theme_font_size_override("font_size", int(_u * 0.55))
 	l.add_theme_color_override("font_color", Tema.ALTIN_ACIK)
-	l.position = Vector2(_u * 0.5, _u * 0.2)
+	l.position = Vector2(_pay.x + _u * 0.5, _pay.y + _u * 0.2)
 	add_child(l)
 	_adim_etiket = Label.new()
 	_adim_etiket.add_theme_font_override("font", Tema.baslik_fontu())
 	_adim_etiket.add_theme_font_size_override("font_size", int(_u * 0.27))
-	_adim_etiket.position = Vector2(_u * 0.5, _u * 0.95)
+	_adim_etiket.position = Vector2(_pay.x + _u * 0.5, _pay.y + _u * 0.95)
 	add_child(_adim_etiket)
 
 func _onizleme_kur(b: Vector2) -> void:
@@ -213,7 +215,7 @@ func _onizleme_kur(b: Vector2) -> void:
 		_yakin = not _yakin
 		_kamera_ayarla()
 		_kask_goster())
-	yk.position = Vector2(_u * 0.5, _u * 1.55)
+	yk.position = Vector2(_pay.x + _u * 0.5, _pay.y + _u * 1.55)
 	yk.custom_minimum_size = Vector2(_u * 2.4, _u * 0.55)
 	yk.add_theme_font_size_override("font_size", int(_u * 0.22))
 	add_child(yk)
@@ -223,19 +225,19 @@ func _onizleme_kur(b: Vector2) -> void:
 	_arma = Arma.new()
 	_arma.custom_minimum_size = Vector2(_u * 1.0, _u * 1.15)
 	_arma.size = _arma.custom_minimum_size
-	_arma.position = Vector2(_u * 0.5, b.y - _u * 1.35)
+	_arma.position = Vector2(_pay.x + _u * 0.5, b.y - _pay.z - _u * 1.35)
 	add_child(_arma)
 	_ad_etiket = Label.new()
 	_ad_etiket.add_theme_font_override("font", Tema.baslik_fontu())
 	_ad_etiket.add_theme_font_size_override("font_size", int(_u * 0.36))
 	_ad_etiket.add_theme_color_override("font_color", Tema.ALTIN_ACIK)
-	_ad_etiket.position = Vector2(_u * 1.65, b.y - _u * 1.3)
+	_ad_etiket.position = Vector2(_pay.x + _u * 1.65, b.y - _pay.z - _u * 1.3)
 	add_child(_ad_etiket)
 	_hikaye_etiket = Label.new()
 	_hikaye_etiket.add_theme_font_size_override("font_size", int(_u * 0.19))
 	_hikaye_etiket.add_theme_color_override("font_color", Color(0.85, 0.79, 0.68))
-	_hikaye_etiket.position = Vector2(_u * 1.65, b.y - _u * 0.78)
-	_hikaye_etiket.size = Vector2(b.x * 0.43 - _u * 1.7, _u * 0.65)
+	_hikaye_etiket.position = Vector2(_pay.x + _u * 1.65, b.y - _pay.z - _u * 0.78)
+	_hikaye_etiket.size = Vector2(b.x * 0.43 - _pay.x - _u * 1.7, _u * 0.65)
 	_hikaye_etiket.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_hikaye_etiket.clip_text = true
 	_hikaye_etiket.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -390,8 +392,8 @@ func _kamera_ayarla() -> void:
 func _panel_kur(b: Vector2) -> void:
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", Tema.panel(_u))
-	panel.position = Vector2(b.x * 0.45, _u * 0.3)
-	panel.size = Vector2(b.x * 0.55 - _u * 0.3, b.y - _u * 0.6)
+	panel.position = Vector2(b.x * 0.45, _pay.y + _u * 0.3)
+	panel.size = Vector2(b.x * 0.55 - _pay.x - _u * 0.3, b.y - _pay.y - _pay.z - _u * 0.6)
 	add_child(panel)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", int(_u * 0.12))

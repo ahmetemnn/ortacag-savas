@@ -1,6 +1,7 @@
 class_name Dokunmatik
 extends Node
 ## Dokunmatik kontroller (yatay ekran, koordinatlar ekran pikseli, y aşağı):
+## Yerler DugmeDuzeni'nden gelir; solak düzende sol ve sağ yer değiştirir.
 ##  - Sol bölge: yüzen joystick (yürüme)
 ##  - Sağ bölge: parmakla sürükleyerek bakış
 ##  - SALDIR: bas, yön için kaydır (yukarı tepeden, sol, sağ, aşağı dürtme),
@@ -39,8 +40,7 @@ var _onceki_fare := Input.MOUSE_MODE_VISIBLE
 var _harita_fare_birak := false
 
 func harita_alani() -> Rect2:
-	var u := birim()
-	return Rect2(u * 2.12, u * 1.05, u * 1.35, u * 0.58)
+	return DugmeDuzeni.alan("harita", get_viewport().get_visible_rect().size)
 
 func harita_ac(s: Savas) -> bool:
 	if taktik_harita != null or not is_instance_valid(s) or not s.savasiyor() or s.mevzi != null or s.kurulum.get("turnuva", false) or not is_instance_valid(s.oyuncu) or not s.oyuncu.savasci.canli():
@@ -107,35 +107,40 @@ func _harita_girdi(s: Savas, e: InputEvent) -> void:
 			h.bitir(s, i, e.position, e.canceled if e is InputEventScreenTouch else false)
 
 
+## Komut panelindeki bir yer (birim cinsinden): çentik payı ve solak kayması eklenir.
+func _panel_yeri(x: float, y: float, en: float, boy: float) -> Rect2:
+	var b := get_viewport().get_visible_rect().size
+	var u := birim()
+	return Rect2(DugmeDuzeni.sol_kayma(b, DugmeDuzeni.PANEL_EN) + u * x, DugmeDuzeni.ust(b) + u * y, u * en, u * boy)
+
+func joy_bolgesinde(p: Vector2) -> bool:
+	var en := get_viewport().get_visible_rect().size.x
+	return p.x > en * 0.58 if Ayarlar.solak else p.x < en * 0.42
+
 func emir_sayfa_sayisi() -> int:
 	return ceili(float(Savas.EMIR_ADLARI.size()) / 4.0)
 
 func emir_sayfa_alani() -> Rect2:
-	var u := birim()
-	return Rect2(u * 3.65, u * 3.0, u * 0.89, u * 0.5)
+	return _panel_yeri(3.65, 3.0, 0.89, 0.5)
 
 func emir_sayfa_degistir() -> void:
 	emir_sayfasi = (emir_sayfasi + 1) % maxi(1, emir_sayfa_sayisi())
 var taktik := -1
 
 func taktik_alani(i: int) -> Rect2:
-	var u := birim()
-	return Rect2(u * (0.3 + i * 1.46), u * 3.6, u * 1.38, u * 0.53)
+	return _panel_yeri(0.3 + i * 1.46, 3.6, 1.38, 0.53)
 
 
 func komut_alani() -> Rect2:
-	var u := birim()
-	return Rect2(u * 0.3, u * 1.05, u * 1.75, u * 0.58)
+	return DugmeDuzeni.alan("komut", get_viewport().get_visible_rect().size)
 
 ## Açık komut panelinin arka planı (grup, emir, düzen ve nara satırları).
 func komut_paneli() -> Rect2:
-	var u := birim()
-	return Rect2(u * 0.18, u * 1.7, u * 4.55, u * 2.56)
+	return _panel_yeri(0.18, 1.7, 4.55, 2.56)
 
 ## Panelin son satırında "Nara" düğmesi: yakındaki askerleri toparlar.
 func nara_alani() -> Rect2:
-	var u := birim()
-	return Rect2(u * 0.3 + u * 1.75, u * 3.0, u * 1.5, u * 0.5)
+	return _panel_yeri(2.05, 3.0, 1.5, 0.5)
 
 ## Oyuncu ölünce ekranın ortasında "askerine geç" düğmesi.
 func devral_alani() -> Rect2:
@@ -172,67 +177,50 @@ var disaridan_surulur := false
 
 func _ready() -> void:
 	ornek = self
+	DugmeDuzeni.onar(get_viewport().get_visible_rect().size)
 
 func birim() -> float:
-	var b := get_viewport().get_visible_rect().size
-	return maxf(60.0, minf(b.x, b.y) / 6.5)
+	return DugmeDuzeni.birim(get_viewport().get_visible_rect().size)
 
 func joy_yaricap() -> float:
 	return birim() * 0.9
 
 func saldiri_alani() -> Rect2:
-	var b := get_viewport().get_visible_rect().size
-	var u := birim()
-	return Rect2(b.x - u * 0.35 - u * 1.6, b.y - u * 0.35 - u * 1.6, u * 1.6, u * 1.6)
+	return DugmeDuzeni.alan("saldiri", get_viewport().get_visible_rect().size)
 
 func blok_alani() -> Rect2:
-	var u := birim()
-	var s := saldiri_alani()
-	return Rect2(s.position.x - u * 1.45, s.end.y - u * 1.35, u * 1.25, u * 1.25)
+	return DugmeDuzeni.alan("blok", get_viewport().get_visible_rect().size)
 
 ## BLOK düğmesinin üstünde küçük tekme düğmesi.
 func tekme_alani() -> Rect2:
-	var u := birim()
-	var b := blok_alani()
-	return Rect2(b.get_center().x - u * 0.38, b.position.y - u * 0.95, u * 0.76, u * 0.76)
+	return DugmeDuzeni.alan("tekme", get_viewport().get_visible_rect().size)
 
 func kamera_alani() -> Rect2:
-	var b := get_viewport().get_visible_rect().size
-	var u := birim()
-	return Rect2(b.x - u * 1.1, u * 1.0, u * 0.8, u * 0.55)
+	return DugmeDuzeni.alan("kamera", get_viewport().get_visible_rect().size)
 
 ## Panelde emir düğmeleri: Tut, İlerle, Saldır, Takip (Birlik.Emir sırasıyla)
 func emir_alani(i: int) -> Rect2:
-	var u := birim()
-	return Rect2(u * 0.3 + i * u * 1.1, u * 2.4, u * 1.02, u * 0.52)
+	return _panel_yeri(0.3 + i * 1.1, 2.4, 1.02, 0.52)
 
 ## Panelin ilk satırında grup seçimi: Hepsi, Piyade, Okçu, Süvari.
 func grup_alani(i: int) -> Rect2:
-	var u := birim()
-	return Rect2(u * 0.3 + i * u * 1.1, u * 1.8, u * 1.02, u * 0.52)
+	return _panel_yeri(0.3 + i * 1.1, 1.8, 1.02, 0.52)
 
 ## Panelin son satırında saf düzeni düğmesi.
 func duzen_alani() -> Rect2:
-	var u := birim()
-	return Rect2(u * 0.3, u * 3.0, u * 1.65, u * 0.5)
+	return _panel_yeri(0.3, 3.0, 1.65, 0.5)
 
 ## Sağ üstte ayarlar (dişli) düğmesi, kamera düğmesinin solunda.
 func ayar_alani() -> Rect2:
-	var k := kamera_alani()
-	var u := birim()
-	return Rect2(k.position.x - u * 0.75, k.position.y, u * 0.6, k.size.y)
+	return DugmeDuzeni.alan("ayar", get_viewport().get_visible_rect().size)
 
 ## Kamera düğmesinin altında silah (kılıç / yay) düğmesi.
 func silah_alani() -> Rect2:
-	var k := kamera_alani()
-	var u := birim()
-	return Rect2(k.position.x, k.end.y + u * 0.12, k.size.x, k.size.y * 1.1)
+	return DugmeDuzeni.alan("silah", get_viewport().get_visible_rect().size)
 
 ## Silah düğmesinin altında ata bin / in düğmesi.
 func binek_alani() -> Rect2:
-	var s := silah_alani()
-	var u := birim()
-	return Rect2(s.position.x, s.end.y + u * 0.12, s.size.x, s.size.y)
+	return DugmeDuzeni.alan("binek", get_viewport().get_visible_rect().size)
 
 ## Menü açılırken yarım kalan dokunuşları unut (joystick takılı kalmasın).
 func _notification(olay: int) -> void:
@@ -323,7 +311,6 @@ func _input(e: InputEvent) -> void:
 
 func _dokunus(e: InputEventScreenTouch) -> void:
 	var p := e.position
-	var b := get_viewport().get_visible_rect().size
 	if e.pressed and not e.canceled:
 		var emir_dugmesi := -1
 		var emirsiz: bool = Savas.ornek != null and Savas.ornek.kurulum.get("turnuva", false)
@@ -376,7 +363,7 @@ func _dokunus(e: InputEventScreenTouch) -> void:
 		elif _blok < 0 and blok_alani().grow(birim() * 0.15).has_point(p):
 			_blok = e.index; _blok_bas = p
 			blok_tutuluyor = true; blok_kaydirma = Vector2.ZERO
-		elif _joy < 0 and p.x < b.x * 0.42:
+		elif _joy < 0 and joy_bolgesinde(p):
 			_joy = e.index; joy_merkez = p; joy_topuz = p; joy_aktif = true
 		elif _bak < 0:
 			_bak = e.index; _bak_son = p
