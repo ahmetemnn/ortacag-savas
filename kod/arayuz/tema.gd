@@ -36,8 +36,12 @@ static func can_rengi(oran: float) -> Color:
 	return (_palet()[5] as Color).lerp(_palet()[4], oran)
 
 ## Yazı boyu: küçük yazılar ayarlanan oranda büyür, zaten iri başlıklar neredeyse aynı kalır ki pencereler taşmasın.
+## En küçük yazı: iPhone yatayda yaklaşık 10,5 nokta
+const EN_KUCUK := 0.245
+
 static func boy(px: float) -> int:
 	var k := yazi
+	px = maxf(px, _tema_u * EN_KUCUK)
 	if k <= 1.0 or _tema_u <= 0.0:
 		return int(px)
 	return int(px * lerpf(k, 1.0, clampf((px / _tema_u - 0.26) / 0.24, 0.0, 1.0)))

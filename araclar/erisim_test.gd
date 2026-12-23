@@ -18,10 +18,10 @@ func _ready() -> void:
 	GuvenliAlan.deneme = Vector3(90, 0, 40)  # iPhone çentiği
 	# Yazı boyu: küçük yazı büyür, başlık büyümez, 1.0'da hiçbir şey değişmez
 	Tema.olustur(72)
-	denetle(Tema.boy(72 * 0.2) == int(72 * 0.2), "olağan yazı aynı")
+	denetle(Tema.boy(72 * 0.3) == int(72 * 0.3) and Tema.boy(72 * 0.1) == int(72 * Tema.EN_KUCUK), "olağan yazı aynı, çok küçük yazı tabana çıkar")
 	Ayarlar.ata("yazi_boyu", 1.3)
 	Tema.olustur(72)
-	denetle(Tema.boy(72 * 0.2) == int(72 * 0.2 * 1.3) and Tema.boy(72 * 0.6) == int(72 * 0.6), "küçük yazı büyür, başlık kalır")
+	denetle(Tema.boy(72 * 0.25) == int(72 * 0.25 * 1.3) and Tema.boy(72 * 0.6) == int(72 * 0.6), "küçük yazı büyür, başlık kalır")
 	var once := 0
 	for i in range(8, 60):
 		denetle(Tema.boy(i) >= once, "sıra bozulmaz")

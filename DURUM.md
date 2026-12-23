@@ -1,5 +1,16 @@
 # Devam noktası
 
+**1.2.0 · claude/1.2-telefon → geliştirme dalı**
+
+- Arayüz birimi telefonda %11 büyüdü (`GuvenliAlan.arayuz_birimi`), en küçük yazı `Tema.EN_KUCUK` (iPhone yatayda yaklaşık 10,5 nokta).
+- Harita etiketleri üst üste binmez, panellerin altına yazılmaz; garnizon ve refah satırı yalnız yakında. Girilmemiş yer "?" yerine soluk yazılır.
+- Şehir ve köy menüsü iki sütun. Alt çubukta Ansiklopedi düğmesinin adı "Dünya".
+- Çizim (aynı görüntü, üçgen): harita 815 bin → 236 bin, çizim çağrısı 834 → 493; 60 kişilik savaş başlangıcı 772 bin → 466 bin. Ağaçlar 45 birimlik bölgelerde, telefonda gölgesiz; 16 m'den uzak askerin gölgesi yok; `mesh_lod_threshold` kaliteye bağlı.
+- Test: `telefon_test`. Telefonda kare hızı ölçülmedi.
+- Sıradaki 1.3: gerçek sesler ve müzik. 1.4: modeller ve hızlı başlangıç.
+
+## Önceki devam noktası
+
 **1.1.0 · claude/1.1-denge → geliştirme dalı**
 
 - Savaş: tutan yaya siperdedir (önden daha az yara, sert vuruş), uzun koşan yorulur, saf 6 m içindeki komşusuna yardım eder. Düşman toplu hücumu kalkan duvarıyla karşılar (atılgan, kurnaz ve kolay zorluklar hariç). Emirsiz piyade düşman yaklaşınca kalkan duvarı kurar.
@@ -7,8 +18,6 @@
 - Kampanya: vasaldan taca 120 ün, 1500 altın, 40 asker; vasalın payı 2 + ün/75 yer, fazlası altın ve ilişki; dibe vurana 30 günde bir eski askerler döner (`toparlanma.gd`).
 - Test: `tempo_test`, `hata101_test`. Telefonda denenmedi.
 - Sıradaki 1.2: telefonda okunurluk ve çizim yükü. 1.3 gerçek sesler, 1.4 modeller ve hızlı başlangıç.
-
-## Önceki devam noktası
 
 **1.0.1 · claude/1.0.1-duzeltme → geliştirme dalı**
 

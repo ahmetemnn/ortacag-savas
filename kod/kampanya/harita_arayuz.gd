@@ -210,15 +210,19 @@ func _alt_cubuk() -> void:
 	p.anchor_top = 1.0
 	p.anchor_bottom = 1.0
 	p.offset_top = -u * 1.3 - kenar.z
+	p.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	p.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(p)
 	_durum_panel = p
+	# Büyük yazıda ya da uzun adlarda çubuk ekrandan genişse sığana dek küçülür: Menü hep erişilir
+	p.minimum_size_changed.connect(_cubugu_sigdir)
+	p.resized.connect(_cubugu_sigdir)
 	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", int(u * 0.3))
+	h.add_theme_constant_override("separation", int(u * 0.16))
 	p.add_child(h)
 	# Sol: ordu durumu
 	var sol := HBoxContainer.new()
-	sol.add_theme_constant_override("separation", int(u * 0.28))
+	sol.add_theme_constant_override("separation", int(u * 0.18))
 	sol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(sol)
 	for ad: String in ["asker", "yiyecek", "moral", "can"]:
@@ -244,7 +248,7 @@ func _alt_cubuk() -> void:
 		_zaman_dugmeleri[z[0]] = b
 	# Sağ: altın + menü simgeleri
 	var sag := HBoxContainer.new()
-	sag.add_theme_constant_override("separation", int(u * 0.12))
+	sag.add_theme_constant_override("separation", int(u * 0.07))
 	sag.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sag.alignment = BoxContainer.ALIGNMENT_END
 	h.add_child(sag)
@@ -264,7 +268,7 @@ func _alt_cubuk() -> void:
 	_simge_dugme(sag, "e_canta", "Envanter", func(): envanter_penceresi())
 	_simge_dugme(sag, "ordu", "Ordu", _ordu_penceresi)
 	_simge_dugme(sag, "haber", "Günlük", gunluk_penceresi)
-	_simge_dugme(sag, "ansiklopedi", "Ansiklopedi", func(): Ansiklopedi.ac(self))
+	_simge_dugme(sag, "ansiklopedi", "Dünya", func(): Ansiklopedi.ac(self))
 	_simge_dugme(sag, "klan", "Klan", func(): Klan.ac(self))
 	_simge_dugme(sag, "cikis", "Menü", _menu_penceresi)
 	# Ordum: çubuğun üstünde, sağda yüzen düğme
@@ -278,6 +282,12 @@ func _alt_cubuk() -> void:
 	od.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(od)
 	_ordum = _simge_dugme(od, "hedef", "", func(): HaritaSahne.ornek.ordumu_goster(), u * 0.8)
+
+func _cubugu_sigdir() -> void:
+	var gen := get_viewport().get_visible_rect().size.x
+	var o := minf(1.0, gen / maxf(1.0, _durum_panel.get_combined_minimum_size().x))
+	_durum_panel.pivot_offset = Vector2(0, _durum_panel.size.y)
+	_durum_panel.scale = Vector2(o, o)
 
 func _menu_penceresi() -> void:
 	_pencere_ac("Menü", "", [
@@ -339,11 +349,11 @@ func _simge_dugme(ebeveyn: Control, simge: String, metin: String, f: Callable, b
 		b.add_theme_font_size_override("font_size", Tema.boy(u * 0.17))
 		b.add_theme_constant_override("h_separation", 0)
 		var st := Tema.dugme(u, "normal")
-		b.custom_minimum_size = Vector2(u * 1.05, u * 1.08)
+		b.custom_minimum_size = Vector2(u * 1.0, u * 1.12)
 		for d in ["normal", "hover", "pressed", "disabled"]:
 			var k := Tema.dugme(u, d)
-			k.content_margin_left = u * 0.06
-			k.content_margin_right = u * 0.06
+			k.content_margin_left = u * 0.03
+			k.content_margin_right = u * 0.03
 			k.content_margin_top = u * 0.08
 			k.content_margin_bottom = u * 0.04
 			b.add_theme_stylebox_override(d, k)
@@ -366,7 +376,7 @@ func _zaman(hiz: int) -> void:
 func _dugme(ebeveyn: Control, metin: String, f: Callable) -> Button:
 	var b := Button.new()
 	b.text = metin
-	b.custom_minimum_size = Vector2(0, u * 0.8)
+	b.custom_minimum_size = Vector2(0, u * 0.88)
 	b.pressed.connect(f)
 	b.focus_mode = Control.FOCUS_NONE
 	ebeveyn.add_child(b)
@@ -444,6 +454,10 @@ func _sigdir(p: Control, kok: Control) -> void:
 	var o := minf(1.0, minf(yer.x / maxf(1.0, p.size.x), yer.y / maxf(1.0, p.size.y)))
 	kok.pivot_offset = Vector2.ZERO if kok == p else kok.size * 0.5
 	kok.scale = Vector2(o, o)
+	if kok != p:  # içerik ekrandan uzunsa kök de uzar; ortası ekranın ortasında kalsın
+		kok.position = (ek - kok.size).min(Vector2.ZERO) * 0.5
+	elif o < 1.0:  # küçülen tam pencere ekranın ortasında durur
+		p.position.x = (ek.x - p.size.x * o) * 0.5
 
 func pencere_acik() -> bool:
 	return _pencere != null
@@ -568,14 +582,15 @@ func _oyun_menusu(y: Dictionary, metin: String, secenekler: Array) -> void:
 	h.add_theme_constant_override("separation", int(u * 0.3))
 	p.add_child(h)
 	var resim := YerlesimResmi.new()
-	resim.custom_minimum_size = Vector2(u * 6.2, u * 8.2)
+	resim.custom_minimum_size = Vector2(u * 4.8, u * 8.2)
 	resim.tur = y["tur"]
 	resim.renk = K.kr(y["krallik"])["renk"]
 	resim.biyom = K.biyom(y["konum"].x, y["konum"].y)
 	resim.tohum = hash(y["ad"])
+	resim.clip_contents = true
 	h.add_child(resim)
 	var v := VBoxContainer.new()
-	v.custom_minimum_size = Vector2(u * 8.6, u * 8.2)
+	v.custom_minimum_size = Vector2(u * 10.2, u * 8.2)
 	v.add_theme_constant_override("separation", int(u * 0.1))
 	h.add_child(v)
 	v.add_child(Tema.baslik(y["ad"], u, 0.55))
@@ -592,9 +607,12 @@ func _oyun_menusu(y: Dictionary, metin: String, secenekler: Array) -> void:
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	v.add_child(sc)
-	var liste := VBoxContainer.new()
+	# İki sütun: şehirde on beş seçenek var, tek sütunda ancak dördü görünüyordu
+	var liste := GridContainer.new()
+	liste.columns = 2 if secenekler.size() > 4 else 1
 	liste.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	liste.add_theme_constant_override("separation", int(u * 0.07))
+	liste.add_theme_constant_override("h_separation", int(u * 0.1))
+	liste.add_theme_constant_override("v_separation", int(u * 0.08))
 	sc.add_child(liste)
 	for s in secenekler:
 		var b := Button.new()
@@ -607,7 +625,9 @@ func _oyun_menusu(y: Dictionary, metin: String, secenekler: Array) -> void:
 		b.add_theme_font_override("font", Tema.govde_fontu())
 		b.add_theme_font_size_override("font_size", Tema.boy(u * 0.32))
 		b.add_theme_color_override("font_color", Tema.YAZI)
-		b.custom_minimum_size = Vector2(0, u * 0.66)
+		b.custom_minimum_size = Vector2(0, u * 0.86)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # uzun seçenekte fiyat ve ödül kesilmesin
 		b.focus_mode = Control.FOCUS_NONE
 		b.pressed.connect(s[1])
 		liste.add_child(b)

@@ -221,7 +221,7 @@ func _onizleme_kur(b: Vector2) -> void:
 	add_child(yk)
 	_doner = Node3D.new()
 	_doner.rotation.y = _donus
-	var uzama := _u * 0.8 * (Tema.yazi - 1.0)  # büyük yazıda hikâye yine iki satır görünsün
+	var uzama := _u * 0.12 + _u * 0.8 * (Tema.yazi - 1.0)  # büyük yazıda hikâye yine iki satır görünsün
 	# Arma ve ad
 	_arma = Arma.new()
 	_arma.custom_minimum_size = Vector2(_u * 1.0, _u * 1.15)
@@ -230,7 +230,7 @@ func _onizleme_kur(b: Vector2) -> void:
 	add_child(_arma)
 	_ad_etiket = Label.new()
 	_ad_etiket.add_theme_font_override("font", Tema.baslik_fontu())
-	_ad_etiket.add_theme_font_size_override("font_size", Tema.boy(_u * 0.36))
+	_ad_etiket.add_theme_font_size_override("font_size", Tema.boy(_u * 0.32))
 	_ad_etiket.add_theme_color_override("font_color", Tema.ALTIN_ACIK)
 	_ad_etiket.position = Vector2(_pay.x + _u * 1.65, b.y - _pay.z - _u * 1.3 - uzama)
 	_ad_etiket.size.x = b.x * 0.43 - _pay.x - _u * 1.7

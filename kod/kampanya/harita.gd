@@ -506,25 +506,35 @@ func _agaclar() -> void:
 			else:
 				yap_d.append(t); yap_r.append(renk)
 		z += 2.6
+	# Ağaçlar bölge bölge: tek örgü bütün haritayı kapladığında ekran dışındakiler de çiziliyordu
 	for cesit in 2:
 		var d: Array[Transform3D] = cam_d if cesit == 0 else yap_d
 		var rr: Array[Color] = cam_r if cesit == 0 else yap_r
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = true
-		mm.mesh = _agac_mesh(cesit == 0)
-		mm.instance_count = d.size()
-		for i in d.size():
-			mm.set_instance_transform(i, d[i])
-			mm.set_instance_color(i, rr[i])
-		var mmi := MultiMeshInstance3D.new()
-		mmi.multimesh = mm
 		var m := ShaderMaterial.new()
 		m.shader = load("res://assets/shader/harita_agac.gdshader")
 		m.set_shader_parameter("yaprak", load("res://assets/doga/dokular/forest_leaves_02_diff.jpg"))
-		mmi.material_override = m
-		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		add_child(mmi)
+		var orgu := _agac_mesh(cesit == 0)
+		var bolgeler := {}
+		for i in d.size():
+			bolgeler.get_or_add(Vector2i((Vector2(d[i].origin.x, d[i].origin.z) / AGAC_BOLGE).floor()), []).append(i)
+		for bolge in bolgeler:
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_colors = true
+			mm.mesh = orgu
+			mm.instance_count = bolgeler[bolge].size()
+			for n in mm.instance_count:
+				mm.set_instance_transform(n, d[bolgeler[bolge][n]])
+				mm.set_instance_color(n, rr[bolgeler[bolge][n]])
+			var mmi := MultiMeshInstance3D.new()
+			mmi.multimesh = mm
+			mmi.material_override = m
+			mmi.add_to_group("harita_agac")
+			# Telefonda ağaç gölgesi üçgeni ikiye katlar, bu uzaklıkta seçilmez
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if Ayarlar.telefon() else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			add_child(mmi)
+
+const AGAC_BOLGE := 45.0
 
 # ---------------------------------------------------------------- yerleşimler
 

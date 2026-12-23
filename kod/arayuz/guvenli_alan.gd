@@ -44,4 +44,4 @@ static func sinirla(o: Vector4) -> Vector3:
 
 ## Menü ve harita arayüzünün birimi: tablette pencereler ekrana sığsın diye genişlikle de sınırlı.
 static func arayuz_birimi(b: Vector2) -> float:
-	return minf(b.y / 10.0, b.x / 17.0)
+	return minf(b.y / 9.0, b.x / 17.0)  # 1.2: telefonda yazı ve düğmeler %11 büyüdü
