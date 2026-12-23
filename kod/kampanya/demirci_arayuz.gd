@@ -33,7 +33,7 @@ static func ac(a: HaritaArayuz, y: Dictionary, geri: Callable, kaydirma := 0) ->
 	var e := D.engel(_t)
 	var h: HBoxContainer = a._kart_kutusu(ic)
 	a._isletme_yazisi(h, "%s: iyi iş çıkarsa %s, en kötü %s, şaheserde %s · %.1f kg\nGerekli: %s · işçilik %d altın · %d saat\nBeklenen: %s%s" % [
-		"Hasar çarpanı" if float(o["iyi"]) < 2.0 else ("Dayanıklılık" if _t["tur"] == "kalkan" else "Zırh"), bicim % o["iyi"], bicim % o["en_az"], bicim % o["en_cok"], o["agirlik"],
+		"Hasar çarpanı" if float(o["iyi"]) < 2.0 else (Ceviri.sec("Dayanıklılık", "Durability") if _t["tur"] == "kalkan" else "Zırh"), bicim % o["iyi"], bicim % o["en_az"], bicim % o["en_cok"], o["agirlik"],
 		", ".join(mallar), int(m["altin"]), int(D.SURE),
 		", ".join(range(6).filter(func(i): return s[i] >= 0.03).map(func(i): return "%s %%%d" % [D.NITELIK[i], roundi(s[i] * 100.0)])), "\n" + e if e != "" else ""])
 	a._dugme(h, "Döv", func():

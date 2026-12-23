@@ -125,7 +125,7 @@ func _draw() -> void:
 		else:
 			draw_rect(r, Color(renk, 0.25))
 			draw_rect(r, renk, false, 3.0)
-		draw_string(ThemeDB.fallback_font, Vector2(r.position.x - _u, r.get_center().y + _u * 0.06), DugmeDuzeni.ADLAR[id],
+		draw_string(ThemeDB.fallback_font, Vector2(r.position.x - _u, r.get_center().y + _u * 0.06), Ceviri.y(DugmeDuzeni.ADLAR[id]),
 			HORIZONTAL_ALIGNMENT_CENTER, r.size.x + _u * 2.0, int(_u * 0.16), Color.WHITE)
 
 func _unhandled_input(e: InputEvent) -> void:

@@ -25,7 +25,7 @@ func _yazdir() -> void:
 		grab_focus()
 		edit()
 		return
-	var yanit = JavaScriptBridge.eval("window.prompt(%s, %s)" % [JSON.stringify(soru), JSON.stringify(text)], true)
+	var yanit = JavaScriptBridge.eval("window.prompt(%s, %s)" % [JSON.stringify(Ceviri.y(soru)), JSON.stringify(text)], true)
 	if yanit is String:
 		yaz(yanit)
 

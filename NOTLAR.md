@@ -1119,3 +1119,8 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 - `_process` deltası uzun karede kırpılır; takılma gerçek saatle ölçülür.
 - Hata satırı başka iş parçacığından gelebilir; `Tani` listesi kilitle korunur ve en çok 30 çeşit tutar.
 - Safari'de pano izni reddedilebilir; sonuç okunmadan "Kopyalandı" yazılmaz.
+
+### 0.96.0 · İngilizce
+- 7.435 metin. Birleştirilen cümleler kalıp eşleme ve ayraçtan bölme ile çevrilir; koddan çıkmayan kısa parçalar `ceviri/en_ek.json`'da.
+- Aynı Türkçe sözcüğün İngilizcesi yere göre değişiyorsa kodda `Ceviri.sec("Al", "Take")`.
+- Motorun yedek dili "en"dir: Türkçedeyken çeviri TranslationServer'dan çıkarılır, yoksa Türkçe arayüz de İngilizce olur.

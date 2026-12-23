@@ -1728,7 +1728,7 @@ func _ikmal_penceresi() -> void:
 	satir.call("Sofra", sofra, "Mühürle" if d["sofra"] else "Sofraya aç", func():
 		d["sofra"] = not d["sofra"]
 		_ikmal_penceresi())
-	satir.call("Bozulma", "Açık: %d günden fazla azık, üzüm, bira ve peynir eskir. Tuz ve araba yavaşlatır." % I.AZIK_TAZE_GUN if d["bozulma"] else "Kapalı: yiyecek hiç bozulmaz.", "Kapat" if d["bozulma"] else "Aç", func():
+	satir.call("Bozulma", "Açık: %d günden fazla azık, üzüm, bira ve peynir eskir. Tuz ve araba yavaşlatır." % I.AZIK_TAZE_GUN if d["bozulma"] else "Kapalı: yiyecek hiç bozulmaz.", Ceviri.sec("Kapat", "Turn off") if d["bozulma"] else Ceviri.sec("Aç", "Turn on"), func():
 		d["bozulma"] = not d["bozulma"]
 		_ikmal_penceresi())
 	satir.call("Ok", "%d demet · savaş başına %d gerekir%s" % [int(d["ok"]), I.ok_ihtiyaci(o), "" if I.ok_orani(o) >= 1.0 else " · okçuların zayıf"], "Keresteden yont" if int(K.yuk(o).get("kereste", 0)) > 0 else "", func():
@@ -2082,7 +2082,7 @@ func _birlik_karti(ebeveyn: Control, id: String, o: Dictionary, y: Dictionary, b
 					kisa_mesaj(e)
 				_ordu_penceresi())
 	else:
-		kucuk.call("Al", 0.9, func():
+		kucuk.call(Ceviri.sec("Al", "Take"), 0.9, func():
 			if not B.garnizondan_al(K.oyuncu(), y, id):
 				kisa_mesaj("Ordun dolu ya da yeterince komutanın var")
 			_ordu_penceresi())
@@ -2165,7 +2165,7 @@ func _asker_karti(ebeveyn: Control, t: String, kd: int, n: int, o: Dictionary, y
 					K.garnizon(y)[t] = int(K.garnizon(y)[t]) + 1
 				_ordu_penceresi())
 	elif not y.is_empty():
-		kucuk.call("Al", func():
+		kucuk.call(Ceviri.sec("Al", "Take"), func():
 			if Kampanya.toplam(o["birlik"]) >= K.ordu_siniri():
 				kisa_mesaj("Ordun dolu")
 				return
@@ -4518,7 +4518,7 @@ func _aile_penceresi(kaydirma := 0) -> void:
 	for a in [["yaslan", "Yaşlanma", "Yaşın ilerler. Elliden sonra canın azalır, sözün ağırlaşır."], ["olum", "Kalıcı ölüm", "Yenilgide ya da çok yaşlanınca ölebilirsin. Klan yıkılmaz: varisin başa geçer, ün ve halk desteği azalır."]]:
 		var k := _kart_kutusu(ic)
 		_isletme_yazisi(k, "%s: %s\n%s" % [a[1], "açık" if d[a[0]] else "kapalı", a[2]])
-		_dugme(k, "Kapat" if d[a[0]] else "Aç", func():
+		_dugme(k, Ceviri.sec("Kapat", "Turn off") if d[a[0]] else Ceviri.sec("Aç", "Turn on"), func():
 			F.ayar(a[0])
 			tazele.call("", ""))
 	ic.add_child(Tema.baslik("Soy ağacı", u, 0.36))

@@ -230,6 +230,17 @@ func _arayuz() -> void:
 	surum.size.x = _u * 3.0
 	surum.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	kok.add_child(surum)
+	var dil := Button.new()
+	dil.name = "Dil"
+	dil.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	dil.text = "Türkçe" if Ayarlar.dil == "en" else "English"
+	dil.focus_mode = Control.FOCUS_NONE
+	dil.position = Vector2(b.x - pay.x - _u * 2.3, pay.y + _u * 0.4)
+	dil.size = Vector2(_u * 2.0, _u * 0.7)
+	dil.pressed.connect(func():
+		Ayarlar.ata("dil", "tr" if Ayarlar.dil == "en" else "en")
+		dil.text = "Türkçe" if Ayarlar.dil == "en" else "English")
+	kok.add_child(dil)
 
 func _temizle() -> void:
 	for c in _icerik.get_children():

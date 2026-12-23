@@ -61,6 +61,7 @@ var takim_isareti := false
 var blok_kilit := false  # BLOK basılı tutmak yerine dokununca açılıp kapanır
 var parlama := true  # hasar alınca kenarların kızarması ve nabız
 var rehber_adim := 0
+var dil := "tr"  # "tr" ya da "en"
 var _taktik_etkin := false
 var _vurus_etkin := false
 var _vurus_no := 0
@@ -79,7 +80,7 @@ const ALANLAR := ["hassasiyet", "dikey_ters", "kalite", "cozunurluk", "cimen", "
 	"fps_goster", "kare_siniri", "otomatik_olcek", "asker_sayisi", "titresim", "kamera_sarsinti", "kolay_kontrol", "oyuncu_silah",
 	"kan_efekti", "kivilcim", "hasar_yonu", "dost_atesi", "menzilli_silah", "binek_turu", "zorluk", "taktik_yavas",
 	"solak", "dugme_boyu", "dugme_yerleri", "mini_harita", "kenar_payi",
-	"yazi_boyu", "renk_paleti", "takim_isareti", "blok_kilit", "parlama", "rehber_adim"]
+	"yazi_boyu", "renk_paleti", "takim_isareti", "blok_kilit", "parlama", "rehber_adim", "dil"]
 
 func _ready() -> void:
 	var c := ConfigFile.new()
@@ -120,6 +121,7 @@ func _duzen_onar() -> void:
 	yazi_boyu = clampf(yazi_boyu, 1.0, 1.3) if is_finite(yazi_boyu) else 1.0
 	renk_paleti = clampi(renk_paleti, 0, 2)
 	rehber_adim = maxi(0, rehber_adim)
+	dil = "en" if str(dil) == "en" else "tr"
 	for id in dugme_yerleri.keys():
 		if not (dugme_yerleri[id] is Vector2 and dugme_yerleri[id].is_finite()):
 			dugme_yerleri.erase(id)
@@ -208,6 +210,7 @@ func _kare_ayarla() -> void:
 func uygula() -> void:
 	Tema.yazi = clampf(yazi_boyu, 1.0, 1.3)
 	Tema.palet = clampi(renk_paleti, 0, 2)
+	Ceviri.dil_sec(dil)
 	kalite = clampi(kalite, 0, 2)
 	cozunurluk = clampf(cozunurluk, 0.5, 1.0)
 	kare_siniri = clampi(kare_siniri, 0, KARE_HIZLARI.size() - 1)

@@ -841,7 +841,7 @@ func _yuz_adimi() -> void:
 	var uyum := GorunumProfili.uyum(_model, _gorunus, false)
 	if _model == "sovalye":
 		_metin("Pelerinli şövalyenin başı kukuleta altında ve sakalı modelin kendisinde: saç ve sakal biçimi yerine renkleri değişir. Biçimleri görmek için Beden adımında Zırhlı savaşçıyı seç.", 0.2, Color(1.0, 0.75, 0.45))
-	_renk_secimi("Ten", "ten", TEN_ADLARI, TEN_RENKLERI, 4)
+	_renk_secimi("Ten", "ten", [Ceviri.sec("Açık", "Light")] + TEN_ADLARI.slice(1), TEN_RENKLERI, 4)
 	if uyum.sac_bicim:
 		_tip_secimi("Saç biçimi", "sac_tipi", Kiyafet.SAC_TIPLERI, 4)
 	_renk_secimi("Saç rengi", "sac", KIL_ADLARI, KIL_RENKLERI, 5)
@@ -1002,7 +1002,7 @@ func _ad_adimi() -> void:
 	ks.add_child(kl)
 	_sancak_duzenleyici()
 	_baslik("Hayat hikâyen")
-	_metin(_ad + ". " + _hikaye(), 0.22, Color(0.9, 0.85, 0.74))
+	_metin(_ad + ".\n" + _hikaye(), 0.22, Color(0.9, 0.85, 0.74))
 	_baslik("Özet")
 	var bilgi: Dictionary = Gecmis.LISTE[_gecmis]
 	var kr: Dictionary = K.KRALLIKLAR[_koken]

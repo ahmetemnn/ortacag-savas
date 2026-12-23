@@ -1,5 +1,14 @@
 # Devam noktası
 
+**0.96.0 · claude/0.96-ingilizce → geliştirme dalı**
+
+- İngilizce arayüz: ana menünün köşesinde ve Ayarlar'da dil seçimi. Oyun Türkçe başlar.
+- Kod, adlar ve kayıtlar Türkçe kalır; `Ceviri` (kod/ceviri.gd) yalnız ekrana yazılırken çevirir. Label ve Button kendiliğinden, elle çizilen yazı `Ceviri.y()` ile.
+- Metin ekleyince: `python3 araclar/metin_cikar.py --eksik` çevrilmeyenleri yazar, karşılığı `ceviri/en.json`'a girer, `--derle` oyunun okuduğu `assets/ceviri_en.json`'ı üretir. Kılavuz: `ceviri/SOZLUK.md`.
+- Test: `ceviri_test` (pencereler), `ceviri_sahne_test` (menü, karakter, savaş, haberler). Çeviriyi anadili İngilizce olan biri okumadı. Sıradaki: 0.97 cihaz ölçümü (telefon gerekir), 0.98 kayıt dayanıklılığı.
+
+## Önceki devam noktası
+
 **0.95.0 · claude/0.95-beta → geliştirme dalı**
 
 - `Tani` (kod/tani.gd): hatalar (Logger), sahne başına kare akışı ve beklenmedik kapanışlar yalnız cihazda, `user://tani.cfg` içinde. Hiçbir şey gönderilmez; raporda ad ve kayıt içeriği yok.
@@ -7,8 +16,6 @@
 - Web: kayıtlar için kalıcı alan istenir (`navigator.storage.persist`), tarayıcı uyumsuzluk iletisi Türkçe.
 - [BETA.md](BETA.md): deneme adımları, sorun bildirme, bilinen eksikler. Dağıtım yapılmadı, APK çıkarılmadı.
 - Test: `tani_test`. Sıradaki: 0.96 Türkçe ve İngilizce arayüz.
-
-## Önceki devam noktası
 
 **0.94.0 · claude/0.94-erisim → geliştirme dalı**
 

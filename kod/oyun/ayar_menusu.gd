@@ -86,6 +86,15 @@ func _ready() -> void:
 	_kutu.add_theme_constant_override("separation", int(_u * 0.1))
 	kaydir.add_child(_kutu)
 
+	var dil := OptionButton.new()
+	dil.name = "DilSecimi"
+	dil.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	dil.add_item("Türkçe")
+	dil.add_item("English")
+	dil.custom_minimum_size = Vector2(_u * 2.4, _u * 0.55)
+	dil.select(1 if Ayarlar.dil == "en" else 0)
+	dil.item_selected.connect(func(i: int): Ayarlar.ata("dil", "en" if i == 1 else "tr"))
+	_satir("Dil · Language").add_child(dil)
 	_bolum("Kontrol")
 	_secim("Kolay kontrol (otomatik blok yönü, akıllı saldırı)", "kolay_kontrol")
 	_kaydirici("Bakış hassasiyeti", "hassasiyet", 0.3, 2.5, 0.05, "%.2fx")
