@@ -435,7 +435,7 @@ func _draw() -> void:
 		_talim_isareti(g, u, Talim.dugme(s.ders))
 		draw_rect(bolge, Color(0.05, 0.04, 0.03, 0.85))
 		_yazi(s.ders_metni(), bolge.position + Vector2(0, u * 0.38), int(u * 0.26), Tema.ALTIN_ACIK, HORIZONTAL_ALIGNMENT_CENTER, bolge.size.x)
-	elif s.duyuru_suresi > 0.0 and s.duyuru != "":
+	elif s.duyuru_suresi > 0.0 and not (Dokunmatik.ornek.kisayol_acik and not Dokunmatik.ornek.dokunmatik_mi()) and s.duyuru != "":
 		var a := clampf(s.duyuru_suresi * 2.0, 0.0, 1.0)
 		_baslik_yazi(s.duyuru, Vector2(0, b.y * 0.27), int(u * 0.3), Color(Tema.ALTIN_ACIK, a), b.x)
 
@@ -509,8 +509,14 @@ func _draw() -> void:
 
 func _kontroller(g: Dokunmatik, u: float, o: Savasci) -> void:
 	if not g.dokunmatik_mi():
-		_yazi("WASD yürü · fare bak · sol tık saldırı, sağ tık blok (yön = fare hareketi) · V kamera · Q yakın/menzil · E tekme · F ata bin/in · Esc ayarlar",
-			Vector2(u * 0.3, get_viewport_rect().size.y - u * 0.3), int(u * 0.16))
+		var b := get_viewport_rect().size
+		_yazi("WASD yürü · sol tık saldırı · sağ tık blok · F1-F4 emir · 1-2 silah · 3 at · H kısayollar · Esc ayarlar", Vector2(u * 0.3, b.y - u * 0.3), int(u * 0.16))
+		if o.karsi_firsat > 0.0:
+			_yazi("KARŞI VUR", Vector2(0, b.y * 0.6), int(u * 0.3), Color(1.0, 0.85, 0.35), HORIZONTAL_ALIGNMENT_CENTER, b.x)
+		if g.kisayol_acik:
+			_kisayollar(u, b)
+		elif g.fare_serbest() and Savas.ornek.savasiyor():
+			_yazi("Fareyi kilitlemek için tıkla", Vector2(0, b.y * 0.72), int(u * 0.24), Color(1, 1, 1, 0.9), HORIZONTAL_ALIGNMENT_CENTER, b.x)
 		return
 	if g.joy_aktif:
 		draw_circle(g.joy_merkez, g.joy_yaricap(), Color(1, 1, 1, 0.13))
@@ -520,8 +526,12 @@ func _kontroller(g: Dokunmatik, u: float, o: Savasci) -> void:
 
 	var sa := g.saldiri_alani()
 	var aktif := o.durum == Savasci.Durum.KALDIR
+	var karsi := o.karsi_firsat > 0.0 and not Savas.ornek.oyuncu.yay_elde
+	if karsi:  # kusursuz bloktan sonra düğme parlar
+		var nabiz := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.02)
+		draw_circle(sa.get_center(), sa.size.x * (0.54 + 0.05 * nabiz), Color(1.0, 0.8, 0.25, 0.6 + 0.4 * nabiz))
 	_yuvarlak(sa.get_center(), sa.size.x * 0.5, aktif, Color(1, 0.75, 0.3))
-	_yazi("ÇEK / AT" if Savas.ornek.oyuncu.yay_elde else "SALDIR", sa.get_center() + Vector2(-u, u * 0.08), int(u * 0.22), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, u * 2.0)
+	_yazi("ÇEK / AT" if Savas.ornek.oyuncu.yay_elde else ("KARŞI VUR" if karsi else "SALDIR"), sa.get_center() + Vector2(-u, u * 0.08), int(u * 0.22), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, u * 2.0)
 	_isaretler(sa.get_center(), sa.size.x * 0.42, u)
 
 	var ba := g.blok_alani()
@@ -541,6 +551,22 @@ func _kontroller(g: Dokunmatik, u: float, o: Savasci) -> void:
 		var tk := o.tekmeliyor and o.durum != Savasci.Durum.BOSTA
 		_yuvarlak(te.get_center(), te.size.x * 0.5, tk, Color(1, 0.75, 0.3))
 		_yazi("TEKME", te.get_center() + Vector2(-u, u * 0.06), int(u * 0.15), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, u * 2.0)
+
+const KISAYOLLAR := [["W A S D", "Yürü, atı sür"], ["Fare", "Etrafa bak, vuruş ve blok yönü"], ["Sol tık", "Saldır (basılı tut, bırak)"], ["Sağ tık", "Blok"],
+	["Sol + sağ tık", "Sahte hamle"], ["E", "Tekme"], ["1 / 2", "Yakın silah / yay"], ["Q", "Silah değiştir"], ["3 / F", "Ata bin, in"], ["V", "Kamera"],
+	["F1 F2 F3 F4", "Tut, ilerle, saldır, takip"], ["5 6 7 8", "Hepsi, piyade, okçu, süvari"], ["9", "Saf düzeni"], ["C", "Komut penceresi (açıkken 1-4 emir)"],
+	["Z / X / B", "Sol kanat, sağ kanat, okçu koru"], ["R", "Nara"], ["M", "Taktik harita"], ["Tab", "Skor"], ["Esc", "Ayarlar, fareyi bırak"], ["H", "Bu liste"]]
+
+func _kisayollar(u: float, b: Vector2) -> void:
+	var yari := ceili(KISAYOLLAR.size() / 2.0)
+	var r := Rect2(b * 0.5 - Vector2(u * 5.2, u * 2.6), Vector2(u * 10.4, u * 5.2))
+	_kutu(r, "normal", u)
+	draw_rect(r.grow(-u * 0.05), Color(0, 0, 0, 0.6))
+	_yazi("Klavye kısayolları", r.position + Vector2(0, u * 0.5), int(u * 0.28), Tema.ALTIN_ACIK, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	for i in KISAYOLLAR.size():
+		var p := r.position + Vector2(u * 0.35 + (u * 5.1 if i >= yari else 0.0), u * (1.0 + (i % yari) * 0.41))
+		_yazi(KISAYOLLAR[i][0], p, int(u * 0.18), Tema.ALTIN_ACIK)
+		_yazi(KISAYOLLAR[i][1], p + Vector2(u * 1.45, 0), int(u * 0.18), Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, u * 3.4)
 
 func _isaretler(m: Vector2, r: float, u: float) -> void:
 	for i in 4:

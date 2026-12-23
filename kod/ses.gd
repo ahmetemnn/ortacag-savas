@@ -19,6 +19,7 @@ const EFEKTLER := {
 	"aci": ["aci1", "aci2", "aci3", "aci4", "aci5"],
 	"olum": ["olum1", "olum2", "olum3", "olum4", "olum5"],
 	"hucum": ["hucum"], "alkis": ["alkis"],
+	"kalkan_kir": ["kalkan_kir"], "kalkan_vur": ["kalkan_vur"], "dur": ["dur"], "cekil": ["cekil"], "ok_yagmur": ["ok_yagmur"],
 	"dusme": ["dusme1", "dusme2"],
 	"yay": ["yay1", "yay2"],
 	"ok_vizilti": ["ok_vizilti"],
@@ -37,6 +38,7 @@ const SEVIYE := {
 	"savur": -8.0, "celik": -6.5, "darbe": -4.0, "dusme": -5.0,
 	"yay": -6.0, "ok_vizilti": -4.0, "ok_beden": -3.0, "ok_yer": -9.0, "ok_kalkan": -3.0,
 	"bagir": -9.0, "aci": -9.0, "olum": -7.0, "hucum": -8.0, "alkis": -10.0,
+	"kalkan_kir": -1.0, "kalkan_vur": -8.0, "dur": -9.0, "cekil": -8.0, "ok_yagmur": -5.0,
 	"boru": -4.0, "toynak": -7.0, "zafer": -3.0, "yenilgi": -3.0,
 }
 
@@ -289,6 +291,40 @@ func nara() -> void:
 	_nara.stream = _sec("hucum")
 	_nara.volume_db = SEVIYE["hucum"]
 	_nara.play()
+
+## Emre topluca karşılık: hücum narasıyla aynı oynatıcı, art arda emirde yinelenmez.
+var _birlik_son := {}
+func birlik(ad: String) -> bool:
+	var simdi := Time.get_ticks_msec()
+	if simdi - int(_birlik_son.get(ad, -10000)) < 5000:
+		return false
+	_birlik_son[ad] = simdi
+	if DisplayServer.get_name() == "headless" or _nara.playing:
+		return false
+	_nara.stream = _sec(ad)
+	_nara.volume_db = SEVIYE[ad]
+	_nara.play()
+	return true
+
+## Ok yağmuru: kısa sürede en az beş ok atılırsa tek bir uğultu
+const YAYLIM := 5
+var _ok_an := PackedInt32Array()
+var _yaylim_son := -10000
+func ok_atildi(konum: Vector3) -> bool:
+	if _telefon:  # duyulmayacak kadar uzak oklar sırayı tüketmesin
+		var kam := get_viewport().get_camera_3d()
+		if kam != null and kam.global_position.distance_squared_to(konum) > 45.0 * 45.0:
+			return false
+	var simdi := Time.get_ticks_msec()
+	while not _ok_an.is_empty() and simdi - _ok_an[0] > 700:
+		_ok_an.remove_at(0)
+	_ok_an.append(simdi)
+	if _ok_an.size() < YAYLIM or simdi - _yaylim_son < 3000:
+		return false
+	_yaylim_son = simdi
+	_ok_an.clear()
+	cal("ok_yagmur", konum)
+	return true
 
 ## Savaş sonu parçası: müzik susar, parça bitince yol müziği döner.
 func bitis(ad: String) -> void:

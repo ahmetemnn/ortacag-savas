@@ -49,7 +49,13 @@ func _ready() -> void:
 			sv._process(0.3)
 		denetle(s.ders == (4 if yon == Savasci.Yon.TEPE else 5), "Vuruş yönü %d" % yon)
 	sv.tekme()
-	denetle(s.ders == 6 and rakip.is_physics_processing() and s.dusman_birlikleri[0].emir == Birlik.Emir.SALDIR, "Tekmeden sonra düello başlar")
+	denetle(s.ders == 6 and Talim.kimlik(6) == "sahte" and not rakip.is_physics_processing(), "Tekmeden sonra sahte hamle")
+	for k in 8:
+		sv._process(0.3)
+	sv.saldiri_baslat(Savasci.Yon.SAG)
+	sv._process(0.3)
+	denetle(sv.sahte_hamle(), "Sahte hamle yapılır")
+	denetle(s.ders == 7 and rakip.is_physics_processing() and s.dusman_birlikleri[0].emir == Birlik.Emir.SALDIR, "Sahte hamleden sonra düello başlar")
 	for k in 8:
 		sv._process(0.3)
 	rakip.global_position = o.global_position - o.global_basis.z * 1.2
@@ -59,7 +65,16 @@ func _ready() -> void:
 	sv._process(1.0)
 	sv._process(1.0)
 	denetle(rakip.savasci.can < can, "Darbe hasarı")
-	denetle(s.ders == Talim.SON and "tamam" in s.ders_metni(), "İsabet")
+	denetle(s.ders == 8 and Talim.kimlik(8) == "karsi", "İsabet")
+	denetle(rakip.savasci.olmez, "Karşı vuruş dersinde eğitmen ayakta")
+	for k in 8:
+		sv._process(0.3)
+	sv.karsi_firsat = 1.0
+	sv.saldiri_baslat(Savasci.Yon.TEPE)
+	sv.saldiri_birak()
+	sv._process(0.5)
+	denetle(not rakip.savasci.olmez, "Dersler bitince eğitmen yenilebilir")
+	denetle(s.ders == Talim.SON and "tamam" in s.ders_metni(), "Karşı vuruş")
 	for i in Talim.SON:
 		denetle(Talim.metin(i, true) != "" and (Talim.dugme(i) in ["joystick", "bakis"] or DugmeDuzeni.ADLAR.has(Talim.dugme(i))), "adım %d düğme gösterir" % i)
 	s._bitir(true)

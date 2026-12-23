@@ -128,6 +128,32 @@ static func kivilcim(konum: Vector3, olcek := 1.0) -> void:
 	p.add_to_group("darbe_kivilcim")
 	p.emitting = true
 
+## Kırılan kalkanın tahta parçaları.
+static var _kiymik_mesh: BoxMesh
+static func kiymik(konum: Vector3) -> void:
+	if _kiymik_mesh == null:
+		_kiymik_mesh = BoxMesh.new()
+		_kiymik_mesh.size = Vector3(0.16, 0.05, 0.025)
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.42, 0.29, 0.17)
+		m.roughness = 0.9
+		_kiymik_mesh.material = m
+	var p := _parcacik(konum, 14, _kiymik_mesh, 0.9)
+	if p == null:
+		return
+	p.direction = Vector3.UP
+	p.spread = 75.0
+	p.initial_velocity_min = 2.0
+	p.initial_velocity_max = 5.0
+	p.gravity = Vector3(0, -11.0, 0)
+	p.angle_min = -180.0
+	p.angle_max = 180.0
+	p.angular_velocity_min = -500.0
+	p.angular_velocity_max = 500.0
+	p.scale_amount_min = 0.5
+	p.scale_amount_max = 1.5
+	p.emitting = true
+
 ## Sürekli yanan kamp ateşi: alev, duman ve titreyen ışık.
 static func ates(ebeveyn: Node3D, konum: Vector3) -> void:
 	var alev_mesh := QuadMesh.new()

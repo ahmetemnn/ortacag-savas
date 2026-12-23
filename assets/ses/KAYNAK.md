@@ -25,3 +25,6 @@ Aşağıdakilerin hepsi [OpenGameArt](https://opengameart.org) sayfasında CC0 o
 | `temas_deri` | content/100-cc0-sfx | rubberduck |
 
 Kalanlar (`boru`, `yay`, `ok_*`, `dusme`, `yenilgi`, `ruzgar`, `ortam_kamp`) `araclar/ses_uret.py` ve `kod/oyun/ortam_muzik.gd` ile üretildi, bkz. ORTAM_LISANS.md.
+
+## 1.4.3 toplu asker sesleri
+`kalkan_kir`, `kalkan_vur`, `dur`, `cekil`, `ok_yagmur`: `araclar/ses_topla.py` ile yukarıdaki CC0 kayıtların katmanlanması ve küçük sentezden üretildi.

@@ -44,6 +44,15 @@ const SINIFLAR := {
 		"kontrollu": 1.0, "bonus_kes": 0.12, "bonus_durt": 0.06},
 }
 
+## Kargı hücumu: at bu hızın altındayken mızrak saplanmaz.
+const KARGI_HIZI := 6.5
+const KARGI_ERIMI := 3.6
+## Oyuncu dört nala tek vuruşta yayayı düşürebilir; yapay zekâ süvarisi kalabalık olduğundan daha hafiftir.
+static func kargi_hasari(hiz: float, oyuncu: bool) -> float:
+	if not is_finite(hiz) or hiz < KARGI_HIZI:
+		return 0.0
+	return 40.0 + hiz * 5.0 if oyuncu else 18.0 + hiz * 3.0
+
 ## Saldırı sırasında mevcut 0.5 yürüme katsayısına uygulanacak ek çarpan.
 static func hareket_carpani(sinif: String) -> float:
 	var s: Dictionary = SINIFLAR.get(sinif, {})

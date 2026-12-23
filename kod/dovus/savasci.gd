@@ -13,6 +13,10 @@ static var hepsi: Array[Savasci] = []
 signal hasar_aldi(saldiran: Savasci, miktar: float)
 signal blokladi(saldiran: Savasci)
 signal kalkan_kirildi
+## Bu savaşçının darbesi rakibin kalkanını kırdı
+signal kalkan_kirdi(hedef: Savasci)
+## Kaldırdığı vuruşu bozdu (1.4.3)
+signal sahte_yapti
 signal saldirisi_bloklandi(savunan: Savasci)
 signal isabet_etti(hedef: Savasci, miktar: float)
 signal oldu(kendisi: Savasci)
@@ -411,6 +415,36 @@ func hazirligi_iptal_et() -> void:
 	if durum == Durum.KALDIR and not _birakildi:
 		_gec(Durum.BOSTA)
 
+const SAHTE_EN_AZ := 0.12  # rakibin görebileceği kadar kaldırılmış olmalı
+const SAHTE_BEDEL := 8.0
+const ALDANMA_SURESI := 0.7
+## Sahte hamleye kapıldı: gardını eski yönde tutar, yeni yöne çevirmez.
+var aldandi := 0.0
+
+## Kaldırılmış vuruşu bozar. Vuruşu izleyen becerisiz rakip gardını o yönde bırakır.
+func sahte_hamle() -> bool:
+	if durum != Durum.KALDIR or _birakildi or tekmeliyor or durum_suresi < SAHTE_EN_AZ or yorgun():
+		return false
+	harca(SAHTE_BEDEL)
+	_karsi_atak = false
+	for s in yakindakiler(govde.global_position, menzil + 1.6):
+		if s.takim == takim or not s.canli():
+			continue
+		s.sahteye_bak(self)
+	_gec(Durum.BOSTA)
+	Ses.cal("savur", _ses_noktasi(), -9.0, 1.25)
+	sahte_yapti.emit()
+	return true
+
+func sahteye_bak(yapan: Savasci) -> void:
+	if oyuncu_mu or govde is Atli or not govde.has_method("sahteye_kapil"):
+		return
+	var ara := yapan.govde.global_position - govde.global_position
+	ara.y = 0.0
+	if (-govde.global_basis.z).dot(ara.normalized()) < 0.5:
+		return
+	govde.sahteye_kapil(yapan)
+
 func kargi_hazir() -> bool:
 	return durum == Durum.KALDIR and not tekmeliyor and not _birakildi and not _isabet_cozuldu
 
@@ -446,6 +480,7 @@ func _process(delta: float) -> void:
 		return
 	durum_suresi += delta
 	karsi_firsat = maxf(0.0, karsi_firsat - delta)
+	aldandi = maxf(0.0, aldandi - delta)
 	_dinlenme -= delta
 	if _dinlenme <= 0.0 and dayaniklilik < AZAMI_DAYANIKLILIK:
 		var dolum := 10.0 if durum == Durum.BLOK else (18.0 if durum == Durum.BOSTA else 4.0)
@@ -509,6 +544,10 @@ const ZIRH_YUVASI := ["govde", "bas", "eldiven", "bacak"]
 var koruma := {}
 var zirh_malzeme := {}
 const TemasSesi := preload("res://kod/oyun/temas_sesi.gd")
+
+## Balta, topuz ve iki elli silahın darbesi daha tok duyulur
+func agir_silah() -> bool:
+	return kume == "ik_" or silah_sinifi in ["balta", "topuz", "iki_elli"]
 
 func bolge_sesi(bolge: Bolge, varsayilan := "darbe") -> String:
 	return TemasSesi.efekt(zirh_malzeme.get(ZIRH_YUVASI[bolge], ""), varsayilan)
@@ -574,7 +613,10 @@ func _isabet_coz() -> void:
 		if blok_kirici or kume == "ik_": bedel *= 1.4
 		elif silah_sinifi == "topuz": bedel *= 1.3
 		if not hedef.kalkan: bedel *= 1.2
-		elif hedef.kalkan_can >= 0.0: hedef.kalkan_yipran(bedel * 1.3)
+		elif hedef.kalkan_can >= 0.0:
+			hedef.kalkan_yipran(bedel * 1.3)
+			if not hedef.kalkan:
+				kalkan_kirdi.emit(hedef)
 		var tam_blok := hedef.savusturabilir()
 		if tam_blok:
 			hedef.harca(bedel * 0.35)
@@ -633,7 +675,7 @@ func _isabet_coz() -> void:
 			miktar *= tirmanan_carpani(govde.global_position, Vector3.ZERO)
 	var kritik := Kritik.carpan(guc, dayaniklilik, _karsi_atak, arkadan, acik)
 	miktar *= kritik
-	Ses.cal(hedef.bolge_sesi(_bolge(oran, arkadan)), hedef._ses_noktasi(1.2))
+	Ses.cal(hedef.bolge_sesi(_bolge(oran, arkadan)), hedef._ses_noktasi(1.2), lerpf(-3.0, 1.0, guc) + (1.5 if agir_silah() else 0.0), 0.8 if agir_silah() else 1.0)
 	Efekt.kan(hedef._ses_noktasi(lerpf(hedef.govde_alt, hedef.govde_ust, oran)), -govde.global_transform.basis.z)
 	hedef.darbe_al(self, miktar)
 	isabet_etti.emit(hedef, miktar)
@@ -737,7 +779,8 @@ func kalkan_kur(gorsel: AskerGorsel, guc: float) -> void:
 	kalkan_kirildi.connect(func():
 		if is_instance_valid(gorsel) and is_instance_valid(gorsel._kalkan_ek):
 			gorsel._kalkan_ek.visible = false
-		Ses.cal("temas_tahta", _ses_noktasi(), 1.0, 0.6))
+		Ses.cal("kalkan_kir", _ses_noktasi())
+		Efekt.kiymik(_ses_noktasi(1.25) - govde.global_basis.z * 0.45))
 
 
 func kalkan_yipran(m: float) -> void:

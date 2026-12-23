@@ -1,5 +1,17 @@
 # Devam noktası
 
+**1.4.3 · claude/1.4.3-dovus → geliştirme dalı** (5 fazlık plan, Faz 3)
+
+- Sahte hamle (`Savasci.sahte_hamle`): SALDIR basılıyken BLOK'a yeni basmak vuruşu bozar; becerisiz asker 0,7 sn eski yöne gard alır (`aldandi`).
+- Kargılı süvari (`Atli._kargi`): süvarilerin yaklaşık %45'i; kalkan darbeyi keser, duran mızraklı piyade atı durdurur. Oyuncuyla ortak hedef seçimi `kargi_hedefi`, hasar `SilahDengesi.kargi_hasari`.
+- Duraksama yalnız tam güçte, kritik, öldüren ve kalkan kıran vuruşta. Karşı vuruş fırsatında SALDIR parlar. Kırılan kalkan parçalanır.
+- Sesler (`ses_topla.py`, 43 KB): kalkan kırılması, kalkan duvarı, dur, çekil, ok yağmuru.
+- Klavye: F1-F4 emir, 1-2 silah, 3 at, H liste; komut penceresi açıkken 1-4 emir. Fare kilidi çözülünce basılı girdiler bırakılır.
+- Eğitim dokuz adım. Test: `dovus143_test`, `talim_test`; denge `savas_olc`. Telefonda denenmedi.
+- Sıradaki: Faz 4 (dosya bölme, çeviri mimarisi, 200 günlük denge testi). Kullanıcı onayı gerekir.
+
+## Önceki devam noktası
+
 **1.4.2 · claude/1.4.2-derinlik → geliştirme dalı** (5 fazlık plan, Faz 2)
 
 - Temas gölgesi (`temas_golgesi.gd`): gerçek gölgesi olmayan asker ve atın altında yumuşak leke; bütün ordu tek çizim çağrısı.
@@ -7,8 +19,6 @@
 - `HaritaSahne._yuz` köşe sırası düzeldi: harita ve şehir yapıları güneşi ters yönden alıyordu.
 - Zemin: 90-260 m dalga boylu ton farkı (köşede hesaplanır), ikinci doku ölçeği döndürülür; düşük kalitede kabartma tek ölçekte okunur.
 - Test: `derinlik_test`. Telefonda denenmedi. Sıradaki: Faz 3 (dövüş hissi, yeni hareketler, ses, PC). Kullanıcı onayı gerekir.
-
-## Önceki devam noktası
 
 **1.4.1 · claude/1.4.1-web → geliştirme dalı** (kullanıcının 5 fazlık planı, Faz 1)
 

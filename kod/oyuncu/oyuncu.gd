@@ -142,11 +142,17 @@ static func olustur(takim: int, renk: Color) -> Oyuncu:
 	o.savasci.blokladi.connect(func(_a): o._sars(0.3); Ayarlar.titret(25))
 	o.savasci.kalkan_kur(o.gorsel, 70.0)
 	o.savasci.kalkan_kirildi.connect(func():
-		o._sars(0.8)
+		o._sars(1.0)
+		Ayarlar.titret(120)
 		o.bildir("Kalkanın kırıldı!", Color(1, 0.45, 0.35)))
 	o.savasci.saldirisi_bloklandi.connect(func(_a): o._sars(0.4))
 	o.savasci.isabet_etti.connect(func(h: Savasci, mk):
-		o._vurus_donmasi()
+		# Hafif vuruş yalnız sarsar; tam güçte ya da öldüren vuruş oyunu bir an tutar
+		if not o.yay_elde and not o.savasci.tekmeliyor and (h.oldu_mu() or o.savasci.guc >= 0.95):
+			o._vurus_donmasi()
+		else:
+			o._sars(0.2)
+			Ayarlar.titret(20)
 		o.isabet_isareti = 0.3
 		o.isabet_sayisi += 1
 		o.isabet_oldurdu = h.oldu_mu()
@@ -155,7 +161,12 @@ static func olustur(takim: int, renk: Color) -> Oyuncu:
 		o._kazan(yt, float(mk) * 0.08 + (4.0 if h.oldu_mu() else 0.0))
 		if o.atta:
 			o._kazan("binicilik", float(mk) * 0.04))
+	o.savasci.kalkan_kirdi.connect(func(_h):
+		o.bildir("Kalkanını kırdın!", Color(1.0, 0.85, 0.35))
+		o._vurus_donmasi())
+	o.savasci.sahte_yapti.connect(func(): o.bildir("Sahte hamle", Color(0.8, 0.85, 1.0)))
 	o.savasci.kritik_vurdu.connect(func(_hedef, miktar):
+		o._vurus_donmasi()
 		o.bildir("Kritik vuruş · %d hasar" % roundi(miktar), Color("ffbc62")))
 	o.savasci.kusursuz_blok.connect(func(_a):
 		o.bildir("Kusursuz blok! Karşı saldır", Color(1.0, 0.85, 0.35))
@@ -287,6 +298,9 @@ func _physics_process(delta: float) -> void:
 
 	if g.kamera_degisti:
 		kamera_modu(not ucuncu_sahis)
+	if g.silah_istegi >= 0:  # 1 yakın silah, 2 yay
+		g.silah_degisti = g.silah_degisti or (g.silah_istegi == 1) != yay_elde
+		g.silah_istegi = -1
 	if g.silah_degisti and arac == null and savasci.hareket_edebilir() and not Savas.ornek.kurulum.get("turnuva", false) and not Savas.ornek.kurulum.get("egitim", false):
 		yay_kus(not yay_elde)
 	var yakin_arac: KusatmaAraci = KusatmaAraci.yakin(self) if arac == null and not atta and not ata_yakin() and not KusatmaAraci.hepsi.is_empty() else null
@@ -438,10 +452,21 @@ func _dovus(g: Dokunmatik, delta: float) -> void:
 			elif g.saldiri_birakildi:
 				_bekleyen = false
 	if g.saldiri_birakildi:
+		_sahte = false
 		savasci.saldiri_birak()
 
+	# --- Sahte hamle: vuruş kaldırılmışken BLOK'a yeni basılırsa vuruş bozulur, gard alınır
+	if not g.saldiri_tutuluyor or atta or savasci.yorgun():
+		_sahte_istek = false
+	elif g.blok_basildi or (g.blok_tutuluyor and not _blok_onceki):
+		_sahte_istek = true
+	if _sahte_istek and savasci.sahte_hamle():
+		_sahte_istek = false
+		_sahte = true
+	_blok_onceki = g.blok_tutuluyor
+
 	# --- Blok
-	if g.blok_tutuluyor and not g.saldiri_tutuluyor:
+	if g.blok_tutuluyor and (not g.saldiri_tutuluyor or _sahte):
 		var by := Dokunmatik.kaydirmadan_yon(g.blok_kaydirma) if g.blok_kaydirma.length() >= g.esik() else Savasci.Yon.TEPE
 		if Ayarlar.kolay_kontrol:
 			var t := savasci.tehdit_bul(savasci.menzil + 2.0)
@@ -467,6 +492,9 @@ func _akilli_yon() -> int:
 ## Mobilde dövüşü kolaylaştırmak için yakındaki düşmana hafif dönüş.
 ## Kilitlenilen hedef (HUD'da işaretlenir).
 var hedef_kilit: Savasci = null
+var _blok_onceki := false
+var _sahte_istek := false  # BLOK erken basıldı, vuruş yeterince kalkınca bozulacak
+var _sahte := false  # SALDIR hâlâ basılı ama vuruş bozuldu
 
 func _saldiriyor() -> bool:
 	return savasci.durum == Savasci.Durum.KALDIR or savasci.durum == Savasci.Durum.VURUS
@@ -845,34 +873,19 @@ func _at_sur(g: Dokunmatik, delta: float, savasiyor: bool) -> void:
 ## Kargı hücumu: mızraklı oyuncu dörtnala giderken SALDIR'ı basılı tutarsa
 ## önüne gelen düşmana atın hızıyla saplanır.
 func _kargi(ileri: Vector3, basili: bool) -> void:
-	if sinif != "mizrak" or yay_elde or at_hiz < 6.5:
+	if sinif != "mizrak" or yay_elde or at_hiz < Savasci.SilahDengesi.KARGI_HIZI:
 		return
 	if not _kargi_ipucu:
 		_kargi_ipucu = true
 		bildir("Dörtnalda SALDIR'ı basılı tut: kargı hücumu", Color(0.9, 0.9, 1.0))
 	if not basili or not savasci.kargi_hazir():
 		return
-	var s: Savasci
-	var en := INF
-	var bas := savasci._ses_noktasi(1.65)
-	for aday in Savasci.yakindakiler(global_position, 5.0):
-		if aday.takim == savasci.takim or not aday.canli() or _cignenen.has(aday):
-			continue
-		var ara := aday.govde.global_position - global_position
-		if absf(ara.y) > 1.6:
-			continue
-		ara.y = 0
-		var m := ara.length()
-		if m >= en or m > 3.6 + aday.govde_yaricap or m < 0.3 or ara.dot(ileri) < m * cos(deg_to_rad(22.0)):
-			continue
-		if savasci._vurus_yolu_acik(bas, aday._ses_noktasi(1.25), aday.govde):
-			en = m
-			s = aday
+	var s := Atli.kargi_hedefi(savasci, ileri, _cignenen)
 	if s == null:
 		return
 	savasci.kargi_vurdu()
 	_cignenen[s] = 1.5
-	var miktar := 40.0 + at_hiz * 5.0
+	var miktar := Savasci.SilahDengesi.kargi_hasari(at_hiz, true)
 	Ses.cal("darbe", s._ses_noktasi(1.2), 3.0, 0.8)
 	Efekt.kan(s._ses_noktasi(1.25), ileri)
 	s.darbe_al(savasci, miktar, 1.2)
@@ -881,6 +894,7 @@ func _kargi(ileri: Vector3, basili: bool) -> void:
 		s.savrulma = ileri * 6.0 if not s.govde is Atli else Vector3.ZERO
 	at_hiz *= 0.85
 	bildir("Kargı darbesi!", Color(1.0, 0.85, 0.35))
+	_vurus_donmasi()
 	_sars(0.6)
 
 func _cigne(delta: float, ileri: Vector3) -> void:

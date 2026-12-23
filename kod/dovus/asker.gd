@@ -373,7 +373,24 @@ static func kacis_yonu(govde: Node3D, s: Savasci) -> Vector3:
 
 var _tehdit_tik := randi() % 2
 
+## Sahte hamle: becerisi düşük asker gardını o yönde kaldırıp öylece bekler, usta asker boşluğu görüp vurur.
+func sahteye_kapil(yapan: Savasci) -> void:
+	if savasci.durum not in [Savasci.Durum.BOSTA, Savasci.Durum.BLOK] or yapan != _hedef and yapan != _tehdit:
+		return
+	var beceri := savasci.zeka_beceri(blok_becerisi, savasci.zeka_blok)
+	if randf() < 0.85 - 0.75 * beceri:
+		savasci.blok_baslat(Savasci.dogru_blok(yapan.yon))
+		savasci.aldandi = Savasci.ALDANMA_SURESI
+		_tehdit = null  # toparlanınca yeni vuruşu baştan değerlendirsin
+		_tehdit_karar = false
+		_tehdit_sure = 0.0
+	else:
+		savasci.blok_birak()
+		_saldiri_bekleme = minf(_saldiri_bekleme, 0.15)
+
 func _savunma(delta: float) -> void:
+	if savasci.aldandi > 0.0:
+		return
 	# Tehdit taraması iki fizik adımında bir (tepki süresi zaten ~0.2 sn)
 	_tehdit_tik += 1
 	var t: Savasci = _tehdit
@@ -408,6 +425,8 @@ func _saldiri(delta: float, mesafe: float) -> void:
 		_tutma -= delta
 		if _tutma <= 0.0:
 			savasci.saldiri_birak()
+		return
+	if savasci.aldandi > 0.0:
 		return
 	# Kusursuz bloktan sonra becerili asker hemen karşı saldırır
 	if savasci.karsi_firsat > 0.0 and savasci.durum == Savasci.Durum.BLOK and randf() < savasci.zeka_beceri(blok_becerisi, savasci.zeka_blok):

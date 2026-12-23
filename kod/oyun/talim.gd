@@ -9,9 +9,11 @@ const ADIMLAR := [
 	["vur", "saldiri", "SALDIR düğmesini tut, sonra bırak. Uzun tutarsan daha sert vurursun", "Sol tuşu tut, sonra bırak. Uzun tutarsan daha sert vurursun"],
 	["yon", "saldiri", "SALDIR düğmesine basar basmaz yana kaydır, vuruşun yönünü sen seç", "Sol tuşa basar basmaz fareyi yana oynat, vuruşun yönünü sen seç"],
 	["tekme", "tekme", "TEKME düğmesine bas. Kalkanının ardına saklanan rakibi sendeletir", "E ile tekme at. Kalkanının ardına saklanan rakibi sendeletir"],
+	["sahte", "blok", "SALDIR düğmesini basılı tut, bırakmadan BLOK düğmesine dokun: rakip boşa gard alır", "Sol tuşu basılı tut, bırakmadan sağ tuşa bas: rakip boşa gard alır"],
 	["isabet", "saldiri", "Rakip geliyor! Darbesini blokla, sonra vur", "Rakip geliyor! Darbesini blokla, sonra vur"],
+	["karsi", "saldiri", "Darbe inmeden hemen önce BLOK'a bas. SALDIR parlayınca hemen vur", "Darbe inmeden hemen önce sağ tuşa bas, sonra hemen vur"],
 ]
-const SON := 7
+const SON := 9
 const BAKIS_ACISI := 0.8  # radyan
 
 static func metin(adim: int, dokunmatik: bool) -> String:
