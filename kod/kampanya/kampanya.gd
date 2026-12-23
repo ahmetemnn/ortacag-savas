@@ -1220,16 +1220,46 @@ func _kayit_verisi() -> Dictionary:
 		"surum": 3, "can_yuzde": can_yuzde, "yetenek": yetenek, "yetenek_xp": yetenek_xp, "ozellik": ozellik, "odak": odak, "ozellik_puan": ozellik_puan, "odak_puan": odak_puan, "perk_secim": perk_secim, "seviye": seviye, "tecrube": tecrube, "bos_puan": bos_puan, "ekipman": ekipman, "envanter": envanter, "kusanilan": kusanilan, "turnuvalar": turnuvalar, "turnuva": turnuva, "yiyecek": yiyecek, "moral": moral, "un": un, "son_gun": _son_gun, "baslangic": baslangic, "oyuncu_krallik": oyuncu_krallik, "altin": altin, "saat": saat,
 		"yerlesimler": yerlesimler, "ordular": ordular, "sonraki_id": sonraki_id, "olaylar": olaylar, "gunluk": gunluk, "bekleyen_savas": bekleyen_savas}
 
+## Dosya sonundaki imza (0.98): veri baytlarının sha256 özeti. Eski kayıtlarda yoktur, onlar yapısıyla sınanır.
+const KAYIT_IMZA := "OSK1"
+const KAYIT_KUYRUK := 36
+
 ## Dosya biçimi v3 korunur. Kısa/yarıda kalmış bir dosyada get_var çağırma.
 func _oku(yol: String) -> Dictionary:
 	if not FileAccess.file_exists(yol):
 		return {}
 	var f := FileAccess.open(yol, FileAccess.READ)
-	if f == null or f.get_length() < 8 or f.get_32() != f.get_length() - 4:
+	if f == null or f.get_length() < 8:
 		return {}
-	f.seek(0)
-	var veri = f.get_var(false)
+	return _coz(f.get_buffer(f.get_length()))
+
+func _coz(b: PackedByteArray) -> Dictionary:
+	if b.size() < 8:
+		return {}
+	var n := b.decode_u32(0)
+	if n == b.size() - 4 - KAYIT_KUYRUK and b.slice(4 + n, 8 + n).get_string_from_ascii() == KAYIT_IMZA:
+		if _sha(b.slice(4, 4 + n)) != b.slice(8 + n):
+			return {}
+	elif n != b.size() - 4:
+		return {}
+	var veri = bytes_to_var(b.slice(4, 4 + n))
 	return veri if veri is Dictionary else {}
+
+static func _sha(b: PackedByteArray) -> PackedByteArray:
+	var h := HashingContext.new()
+	h.start(HashingContext.HASH_SHA256)
+	h.update(b)
+	return h.finish()
+
+static func _paketle(d: Dictionary) -> PackedByteArray:
+	var v := var_to_bytes(d)
+	var b: PackedByteArray = []
+	b.resize(4)
+	b.encode_u32(0, v.size())
+	b.append_array(v)
+	b.append_array(KAYIT_IMZA.to_ascii_buffer())
+	b.append_array(_sha(v))
+	return b
 
 func _uyumlu(d: Dictionary) -> bool:
 	if d.get("surum") != 3 or not d.has_all(["yiyecek", "moral", "un", "son_gun", "baslangic",
@@ -1298,13 +1328,15 @@ func kaydet() -> bool:
 	var f := FileAccess.open(yol + ".yeni", FileAccess.WRITE)
 	if f == null:
 		return _kayit_hatasi()
-	var basarili := f.store_var(_kayit_verisi())
+	var basarili := f.store_buffer(_paketle(_kayit_verisi()))
 	f.flush()
 	var hata := f.get_error()
 	f.close()
 	if not basarili or hata != OK or not _uyumlu(_oku(yol + ".yeni")):
 		DirAccess.remove_absolute(yeni)
 		return _kayit_hatasi()
+	if ana_saglam:
+		_eski_yedekle(yol)
 	if ana_saglam and DirAccess.rename_absolute(ad, yedek) != OK:
 		return _kayit_hatasi()
 	if DirAccess.rename_absolute(yeni, ad) != OK:
@@ -1315,12 +1347,76 @@ func kaydet() -> bool:
 		_uyari.queue_free()
 	return true
 
+## Beş oyun gününde bir eski kopya: kötü bir durum kaydedildiyse geri dönülecek yer kalsın.
+const ESKI_ARA := 5
+
+func _eski_yedekle(yol: String) -> void:
+	var g := gun()
+	if _eski_gun.get(yol, -99) == -99:
+		var e := _oku(yol + ".eski")
+		_eski_gun[yol] = int(float(e["saat"]) / 24.0) + 1 if _uyumlu(e) else -98
+	if absi(g - int(_eski_gun[yol])) >= ESKI_ARA:
+		if DirAccess.copy_absolute(ProjectSettings.globalize_path(yol), ProjectSettings.globalize_path(yol + ".eski")) == OK:
+			_eski_gun[yol] = g
+
+var _eski_gun := {}
+
+## Menüdeki Kaydet: otomatik kayıtların üstüne yazmadığı ayrı kopya
+func elle_kaydet() -> bool:
+	if not kaydet():
+		return false
+	var yol := yuva_yolu(yuva)
+	return DirAccess.copy_absolute(ProjectSettings.globalize_path(yol), ProjectSettings.globalize_path(yol + ".elle")) == OK
+
+const YEDEK_ADLARI := {".elle": "Elle kaydettiğin", ".yedek": "Bir önceki kayıt", ".eski": "Birkaç gün öncesi"}
+
+## Yuvadaki açılabilir kopyalar: [[uzantı, ad, gün, altın, zaman]]
+func yedekler(y: int) -> Array:
+	var l := []
+	for ek: String in YEDEK_ADLARI:
+		var d := _oku(yuva_yolu(y) + ek)
+		if _uyumlu(d):
+			l.append([ek, YEDEK_ADLARI[ek], int(float(d["saat"]) / 24.0) + 1, int(d["altin"]), FileAccess.get_modified_time(yuva_yolu(y) + ek)])
+	return l
+
+## Kopyayı ana kayıt yapar; şimdiki kayıt "bir önceki" olarak kalır.
+func yedege_don(y: int, ek: String) -> bool:
+	if not YEDEK_ADLARI.has(ek):
+		return false
+	var f := FileAccess.open(yuva_yolu(y) + ek, FileAccess.READ)
+	return f != null and kayit_al(y, f.get_buffer(f.get_length())) == ""
+
+func kayit_baytlari(y: int) -> PackedByteArray:
+	var k := _kaynak(y)
+	return _paketle(k.veri) if not k.is_empty() else PackedByteArray()
+
+## Dışarıdan gelen kaydı sınar ve yuvaya koyar. Döner: hata ya da ""
+func kayit_al(y: int, b: PackedByteArray) -> String:
+	var d := _coz(b)
+	if not _uyumlu(d):
+		return "Bu dosya geçerli bir kayıt değil ya da bozuk."
+	var yol := yuva_yolu(y)
+	var ad := ProjectSettings.globalize_path(yol)
+	var f := FileAccess.open(yol + ".yeni", FileAccess.WRITE)
+	if f == null or not f.store_buffer(_paketle(d)):
+		return "Kayıt yazılamadı. Depolama alanını kontrol et."
+	f.close()
+	if not _uyumlu(_oku(yol + ".yeni")):
+		DirAccess.remove_absolute(ad + ".yeni")
+		return "Kayıt yazılamadı. Depolama alanını kontrol et."
+	if _uyumlu(_oku(yol)) and DirAccess.rename_absolute(ad, ad + ".yedek") != OK:
+		return "Kayıt yazılamadı. Depolama alanını kontrol et."
+	if DirAccess.rename_absolute(ad + ".yeni", ad) != OK:
+		return "Kayıt yazılamadı. Depolama alanını kontrol et."
+	_eski_gun.erase(yol)
+	return ""
+
 func kayit_var(y := -1) -> bool:
 	var yol := yuva_yolu(yuva if y < 0 else y)
 	return FileAccess.file_exists(yol) or FileAccess.file_exists(yol + ".yedek") or FileAccess.file_exists(yol + ".yeni")
 
 func kayit_sil(y: int) -> void:
-	for ek in ["", ".yedek", ".yeni"]:
+	for ek in ["", ".yedek", ".yeni", ".eski", ".elle"]:
 		var yol: String = yuva_yolu(y) + ek
 		if FileAccess.file_exists(yol):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(yol))

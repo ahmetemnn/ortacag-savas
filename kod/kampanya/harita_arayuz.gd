@@ -282,7 +282,7 @@ func _alt_cubuk() -> void:
 func _menu_penceresi() -> void:
 	_pencere_ac("Menü", "", [
 		["Kaydet", func():
-			if Kampanya.kaydet():
+			if Kampanya.elle_kaydet():
 				kisa_mesaj("Oyun kaydedildi")],
 		["Ayarlar", func():
 			_pencere_kapat()
