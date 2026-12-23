@@ -1129,3 +1129,6 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 - İmzalı dosyayı 0.96 ve öncesi açamaz (boy denetimi); sürüm geriye alınırsa yeni kayıtlar okunmaz.
 - Eski sürüm kaydı üretmek için o sürümün ağacı geçici worktree'de açılıp harita ilerletilir; dosya adı `sürüm_kampanya_n.gz`.
 - `ceviri/en.json` çakışırsa iki yanın anahtarları birleştirilir, `assets/ceviri_en.json` `--derle` ile yeniden üretilir.
+
+### 1.0.0 · Son kabul
+- Yeni özellik yok; 0.99'un düzeltilmiş hali. Savaş sonucu `Savas._kampanya_isle` içinde, savaş biter bitmez işlenir; okunmamış rapor `savas_raporu` alanıyla kayda girer.

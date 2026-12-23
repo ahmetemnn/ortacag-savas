@@ -1,5 +1,14 @@
 # Devam noktası
 
+**1.0.0 · claude/1.0-son-kabul → geliştirme dalı**
+
+- Son kabul: kanıtlar, açık riskler ve bilinen eksikler [KABUL_1_0.md](KABUL_1_0.md) içinde.
+- Tam test turu: 130 test ve `alfa_test` (300 denetim) hatasız, betik hatası yok.
+- Web yayını `ahmetemnn/ortacag-savas-oyna` deposundan yapılır; yayının durumu o deponun son kaydından okunur. `main` güncellenmedi.
+- Sıradaki: kullanıcının iPhone'dan göndereceği Sorun bildir raporuna göre hata düzeltmesi (1.0.x).
+
+## Önceki devam noktası
+
 **0.99.0 · claude/0.99-surum-adayi → geliştirme dalı**
 
 - Özellikler donduruldu: 1.0'a kadar yalnız hata düzeltmesi.
@@ -8,8 +17,6 @@
 - Açık riskler: telefonda kare hızı, ısınma ve pil ölçülmedi (0.97 yapılmadı); Mixamo koşulları mağaza başvurusundan önce yeniden okunmalı. Sıradaki: 1.0 son kabul ve web yayını.
 
 Sürüm adayı hata avında 6 gerçek hata bulundu ve düzeltildi (ayrıntı HATALAR.md, test `araclar/hata99_test.tscn`).
-
-## Önceki devam noktası
 
 **0.98.0 · claude/0.98-kayit → geliştirme dalı**
 
