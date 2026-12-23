@@ -156,8 +156,8 @@ func _parca(x: String, a: String, derin: int) -> String:
 		if k != "":
 			return k.trim_suffix(".")
 	# ", tekel kurdun" gibi ayracıyla birlikte yazılmış ek parça
-	for on in [a, a.strip_edges(false, true)]:
-		var t := on + x
+	for on: String in [a, a.strip_edges(false, true)]:
+		var t: String = on + x
 		var e: String = _tam.get(t, "")
 		if e == "" and a != "\n":
 			e = _kalipla(t, derin)
