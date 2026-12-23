@@ -7,13 +7,15 @@ extends RefCounted
 static var deneme := Vector3(-1, 0, 0)
 static var _pay := Vector3.ZERO  # ekran oranı olarak
 static var _an := -100000
+static var _boyut := Vector2.ZERO
 
 static func pay(b: Vector2) -> Vector3:
 	var p := deneme
 	if p.x < 0.0:
 		var simdi := Time.get_ticks_msec()
-		if simdi - _an > 2000:
+		if simdi - _an > 2000 or b != _boyut:  # ekran dönünce eski pay kullanılmasın
 			_an = simdi
+			_boyut = b
 			_pay = _oku()
 		p = Vector3(_pay.x * b.x, _pay.y * b.y, _pay.z * b.y)
 	p.x += Ayarlar.kenar_payi * b.x
