@@ -190,6 +190,7 @@ func kur(tohum: int) -> void:
 	_yuk.frequency = 0.012
 	_yuk.fractal_octaves = 4
 	_makro_hazirla(tohum)
+	add_child(preload("res://kod/oyun/temas_golgesi.gd").new())
 	_ortam()
 	_zemin()
 	if _akarsu_aktif:
@@ -413,6 +414,8 @@ func kampanya_isigi(saat: float) -> void:
 
 
 func _ayarlar_uygula() -> void:
+	if _zemin_mat != null:
+		_zemin_mat.set_shader_parameter("hafif", Ayarlar.kalite == 0)
 	if _vitrin and Ayarlar.kalite == 2:
 		_vitrin_uygula()
 		return

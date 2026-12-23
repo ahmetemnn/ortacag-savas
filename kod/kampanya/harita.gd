@@ -654,13 +654,19 @@ func _ev_uygun(p: Vector2, taban_y: float) -> bool:
 static func _yuz(st: SurfaceTool, v: Array, renk: Color, merkez: Vector3) -> void:
 	# v: dörtgen ya da üçgen (sıralı). Normal dışa baksın.
 	var n: Vector3 = (v[1] - v[0]).cross(v[2] - v[0]).normalized()
+	if n.is_zero_approx() and v.size() > 3:  # küre tepesinde ilk iki köşe aynıdır
+		n = (v[2] - v[0]).cross(v[3] - v[0]).normalized()
 	var orta := Vector3.ZERO
 	for q in v:
 		orta += q
 	orta /= v.size()
-	if n.dot(orta - merkez) < 0.0:
+	# Çizici ön yüzü saat yönündeki köşe sırasından tanır; ters sıra ışığı arkadan aldırıyordu.
+	var ters := n.dot(orta - merkez) >= 0.0
+	if not ters:
 		n = -n
 	var uclu := [[0, 1, 2]] if v.size() == 3 else [[0, 1, 2], [0, 2, 3]]
+	if ters:
+		uclu = [[0, 2, 1]] if v.size() == 3 else [[0, 2, 1], [0, 3, 2]]
 	for u in uclu:
 		for k in u:
 			st.set_color(renk)

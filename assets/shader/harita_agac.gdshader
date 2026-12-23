@@ -26,8 +26,8 @@ void fragment() {
 	float l = dot(y, vec3(0.333)) / 0.3;
 	bool govde = COLOR.r > COLOR.g;  // gövde kahverengi
 	float desen = govde ? 1.0 : clamp(mix(1.0, l, 0.75), 0.45, 1.5);
-	ALBEDO = COLOR.rgb * desen * 1.15;
+	ALBEDO = COLOR.rgb * desen * 0.85;
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.25;
-	BACKLIGHT = govde ? vec3(0.0) : COLOR.rgb * 0.25;
+	BACKLIGHT = govde ? vec3(0.0) : COLOR.rgb * 0.15;
 }

@@ -106,6 +106,8 @@ var _yapi_imza := 0
 func _gorsel_kur() -> void:
 	var p: Vector2 = y["konum"]
 	var kd: Dictionary = Kampanya.kr(y["krallik"])
+	if not has_node("TemasGolgesi"):
+		add_child(preload("res://kod/oyun/temas_golgesi.gd").new())
 	var g := Gorsel.new()
 	g.kur(self, plan, Kampanya.bolge(p.x, p.y), kd["renk"], kd.get("renk2", Tema.ALTIN), hash(y["ad"]))
 	if _yapi != null:

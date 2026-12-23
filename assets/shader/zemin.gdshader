@@ -19,17 +19,34 @@ uniform vec3 renk_ayar = vec3(1.0);
 uniform vec3 bolge_renk = vec3(1.0);
 uniform float bolge_karisim = 0.0;
 uniform bool patika_aktif = false;
+// Düşük kalite: kabartma dokuları tek ölçekte okunur
+uniform bool hafif = false;
 
 varying vec3 dp;
 varying float egim;
+varying vec2 genis;
+
+// Dalga boyu 90-260 m olan ton haritası köşede hesaplanır: doku okuması yok.
+// x: kuruluk (-1 nemli, 1 sararmış), y: açıklık
+vec2 genis_ton(vec2 p) {
+	float a = sin(p.x * 0.031 + 1.7 * sin(p.y * 0.024 + 0.8)) * sin(p.y * 0.037 + 1.3 * sin(p.x * 0.019));
+	float b = sin((p.x + p.y) * 0.052 + 2.1 * sin((p.x - p.y) * 0.027)) * 0.5 + 0.5 * sin(p.y * 0.066 - p.x * 0.041);
+	return vec2(a, b);
+}
 
 void vertex() {
 	dp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	egim = 1.0 - (MODEL_MATRIX * vec4(NORMAL, 0.0)).y;
+	genis = genis_ton(dp.xz);
 }
 
 vec4 iki(sampler2D t, vec2 uv, float k) {
-	return mix(texture(t, uv), texture(t, uv * 0.27 + vec2(0.37, 0.11)), k);
+	// İkinci ölçek 37 derece döndürülür: iki ızgara üst üste binip tekrar deseni vermez
+	return mix(texture(t, uv), texture(t, mat2(vec2(0.216, 0.162), vec2(-0.162, 0.216)) * uv + vec2(0.37, 0.11)), k);
+}
+
+vec3 kabartma(sampler2D t, vec2 uv, float k) {
+	return hafif ? texture(t, uv).rgb : iki(t, uv, k).rgb;
 }
 
 void fragment() {
@@ -50,15 +67,18 @@ void fragment() {
 		w_patika = max(w_patika, yol);
 	}
 	vec3 a = iki(cimen_a, uv, k).rgb;
-	vec3 n = iki(cimen_n, uv, k).rgb;
+	vec3 n = kabartma(cimen_n, uv, k);
 	a = mix(a, iki(yaprak_a, uv * 1.1, k).rgb, w_yaprak);
-	n = mix(n, iki(yaprak_n, uv * 1.1, k).rgb, w_yaprak);
+	n = mix(n, kabartma(yaprak_n, uv * 1.1, k), w_yaprak);
 	a = mix(a, iki(toprak_a, uv * 0.9, k).rgb * vec3(1.5, 1.55, 1.75), w_toprak);  // çamur dokusu çok koyu
-	n = mix(n, iki(toprak_n, uv * 0.9, k).rgb, w_toprak);
+	n = mix(n, kabartma(toprak_n, uv * 0.9, k), w_toprak);
 	a = mix(a, texture(patika_a, uv * 0.6).rgb, w_patika);
 	n = mix(n, texture(patika_n, uv * 0.6).rgb, w_patika);
 	// Büyük ölçekli renk dalgalanması
 	a *= mix(0.85, 1.1, m.g) * renk_ayar * vec3(0.84, 0.94, 0.8);
+	// Geniş ölçek: yer yer sararmış, yer yer nemli ve koyu
+	vec3 ton = (1.0 + 0.09 * genis.y) * mix(vec3(0.88, 0.97, 0.92), vec3(1.15, 1.03, 0.82), genis.x * 0.5 + 0.5);
+	a *= ton;  // bölge renginden önce: kar ve kül sararmasın
 	float parlak = dot(a, vec3(0.333)) * 2.6;
 	a = mix(a, bolge_renk * mix(0.75, 1.1, parlak), bolge_karisim);
 	ALBEDO = a;
