@@ -7454,5 +7454,15 @@
 "Bir önceki kayıt": "Previous save",
 "Birkaç gün öncesi": "From a few days ago",
 "Bu dosya geçerli bir kayıt değil ya da bozuk.": "This file is not a valid save, or it is damaged.",
-"Kayıt yazılamadı. Depolama alanını kontrol et.": "The save could not be written. Check your storage space."
+"Kayıt yazılamadı. Depolama alanını kontrol et.": "The save could not be written. Check your storage space.",
+"Yedekler": "Backups",
+"Bıraktığın ilerleme": "Progress you left",
+"Daha önce bıraktığın": "Progress you left earlier",
+"{1}. güne dönülsün mü? Şimdiki kaydın \"Bıraktığın ilerleme\" olarak bu sayfada kalır.": "Go back to day {1}? Your current save stays on this page as \"Progress you left\".",
+"Dosyadaki kayıt bu yuvaya (Yuva {1}) konsun mu? Şimdiki kaydın \"Bıraktığın ilerleme\" olarak bu sayfada kalır.": "Put the save from the file into this slot (Slot {1})? Your current save stays on this page as \"Progress you left\".",
+"Yuva {1} dolu. Yerine yeni kampanya başlasın mı? Eski kaydın Yedekler sayfasında kalır.": "Slot {1} is in use. Start a new campaign in its place? Your old save stays on the Backups page.",
+"{1} · Gün {2} · {3} altın": "{1} · Day {2} · {3} gold",
+"Kaydet ya da paylaş": "Save or share",
+"Sonra dosyanın yerinde olduğunu kontrol et.": "Then check that the file is really there.",
+"Dosya hazır: {1}": "File ready: {1}"
 }

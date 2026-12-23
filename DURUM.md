@@ -3,6 +3,7 @@
 **0.98.0 · claude/0.98-kayit → geliştirme dalı**
 
 - Kayıt dosyasının sonunda sha256 imzası var; tek bit bozulsa ana dosya reddedilir ve yedek açılır. İmzasız eski kayıtlar da okunur.
+- Başka kayda dönünce, dosyadan alınca ya da aynı yuvada yeni kampanya başlayınca bırakılan ilerleme `.onceki` (ve bir eskisi `.onceki2`) olarak kalır; otomatik kayıt bunlara dokunmaz.
 - Yedekler: bir önceki kayıt, birkaç gün öncesi (5 oyun gününde bir) ve menüden elle kaydedilen. Kampanya yükle → Yedek sayfasından dönülür.
 - Dosyaya aktarma ve dosyadan alma (`KayitAktar`); web'de tarayıcının kendi indirme ve dosya seçme yolu. iPhone'da denenmedi.
 - `araclar/kayitlar`: 0.28, 0.38, 0.50, 0.60, 0.70, 0.80 ve 0.90'ın kendi koduyla 45 gün oynanıp kaydedilmiş 21 gerçek kayıt.
