@@ -203,7 +203,7 @@ func _ortam() -> void:
 	_yagis = Yagis.new()
 	add_child(_yagis)
 	_isik = GunIsigi.new(e, g)
-	_isik.gece_poz = 4.0  # bir gün 12 saniye: gece de okunur kalsın
+	_isik.gece_poz = GECE_POZ  # bir gün 12 saniye: gece de okunur kalsın
 	_harita_grafik(e)
 	Ayarlar.degisti.connect(_harita_grafik.bind(e))
 
@@ -1236,9 +1236,15 @@ func _sis_guncelle() -> void:
 
 func _sis_isigi() -> void:
 	if _sis_mi != null:
-		var s := fmod(K.saat, 24.0)
-		var gun := clampf(minf(s - 5.0, 20.0 - s) / 2.0, 0.0, 1.0)
-		(_sis_mi.material_override as ShaderMaterial).set_shader_parameter("isik", lerpf(0.3, 1.0, gun))
+		# Sis ışıktan etkilenmez ama pozlamadan etkilenir: gece artan pozlamayı geri al, alacakaranlıkta parlamasın
+		var kat: float = _isik.ortam.tonemap_exposure / _isik.ilk_poz
+		(_sis_mi.material_override as ShaderMaterial).set_shader_parameter("isik", sis_parlakligi(kat))
+
+## Pozlama katına göre sis rengi çarpanı (gündüz 1, gece 0,2)
+static func sis_parlakligi(kat: float) -> float:
+	return remap(clampf(kat, 1.0, GECE_POZ), 1.0, GECE_POZ, 1.0, 0.8) / maxf(kat, 1.0)
+
+const GECE_POZ := 4.0
 
 ## Bilinen kalıntılar ve kamplar tek mesh; yalnız liste değişince kurulur.
 func _noktalari_ciz() -> void:

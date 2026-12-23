@@ -118,7 +118,7 @@ static func migfer(tip: String, renk: Color, renk2: Color) -> Node3D:
 		"sarikli":
 			var t2 := TorusMesh.new(); t2.inner_radius = r * 0.9; t2.outer_radius = r * 1.25; t2.rings = 14; t2.ring_segments = 8
 			n.add_child(_p(t2, _m(BEZ, 0.95), Vector3(0, 0.1, 0.0), Vector3(-8, 0, 0)))
-			n.add_child(_p(_silindir(0.0, r * 0.95, 0.19), demir, Vector3(0, 0.2, 0.0)))
+			n.add_child(_p(_silindir(0.0, r * 1.12, 0.21), demir, Vector3(0, 0.205, 0.0)))  # kukuleta önden taşmasın
 		"kurk":
 			n.add_child(_p(_silindir(r * 1.12, r * 1.15, 0.075), _m(KURK, 1.0), Vector3(0, 0.135, 0.0)))
 			n.add_child(_p(_kure(r * 1.0, true), _m(renk.darkened(0.3), 0.95), Vector3(0, 0.16, 0.0), Vector3.ZERO, Vector3(1, 0.65, 1)))

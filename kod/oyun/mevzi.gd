@@ -97,6 +97,8 @@ func uygula(s: Savas) -> void:
 	for i in hedefler.size():
 		var b := s.muttefik_birlikleri[i]
 		var p := hedefler[i]
+		if not Vector2(b.merkez.x, b.merkez.z).is_equal_approx(p):
+			b.emirli = true  # oyuncunun seçtiği mevzi bırakılmaz
 		b.merkez = Vector3(p.x, 0, p.y)
 		for a in b.uyeler:
 			a.global_position = Dunya.zemine(b.yuva_konumu(a.yuva) + Vector3.UP * 0.1, 0.2)

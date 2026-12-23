@@ -45,9 +45,13 @@ func _ready() -> void:
 	add_child(a)
 	await get_tree().process_frame
 	var s := Savas.ornek
-	for elle in [false, true]:
+	for elle in [false, true, "mevzi"]:
 		s.kurulum = {"ozel": true, "muttefik": {"piyade": 8, "okcu": 0, "suvari": 0}, "dusman": {"piyade": 8, "okcu": 0, "suvari": 0}, "m_boluk": Savas.BOLUK[0], "d_boluk": Savas.BOLUK[0]}
 		s.baslat()
+		if elle is String and s.mevzi == null:
+			s.mevzi = load("res://kod/oyun/mevzi.gd").new(s)
+		if elle is String:
+			s.mevzi.hedefler[0] += Vector2(3, 2)
 		if s.mevzi != null:
 			s.mevzi_onayla()
 		s._process(3.1)
@@ -55,13 +59,17 @@ func _ready() -> void:
 		var b: Birlik = s.muttefik_birlikleri[0]
 		s._emirsiz_karsilik()
 		denetle(b.emir == Birlik.Emir.TUT, "düşman uzaktayken beklenir")
-		if elle:
+		if elle is bool and elle:
 			s.grup_sec(0)
 			s.emir_ver(Birlik.Emir.TUT)
 		s.dusman_birlikleri[0].uyeler[0].global_position = b.uyeler[0].global_position + Vector3(0, 0, -5)
 		s._emirsiz_karsilik()
-		denetle(b.emir == (Birlik.Emir.TUT if elle else Birlik.Emir.SALDIR), "elle Tut bozulmaz" if elle else "emirsiz birlik karşılık verir")
+		denetle(b.emir == (Birlik.Emir.TUT if elle else Birlik.Emir.SALDIR), "elle Tut ve seçilen mevzi bozulmaz" if elle else "emirsiz birlik karşılık verir")
 		s.set_process(true)
+	# Haritadaki sis: pozlama artsa da hiçbir saatte gündüzden parlak görünmez
+	for kat in [1.0, 1.5, 2.0, 2.8, 3.6, 4.0]:
+		var gorunen: float = HaritaSahne.sis_parlakligi(kat) * kat
+		denetle(gorunen <= 1.001 and gorunen > 0.5, "sis pozlama %.1f katında parlamaz (%.2f)" % [kat, gorunen])
 	var o := s.oyuncu
 	o.kamera_modu(false)
 	var ek: Node3D = o.gorsel._kalkan_ek

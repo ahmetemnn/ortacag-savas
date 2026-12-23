@@ -1631,7 +1631,13 @@ func _emirsiz_karsilik() -> void:
 	if Dunya.savunma or kurulum.get("kusatma", false) or kurulum.get("turnuva", false) or kurulum.get("egitim", false):
 		return
 	var l := muttefik_birlikleri.filter(func(b): return not b.emirli and b.emir == Birlik.Emir.TUT and b._canli_sayisi() > 0)
-	if l.is_empty() or not l.any(func(b): return b.uyeler.any(func(u): return is_instance_valid(u) and u.savasci.canli() and _dusman_yakin(u.global_position))):
+	if l.is_empty():
+		return
+	var d := PackedVector3Array()
+	for s in Savasci.hepsi:
+		if s.takim != 0 and s.savasiyor():
+			d.append(s.govde.global_position)
+	if not l.any(func(b): return _dusman_yakin(b, d)):
 		return
 	for b in l:
 		b.emir_ver(Birlik.Emir.SALDIR)
@@ -1639,10 +1645,23 @@ func _emirsiz_karsilik() -> void:
 		emir = Birlik.Emir.SALDIR
 	_duyur("Askerlerin karşılık veriyor!", 2.0)
 
-func _dusman_yakin(p: Vector3) -> bool:
-	for s in Savasci.hepsi:
-		if s.takim != 0 and s.savasiyor() and s.govde.global_position.distance_squared_to(p) < KARSILIK_MESAFESI * KARSILIK_MESAFESI:
-			return true
+## Önce birliğin kutusuna bakılır: ordular yaklaşırken asker asker ölçülmez.
+func _dusman_yakin(b: Birlik, dusman: PackedVector3Array) -> bool:
+	var yer := PackedVector3Array()
+	for u in b.uyeler:
+		if is_instance_valid(u) and u.savasci.canli():
+			yer.append(u.global_position)
+	if yer.is_empty():
+		return false
+	var kutu := AABB(yer[0], Vector3.ZERO)
+	for p in yer:
+		kutu = kutu.expand(p)
+	kutu = kutu.grow(KARSILIK_MESAFESI)
+	for q in dusman:
+		if kutu.has_point(q):
+			for p in yer:
+				if p.distance_squared_to(q) < KARSILIK_MESAFESI * KARSILIK_MESAFESI:
+					return true
 	return false
 
 ## Oyuncunun seçili gruba emri.
