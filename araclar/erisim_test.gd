@@ -58,6 +58,10 @@ func _ready() -> void:
 	ui.set_process(false)
 	var r := Rehber.ornek
 	await get_tree().process_frame
+	denetle(r.mouse_filter == Control.MOUSE_FILTER_IGNORE, "rehber dokunmayı yutmaz")
+	K.statu = "haydut"
+	denetle(not "haydut" in Rehber.metin(5), "haydutun hedefi çete değil")
+	K.statu = "vasal"
 	Rehber.oldu("ordu")
 	denetle(Ayarlar.rehber_adim == 0, "sıra atlanmaz")
 	K.oyuncu()["konum"] += Vector2(5, 0)

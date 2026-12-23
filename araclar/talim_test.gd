@@ -35,7 +35,13 @@ func _ready() -> void:
 	sv.blok_birak()
 	var rakip: Asker = s.dusman_birlikleri[0].uyeler[0]
 	denetle(not rakip.is_physics_processing(), "Eğitmen bekliyor")
+	denetle(o.at == null and not Dokunmatik.ornek.binek_gorunur, "Eğitimde at yok")
+	# Yanındaki eğitmen dersler bitmeden yıkılmaz
+	rakip.savasci.can = 1.0
+	rakip.savasci.darbe_al(sv, 500.0)
+	denetle(rakip.savasci.canli(), "Eğitmen ölmez")
 	for yon in [Savasci.Yon.TEPE, Savasci.Yon.TEPE, Savasci.Yon.SOL]:
+		o.son_kaydirmali = yon == Savasci.Yon.SOL
 		sv.saldiri_baslat(yon)
 		sv.saldiri_birak()
 		sv._process(1.0)
@@ -57,7 +63,12 @@ func _ready() -> void:
 	for i in Talim.SON:
 		denetle(Talim.metin(i, true) != "" and (Talim.dugme(i) in ["joystick", "bakis"] or DugmeDuzeni.ADLAR.has(Talim.dugme(i))), "adım %d düğme gösterir" % i)
 	s._bitir(true)
+	Ayarlar.blok_kilit = true
+	denetle("dokun" in Talim.metin(2, true) and not "basılı" in Talim.metin(2, true), "Kilitli blok metni")
+	Ayarlar.blok_kilit = false
+	Dokunmatik.ornek.blok_tutuluyor = true
 	s.baslat()
+	denetle(not Dokunmatik.ornek.blok_tutuluyor, "Blok yeni talime taşınmaz")
 	denetle(s.ders == 0 and Kampanya.altin == once and Kampanya.bekleyen_savas.is_empty(), "Yeniden başlat")
 	print("TALİM · %d denetim · %d hata" % [sayi, hata])
 	get_tree().quit(1 if hata else 0)

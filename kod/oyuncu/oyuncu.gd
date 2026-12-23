@@ -10,6 +10,7 @@ var gorsel: AskerGorsel
 var kamera: Camera3D
 var pivot: Node3D
 var son_yon := Savasci.Yon.SAG
+var son_kaydirmali := false  # son vuruşun yönünü oyuncu kaydırarak mı seçti
 var ucuncu_sahis := false
 
 var yurume_hizi := 4.2
@@ -284,7 +285,7 @@ func _physics_process(delta: float) -> void:
 
 	if g.kamera_degisti:
 		kamera_modu(not ucuncu_sahis)
-	if g.silah_degisti and arac == null and savasci.hareket_edebilir() and not Savas.ornek.kurulum.get("turnuva", false):
+	if g.silah_degisti and arac == null and savasci.hareket_edebilir() and not Savas.ornek.kurulum.get("turnuva", false) and not Savas.ornek.kurulum.get("egitim", false):
 		yay_kus(not yay_elde)
 	var yakin_arac: KusatmaAraci = KusatmaAraci.yakin(self) if arac == null and not atta and not ata_yakin() and not KusatmaAraci.hepsi.is_empty() else null
 	g.binek_gorunur = atta or ata_yakin() or arac != null or yakin_arac != null
@@ -409,6 +410,7 @@ func _dovus(g: Dokunmatik, delta: float) -> void:
 			var y := Dokunmatik.kaydirmadan_yon(g.saldiri_kaydirma) if kaydirildi else (_akilli_yon() if Ayarlar.kolay_kontrol else son_yon)
 			if savasci.hareket_edebilir():
 				savasci.blok_birak()
+				son_kaydirmali = kaydirildi
 				savasci.saldiri_baslat(y)
 				son_yon = y
 				_bekleyen = false
