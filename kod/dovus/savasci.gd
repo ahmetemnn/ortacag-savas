@@ -421,6 +421,8 @@ func kargi_vurdu() -> void:
 
 func saldiri_birak() -> void:
 	if durum == Durum.KALDIR:
+		if not _birakildi:
+			Ses.insan("bagir", _ses_noktasi(1.6), 0.16)
 		_birakildi = true
 
 func blok_baslat(y: int) -> void:
@@ -751,9 +753,12 @@ func darbe_al(saldiran: Savasci, miktar: float, sersem := -1.0) -> void:
 		return
 	can = can - miktar if not olmez else maxf(1.0, can - miktar)
 	hasar_aldi.emit(saldiran, miktar)
+	if can > 0.0 and miktar > 8.0:
+		Ses.insan("aci", _ses_noktasi(1.5), 0.3)
 	if can <= 0.0:
 		can = 0.0
 		_gec(Durum.OLU)
+		Ses.insan("olum", _ses_noktasi(1.5), 0.7)
 		if Savas.ornek != null:
 			Savas.ornek.olum_kaydi(saldiran, self)
 		oldu.emit(self)

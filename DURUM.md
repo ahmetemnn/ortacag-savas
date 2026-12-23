@@ -1,5 +1,14 @@
 # Devam noktası
 
+**1.3.0 · claude/1.3-sesler → geliştirme dalı**
+
+- Gerçek kayıtlar (OpenGameArt, CC0; liste `assets/ses/KAYNAK.md`): 7 ortaçağ parçası (79-236 sn), kılıç, darbe, zırh, at, bağırış, acı, ölüm, hücum narası, kalabalık, han, alkış.
+- `Ses`: tür başına parça sırası, kaldığı yerden sürme, şehirde ayrı müzik (`sehirde`), turnuvada şenlik ve kalabalık. `Ses.insan` insan seslerini seyrek tutar. Ayarlar'da Müzik düzeyi.
+- Çıkış `--write-movie` ile kaydedilip ölçüldü: savaş -21,5 LUFS. Sesler kulakla dinlenmedi, telefonda denenmedi.
+- Test: `ses_ortam_test`. Sıradaki 1.4: modeller ve hızlı başlangıç.
+
+## Önceki devam noktası
+
 **1.2.0 · claude/1.2-telefon → geliştirme dalı**
 
 - Arayüz birimi telefonda %11 büyüdü (`GuvenliAlan.arayuz_birimi`), en küçük yazı `Tema.EN_KUCUK` (iPhone yatayda yaklaşık 10,5 nokta).
@@ -8,8 +17,6 @@
 - Çizim (aynı görüntü, üçgen): harita 815 bin → 236 bin, çizim çağrısı 834 → 493; 60 kişilik savaş başlangıcı 772 bin → 466 bin. Ağaçlar 45 birimlik bölgelerde, telefonda gölgesiz; 16 m'den uzak askerin gölgesi yok; `mesh_lod_threshold` kaliteye bağlı.
 - Test: `telefon_test`. Telefonda kare hızı ölçülmedi.
 - Sıradaki 1.3: gerçek sesler ve müzik. 1.4: modeller ve hızlı başlangıç.
-
-## Önceki devam noktası
 
 **1.1.0 · claude/1.1-denge → geliştirme dalı**
 

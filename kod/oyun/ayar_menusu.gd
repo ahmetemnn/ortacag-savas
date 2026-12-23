@@ -158,6 +158,7 @@ func _ready() -> void:
 	_secim("FPS göster", "fps_goster")
 	_bolum("Ses")
 	_kaydirici("Ana ses", "ses", 0.0, 1.0, 0.05, "%d%%", 100.0)
+	_kaydirici("Müzik", "muzik", 0.0, 1.0, 0.05, "%d%%", 100.0)
 	_bolum("Yardım")
 	var bildir := Button.new()
 	bildir.name = "SorunBildir"

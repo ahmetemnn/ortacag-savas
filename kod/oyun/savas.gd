@@ -141,7 +141,7 @@ func bitti() -> bool: return evre == Evre.BITTI
 var zirh_tonlari := [{}, {}, {}]
 
 func baslat() -> void:
-	Ses.ortam_muzik("", "gerilim" if not kurulum.get("egitim", false) else "sakin")
+	Ses.ortam_muzik("arena" if kurulum.get("turnuva", false) else "", "senlik" if kurulum.get("turnuva", false) else ("gerilim" if not kurulum.get("egitim", false) else "sakin"))
 	if is_instance_valid(Dokunmatik.ornek):
 		Dokunmatik.ornek.harita_kapat()
 		Dokunmatik.ornek.sifirla()  # kilitli blok yeni savaşa taşınmasın
@@ -1766,6 +1766,8 @@ func emir_ver(e: int) -> void:
 		return
 	if secili_grup == 0:
 		emir = e
+	if e == Birlik.Emir.SALDIR and savasiyor() and hedef.any(func(b): return b._canli_sayisi() >= 3):
+		Ses.nara()
 	for b in hedef:
 		b.emir_ver(e)
 		b.emirli = true
@@ -2097,7 +2099,7 @@ func _process(delta: float) -> void:
 				if not kurulum.get("egitim", false):
 					_duyur(plan_adi(), 2.5)
 				Ses.savas_ugultusu(true)
-				Ses.ortam_muzik("", "savas" if not kurulum.get("egitim", false) else "sakin")
+				Ses.ortam_muzik("arena" if kurulum.get("turnuva", false) else "", "senlik" if kurulum.get("turnuva", false) else ("savas" if not kurulum.get("egitim", false) else "sakin"))
 		Evre.SAVAS:
 			if kurulum.get("egitim", false) and ders < 2:
 				var fark := oyuncu.global_position - ders_baslangic
@@ -2225,10 +2227,11 @@ func _bitir(k: bool) -> void:
 	evre = Evre.BITTI
 	evre_suresi = 0.0
 	Ses.savas_ugultusu(false)
-	Ses.ortam_muzik("", "sakin")
 	_turnuva_isle()
 	_kampanya_isle()
-	Ses.cal_2d("zafer" if k or ok_sirasi() in [0, 1, 2] else "yenilgi")
+	if k and kurulum.get("turnuva", false):
+		Ses.cal("alkis", oyuncu.global_position)
+	Ses.bitis("zafer" if k or ok_sirasi() in [0, 1, 2] else "yenilgi")
 
 ## Kampanya için kayıp oranları [müttefik, düşman]: ölenler / sahaya çıkanlar.
 func kayip_oranlari() -> Array:

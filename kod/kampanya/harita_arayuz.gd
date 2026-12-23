@@ -2246,7 +2246,7 @@ func _taverna_penceresi(y: Dictionary) -> void:
 			_dugme(s, bolumler[i][1], bolumler[i][2])
 	_kaydirilir(ic)
 	_dugme(p[3], "Geri", func(): yerlesim_ac(y))
-	Ses.ortam_muzik("sehir", "sakin")
+	Ses.ortam_muzik("han", "sakin")
 
 ## Yoldaş sayfası: tanıtım, sadakat, görev
 func _yoldas_sayfasi(x: Dictionary, geri: Callable) -> void:

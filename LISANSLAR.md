@@ -10,7 +10,8 @@ Oyun içinde Ayarlar → Hakkında ekranında da gösterilir.
 | `assets/doga`, `dokular/cevre`, `modeller/cevre` (çit ve bariyer hariç) | [Poly Haven](https://polyhaven.com), liste: [KAYNAK.md](dokular/cevre/KAYNAK.md) | CC0 | Yok |
 | `assets/yazi/cinzel.ttf` | Cinzel | [OFL 1.1](assets/yazi/LISANS-Cinzel-OFL.txt) | Lisans metni yazı tipiyle birlikte durur |
 | `assets/yazi/alegreya_sans_*.ttf` | Alegreya Sans | [OFL 1.1](assets/yazi/LISANS-AlegreyaSans-OFL.txt) | Aynı |
-| `assets/ses` | `araclar/ses_uret.py` ve `kod/oyun/ortam_muzik.gd` ile üretildi | Özgün | [Kayıt](assets/ses/ORTAM_LISANS.md) |
+| `assets/ses` müzik, insan ve silah sesleri | OpenGameArt, liste: [KAYNAK.md](assets/ses/KAYNAK.md) | CC0 | Yok |
+| `assets/ses` kalanı | `araclar/ses_uret.py` ve `kod/oyun/ortam_muzik.gd` ile üretildi | Özgün | [Kayıt](assets/ses/ORTAM_LISANS.md) |
 | Çit, bariyer, silahlar, binalar, kıyafet ekleri | Kodla üretildi | Özgün | Yok |
 | Godot Engine 4.8 | [godotengine.org](https://godotengine.org/license) | MIT | Lisans metni oyunda gösterilir |
 
