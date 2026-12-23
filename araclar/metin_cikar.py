@@ -5,7 +5,7 @@ import glob, json, os, re, sys
 KOK = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 TR = re.compile(r"[çğıöşüÇĞİÖŞÜâîû]")
 
-ATLA = {"anim_db.gd", "dunya_katalogu.gd", "tani.gd"}  # animasyon ve yer adları, tanı raporu çevrilmez
+ATLA = {"anim_db.gd", "dunya_katalogu.gd", "tani.gd", "ceviri.gd"}  # animasyon ve yer adları, tanı raporu çevrilmez
 YER = re.compile(r"%[-+0]*\d*(?:\.\d+)?([sdf])|\{(\w+)\}|%%")
 
 def duz(m):
@@ -36,7 +36,7 @@ def dizgeler(yol):
                     b.append({"n": "\n", "t": "\t"}.get(s[j + 1], s[j + 1])); j += 2
                 else:
                     b.append(s[j]); j += 1
-            onceki = s[max(0, i - 40):i]
+            onceki = s[max(0, i - 60):i]
             sonra = s[j + len(son):j + len(son) + 3]
             yield satir, "".join(b), onceki, sonra
             satir += "".join(b).count("\n") if uc else 0
@@ -51,9 +51,13 @@ def gorunur(m, onceki, sonra):
         return False
     if re.search(r"(print|printerr|get_meta|set_meta|has_meta|load|get_node|find_child|\.name = |has_section_key|set_shader_parameter|&|\$)\(?$", onceki.rstrip()):
         return False
+    if re.search(r"Ceviri\.sec\(.*, $", onceki):
+        return False  # yere özel İngilizcesi kodda verilmiş
     if TR.search(m) or " " in m.strip():
         return True
     # tek ASCII sözcük: büyük harfle başlayan görünür sayılır (Kale, Pazar); küçük harfli olan kimliktir
+    if re.match(r"^[A-Z]{4,}$", m):
+        return True
     return bool(re.match(r"^[A-Z][a-z]+", m)) and not re.match(r"^\w+[A-Z]", m[1:])
 
 def topla():
@@ -90,3 +94,4 @@ if __name__ == "__main__":
                 if k.count("\n") != en[k].count("\n"): print("SATIR", json.dumps(k, ensure_ascii=False))
                 if re.search(r"[ğışİĞŞ]", en[k]) and en[k] != k and "Türkçe" not in k: print("TÜRKÇE HARF", json.dumps(en[k], ensure_ascii=False))
     print("%d metin, %d karakter, çevrilmemiş %d, artık kullanılmayan %d" % (len(d), sum(map(len, d)), len(eksik), len([m for m in en if m not in d])))
+    sys.exit(1 if eksik else 0)

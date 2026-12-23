@@ -5,8 +5,10 @@ extends Translation
 ## Kaynak: ceviri/en.json → araclar/metin_cikar.py --derle → assets/ceviri_en.json: [kaynak, çeviri, yer tutucu türleri].
 
 const DOSYA := "res://assets/ceviri_en.json"
-const AYRAC := ["\n", "  ·  ", " · ", " — ", " → ", ". ", "; ", ": ", " (", ", ", " + ", "/", " ile "]
+const AYRAC := ["\n", "  ·  ", " · ", " — ", " → ", ". ", "; ", ": ", " (", ", ", " + ", "/", " ile ", "   "]
 const ONBELLEK := 6000
+const COGUL := {"archer": "archers", "horse archer": "horse archers", "mule": "mules", "tool": "tools"}
+const TEKIL := {"cities": "city", "men": "man", "children": "child", "spies": "spy", "horses": "horse", "villages": "village", "castles": "castle", "battles": "battle", "axes": "axe", "companies": "company", "caravans": "caravan", "branches": "branch", "pieces": "piece", "places": "place", "oaths": "oath", "victories": "victory", "candidates": "candidate", "provinces": "province", "families": "family", "properties": "property", "supplies": "supply", "allies": "ally", "enemies": "enemy", "businesses": "business"}
 
 static var _tek: Ceviri
 static var _etkin := false
@@ -19,6 +21,10 @@ var _bellek := {}
 var _harf := RegEx.create_from_string("\\p{L}{2}")
 var _sozcuk := RegEx.create_from_string("\\p{L}+")
 var _ek := RegEx.create_from_string("^(.*[^\\s])'(\\p{Ll}{1,5})$")
+var _sayi_bas := RegEx.create_from_string("^([%×~]?[+-]?[\\d.,]+%?\\s+)(\\p{L}.*)$")
+var _sayi_son := RegEx.create_from_string("^(.*\\p{L}[)]?)(\\s+[%×~+-]*[\\d.,]+)$")
+static var _yz := RegEx.create_from_string("%([\\d.,]+)")
+var _bir := RegEx.create_from_string("(^|[^\\d.,×+/-])1 (days|hours|lands|holdings|cities|castles|villages|volunteers|units|mules|carts|horses|bundles|battles|soldiers|men|points|levels|targets|arrows|quests|companions|prisoners|workers|provinces|wars|enemies|allies|rounds|seats|votes|children|candidates|caravans|businesses|clans|lords|families|spies|exiles|steps|meters|types|victories|opponents|suspects|clues|contracts|letters|tiers|kinds|places|members)\\b")
 var _yer := RegEx.create_from_string("\\{(\\d+)\\}")
 ## Denetim: çevrilemeyen metinler burada toplanır (yalnız testler açar).
 var denetim := false
@@ -46,6 +52,10 @@ static func ingilizce() -> bool:
 static func y(metin: String) -> String:
 	return _tek.cevir(metin) if ingilizce() else metin
 
+## Türkçesi tek, İngilizcesi yere göre değişen kısa sözcükler: Ceviri.sec("Al", "Take")
+static func sec(tr_: String, en: String) -> String:
+	return en if ingilizce() else tr_
+
 func _get_message(m: StringName, _baglam: StringName) -> StringName:
 	return StringName(cevir(String(m)))
 
@@ -59,6 +69,21 @@ func kur(v: Array) -> void:
 		if x[2] == "":
 			_tam[x[0]] = x[1]
 			_kucuk[_kucult(x[0])] = String(x[1]).to_lower()
+	for x in v:  # "   ·   Ganimet…" gibi ayraçla yazılmış ekler ayraçsız da bulunsun
+		if x[2] == "":
+			var a := _kirp(x[0])
+			if a != x[0] and a != "" and not _tam.has(a):
+				_tam[a] = _kirp(x[1])
+	# "Brunvale" + " haydut kampı" gibi ada eklenen parçalar kalıp olur
+	var ekler := []
+	for x in v:
+		var k: String = x[0]
+		if x[2] == "" and _kirp(k).length() > 3 and _harf.search(k) != null:
+			if k.begins_with(" ") and _kirp(k) == k.strip_edges() and not k[1] in "(+-%":
+				ekler.append(["{1}" + k, "{1}" + x[1], "s"])
+			elif k.ends_with(" ") and _kirp(k) == k.strip_edges() and not k.strip_edges().right(1) in ".:!?":
+				ekler.append([k + "{1}", x[1] + "{1}", "s"])
+	v = v + ekler
 	# Dizin: kalıbın en seyrek sözcüğü. Önce sözcük sıklığı sayılır.
 	var sayi := {}
 	var sozler := []
@@ -83,8 +108,14 @@ func kur(v: Array) -> void:
 		_dizin[en].append(_kalip.size())
 		_kalip.append([x[0], x[1], x[2], _yer.sub(x[0], "", true).length(), null])
 
+static func _kirp(s: String) -> String:
+	return s.lstrip(" ·\n,;").rstrip(" ·\n")
+
 func _bitisik(k: String, w: String) -> bool:
 	return ("}" + w) in k or (w + "{") in k
+
+static func _yuzde(s: String) -> String:
+	return _yz.sub(s, "$1%", true)
 
 static func _kucult(s: String) -> String:
 	return s.replace("I", "ı").replace("İ", "i").to_lower()
@@ -92,10 +123,19 @@ static func _kucult(s: String) -> String:
 func cevir(metin: String) -> String:
 	if _bellek.has(metin):
 		return _bellek[metin]
-	var s := _cevir(metin, 0)
+	var s := _tekil(_cevir(metin, 0)) if _harf.search(metin) != null else _yuzde(metin)
 	if _bellek.size() >= ONBELLEK:
 		_bellek.clear()
 	_bellek[metin] = s
+	return s
+
+## "1 days" → "1 day"
+func _tekil(s: String) -> String:
+	if not "1 " in s:
+		return s
+	for m in _bir.search_all(s):
+		var w := m.get_string(2)
+		s = s.replace(m.get_string(), m.get_string(1) + "1 " + String(TEKIL.get(w, w.trim_suffix("s"))))
 	return s
 
 func _cevir(m: String, derin: int) -> String:
@@ -105,10 +145,10 @@ func _cevir(m: String, derin: int) -> String:
 		return m
 	# Baştaki ve sondaki boşluk, madde işareti
 	var bas := 0
-	while bas < m.length() and m[bas] in " \n\t»•◆·+–-":
+	while bas < m.length() and m[bas] in " \n\t»•◆·+–-(\"▲▼~":
 		bas += 1
 	var son := m.length()
-	while son > bas and m[son - 1] in " \n\t":
+	while son > bas and m[son - 1] in " \n\t\"":
 		son -= 1
 	if bas > 0 or son < m.length():
 		return m.substr(0, bas) + _cevir(m.substr(bas, son - bas), derin + 1) + m.substr(son)
@@ -119,16 +159,10 @@ func _cevir(m: String, derin: int) -> String:
 		var i := m.find(a)
 		if i <= 0:
 			continue
-		var p := m.split(a)
-		var c: PackedStringArray = []
-		var degisti := false
-		for x in p:
-			# Cümle sonu noktası parçada kalmaz; kaynakta noktalı olabilir
-			var e := _parca(x, a, derin)
-			degisti = degisti or e != x
-			c.append(e)
-		if degisti:
-			return a.join(c) if a != " ile " else " and ".join(c)
+		var c := _parcala(m.split(a), a, derin)
+		var birlesik := (" and " if a == " ile " else a).join(c)
+		if birlesik != m:
+			return birlesik
 	var kk := _kucult(m)
 	if _kucuk.has(kk):
 		if m == kk:
@@ -143,27 +177,78 @@ func _cevir(m: String, derin: int) -> String:
 		var c := _cevir(g, derin + 1)
 		if c != g:
 			return c + m.right(1)
-	if denetim:
+	# "5 piyade", "30   Ordu sınırı", "Zırh 50", "Kaba %11"
+	var n := _sayi_bas.search(m)
+	if n != null:
+		var c := _cevir(n.get_string(2), derin + 1)
+		if c != n.get_string(2):
+			var on := n.get_string(1)
+			return _yuzde(on) + (String(COGUL.get(c, c)) if on.strip_edges() != "1" else c)
+	n = _sayi_son.search(m)
+	if n != null:
+		var c := _cevir(n.get_string(1), derin + 1)
+		if c != n.get_string(1):
+			return c + _yuzde(n.get_string(2))
+	# Hepsi bilinen iki üç sözcük: "Acemi piyade"
+	var w := m.split(" ", false)
+	if w.size() > 1 and w.size() < 4:
+		var c: PackedStringArray = []
+		for x in w:
+			var e2: String = _tam.get(x, _kucuk.get(_kucult(x), ""))
+			if e2 == "" or " " in e2:
+				break
+			c.append(e2)
+		if c.size() == w.size():
+			var b := " ".join(c)
+			return b.left(1).to_upper() + b.substr(1).to_lower() if m[0] != _kucult(m[0]) else b.to_lower()
+	if denetim and not AYRAC.any(func(a): return a in m):
 		eksikler[m] = eksikler.get(m, 0) + 1
 	return m
 
-func _parca(x: String, a: String, derin: int) -> String:
-	if a == ". ":
-		var n := x + "."
-		if _tam.has(n):
-			return String(_tam[n]).trim_suffix(".")
-		var k := _kalipla(n, derin)
-		if k != "":
-			return k.trim_suffix(".")
+## Parçaları çevirir. Kaynakta ayraç taşıyan uzun metin ("A, b. C") bölünmeden bulunsun diye yan yana parçalar
+## önce birlikte, en uzunundan başlayarak aranır.
+func _parcala(p: PackedStringArray, a: String, derin: int) -> PackedStringArray:
+	var c: PackedStringArray = []
+	var i := 0
+	while i < p.size():
+		var bulundu := ""
+		var j := mini(p.size(), i + 9)
+		while j > i:
+			var ham := a.join(p.slice(i, j))
+			if j - i < p.size():
+				bulundu = _bul(ham, a, derin)
+			if bulundu != "":
+				break
+			j -= 1
+		if bulundu != "":
+			c.append(bulundu)
+			i = j
+		else:
+			c.append(_cevir(p[i], derin + 1))
+			i += 1
+	return c
+
+func _bul(x: String, a: String, derin: int) -> String:
+	if x == "":
+		return ""
+	if _tam.has(x):
+		return _tam[x]
+	var ic := x.strip_edges()
+	if ic != x:
+		var c := _bul(ic, a, derin)
+		return "" if c == "" else x.left(x.find(ic)) + c + x.substr(x.find(ic) + ic.length())
+	if a == ". ":  # bölünen cümlenin noktası ayraçta kaldı
+		var e: String = _tam.get(x + ".", "")
+		if e == "" and x.length() < 300:
+			e = _kalipla(x + ".", derin)
+		if e.ends_with("."):
+			return e.trim_suffix(".")
 	# ", tekel kurdun" gibi ayracıyla birlikte yazılmış ek parça
 	for on: String in [a, a.strip_edges(false, true)]:
-		var t: String = on + x
-		var e: String = _tam.get(t, "")
-		if e == "" and a != "\n":
-			e = _kalipla(t, derin)
+		var e: String = _tam.get(on + x, "")
 		if e != "" and on != "" and e.begins_with(on):
 			return e.trim_prefix(on)
-	return _cevir(x, derin + 1)
+	return _kalipla(x, derin) if x.length() < 300 else ""
 
 func _kalipla(m: String, derin: int) -> String:
 	var aday := {}
@@ -192,13 +277,17 @@ func _kalipla(m: String, derin: int) -> String:
 	return ""
 
 func _derle(k: String, turler: String) -> RegEx:
-	var s := "(?s)^"
+	# Yer tutucu, kalıpta olmayan satır sonunu ve " · " ayracını aşamaz: yoksa komşu yazıyı da yutar
+	var ic := "(?:(?!%s)[\\s\\S])*?" % "|".join([["\n", "\\n"], [" · ", " · "]].filter(func(a): return not a[0] in k).map(func(a): return a[1]))
+	if "\n" in k and " · " in k:
+		ic = "[\\s\\S]*?"
+	var s := "^"
 	var i := 0
 	for m in _yer.search_all(k):
 		s += _kacis(k.substr(i, m.get_start() - i))
-		s += "([+-]?[\\d.]+)" if turler[int(m.get_string(1)) - 1] == "d" else "(.*?)"
+		s += "([+-]?[\\d.]+)" if turler[int(m.get_string(1)) - 1] == "d" else "(%s)" % ic
 		i = m.get_end()
-	return RegEx.create_from_string(s + _kacis(k.substr(i)) + "$")
+	return RegEx.create_from_string(s + _kacis(k.substr(i)) + "\\z")
 
 static func _kacis(s: String) -> String:
 	var c := ""

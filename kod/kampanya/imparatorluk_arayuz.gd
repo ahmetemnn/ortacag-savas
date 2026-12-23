@@ -24,7 +24,7 @@ static func ac(a: HaritaArayuz, kaydirma := 0) -> void:
 			var h := I.ferman_engeli(ad)
 			s = a._kart_kutusu(ic)
 			a._isletme_yazisi(s, "%s\n%s\n%s · istikrar %+d · %d gün%s" % [fr[0], fr[1], K.Yonetim.etki_yazisi(fr[4]), int(fr[5]), int(fr[3]), "\n" + h if h != "" else ""])
-			a._dugme(s, "Yaz" + (" · %d" % int(fr[2]) if int(fr[2]) > 0 else ""), func(): tazele.call(I.ferman_yaz(ad), "Ferman okundu")).disabled = h != ""
+			a._dugme(s, Ceviri.sec("Yaz", "Write") + (" · %d" % int(fr[2]) if int(fr[2]) > 0 else ""), func(): tazele.call(I.ferman_yaz(ad), "Ferman okundu")).disabled = h != ""
 	else:
 		s = a._kart_kutusu(ic)
 		var h := I.ilan_engeli()

@@ -168,7 +168,7 @@ static func aciklama(id: String) -> String:
 		return Katalog.YADIGAR[id][3]
 	if Demirci.ozel_mi(id):
 		return _deger_yazisi(id) + " · " + Demirci.aciklama(id)
-	return "%s · %s%s" % [_deger_yazisi(id), Demirci.NITELIK[nitelik(id)] + ", " if not tur(id) in NITELIKSIZ else "", KADEME_YAZI[kademe(id)] + ". kademe"]
+	return "%s · %s%s" % [_deger_yazisi(id), Demirci.NITELIK[nitelik(id)] + ", " if not tur(id) in NITELIKSIZ else "", Ceviri.sec(KADEME_YAZI[kademe(id)] + ". kademe", "tier " + KADEME_YAZI[kademe(id)])]
 
 static func _deger_yazisi(id: String) -> String:
 	var t := tur(id)
@@ -176,7 +176,7 @@ static func _deger_yazisi(id: String) -> String:
 	match t:
 		"bas", "govde", "eldiven", "bacak", "pelerin": return "Zırh " + _sayi(d)
 		"tek_el", "iki_el", "mizrak": return "Hasar ×%.2f" % d
-		"kalkan": return "Dayanıklılık " + _sayi(d)
+		"kalkan": return Ceviri.sec("Dayanıklılık ", "Durability ") + _sayi(d)
 		"yay": return "Ok hasarı ×%.2f" % d
 		"ok": return "%d ok" % int(d)
 		"at": return "Hız ×%.2f, can %d" % [d, int(at_cani(kademe(id)))]

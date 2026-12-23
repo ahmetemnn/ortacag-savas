@@ -53,19 +53,23 @@ func _ozel_ad(e: String) -> bool:
 			_adlar[o["ad"]] = true
 	if _adlar.has(e):
 		return true
-	return c_ad.search(e) != null
+	if c_ad.search(e) != null:
+		if "dok" in OS.get_cmdline_user_args() and e.unicode_at(0) > 64:
+			print("AD\t", e)
+		return true
+	return false
 
-var c_ad := RegEx.create_from_string("^[\\d\\s%+x×.,:→-]*(kg|m|km/sa|fps)?$")
+var c_ad := RegEx.create_from_string("^[\\d\\s%+x×.,:→-]*(kg|m|cm|km/sa|fps|FPS)?$|^(tier|Durability|Turn|Light|Take|Write|Language|Normal|Ultra|Banker)\\b|^[IV]+$|^\\p{Lu}\\p{Ll}+( \\p{Lu}\\p{Ll}+)?$")
 
 func _motor() -> void:
 	var c := Ceviri.new()
 	c.kur([["Kale", "Castle", ""], ["{1} — Pazar", "{1} — Market", "s"], ["{1} gün kaldı", "{1} days left", "d"], ["Demir", "Iron", ""],
 		["Gün {1}: {2} seni yendi.", "Day {1}: {2} beat you.", "ds"], ["{1}, {2} şehrinde", "In {2}: {1}", "ss"], ["Kral Edric", "King Edric", ""],
-		["Kayıt yok.", "No save.", ""], ["asker", "troops", ""], ["{1} asker", "{1} troops", "d"], ["%{1} daha", "{1}% more", "d"], [", tekel kurdun", ", you hold a monopoly", ""]])
+		["Kayıt yok.", "No save.", ""], ["asker", "troops", ""], [" haydut kampı", " bandit camp", ""], ["{1} asker", "{1} troops", "d"], ["%{1} daha", "{1}% more", "d"], [", tekel kurdun", ", you hold a monopoly", ""]])
 	for x in [["Kale", "Castle"], ["Aldrenhal — Pazar", "Aldrenhal — Market"], ["12 gün kaldı", "12 days left"], ["Gün 5: Kral Edric seni yendi.", "Day 5: King Edric beat you."],
-			["Demir, Aldrenhal şehrinde", "In Aldrenhal: Iron"], ["Kale\n12 gün kaldı", "Castle\n12 days left"], ["Kale  ·  30 asker", "Castle  ·  30 troops"], ["KALE", "CASTLE"], ["demir", "iron"],
+			["Demir, Aldrenhal şehrinde", "In Aldrenhal: Iron"], ["Kale\n12 gün kaldı", "Castle\n12 days left"], ["Demir\nAldrenhal — Pazar", "Iron\nAldrenhal — Market"], ["1 gün kaldı", "1 day left"], ["21 gün kaldı", "21 days left"], ["Kale  ·  30 asker", "Castle  ·  30 troops"], ["KALE", "CASTLE"], ["demir", "iron"],
 			["  Kale ", "  Castle "], ["Kale: Demir", "Castle: Iron"], ["%15 daha", "15% more"], ["Kral Edric'in", "King Edric"], ["12 gün kaldı, tekel kurdun", "12 days left, you hold a monopoly"],
-			["123", "123"], ["", ""], ["{1}", "{1}"], ["Bilinmeyen söz", "Bilinmeyen söz"], ["Kayıt yok. 3 gün kaldı", "No save. 3 days left"]]:
+			["123", "123"], ["%100", "100%"], ["Sazlı Geçit haydut kampı", "Sazlı Geçit bandit camp"], ["12 gün kaldı   30 asker", "12 days left   30 troops"], ["", ""], ["{1}", "{1}"], ["Bilinmeyen söz", "Bilinmeyen söz"], ["Kayıt yok. 3 gün kaldı", "No save. 3 days left"]]:
 		denetle(c.cevir(x[0]) == x[1], "motor: %s → %s" % [x[0], c.cevir(x[0])])
 
 func _ready() -> void:
@@ -76,6 +80,17 @@ func _ready() -> void:
 	denetle(Ayarlar.dil == "tr" and tr("Pazar") == "Pazar", "başta Türkçe")
 	Ayarlar.ata("dil", "en")
 	denetle(Ceviri.ingilizce(), "İngilizceye geçer")
+	# Hız: yükleme ve önbellekte olmayan yeni metin (sunucu; telefonda birkaç kat sürer)
+	var t0 := Time.get_ticks_usec()
+	Ceviri.new()._yukle()
+	var yuk := (Time.get_ticks_usec() - t0) / 1000.0
+	Ceviri._tek.cevir("Gün 1: Lord Aldwyn, Çöl akıncıları ordusunu yendi.")
+	t0 = Time.get_ticks_usec()
+	for i in 200:
+		Ceviri._tek.cevir("Gün %d: Lord Aldwyn, Çöl akıncıları ordusunu yendi." % (i + 100))
+	var tek := (Time.get_ticks_usec() - t0) / 200000.0
+	print("HIZ yükleme %.0f ms · yeni metin %.2f ms" % [yuk, tek])
+	denetle(yuk < 1500.0 and tek < 4.0, "çeviri hızı")
 	K.yuva = 902182
 	K.yeni_oyun("lord", 0, false)
 	K.altin = 50000
@@ -135,6 +150,10 @@ func _ready() -> void:
 	if "dok" in OS.get_cmdline_user_args():
 		for e in _eksik:
 			print("EKSİK\t", JSON.stringify(e), "\t", _eksik[e])
+	if "dok" in OS.get_cmdline_user_args():
+		for x in _toplam:
+			if not Ceviri._tek._tam.has(x) and Ceviri.y(x) != x:
+				print("ÇİFT\t", JSON.stringify(x), "\t", JSON.stringify(Ceviri.y(x)))
 	var oran := 1.0 - float(_eksik.size()) / maxf(1.0, _toplam.size())
 	print("KAPSAM %d metin · eksik parça %d · %%%.1f" % [_toplam.size(), _eksik.size(), oran * 100.0])
 	denetle(oran > 0.97, "çeviri kapsamı %%%.1f" % (oran * 100.0))
