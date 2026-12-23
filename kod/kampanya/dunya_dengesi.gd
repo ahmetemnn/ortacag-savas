@@ -21,6 +21,8 @@ static func dogrula(v) -> Dictionary:
 				for k in v[a]:
 					if k is int and k >= 0 and k < Kampanya.KRALLIKLAR.size() and v[a][k] is int:
 						d[a][k] = clampi(v[a][k], 0, Kampanya.gun())
+		if v.get("toparlan") is int:
+			d["toparlan"] = mini(v["toparlan"], Kampanya.gun())
 	return d
 
 static func kaleler(k: int) -> Array:

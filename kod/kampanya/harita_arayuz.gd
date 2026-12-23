@@ -2732,7 +2732,12 @@ func _krallik_gorusme(k: int, lord: Dictionary) -> void:
 				metin += "\n\nBu krallığın lordusun. Savaş ve barışa kral karar verir."
 				if topraklar > 0:
 					metin += "\nAyrılırsan %d yerleşiminle kendi krallığını kurarsın ama onlarla savaşa girersin." % topraklar
-				dugmeler.append(["Krallıktan ayrıl", func(): islem.call(K.ayril(), "Krallıktan ayrıldın.")])
+				var tac: String = K.tac_engeli()
+				if tac != "":
+					metin += "\n" + tac
+					dugmeler.append(["Topraklarını bırakıp ayrıl", func(): islem.call(K.ayril(true), "Topraklarını krala bıraktın ve ayrıldın.")])
+				else:
+					dugmeler.append(["Krallıktan ayrıl", func(): islem.call(K.ayril(), "Krallıktan ayrıldın.")])
 			else:
 				metin += "\n\nSen %s lordusun; diplomasiyi kralın yürütür." % K.kr(K.oyuncu_krallik)["ad"]
 		"kral":

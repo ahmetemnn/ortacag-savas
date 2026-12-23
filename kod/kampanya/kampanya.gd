@@ -1839,11 +1839,16 @@ func yenilgi_uygula(d: Dictionary) -> String:
 		o["konum"] = en["konum"] + Vector2(3, 3)
 	o["yol"] = PackedVector2Array()
 	moral = maxf(0.0, moral - 15.0)
+	var kalan := toplam(o["birlik"])
+	Toparlanma.mesaj = ""
+	Toparlanma.yenilgide = true
 	saat_ekle(24.0)
+	Toparlanma.yenilgide = false
+	var donen := "\n\n" + Toparlanma.mesaj if Toparlanma.mesaj != "" else ""
 	Aile.yenilgi()
 	haber("Gün %d: %s seni yendi." % [gun(), d["ad"]])
 	return "YENİLGİ. %s seni yendi.\nOrdunun çoğu dağıldı (%d → %d asker, %d yaralı), %d altın kaybettin.%s\nYaralı halde %s yakınlarına çekildin; bir gün geçti." % [
-		d["ad"], once, toplam(o["birlik"]), yarali, kayip_altin, ("\nYükünün yarısı yağmalandı (~%d altınlık mal)." % kayip_mal) if kayip_mal > 0 else "", en.get("ad", "güvenli bir yer")] + Kanun.yenildin(d)
+		d["ad"], once, kalan, yarali, kayip_altin, ("\nYükünün yarısı yağmalandı (~%d altınlık mal)." % kayip_mal) if kayip_mal > 0 else "", en.get("ad", "güvenli bir yer")] + Kanun.yenildin(d) + donen
 
 
 # ---------------------------------------------------------------- ekonomi: asker, kademe, maaş, yiyecek
@@ -2239,6 +2244,7 @@ func _gun_gecti() -> void:
 	Yoldas.gunluk()
 	Maliye.gunluk()
 	Zafer.gunluk()
+	Toparlanma.gunluk()
 	if not ogun[0]:
 		Yoldas.oldu("aclik")
 		haber("Gün %d: Yiyecek bitti! Askerlerin aç." % gun())
@@ -2391,6 +2397,7 @@ func kusatma_kazanildi(y: Dictionary, teslim := false) -> String:
 		krallik_kur((klan_adi() if klan_adi() != "" else y["ad"]) + " Beyliği")
 	if statu == "vasal" or statu == "kral":
 		Hafiza.toprak_dustu(y["sahip"])
+		var dolu := statu == "vasal" and oyuncu_krallik < KRALLIKLAR.size() and yerlesimler.filter(func(v): return v["sahip"] == "Sen").size() >= vasal_payi()
 		y["krallik"] = oyuncu_krallik
 		y["sahip"] = "Sen"
 		y["garnizon"] = krallik_birligi(oyuncu_krallik, 8)
@@ -2398,6 +2405,10 @@ func kusatma_kazanildi(y: Dictionary, teslim := false) -> String:
 		y["refah"] = refah(y) * 0.8
 		Yapi.fethedildi(y)
 		haber("Gün %d: %s ele geçirdin! Artık %s krallığının." % [gun(), Turkce.ek(y["ad"], "i"), kr(oyuncu_krallik)["ad"]])
+		if dolu:
+			var devir := _vasal_devri(y)
+			if devir != "":
+				return ("TESLİM!" if teslim else "ZAFER!") + " %s düştü (%s → %s)." % [y["ad"], eski, kr(oyuncu_krallik)["ad"]] + "\nGanimet: %d altın.\n" % ganimet + devir
 		return ("TESLİM!" if teslim else "ZAFER!") + " %s artık senin (%s → %s).\nGanimet: %d altın. Her gün gelir getirecek." % [y["ad"], eski, kr(oyuncu_krallik)["ad"], ganimet]
 	y["garnizon"] = krallik_birligi(y["krallik"], 4)
 	y.erase("garnizon_kadro")
@@ -2958,6 +2969,7 @@ const Demirci := preload("res://kod/kampanya/demirci.gd")
 const Kamp := preload("res://kod/kampanya/kamp.gd")
 const Tarihce := preload("res://kod/kampanya/tarihce.gd")
 const DunyaDengesi := preload("res://kod/kampanya/dunya_dengesi.gd")
+const Toparlanma := preload("res://kod/kampanya/toparlanma.gd")
 const Zafer := preload("res://kod/kampanya/zafer.gd")
 const Imparatorluk := preload("res://kod/kampanya/imparatorluk.gd")
 const Kanun := preload("res://kod/kampanya/kanun.gd")
@@ -3485,9 +3497,48 @@ func vasal_ol(k: int) -> String:
 	haber("Gün %d: %s krallığına biat ettin. Artık onun lordusun." % [gun(), kr(k)["ad"]])
 	return ""
 
+## 1.1: vasallıktan taca geçmek hazırlık ister; aceleyle ilan edilen krallık bir ayda çöküyordu.
+const TAC_UN := 120
+const TAC_ALTIN := 1500
+const TAC_ASKER := 40
+
+func tac_engeli() -> String:
+	if statu != "vasal" or oyuncu_krallik >= KRALLIKLAR.size() or yikik.has(oyuncu_krallik) or not yerlesimler.any(func(y): return y["sahip"] == "Sen"):
+		return ""
+	var n := toplam(oyuncu()["birlik"])
+	if un >= TAC_UN and altin >= TAC_ALTIN and n >= TAC_ASKER:
+		return ""
+	return "Kendi krallığını ilan etmek için %d ün, %d altın ve %d asker gerekir (şu an %d ün, %d altın, %d asker). Para harcanmaz, ayakta kalacağını gösterir." % [TAC_UN, TAC_ALTIN, TAC_ASKER, un, altin, n]
+
+## Vasalın payı: ünü arttıkça krallığın ona bırakacağı yerleşim sayısı artar
+func vasal_payi() -> int:
+	return 2 + un / 75
+
+## Payı dolan vasalın aldığı yer krallığın en az topraklı lorduna geçer
+func _vasal_devri(y: Dictionary) -> String:
+	var sahip := {}
+	for v in yerlesimler:
+		if v["krallik"] == oyuncu_krallik:
+			sahip[v["sahip"]] = int(sahip.get(v["sahip"], 0)) + 1
+	var en: Dictionary = {}
+	for o in ordular:
+		if o["tur"] == "lord" and o["krallik"] == oyuncu_krallik and not o.get("esir", false):
+			if en.is_empty() or int(sahip.get(o["ad"], 0)) < int(sahip.get(en["ad"], 0)):
+				en = o
+	if en.is_empty():
+		return ""
+	y["sahip"] = en["ad"]
+	var odul := 500 if y["tur"] == "sehir" else 350
+	Maliye.kalem = "savas"
+	altin += odul
+	iliski_degistir(oyuncu_krallik, 6)
+	return "Kral payları böldü: %s artık %s adına yönetilecek. Sana %d altın ve krallığın minneti kaldı. Ünün arttıkça sana bırakılan yer sayısı artar (şimdi %d)." % [y["ad"], en["ad"], odul, vasal_payi()]
+
 ## Sözleşme ya da biattan ayrıl. Toprakların varsa onlarla kendi krallığını kurarsın.
-func ayril() -> String:
+func ayril(birak := false) -> String:
 	var k := oyuncu_krallik
+	if statu == "vasal" and not birak and tac_engeli() != "":
+		return tac_engeli()
 	if statu == "parali":
 		Kanun.parali_ayrildi()
 		statu = "bagimsiz"
@@ -3498,6 +3549,14 @@ func ayril() -> String:
 		return "Bağlı olduğun bir krallık yok."
 	var topraklar := yerlesimler.filter(func(y): return y["sahip"] == "Sen")
 	iliski_degistir(k, -40)
+	if birak:
+		for y in topraklar:
+			y.erase("vergi")
+			y.erase("insaat")
+			y.erase("kent")
+			Halk.temizle(y)
+			y["sahip"] = IcSavas.hukumdar(k)
+		topraklar = []
 	if topraklar.is_empty():
 		statu = "bagimsiz"
 		oyuncu_krallik = -1

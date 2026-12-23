@@ -26,6 +26,7 @@ var _tehdit_karar := false
 var _tehdit_sure := 0.0
 var birlik: Birlik
 var yuva := 0
+static var tutma_yaricapi := 6.0
 
 var durt_tercihi := 0.0
 ## OC-0030 · Yol düzeltmesi (testler kapatıp eski davranışla karşılaştırır).
@@ -158,7 +159,8 @@ func _physics_process(delta: float) -> void:
 		else:
 			# Saf düzeni: yalnızca yuvanın yakınındaki düşmanla dövüş.
 			var yuva_k := birlik.yuva_konumu(yuva)
-			var yaricap := 6.0 if birlik.emir == Birlik.Emir.ILERLE else 4.0
+			# Tutan saf komşusuna yardım eder ama hattı bırakmaz
+			var yaricap := 6.0 if birlik.emir == Birlik.Emir.ILERLE else tutma_yaricapi
 			_hedef_sayac -= delta
 			if _hedef_sayac <= 0.0 or _hedef == null or not _hedef.savasiyor() \
 					or _hedef.govde.global_position.distance_to(yuva_k) > yaricap + 2.5:
@@ -188,6 +190,9 @@ func _physics_process(delta: float) -> void:
 					yon = Vector3.ZERO  # tek tek atlama, arkadaşlarını bekle
 				_yuz(yon, delta)
 
+	var tutuyor := not savasci.kaciyor and birlik != null and birlik.emir == Birlik.Emir.TUT and not birlik.kanat \
+			and Vector2(velocity.x, velocity.z).length_squared() < 2.6
+	savasci.durus(tutuyor, not tutuyor and not savasci.kaciyor and geri == Vector3.ZERO and yon.length_squared() > 0.6 and savasci.durum == Savasci.Durum.BOSTA and h > 2.6, delta)
 	yon += _ayrilma()
 	yon = yon.limit_length(1.0)
 	if savasci.durum != Savasci.Durum.BOSTA:

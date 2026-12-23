@@ -64,7 +64,7 @@ func _ready() -> void:
 			s.emir_ver(Birlik.Emir.TUT)
 		s.dusman_birlikleri[0].uyeler[0].global_position = b.uyeler[0].global_position + Vector3(0, 0, -5)
 		s._emirsiz_karsilik()
-		denetle(b.emir == (Birlik.Emir.TUT if elle else Birlik.Emir.SALDIR), "elle Tut ve seçilen mevzi bozulmaz" if elle else "emirsiz birlik karşılık verir")
+		denetle(b.emir == Birlik.Emir.TUT and b.duzen == (Birlik.Duzen.SAF if elle else Birlik.Duzen.KALKAN_DUVARI), "elle Tut ve seçilen mevzi bozulmaz" if elle else "emirsiz piyade duvar kurar")
 		s.set_process(true)
 	# Haritadaki sis: pozlama artsa da hiçbir saatte gündüzden parlak görünmez
 	for kat in [1.0, 1.5, 2.0, 2.8, 3.6, 4.0]:

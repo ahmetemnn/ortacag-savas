@@ -33,3 +33,8 @@ Fiziksel cihazda kanat ve koruma emirleri henüz doğrulanmadı. [Kontrol adıml
 - `_kure` yarım kürede yüksekliği iki kat veriyordu; miğferler yumurta gibi uzuyordu.
 - Harita gecesi neredeyse siyahtı.
 - Başlangıçtaki "Tut" emrinde kalan birlikler eşit savaşların hepsini kaybediyordu.
+
+### 1.1.0 incelemesi (yayından önce düzeltildi, `tempo_test`)
+- Düşman, çarpışma başlamışken ya da hücum iptal edilmişken de saf tutuyordu; savaş içinde zorluk değişince saf hiç açılmıyordu.
+- Kasaya ve garnizona saklanan para ve asker sayılmadığı için kral bütün savaşlarını bedava bitirebiliyordu.
+- Yenilgi raporu, o gün dönen askerleri kayıptan düşüyordu.
