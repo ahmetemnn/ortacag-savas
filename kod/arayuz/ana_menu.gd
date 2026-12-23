@@ -201,7 +201,7 @@ func _arayuz() -> void:
 	_baslik = Label.new()
 	_baslik.text = "ORTAÇAĞ SAVAŞ"
 	_baslik.add_theme_font_override("font", Tema.baslik_fontu())
-	_baslik.add_theme_font_size_override("font_size", int(_u * 0.95))
+	_baslik.add_theme_font_size_override("font_size", Tema.boy(_u * 0.95))
 	_baslik.add_theme_color_override("font_color", Tema.ALTIN_ACIK)
 	_baslik.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	_baslik.add_theme_constant_override("outline_size", int(_u * 0.1))
@@ -218,7 +218,7 @@ func _arayuz() -> void:
 	_sol.add_child(_icerik)
 	var surum := Label.new()
 	surum.text = "Sürüm " + AnaSahne.SURUM
-	surum.add_theme_font_size_override("font_size", int(_u * 0.22))
+	surum.add_theme_font_size_override("font_size", Tema.boy(_u * 0.22))
 	surum.add_theme_color_override("font_color", Color(0.85, 0.78, 0.62, 0.7))
 	surum.position = Vector2(pay.x + _u * 0.9, b.y - pay.z - _u * 0.55)
 	kok.add_child(surum)
@@ -236,7 +236,7 @@ func _dugme(metin: String, alt: String, eylem: Callable, etkin := true) -> Butto
 	b.focus_mode = Control.FOCUS_NONE
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.add_theme_font_override("font", Tema.baslik_fontu())
-	b.add_theme_font_size_override("font_size", int(_u * (0.34 if alt == "" else 0.3)))
+	b.add_theme_font_size_override("font_size", Tema.boy(_u * (0.34 if alt == "" else 0.3)))
 	b.custom_minimum_size = Vector2(_u * 5.6, _u * (0.78 if alt == "" else 1.0))
 	b.disabled = not etkin
 	b.pressed.connect(eylem)
@@ -248,7 +248,7 @@ func _aciklama(metin: String) -> void:
 	l.text = metin
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(_u * 5.6, 0)
-	l.add_theme_font_size_override("font_size", int(_u * 0.27))
+	l.add_theme_font_size_override("font_size", Tema.boy(_u * 0.27))
 	l.add_theme_color_override("font_color", Color(0.93, 0.88, 0.76))
 	_icerik.add_child(l)
 
@@ -261,7 +261,7 @@ func _ana_sayfa() -> void:
 	_dugme("Yeni kampanya", "", _yeni_sayfa)
 	_dugme("Kampanya yükle", "", _yukle_sayfa)
 	_dugme("Özel savaş", "", _ozel_sayfa)
-	_dugme("Eğitim", "Hareket, savunma ve saldırı", func():
+	_dugme("Eğitim", "Adım adım savaş dersi", func():
 		AnaSahne.mod = "egitim"
 		get_tree().change_scene_to_file("res://sahneler/ana.tscn"))
 	_dugme("Hızlı savaş", "", func():
@@ -380,7 +380,7 @@ func _ozel_sayfa() -> void:
 		l.text = "%d asker" % int(_ozel[taraf + "_sayi"])
 		l.custom_minimum_size = Vector2(_u * 1.6, 0)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.add_theme_font_size_override("font_size", int(_u * 0.28))
+		l.add_theme_font_size_override("font_size", Tema.boy(_u * 0.28))
 		satir.add_child(l)
 		satir.add_child(_ozel_dugme("+", func(): _ozel[taraf + "_sayi"] = ozel_adim(int(_ozel[taraf + "_sayi"]), true)))
 		var g2 := _ozel_izgara(v, 4)
@@ -398,7 +398,7 @@ func _ozel_sayfa() -> void:
 	not_.text = "Aynı anda en çok %d asker savaşır (Ayarlar, sahadaki asker). Büyük ordular oranla küçülür. Kamptan gelen takviyelerle savaşa toplam en çok %d asker katılır." % [roundi(45.0 * Ayarlar.asker_sayisi), roundi(135.0 * Ayarlar.asker_sayisi)]
 	not_.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	not_.custom_minimum_size = Vector2(_u * 6, 0)
-	not_.add_theme_font_size_override("font_size", int(_u * 0.2))
+	not_.add_theme_font_size_override("font_size", Tema.boy(_u * 0.2))
 	not_.add_theme_color_override("font_color", Color(0.8, 0.75, 0.65))
 	v.add_child(not_)
 
@@ -424,7 +424,7 @@ func _ozel_baslik(v: Control, metin: String) -> void:
 	var l := Label.new()
 	l.text = metin
 	l.add_theme_font_override("font", Tema.baslik_fontu())
-	l.add_theme_font_size_override("font_size", int(_u * 0.28))
+	l.add_theme_font_size_override("font_size", Tema.boy(_u * 0.28))
 	l.add_theme_color_override("font_color", Tema.ALTIN_ACIK)
 	v.add_child(l)
 
@@ -450,7 +450,7 @@ func _ozel_secenek(g: Control, metin: String, secili: bool, eylem: Callable, zem
 	var b := _ozel_dugme(metin, eylem)
 	b.custom_minimum_size = Vector2(_u * 1.75, _u * 0.55)
 	b.add_theme_font_override("font", Tema.govde_fontu())
-	b.add_theme_font_size_override("font_size", int(_u * 0.21))
+	b.add_theme_font_size_override("font_size", Tema.boy(_u * 0.21))
 	b.clip_text = true
 	if zemin.a > 0.0 or secili:
 		var st := StyleBoxFlat.new()

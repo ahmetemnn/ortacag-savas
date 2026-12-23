@@ -76,14 +76,14 @@ static func _kart(a, ebeveyn: Control, simge: Control, ad: String, alt: String, 
 	var l := Label.new()
 	l.text = ad
 	l.add_theme_font_override("font", Tema.baslik_fontu())
-	l.add_theme_font_size_override("font_size", int(u * 0.32))
+	l.add_theme_font_size_override("font_size", Tema.boy(u * 0.32))
 	l.add_theme_color_override("font_color", Tema.ALTIN_ACIK)
 	v.add_child(l)
 	if alt != "":
 		var l2 := Label.new()
 		l2.text = alt
 		l2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l2.add_theme_font_size_override("font_size", int(u * 0.25))
+		l2.add_theme_font_size_override("font_size", Tema.boy(u * 0.25))
 		l2.add_theme_color_override("font_color", Tema.SOLUK)
 		v.add_child(l2)
 	if not dugmeler.is_empty():
@@ -96,7 +96,7 @@ static func _kart(a, ebeveyn: Control, simge: Control, ad: String, alt: String, 
 			b.text = d[0]
 			b.focus_mode = Control.FOCUS_NONE
 			b.custom_minimum_size = Vector2(u * 2.6, u * 0.55)
-			b.add_theme_font_size_override("font_size", int(u * 0.24))
+			b.add_theme_font_size_override("font_size", Tema.boy(u * 0.24))
 			b.pressed.connect(d[1])
 			dv.add_child(b)
 	return v
@@ -105,7 +105,7 @@ static func _kucuk(a, v: VBoxContainer, metin: String, renk := Tema.YAZI) -> voi
 	var l := Label.new()
 	l.text = metin
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.add_theme_font_size_override("font_size", int(a.u * 0.25))
+	l.add_theme_font_size_override("font_size", Tema.boy(a.u * 0.25))
 	l.add_theme_color_override("font_color", renk)
 	v.add_child(l)
 
@@ -376,14 +376,14 @@ static func _gelir(a, sayfa: VBoxContainer) -> void:
 		var l := Label.new()
 		l.text = z[0]
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.add_theme_font_size_override("font_size", int(u * 0.24))
+		l.add_theme_font_size_override("font_size", Tema.boy(u * 0.24))
 		l.add_theme_color_override("font_color", Tema.SOLUK)
 		v.add_child(l)
 		var d := Label.new()
 		d.text = z[1]
 		d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		d.add_theme_font_override("font", Tema.baslik_fontu())
-		d.add_theme_font_size_override("font_size", int(u * 0.45))
+		d.add_theme_font_size_override("font_size", Tema.boy(u * 0.45))
 		d.add_theme_color_override("font_color", z[2])
 		v.add_child(d)
 	if net < 0 and K.altin < -net * 5:
@@ -494,7 +494,7 @@ static func _cubuk_satir(a, sayfa: VBoxContainer, ad: String, deger: int, en: in
 	l.text = ad
 	l.custom_minimum_size.x = u * 5.0
 	l.clip_text = true
-	l.add_theme_font_size_override("font_size", int(u * 0.26))
+	l.add_theme_font_size_override("font_size", Tema.boy(u * 0.26))
 	h.add_child(l)
 	var cub := ColorRect.new()
 	cub.color = renk.darkened(0.15)
@@ -503,7 +503,7 @@ static func _cubuk_satir(a, sayfa: VBoxContainer, ad: String, deger: int, en: in
 	h.add_child(cub)
 	var d := Label.new()
 	d.text = "%+d" % deger
-	d.add_theme_font_size_override("font_size", int(u * 0.26))
+	d.add_theme_font_size_override("font_size", Tema.boy(u * 0.26))
 	d.add_theme_color_override("font_color", renk)
 	h.add_child(d)
 

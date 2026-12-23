@@ -27,20 +27,41 @@ var muttefik_becerisi := 0.45
 var kurulum := {}
 var ders := 0
 var ders_baslangic := Vector3.ZERO
+var ders_aci := 0.0  # bu adımda dönülen toplam açı
+var ders_son_aci := 0.0
+var ders_yon := -1  # ilk vuruşun yönü
 
 func ders_metni() -> String:
-	return ["1/4 · İki metre yürü", "2/4 · Blok tuşunu basılı tut", "3/4 · Saldırı tuşunu tutup bırak", "4/4 · Rakibe isabet ettir", "Talim tamam · Düelloyu kazan"][ders]
+	return Talim.metin(ders, Dokunmatik.ornek != null and Dokunmatik.ornek.dokunmatik_mi())
 
 func _ders_ilerle() -> void:
-	if not savasiyor() or ders >= 4:
+	if not savasiyor() or ders >= Talim.SON:
 		return
 	ders += 1
 	Ses.cal_2d("celik", -12.0)
-	if ders == 3:
+	if Talim.kimlik(ders) == "isabet":
 		for b in dusman_birlikleri:
 			b.emir_ver(Birlik.Emir.SALDIR)
 			for a in b.uyeler:
 				a.set_physics_process(true)
+
+func _ders_durumu(d: int) -> void:
+	var sv := oyuncu.savasci
+	var vurdu: bool = d == Savasci.Durum.VURUS and not sv.tekmeliyor
+	match Talim.kimlik(ders):
+		"blok":
+			if d == Savasci.Durum.BLOK:
+				_ders_ilerle()
+		"vur":
+			if vurdu:
+				ders_yon = sv.yon
+				_ders_ilerle()
+		"yon":
+			if vurdu and sv.yon != ders_yon:
+				_ders_ilerle()
+		"tekme":
+			if sv.tekmeliyor:
+				_ders_ilerle()
 
 ## Sahaya çıkan asker sayıları [müttefik, düşman] (oyuncu hariç)
 var uretilen := [0, 0]
@@ -225,11 +246,9 @@ func baslat() -> void:
 		ders_baslangic = oyuncu.global_position
 		oyuncu.savasci.azami_can *= 1.5
 		oyuncu.savasci.can = oyuncu.savasci.azami_can
-		oyuncu.savasci.durum_degisti.connect(func(d):
-			if (ders == 1 and d == Savasci.Durum.BLOK) or (ders == 2 and d == Savasci.Durum.VURUS):
-				_ders_ilerle())
+		oyuncu.savasci.durum_degisti.connect(_ders_durumu)
 		oyuncu.savasci.isabet_etti.connect(func(_hedef, _miktar):
-			if ders == 3:
+			if Talim.kimlik(ders) == "isabet":
 				_ders_ilerle())
 		for b in dusman_birlikleri:
 			b.emir_ver(Birlik.Emir.TUT)
@@ -1946,10 +1965,17 @@ func _process(delta: float) -> void:
 				Ses.savas_ugultusu(true)
 				Ses.ortam_muzik("", "savas" if not kurulum.get("egitim", false) else "sakin")
 		Evre.SAVAS:
-			if kurulum.get("egitim", false) and ders == 0:
+			if kurulum.get("egitim", false) and ders < 2:
 				var fark := oyuncu.global_position - ders_baslangic
-				if Vector2(fark.x, fark.z).length() >= 2.0:
+				if ders == 0 and Vector2(fark.x, fark.z).length() >= 2.0:
+					ders_aci = 0.0
+					ders_son_aci = oyuncu.global_rotation.y
 					_ders_ilerle()
+				elif ders == 1:
+					ders_aci += absf(angle_difference(ders_son_aci, oyuncu.global_rotation.y))
+					ders_son_aci = oyuncu.global_rotation.y
+					if ders_aci >= Talim.BAKIS_ACISI:
+						_ders_ilerle()
 			_say()
 			_takviye_tik(delta)
 			if kurulum.get("kusatma", false) and Dunya.araclar.is_empty() and is_instance_valid(Dunya.batarya) and Dunya.batarya.ilerle(delta):

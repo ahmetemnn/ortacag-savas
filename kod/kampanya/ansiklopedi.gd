@@ -217,7 +217,7 @@ static func _grup(liste: VBoxContainer, metin: String, u: float) -> void:
 	var l := Label.new()
 	l.text = Turkce.buyuk(metin)
 	l.add_theme_font_override("font", Tema.baslik_fontu())
-	l.add_theme_font_size_override("font_size", int(u * 0.24))
+	l.add_theme_font_size_override("font_size", Tema.boy(u * 0.24))
 	l.add_theme_color_override("font_color", Tema.ALTIN)
 	liste.add_child(l)
 
@@ -247,14 +247,14 @@ static func _oge(a, liste: VBoxContainer, simge: Control, ad: String, alt: Strin
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.clip_text = true
-	l.add_theme_font_size_override("font_size", int(u * 0.27))
+	l.add_theme_font_size_override("font_size", Tema.boy(u * 0.27))
 	l.add_theme_color_override("font_color", Tema.ALTIN_ACIK if secili else Tema.YAZI)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(l)
 	var l2 := Label.new()
 	l2.text = alt
 	l2.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l2.add_theme_font_size_override("font_size", int(u * 0.21))
+	l2.add_theme_font_size_override("font_size", Tema.boy(u * 0.21))
 	l2.add_theme_color_override("font_color", Tema.SOLUK)
 	l2.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(l2)
@@ -277,7 +277,7 @@ static func _ust(a, sayfa: VBoxContainer, simge: Control, baslik: String, alt: S
 	var l := Label.new()
 	l.text = alt
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.add_theme_font_size_override("font_size", int(u * 0.27))
+	l.add_theme_font_size_override("font_size", Tema.boy(u * 0.27))
 	l.add_theme_color_override("font_color", alt_renk)
 	v.add_child(l)
 	var ay := Tema.ayrac(u)
@@ -288,7 +288,7 @@ static func _bolum(a, sayfa: VBoxContainer, metin: String) -> void:
 	var l := Label.new()
 	l.text = Turkce.buyuk(metin)
 	l.add_theme_font_override("font", Tema.baslik_fontu())
-	l.add_theme_font_size_override("font_size", int(u * 0.27))
+	l.add_theme_font_size_override("font_size", Tema.boy(u * 0.27))
 	l.add_theme_color_override("font_color", Tema.ALTIN)
 	var m := MarginContainer.new()
 	m.add_theme_constant_override("margin_top", int(u * 0.15))
@@ -306,7 +306,7 @@ static func _satir(a, sayfa: Control, simge: String, ad: String, deger: String, 
 	var l := Label.new()
 	l.text = ad
 	l.custom_minimum_size.x = u * 3.0
-	l.add_theme_font_size_override("font_size", int(u * 0.27))
+	l.add_theme_font_size_override("font_size", Tema.boy(u * 0.27))
 	l.add_theme_color_override("font_color", Tema.SOLUK)
 	h.add_child(l)
 	if git_sekme != "":
@@ -316,7 +316,7 @@ static func _satir(a, sayfa: Control, simge: String, ad: String, deger: String, 
 		b.focus_mode = Control.FOCUS_NONE
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.add_theme_font_override("font", Tema.kalin_font())
-		b.add_theme_font_size_override("font_size", int(u * 0.28))
+		b.add_theme_font_size_override("font_size", Tema.boy(u * 0.28))
 		b.add_theme_color_override("font_color", Tema.ALTIN_ACIK)
 		b.add_theme_color_override("font_hover_color", Color.WHITE)
 		b.pressed.connect(func(): git(a, git_sekme, anahtar))
@@ -326,7 +326,7 @@ static func _satir(a, sayfa: Control, simge: String, ad: String, deger: String, 
 		d.text = deger
 		d.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		d.add_theme_font_size_override("font_size", int(u * 0.28))
+		d.add_theme_font_size_override("font_size", Tema.boy(u * 0.28))
 		d.add_theme_color_override("font_color", renk)
 		h.add_child(d)
 
@@ -349,7 +349,7 @@ static func _baglantilar(a, sayfa: VBoxContainer, ogeler: Array) -> void:
 		b.expand_icon = true
 		b.add_theme_constant_override("icon_max_width", int(u * 0.32))
 		b.add_theme_font_override("font", Tema.govde_fontu())
-		b.add_theme_font_size_override("font_size", int(u * 0.25))
+		b.add_theme_font_size_override("font_size", Tema.boy(u * 0.25))
 		b.focus_mode = Control.FOCUS_NONE
 		b.custom_minimum_size.y = u * 0.55
 		b.pressed.connect(func(): git(a, o[2], o[3]))
@@ -359,7 +359,7 @@ static func _metin(a, sayfa: VBoxContainer, m: String) -> void:
 	var l := Label.new()
 	l.text = m
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.add_theme_font_size_override("font_size", int(a.u * 0.27))
+	l.add_theme_font_size_override("font_size", Tema.boy(a.u * 0.27))
 	l.add_theme_color_override("font_color", Tema.YAZI)
 	sayfa.add_child(l)
 

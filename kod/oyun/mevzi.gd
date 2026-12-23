@@ -4,8 +4,10 @@ extends RefCounted
 const ALAN := Rect2(-42, -30, 84, 66)
 const BOLGE := Rect2(-39, 5, 78, 29)
 const ALTIN := Color("ffcf76")
-const MAVI := Color("74c4ff")
-const KIZIL := Color("fa8374")
+static var MAVI: Color:
+	get: return Tema.harita_rengi(true)
+static var KIZIL: Color:
+	get: return Tema.harita_rengi(false)
 var hedefler: Array[Vector2] = []
 var secim := 0
 var uyari := ""

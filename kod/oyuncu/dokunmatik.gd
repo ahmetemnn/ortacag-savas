@@ -361,7 +361,7 @@ func _dokunus(e: InputEventScreenTouch) -> void:
 			saldiri_basildi = true; saldiri_tutuluyor = true; saldiri_kaydirma = Vector2.ZERO
 		elif _blok < 0 and blok_alani().grow(birim() * 0.15).has_point(p):
 			_blok = e.index; _blok_bas = p
-			blok_tutuluyor = true; blok_kaydirma = Vector2.ZERO
+			blok_tutuluyor = not (Ayarlar.blok_kilit and blok_tutuluyor); blok_kaydirma = Vector2.ZERO
 		elif _joy < 0 and joy_bolgesinde(p):
 			_joy = e.index; joy_merkez = p; joy_topuz = p; joy_aktif = true
 		elif _bak < 0:
@@ -376,7 +376,9 @@ func _dokunus(e: InputEventScreenTouch) -> void:
 				saldiri_basildi = false
 				saldiri_kaydirma = Vector2.ZERO
 		elif e.index == _blok:
-			_blok = -1; blok_tutuluyor = false
+			_blok = -1
+			if not Ayarlar.blok_kilit:
+				blok_tutuluyor = false
 		elif e.index == _joy:
 			_joy = -1; joy_aktif = false; hareket = Vector2.ZERO
 		elif e.index == _bak:

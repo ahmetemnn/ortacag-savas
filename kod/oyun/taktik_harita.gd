@@ -5,8 +5,10 @@ extends RefCounted
 const ALAN := Rect2(-42, -39, 84, 78)
 ## Kampanya kuşatmasında harita iç avluyu da gösterir.
 var alan := ALAN if not Dunya.ic_duzen else Rect2(-42, -60, 84, 99)
-const MAVI := Color("74c4ff")
-const KIZIL := Color("fa8374")
+static var MAVI: Color:
+	get: return Tema.harita_rengi(true)
+static var KIZIL: Color:
+	get: return Tema.harita_rengi(false)
 const ALTIN := Color("ffcf76")
 var harita := Rect2()
 var panel := Rect2()

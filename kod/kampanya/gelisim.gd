@@ -19,7 +19,7 @@ static func ac(a) -> void:
 	var sl := Label.new()
 	sl.text = "Seviye %d" % K.seviye
 	sl.add_theme_font_override("font", Tema.baslik_fontu())
-	sl.add_theme_font_size_override("font_size", int(u * 0.34))
+	sl.add_theme_font_size_override("font_size", Tema.boy(u * 0.34))
 	sl.add_theme_color_override("font_color", Tema.ALTIN_ACIK)
 	ust.add_child(sl)
 	var tb := ProgressBar.new()
@@ -33,7 +33,7 @@ static func ac(a) -> void:
 	for z in [["Özellik puanı", K.ozellik_puan], ["Odak puanı", K.odak_puan]]:
 		var l := Label.new()
 		l.text = "%s: %d" % z
-		l.add_theme_font_size_override("font_size", int(u * 0.28))
+		l.add_theme_font_size_override("font_size", Tema.boy(u * 0.28))
 		l.add_theme_color_override("font_color", Tema.YESIL if int(z[1]) > 0 else Tema.SOLUK)
 		ust.add_child(l)
 	var iki := HBoxContainer.new()
@@ -101,13 +101,13 @@ static func _ozellik_karti(a, g: GridContainer, o: String) -> void:
 	ad.text = Turkce.buyuk(K.OZELLIKLER[o][0])
 	ad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ad.add_theme_font_override("font", Tema.baslik_fontu())
-	ad.add_theme_font_size_override("font_size", int(u * 0.27))
+	ad.add_theme_font_size_override("font_size", Tema.boy(u * 0.27))
 	ad.add_theme_color_override("font_color", Tema.ALTIN)
 	h.add_child(ad)
 	var dg := Label.new()
 	dg.text = str(K.ozellik_al(o))
 	dg.add_theme_font_override("font", Tema.baslik_fontu())
-	dg.add_theme_font_size_override("font_size", int(u * 0.36))
+	dg.add_theme_font_size_override("font_size", Tema.boy(u * 0.36))
 	dg.add_theme_color_override("font_color", Tema.ALTIN_ACIK)
 	h.add_child(dg)
 	if K.ozellik_puan > 0 and K.ozellik_al(o) < K.OZELLIK_SINIRI:
@@ -122,7 +122,7 @@ static func _ozellik_karti(a, g: GridContainer, o: String) -> void:
 	var ac_l := Label.new()
 	ac_l.text = K.OZELLIKLER[o][1]
 	ac_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ac_l.add_theme_font_size_override("font_size", int(u * 0.2))
+	ac_l.add_theme_font_size_override("font_size", Tema.boy(u * 0.2))
 	ac_l.add_theme_color_override("font_color", Tema.SOLUK)
 	v.add_child(ac_l)
 	for y: String in K.OZELLIKLER[o][2]:
@@ -163,7 +163,7 @@ static func _yetenek_satiri(a, v: VBoxContainer, y: String) -> void:
 	var l := Label.new()
 	l.text = K.YETENEKLER[y][0]
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	l.add_theme_font_size_override("font_size", int(u * 0.23))
+	l.add_theme_font_size_override("font_size", Tema.boy(u * 0.23))
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hh.add_child(l)
 	var bek := 0
@@ -172,7 +172,7 @@ static func _yetenek_satiri(a, v: VBoxContainer, y: String) -> void:
 			bek += 1
 	var d := Label.new()
 	d.text = ("+%d  " % bek if bek > 0 else "") + str(K.yetenek_al(y))
-	d.add_theme_font_size_override("font_size", int(u * 0.24))
+	d.add_theme_font_size_override("font_size", Tema.boy(u * 0.24))
 	d.add_theme_color_override("font_color", Tema.YESIL if bek > 0 else Tema.ALTIN_ACIK)
 	d.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hh.add_child(d)
@@ -207,20 +207,20 @@ static func _yetenek_sayfasi(a, v: VBoxContainer, y: String) -> void:
 	var ac_l := Label.new()
 	ac_l.text = "%s · bağlı özellik: %s\n%s gelişir." % [K.YETENEKLER[y][1], K.OZELLIKLER[K.yetenek_ozelligi(y)][0], K.Beceri.NASIL[y]]
 	ac_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ac_l.add_theme_font_size_override("font_size", int(u * 0.23))
+	ac_l.add_theme_font_size_override("font_size", Tema.boy(u * 0.23))
 	ac_l.add_theme_color_override("font_color", Tema.SOLUK)
 	hv.add_child(ac_l)
 	var et := Label.new()
 	et.text = "Şu anki etkisi: " + K.Beceri.yazi(y)
 	et.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	et.add_theme_font_size_override("font_size", int(u * 0.26))
+	et.add_theme_font_size_override("font_size", Tema.boy(u * 0.26))
 	et.add_theme_color_override("font_color", Tema.YESIL if K.yetenek_al(y) > 0 else Tema.SOLUK)
 	v.add_child(et)
 	var sin: int = K.ogrenme_siniri(y)
 	var bilgi := Label.new()
 	bilgi.text = "Öğrenme sınırı %d  ·  Öğrenme hızı ×%.2f%s" % [sin, K.ogrenme_hizi(y), ("  ·  sınırı aştın, çok yavaş gelişir" if K.yetenek_al(y) >= sin else "")]
 	bilgi.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	bilgi.add_theme_font_size_override("font_size", int(u * 0.24))
+	bilgi.add_theme_font_size_override("font_size", Tema.boy(u * 0.24))
 	bilgi.add_theme_color_override("font_color", Tema.KIRMIZI if K.yetenek_al(y) >= sin else Tema.YAZI)
 	v.add_child(bilgi)
 	var oh := HBoxContainer.new()
@@ -228,7 +228,7 @@ static func _yetenek_sayfasi(a, v: VBoxContainer, y: String) -> void:
 	v.add_child(oh)
 	var ol := Label.new()
 	ol.text = "Odak"
-	ol.add_theme_font_size_override("font_size", int(u * 0.25))
+	ol.add_theme_font_size_override("font_size", Tema.boy(u * 0.25))
 	ol.add_theme_color_override("font_color", Tema.SOLUK)
 	oh.add_child(ol)
 	var od := OdakIsareti.new()
@@ -242,21 +242,21 @@ static func _yetenek_sayfasi(a, v: VBoxContainer, y: String) -> void:
 	ob.focus_mode = Control.FOCUS_NONE
 	ob.disabled = K.odak_puan <= 0 or K.odak_al(y) >= K.ODAK_SINIRI
 	ob.custom_minimum_size = Vector2(u * 2.0, u * 0.5)
-	ob.add_theme_font_size_override("font_size", int(u * 0.22))
+	ob.add_theme_font_size_override("font_size", Tema.boy(u * 0.22))
 	ob.pressed.connect(func():
 		K.odak_ver(y)
 		ac(a))
 	oh.add_child(ob)
 	var ipucu := Label.new()
 	ipucu.text = "Her odak puanı sınırı +25, öğrenme hızını +0,35 artırır."
-	ipucu.add_theme_font_size_override("font_size", int(u * 0.2))
+	ipucu.add_theme_font_size_override("font_size", Tema.boy(u * 0.2))
 	ipucu.add_theme_color_override("font_color", Tema.SOLUK)
 	v.add_child(ipucu)
 	v.add_child(Tema.ayrac(u))
 	var yb := Label.new()
 	yb.text = "YETENEK AĞACI"
 	yb.add_theme_font_override("font", Tema.baslik_fontu())
-	yb.add_theme_font_size_override("font_size", int(u * 0.26))
+	yb.add_theme_font_size_override("font_size", Tema.boy(u * 0.26))
 	yb.add_theme_color_override("font_color", Tema.ALTIN)
 	v.add_child(yb)
 	for i in K.PERKLER[y].size():
@@ -272,7 +272,7 @@ static func _yetenek_sayfasi(a, v: VBoxContainer, y: String) -> void:
 		el.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		el.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		el.add_theme_font_override("font", Tema.baslik_fontu())
-		el.add_theme_font_size_override("font_size", int(u * 0.3))
+		el.add_theme_font_size_override("font_size", Tema.boy(u * 0.3))
 		el.add_theme_color_override("font_color", Tema.ALTIN_ACIK if acik else Tema.SOLUK)
 		sat.add_child(el)
 		for j in 2:
@@ -300,7 +300,7 @@ static func _yetenek_sayfasi(a, v: VBoxContainer, y: String) -> void:
 			var pa := Label.new()
 			pa.text = pk[0]
 			pa.add_theme_font_override("font", Tema.kalin_font())
-			pa.add_theme_font_size_override("font_size", int(u * 0.24))
+			pa.add_theme_font_size_override("font_size", Tema.boy(u * 0.24))
 			var renk: Color = Tema.ALTIN_ACIK if sec == j else (Tema.YAZI if acik and sec < 0 else Tema.SOLUK)
 			pa.add_theme_color_override("font_color", renk)
 			pa.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -308,12 +308,12 @@ static func _yetenek_sayfasi(a, v: VBoxContainer, y: String) -> void:
 			var pd := Label.new()
 			pd.text = pk[1]
 			pd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			pd.add_theme_font_size_override("font_size", int(u * 0.2))
+			pd.add_theme_font_size_override("font_size", Tema.boy(u * 0.2))
 			pd.add_theme_color_override("font_color", Tema.YESIL if sec == j else Tema.SOLUK)
 			pd.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			pv.add_child(pd)
 	var not_l := Label.new()
 	not_l.text = "Bir basamakta yalnızca bir seçenek alınır; seçim kalıcıdır."
-	not_l.add_theme_font_size_override("font_size", int(u * 0.2))
+	not_l.add_theme_font_size_override("font_size", Tema.boy(u * 0.2))
 	not_l.add_theme_color_override("font_color", Tema.SOLUK)
 	v.add_child(not_l)

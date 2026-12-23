@@ -71,7 +71,7 @@ func _yazi(p: Vector2, boyut: float, renk: Color) -> Label:
 	var l := Label.new()
 	l.position = p
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.add_theme_font_size_override("font_size", int(u * boyut))
+	l.add_theme_font_size_override("font_size", Tema.boy(u * boyut))
 	l.add_theme_color_override("font_color", renk)
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	l.add_theme_constant_override("outline_size", int(u * 0.08))

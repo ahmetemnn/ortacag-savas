@@ -159,13 +159,13 @@ func _baslik_kur(b: Vector2) -> void:
 	var l := Label.new()
 	l.text = "Karakterini oluştur"
 	l.add_theme_font_override("font", Tema.baslik_fontu())
-	l.add_theme_font_size_override("font_size", int(_u * 0.55))
+	l.add_theme_font_size_override("font_size", Tema.boy(_u * 0.55))
 	l.add_theme_color_override("font_color", Tema.ALTIN_ACIK)
 	l.position = Vector2(_pay.x + _u * 0.5, _pay.y + _u * 0.2)
 	add_child(l)
 	_adim_etiket = Label.new()
 	_adim_etiket.add_theme_font_override("font", Tema.baslik_fontu())
-	_adim_etiket.add_theme_font_size_override("font_size", int(_u * 0.27))
+	_adim_etiket.add_theme_font_size_override("font_size", Tema.boy(_u * 0.27))
 	_adim_etiket.position = Vector2(_pay.x + _u * 0.5, _pay.y + _u * 0.95)
 	add_child(_adim_etiket)
 
@@ -217,7 +217,7 @@ func _onizleme_kur(b: Vector2) -> void:
 		_kask_goster())
 	yk.position = Vector2(_pay.x + _u * 0.5, _pay.y + _u * 1.55)
 	yk.custom_minimum_size = Vector2(_u * 2.4, _u * 0.55)
-	yk.add_theme_font_size_override("font_size", int(_u * 0.22))
+	yk.add_theme_font_size_override("font_size", Tema.boy(_u * 0.22))
 	add_child(yk)
 	_doner = Node3D.new()
 	_doner.rotation.y = _donus
@@ -229,12 +229,12 @@ func _onizleme_kur(b: Vector2) -> void:
 	add_child(_arma)
 	_ad_etiket = Label.new()
 	_ad_etiket.add_theme_font_override("font", Tema.baslik_fontu())
-	_ad_etiket.add_theme_font_size_override("font_size", int(_u * 0.36))
+	_ad_etiket.add_theme_font_size_override("font_size", Tema.boy(_u * 0.36))
 	_ad_etiket.add_theme_color_override("font_color", Tema.ALTIN_ACIK)
 	_ad_etiket.position = Vector2(_pay.x + _u * 1.65, b.y - _pay.z - _u * 1.3)
 	add_child(_ad_etiket)
 	_hikaye_etiket = Label.new()
-	_hikaye_etiket.add_theme_font_size_override("font_size", int(_u * 0.19))
+	_hikaye_etiket.add_theme_font_size_override("font_size", Tema.boy(_u * 0.19))
 	_hikaye_etiket.add_theme_color_override("font_color", Color(0.85, 0.79, 0.68))
 	_hikaye_etiket.position = Vector2(_pay.x + _u * 1.65, b.y - _pay.z - _u * 0.78)
 	_hikaye_etiket.size = Vector2(b.x * 0.43 - _pay.x - _u * 1.7, _u * 0.65)
@@ -415,7 +415,7 @@ func _panel_kur(b: Vector2) -> void:
 	_ozet_yetenek.bbcode_enabled = true
 	_ozet_yetenek.fit_content = true
 	_ozet_yetenek.scroll_active = false
-	_ozet_yetenek.add_theme_font_size_override("normal_font_size", int(_u * 0.2))
+	_ozet_yetenek.add_theme_font_size_override("normal_font_size", Tema.boy(_u * 0.2))
 	_ozet_yetenek.add_theme_color_override("default_color", Color(0.85, 0.79, 0.68))
 	v.add_child(_ozet_yetenek)
 	var alt := HBoxContainer.new()
@@ -481,7 +481,7 @@ func _ozet_guncelle() -> void:
 		var ad := Label.new()
 		ad.text = String(K.OZELLIKLER[o][0])
 		ad.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		ad.add_theme_font_size_override("font_size", int(_u * 0.17))
+		ad.add_theme_font_size_override("font_size", Tema.boy(_u * 0.17))
 		ad.add_theme_color_override("font_color", Tema.ALTIN_ACIK)
 		vb.add_child(ad)
 		var d := Label.new()
@@ -489,7 +489,7 @@ func _ozet_guncelle() -> void:
 		d.text = str(int(oz[o]) + int(_ek.get(o, 0))) + ("  +%d" % f if f > 0 else "")
 		d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		d.add_theme_font_override("font", Tema.baslik_fontu())
-		d.add_theme_font_size_override("font_size", int(_u * 0.3))
+		d.add_theme_font_size_override("font_size", Tema.boy(_u * 0.3))
 		d.add_theme_color_override("font_color", YESIL if f > 0 else Color(0.92, 0.88, 0.8))
 		vb.add_child(d)
 		_ozet_ozellik.add_child(kutu)
@@ -510,7 +510,7 @@ func _dugme(metin: String, eylem: Callable) -> Button:
 	var b := Button.new()
 	b.text = metin
 	b.focus_mode = Control.FOCUS_NONE
-	b.add_theme_font_size_override("font_size", int(_u * 0.28))
+	b.add_theme_font_size_override("font_size", Tema.boy(_u * 0.28))
 	b.pressed.connect(eylem)
 	return b
 
@@ -518,7 +518,7 @@ func _baslik(metin: String) -> void:
 	var l := Label.new()
 	l.text = metin
 	l.add_theme_font_override("font", Tema.baslik_fontu())
-	l.add_theme_font_size_override("font_size", int(_u * 0.3))
+	l.add_theme_font_size_override("font_size", Tema.boy(_u * 0.3))
 	l.add_theme_color_override("font_color", Tema.ALTIN_ACIK)
 	_icerik.add_child(l)
 
@@ -527,7 +527,7 @@ func _metin(metin: String, olcek := 0.24, renk := Color(0.92, 0.87, 0.76)) -> La
 	l.text = metin
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(_u * 6, 0)
-	l.add_theme_font_size_override("font_size", int(_u * olcek))
+	l.add_theme_font_size_override("font_size", Tema.boy(_u * olcek))
 	l.add_theme_color_override("font_color", renk)
 	_icerik.add_child(l)
 	return l
@@ -545,7 +545,7 @@ func _secenek(ebeveyn: Control, metin: String, secili: bool, eylem: Callable, bo
 	var b := _dugme(metin, eylem)
 	b.custom_minimum_size = boyut
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	b.add_theme_font_size_override("font_size", int(_u * 0.24))
+	b.add_theme_font_size_override("font_size", Tema.boy(_u * 0.24))
 	b.add_theme_font_override("font", Tema.govde_fontu())
 	if zemin.a > 0.0 or secili:
 		var st := StyleBoxFlat.new()
@@ -650,7 +650,7 @@ func _evre_adimi(evre: String) -> void:
 			_evre[evre] = o[0]
 			_goster(), Vector2(_u * 7.0, _u * 1.5))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.add_theme_font_size_override("font_size", int(_u * 0.235))
+		b.add_theme_font_size_override("font_size", Tema.boy(_u * 0.235))
 
 func _kokene_gore_renk() -> void:
 	var kr: Dictionary = K.KRALLIKLAR[_koken]
@@ -745,7 +745,7 @@ func _sancak_duzenleyici() -> void:
 		var l := Label.new()
 		l.text = sat[0]
 		l.custom_minimum_size = Vector2(_u * 1.7, 0)
-		l.add_theme_font_size_override("font_size", int(_u * 0.24))
+		l.add_theme_font_size_override("font_size", Tema.boy(_u * 0.24))
 		hb.add_child(l)
 		var anahtar: String = sat[1]
 		var deger := float(_gorunus.get(anahtar, 1.0 if anahtar == "olcek" else 0.0))
@@ -865,7 +865,7 @@ func _ayar_satiri(ad: String, anahtar: String, en_az: float, en_cok: float, adim
 	l.text = ad
 	l.custom_minimum_size = Vector2(_u * 1.4, 0)
 	l.add_theme_font_override("font", Tema.baslik_fontu())
-	l.add_theme_font_size_override("font_size", int(_u * 0.26))
+	l.add_theme_font_size_override("font_size", Tema.boy(_u * 0.26))
 	l.add_theme_color_override("font_color", Tema.ALTIN_ACIK)
 	satir.add_child(l)
 	var deger := float(_gorunus[anahtar])
@@ -885,7 +885,7 @@ func _ayar_satiri(ad: String, anahtar: String, en_az: float, en_cok: float, adim
 		v.text = "%d%%" % roundi(deger * 100.0)
 	v.custom_minimum_size = Vector2(_u * 1.0, 0)
 	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_theme_font_size_override("font_size", int(_u * 0.26))
+	v.add_theme_font_size_override("font_size", Tema.boy(_u * 0.26))
 	satir.add_child(v)
 	var arti := _dugme("+", func():
 		_gorunus[anahtar] = minf(en_cok, snappedf(float(_gorunus[anahtar]) + adim, 0.01))
@@ -937,7 +937,7 @@ func _ozellik_adimi() -> void:
 		deger.custom_minimum_size = Vector2(_u * 0.5, 0)
 		deger.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		deger.add_theme_font_override("font", Tema.baslik_fontu())
-		deger.add_theme_font_size_override("font_size", int(_u * 0.34))
+		deger.add_theme_font_size_override("font_size", Tema.boy(_u * 0.34))
 		deger.add_theme_color_override("font_color", Tema.ALTIN_ACIK if int(_ek[o]) > 0 else Color(0.95, 0.9, 0.8))
 		satir.add_child(deger)
 		var arti := _dugme("+", func():
@@ -952,7 +952,7 @@ func _ozellik_adimi() -> void:
 		yazi.text = "%s — %s\nYetenekler: %s" % [bilgi[0], bilgi[1], ", ".join(yet)]
 		yazi.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		yazi.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		yazi.add_theme_font_size_override("font_size", int(_u * 0.23))
+		yazi.add_theme_font_size_override("font_size", Tema.boy(_u * 0.23))
 		satir.add_child(yazi)
 
 func _ad_adimi() -> void:
@@ -967,7 +967,7 @@ func _ad_adimi() -> void:
 	giris.max_length = 24
 	giris.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	giris.custom_minimum_size = Vector2(0, _u * 0.7)
-	giris.add_theme_font_size_override("font_size", int(_u * 0.32))
+	giris.add_theme_font_size_override("font_size", Tema.boy(_u * 0.32))
 	giris.text_changed.connect(func(t: String):
 		_ad = t.strip_edges()
 		kg.text = _klan()  # elle yazılmadıysa klan soyadından gelir
@@ -987,14 +987,14 @@ func _ad_adimi() -> void:
 	kg.max_length = 20
 	kg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	kg.custom_minimum_size = Vector2(0, _u * 0.7)
-	kg.add_theme_font_size_override("font_size", int(_u * 0.32))
+	kg.add_theme_font_size_override("font_size", Tema.boy(_u * 0.32))
 	kg.text_changed.connect(func(t: String):
 		_gorunus["klan"] = t.strip_edges()
 		_ad_etiket.text = _ad_metni())
 	ks.add_child(kg)
 	var kl := Label.new()
 	kl.text = "klanı"
-	kl.add_theme_font_size_override("font_size", int(_u * 0.3))
+	kl.add_theme_font_size_override("font_size", Tema.boy(_u * 0.3))
 	ks.add_child(kl)
 	_sancak_duzenleyici()
 	_baslik("Hayat hikâyen")

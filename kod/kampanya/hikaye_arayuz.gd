@@ -69,7 +69,7 @@ static func _yazi(a: HaritaArayuz, liste: Control, metin: String, boy: float, re
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if baslik:
 		l.add_theme_font_override("font", Tema.baslik_fontu())
-	l.add_theme_font_size_override("font_size", int(a.u * boy))
+	l.add_theme_font_size_override("font_size", Tema.boy(a.u * boy))
 	l.add_theme_color_override("font_color", renk)
 	liste.add_child(l)
 
