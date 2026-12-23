@@ -1832,6 +1832,10 @@ func _unhandled_input(e: InputEvent) -> void:
 	if _arayuz.kart_acik() and ((e is InputEventScreenTouch and e.pressed) or (e is InputEventMouseButton and e.pressed and e.button_index <= 2)):
 		_arayuz.kart_kapat()
 		_kart_kapandi = true
+		if e is InputEventScreenTouch:  # aynı parmak kaydırmayı sürdürebilsin
+			_dokunuslar[e.index] = e.position
+			_bas_konum = e.position
+			_surukledi = false
 		return
 	if _kart_kapandi and ((e is InputEventScreenTouch and not e.pressed) or (e is InputEventMouseButton and not e.pressed)):
 		_kart_kapandi = false

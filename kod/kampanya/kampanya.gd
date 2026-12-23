@@ -2261,7 +2261,7 @@ func yz_ele_gecir(lord: Dictionary, y: Dictionary) -> void:
 	if eski_sahip == "Sen":
 		y["dost_halk"] = gun()
 		Diplomasi.neden_ekle(int(lord["krallik"]), "toprak")
-		haber("Gün %d: %s senin %s'ini ele geçirdi!" % [gun(), lord["ad"], y["ad"]])
+		haber("Gün %d: %s senin %s ele geçirdi!" % [gun(), lord["ad"], Turkce.ek(y["ad"], "i")])
 	else:
 		haber("Gün %d: %s, %s ele geçirdi." % [gun(), lord["ad"], Turkce.ek(y["ad"], "i")])
 
@@ -3331,6 +3331,7 @@ func klan_adi() -> String:
 func krallik_kur(ad: String) -> void:
 	var eski := oyuncu_krallik
 	var haydutken := statu == "haydut"
+	var bagimsizdi := statu == "bagimsiz"
 	statu = "kral"
 	oyuncu_krallik = OYUNCU_K
 	oyuncu_krallik_adi = ad
@@ -3342,9 +3343,9 @@ func krallik_kur(ad: String) -> void:
 	ordular = ordular.filter(func(o): return not o.get("taht", false) and not o.has("eyalet_isyani"))
 	destek = maxi(destek, 60)
 	yasa = ""
-	if not haydutken:  # kişisel savaşlar yeni tahta geçer
+	if bagimsizdi:  # kişisel savaşlar yeni tahta geçer; vasallıktan kalma eski düşmanlık canlanmaz
 		for k in kisisel_dusman:
-			if k < KRALLIKLAR.size() and not yikik.has(k) and not savasta(k, OYUNCU_K):
+			if ((k < KRALLIKLAR.size() and not yikik.has(k)) or (k == IcSavas.ASI and IcSavas.var_mi())) and not savasta(k, OYUNCU_K):
 				savaslar.append([k, OYUNCU_K, gun(), 0, 0])
 	kisisel_dusman.clear()
 	if haydutken:
@@ -3672,7 +3673,7 @@ func _gelisim_baslat(bas: String) -> void:
 		ekipman = Gecmis.bilgi()["ekipman"].duplicate()
 	envanter = {}
 	kusanilan = {}
-	_esya_gecis()
+	_esya_gecis(true)
 	_ozellik_baslat(bas)
 
 func yetenek_al(ad: String) -> int:
@@ -3879,6 +3880,10 @@ func savas_kazanimi(k: Dictionary) -> void:
 func hekim_carpani() -> float:
 	return (1.0 - yetenek_al("hekimlik") * 0.003) * (1.0 - perk("kayip"))
 
+## Azalan getiri: eşik üstündeki payın bir bölümü işler. En iyi eşyayla bile kılıç sağlam eri tek vuruşta indirmez.
+static func azalan(x: float, esik: float, pay: float) -> float:
+	return x if x <= esik else esik + (x - esik) * pay
+
 ## Savaşta oyuncunun gücü: silah, zırh, yetenekler.
 func oyuncu_gelisimi(arena_silahi := "") -> Dictionary:
 	var sinif: String = arena_silahi if not arena_silahi.is_empty() else Ayarlar.SILAH_SINIFLARI[Ayarlar.silah_indisi()]
@@ -3922,12 +3927,12 @@ func oyuncu_gelisimi(arena_silahi := "") -> Dictionary:
 	var govde: String = kusanilan.get("govde", "")
 	var bas: String = kusanilan.get("bas", "")
 	return {
-		"hasar": hasar * (1.0 + yetenek_al(sy) * 0.004) * (1.0 + perk(sy + "_hasar") + ozellik_al("kuvvet") * 0.015),
+		"hasar": azalan(hasar * (1.0 + yetenek_al(sy) * 0.004) * (1.0 + perk(sy + "_hasar") + ozellik_al("kuvvet") * 0.015), 1.5, 0.35),
 		"koruma": koruma,
 		"zirh_malzeme": zirh_malzeme,
-		"can": zirh + kalkan * 0.1 + perk("can") + yetenek_al("savunma") * 0.2 + Aile.can() + ozellik_al("dayaniklilik") * 4.0,
+		"can": azalan(zirh + kalkan * 0.1 + perk("can") + yetenek_al("savunma") * 0.2 + Aile.can() + ozellik_al("dayaniklilik") * 4.0, 130.0, 0.5),
 		"at": at * (1.0 + yetenek_al("binicilik") * 0.0015) * (1.0 + perk("at_hiz")),
-		"ok": yay * (1.0 + yetenek_al("okculuk") * 0.005) * (1.0 + perk("ok_hasar")),
+		"ok": azalan(yay * (1.0 + yetenek_al("okculuk") * 0.005) * (1.0 + perk("ok_hasar")), 1.5, 0.35),
 		"ok_sayisi": ok + int(perk("ok_sayisi")),
 		"at_can": Esyalar.at_cani(at_k) + yetenek_al("binicilik") * 0.4,
 		"at_zirh": clampf(eyer * 0.015, 0.0, 0.4),
@@ -3940,8 +3945,11 @@ func oyuncu_gelisimi(arena_silahi := "") -> Dictionary:
 # ---------------------------------------------------------------- eşyalar ve envanter
 
 ## Eski kademe ekipmanını gerçek eşyalara çevirir (yeni oyun ve eski kayıtlar).
-func _esya_gecis() -> void:
-	var silah := ["pasli_kilic", "kilic", "usta_kilici", "efsanevi_kilic"]
+func _esya_gecis(yeni := false) -> void:
+	var silah: Array = ["pasli_kilic", "kilic", "usta_kilici", "efsanevi_kilic"]
+	if yeni:  # karakter oluştururken seçilen silah gerçekten elinde olsun
+		silah = {"mizrak": ["av_mizragi", "savas_mizragi", "suvari_kargisi", "suvari_kargisi"], "iki_elli": ["ciftlik_tirpani", "uzun_kilic", "agir_kilic", "cellat_kilici"],
+			"balta": ["odun_baltasi", "savas_baltasi", "sakalli_balta", "sakalli_balta"], "topuz": ["budakli_sopa", "demir_topuz", "sivri_topuz", "sivri_topuz"]}.get(Ayarlar.SILAH_SINIFLARI[Ayarlar.silah_indisi()], silah)
 	var govde := ["kapitone", "zincir_gomlek", "pul_zirh", "levha_zirh"]
 	var bas := ["", "demir_baslik", "burunluk_migfer", "kapali_migfer"]
 	var atlar := ["yuk_beygiri", "binek_ati", "savas_ati", "soylu_at"]
