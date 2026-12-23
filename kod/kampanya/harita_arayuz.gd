@@ -31,10 +31,29 @@ var _ticaret_aciklama: Label
 var _kesif_kontrol: HBoxContainer
 var _kesif_dugme := {}
 
+var _olcu := Vector2.ZERO
+var _olcu_pay := Vector3.ZERO
+
+## Telefon çevrilince, tarayıcı çubuğu açılıp kapanınca ya da kenar payı değişince arayüz yeni ölçüyle kurulur.
+## Açık pencere bozulmasın diye kapanması beklenir. Döner: yeniden kuruldu mu
+func _olcu_denetle() -> bool:
+	var b := get_viewport().get_visible_rect().size
+	var ayni := absf(b.x - _olcu.x) < _olcu.x * 0.03 and absf(b.y - _olcu.y) < _olcu.y * 0.03 and (GuvenliAlan.pay(b) - _olcu_pay).length() < b.x * 0.004
+	if ayni or b.y > b.x or pencere_acik() or AyarMenusu.acik:
+		return false
+	for c in get_children():
+		remove_child(c)
+		c.queue_free()
+	_ipucu = null
+	_ready()
+	return true
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	u = GuvenliAlan.arayuz_birimi(get_viewport().get_visible_rect().size)
+	_olcu = get_viewport().get_visible_rect().size
+	_olcu_pay = GuvenliAlan.pay(_olcu)
+	u = GuvenliAlan.arayuz_birimi(_olcu)
 	var kenar := GuvenliAlan.pay(get_viewport().get_visible_rect().size)
 	_tema = Tema.olustur(u)
 	theme = _tema
@@ -136,9 +155,9 @@ func _harita_kontrolu() -> void:
 	_ticaret_aciklama = Label.new()
 	_ticaret_aciklama.anchor_left = 1.0
 	_ticaret_aciklama.anchor_right = 1.0
-	_ticaret_aciklama.offset_left = -u * 7.8
-	_ticaret_aciklama.offset_right = -u * 0.2
-	_ticaret_aciklama.offset_top = u * 0.98
+	_ticaret_aciklama.offset_left = -u * 7.8 - kenar.x
+	_ticaret_aciklama.offset_right = -u * 0.2 - kenar.x
+	_ticaret_aciklama.offset_top = u * 0.98 + kenar.y
 	_ticaret_aciklama.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_ticaret_aciklama.add_theme_font_size_override("font_size", int(u * 0.21))
 	_ticaret_aciklama.add_theme_color_override("font_outline_color", Color.BLACK)
@@ -350,6 +369,7 @@ func _dugme(ebeveyn: Control, metin: String, f: Callable) -> Button:
 	return b
 
 func _process(delta: float) -> void:
+	_olcu_denetle()
 	var K = Kampanya
 	if _pencere == null and K.aile.has("duyuru"):  # klanın başındaki kişi öldü
 		var duyuru: String = K.aile["duyuru"]
@@ -438,10 +458,11 @@ func _pencere_ac(baslik: String, metin: String, dugmeler: Array, genislik := 10.
 	v.add_theme_constant_override("separation", int(u * 0.12))
 	if tam:
 		p.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		p.offset_left = u * 0.25
-		p.offset_right = -u * 0.25
-		p.offset_top = u * 0.2
-		p.offset_bottom = -u * 0.2
+		var kenar := GuvenliAlan.pay(get_viewport().get_visible_rect().size)
+		p.offset_left = u * 0.25 + kenar.x
+		p.offset_right = -u * 0.25 - kenar.x
+		p.offset_top = u * 0.2 + kenar.y
+		p.offset_bottom = -u * 0.2 - kenar.z
 		perde.add_child(p)
 		p.add_child(v)
 	else:
@@ -3724,7 +3745,8 @@ func bilgi_karti(nesne: Dictionary, yerlesim: bool, ekran: Vector2) -> void:
 		return
 	var ek := get_viewport().get_visible_rect().size
 	var x := ekran.x + u * 0.6 if ekran.x < ek.x * 0.55 else ekran.x - p.size.x - u * 0.6
-	p.position = Vector2(clampf(x, u * 0.1, ek.x - p.size.x - u * 0.1), clampf(ekran.y - p.size.y * 0.5, u * 0.1, ek.y - p.size.y - u * 1.4))
+	var kenar := GuvenliAlan.pay(ek)
+	p.position = Vector2(clampf(x, kenar.x + u * 0.1, ek.x - kenar.x - p.size.x - u * 0.1), clampf(ekran.y - p.size.y * 0.5, kenar.y + u * 0.1, ek.y - kenar.z - p.size.y - u * 1.4))
 
 ## Olay günlüğü ve görevler
 func gunluk_penceresi(sekme := "olay") -> void:

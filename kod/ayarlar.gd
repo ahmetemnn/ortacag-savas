@@ -99,6 +99,8 @@ func _ready() -> void:
 			cozunurluk = 0.7
 			asker_sayisi = 0.7  # telefonda daha küçük ordular: takılma olmasın
 	uygula()
+	if OS.has_feature("web_ios") or OS.has_feature("web_android") or OS.has_feature("mobile"):
+		add_child.call_deferred(load("res://kod/arayuz/dik_ekran.gd").new())
 
 func _duzen_onar() -> void:
 	dugme_boyu = clampf(dugme_boyu, 0.8, 1.2) if is_finite(dugme_boyu) else 1.0

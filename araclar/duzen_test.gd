@@ -18,6 +18,18 @@ func _dokun(g: Dokunmatik, i: int, p: Vector2, bas: bool) -> void:
 	e.pressed = bas
 	g._dokunus(e)
 
+func _gercek(i: int, p: Vector2, ne: String) -> void:
+	var e: InputEvent
+	if ne == "cek":
+		e = InputEventScreenDrag.new()
+	else:
+		e = InputEventScreenTouch.new()
+		e.pressed = ne == "bas"
+	e.index = i
+	e.position = get_viewport().get_final_transform() * p
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+
 func _ready() -> void:
 	get_window().size = Vector2i(1600, 720)  # telefon oranı; başsız pencere kare açılır
 	await get_tree().process_frame
@@ -44,7 +56,7 @@ func _ready() -> void:
 								continue
 							var r := DugmeDuzeni.alan(id, b)
 							denetle(guvenli.encloses(r), "%s: %s taşmaz" % [not_, id])
-							var o := DugmeDuzeni.binen(id, r, b)
+							var o: String = DugmeDuzeni.binen(id, r, b)
 							denetle(o == "", "%s: %s ile %s binmez" % [not_, id, o])
 	# Varsayılan yerler eski sürümle aynı
 	GuvenliAlan.deneme = Vector3.ZERO
@@ -93,9 +105,13 @@ func _ready() -> void:
 		add_child(y)
 		var ilk := DugmeDuzeni.alan("tekme", ek)
 		var hedef := Vector2(ek.x * 0.5, ek.y * 0.8)
-		y.tut(ilk.get_center())
-		y.surukle(hedef)
-		y.birak()
+		await get_tree().process_frame
+		_gercek(4, ilk.get_center(), "bas")  # projede dokunma fareye çevrilmez: gerçek dokunuş olayı
+		_gercek(4, hedef, "cek")
+		_gercek(5, Vector2(5, 5), "bas")
+		_gercek(5, Vector2(5, 5), "kalk")
+		_gercek(4, hedef, "kalk")
+		await get_tree().process_frame
 		denetle(DugmeDuzeni.alan("tekme", ek).get_center().distance_to(hedef) < 1.0, "tekme bırakılan yerde")
 		_dokun(g, 3, hedef, true)
 		denetle(g.tekme_basildi, "yeni yerinde basılır")
@@ -121,10 +137,23 @@ func _ready() -> void:
 		denetle(Ayarlar.dugme_yerleri.is_empty(), "baştaki yerler")
 		y.free()
 	Ayarlar.solak = false
-	# Boy büyüyünce binen düzen onarılır
+	# Binen düzen gösterilmez ama silinmez; dik ekrandan yataya dönünce yerler geri gelir
 	Ayarlar.dugme_yerleri = {"blok": Vector2(0.4, 0)}
-	denetle(DugmeDuzeni.onar(ek) and Ayarlar.dugme_yerleri.is_empty(), "binen yerleşim sıfırlanır")
-	denetle(not DugmeDuzeni.onar(ek), "sağlam yerleşime dokunulmaz")
+	denetle(not DugmeDuzeni.gecerli(ek) and DugmeDuzeni.alan("blok", ek) == DugmeDuzeni.varsayilan("blok", ek), "binen yerleşim yerine baştaki")
+	Ayarlar.dugme_yerleri = {"kamera": Vector2(-3.5, 1.5)}
+	var yatay := DugmeDuzeni.alan("kamera", ek)
+	denetle(DugmeDuzeni.gecerli(ek), "sağlam yerleşim geçerli")
+	DugmeDuzeni.alan("kamera", Vector2(1600, 3468))
+	denetle(DugmeDuzeni.alan("kamera", ek) == yatay and Ayarlar.dugme_yerleri.has("kamera"), "ekran dönünce yerler korunur")
+	# Komutlar düğmesi kendi panelinin altına konamaz
+	Ayarlar.dugme_yerleri = {}
+	var yk := DugmeYerlesimi.new()
+	add_child(yk)
+	yk.tut(DugmeDuzeni.alan("komut", ek).get_center())
+	yk.surukle(g.komut_paneli().get_center() + Vector2(u * 1.2, u * 0.4))
+	yk.birak()
+	denetle(Ayarlar.dugme_yerleri.is_empty(), "panelin altına düğme konmaz")
+	yk.free()
 	# Bozuk ayar dosyası
 	Ayarlar.dugme_yerleri = {"blok": "x", "tekme": Vector2(NAN, 0), "can": Vector2(1, 1)}
 	Ayarlar.dugme_boyu = 9.0
@@ -150,6 +179,29 @@ func _ready() -> void:
 		var r: Rect2 = d.get_global_rect()
 		denetle(r.position.x >= 89 and r.end.x <= ek.x - 89 and r.end.y <= ek.y - 39, "alt çubuk düğmesi güvenli alanda: %s" % r)
 	denetle(ui._harita_kontrol.get_global_rect().end.x <= ek.x - 89, "yakınlaştırma çentiğin dışında")
+	for ac in [ui._ordu_penceresi, ui.envanter_penceresi, ui.gunluk_penceresi, func(): Ansiklopedi.ac(ui), func(): Klan.ac(ui)]:
+		ac.call()
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var p: Control = ui._pencere.get_child(0)
+		var r := p.get_global_rect()
+		denetle(r.position.x >= 89 and r.end.x <= ek.x - 89 and r.end.y <= ek.y - 39, "tam pencere güvenli alanda: %s" % r)
+	# Ölçü değişince pencere kapanınca yeniden kurulur
+	GuvenliAlan.deneme = Vector3(30, 0, 0)
+	denetle(not ui._olcu_denetle(), "açık pencere bozulmaz")
+	ui._pencere_kapat()
+	denetle(ui._olcu_denetle() and ui._ust.position.x < 89, "arayüz yeni payla kurulur")
+	denetle(not ui._olcu_denetle(), "bir kez kurulur")
+	# Dik ekran perdesi: durdurur, dönünce önceki hâl
+	var dik := DikEkran.new()
+	add_child(dik)
+	get_window().size = Vector2i(720, 1600)
+	await get_tree().process_frame
+	denetle(dik.visible and get_tree().paused, "dik tutunca durur")
+	get_window().size = Vector2i(1600, 720)
+	await get_tree().process_frame
+	denetle(not dik.visible and not get_tree().paused, "yatayda sürer")
+	dik.free()
 	GuvenliAlan.deneme = Vector3(-1, 0, 0)
 	for a in eski:
 		Ayarlar.set(a, eski[a])

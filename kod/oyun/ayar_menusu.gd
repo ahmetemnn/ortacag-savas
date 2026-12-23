@@ -103,9 +103,7 @@ func _ready() -> void:
 	yerler.name = "DugmeYerleri"
 	yerler.text = "Sürükleyerek yerleştir"
 	yerler.custom_minimum_size = Vector2(_u * 2.4, _u * 0.55)
-	yerler.pressed.connect(func():
-		DugmeDuzeni.onar(get_viewport().get_visible_rect().size)
-		add_child(DugmeYerlesimi.new()))
+	yerler.pressed.connect(func(): add_child(DugmeYerlesimi.new()))
 	_satir("Düğmelerin yeri").add_child(yerler)
 	_bolum("Grafik")
 	var profil := OptionButton.new()
@@ -324,7 +322,6 @@ func _kademe(ad: String, alan: String, adlar: Array) -> void:
 
 func _kapat() -> void:
 	acik = false
-	DugmeDuzeni.onar(get_viewport().get_visible_rect().size)
 	get_tree().paused = false
 	if Dokunmatik.ornek:
 		Dokunmatik.ornek.sifirla()

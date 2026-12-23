@@ -3,6 +3,7 @@ extends Control
 ## Savaş düğmelerini sürükleyerek yerleştirme ekranı (Ayarlar içinden açılır).
 
 var _tut := ""
+var _parmak := -1
 var _bas := Vector2.ZERO
 var _yer := Rect2()
 var _uyari: Label
@@ -27,7 +28,7 @@ func _ready() -> void:
 	_uyari = Label.new()
 	_uyari.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_uyari.add_theme_color_override("font_color", Tema.ALTIN_ACIK)
-	_uyari.text = " "
+	_uyari.text = " " if DugmeDuzeni.gecerli(b) else "Kayıtlı yerler bu ekrana sığmıyor; baştaki yerler gösteriliyor."
 	v.add_child(_uyari)
 	var h := HBoxContainer.new()
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -50,7 +51,22 @@ func sifirla() -> void:
 	queue_redraw()
 
 func _gui_input(e: InputEvent) -> void:
-	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+	# Projede dokunma fareye çevrilmez: ikisi de ayrı işlenir. Yalnız tutan parmak sürükler.
+	if e is InputEventScreenTouch:
+		if e.pressed and _parmak == -1:
+			_parmak = e.index
+			tut(e.position)
+		elif not e.pressed and e.index == _parmak:
+			_parmak = -1
+			if e.canceled:
+				_tut = ""
+				queue_redraw()
+			else:
+				birak()
+	elif e is InputEventScreenDrag:
+		if e.index == _parmak:
+			surukle(e.position)
+	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		if e.pressed:
 			tut(e.position)
 		else:
@@ -86,7 +102,7 @@ func birak() -> void:
 	var d := (_yer.position - DugmeDuzeni.varsayilan(id, b).position) / DugmeDuzeni.birim(b)
 	if Ayarlar.solak:
 		d.x = -d.x
-	var yeni: Dictionary = Ayarlar.dugme_yerleri.duplicate()
+	var yeni: Dictionary = Ayarlar.dugme_yerleri.duplicate() if DugmeDuzeni.gecerli(b) else {}
 	yeni[id] = d
 	Ayarlar.ata("dugme_yerleri", yeni)
 	_uyari.text = "Kaydedildi."

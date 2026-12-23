@@ -84,7 +84,38 @@ static func _duz(id: String, b: Vector2) -> Rect2:
 static func ayna(r: Rect2, b: Vector2) -> Rect2:
 	return Rect2(b.x - r.end.x, r.position.y, r.size.x, r.size.y)
 
+static var _anahtar := []
+static var _yerler := {}
+static var _gecerli := true
+
 static func alan(id: String, b: Vector2) -> Rect2:
+	var a := [b, GuvenliAlan.pay(b), Ayarlar.solak, Ayarlar.dugme_boyu, Ayarlar.mini_harita, Ayarlar.dugme_yerleri.hash()]
+	if a != _anahtar:
+		_anahtar = a
+		_kur(b)
+	return _yerler[id]
+
+## Sürüklenen yerler bu ekranda üst üste binerse baştaki yerleşim gösterilir; kayıtlı yerler silinmez,
+## ekran, boy ya da el eskiye dönünce yine geçerli olur.
+static func _kur(b: Vector2) -> void:
+	_yerler = {}
+	for id: String in ADLAR:
+		_yerler[id] = _kayitli(id, b)
+	_gecerli = true
+	if Ayarlar.dugme_yerleri.is_empty():
+		return
+	for id: String in ADLAR:
+		if gorunur(id) and binen(id, _yerler[id], b) != "":
+			_gecerli = false
+	if not _gecerli:
+		for id: String in ADLAR:
+			_yerler[id] = varsayilan(id, b)
+
+static func gecerli(b: Vector2) -> bool:
+	alan("saldiri", b)
+	return _gecerli
+
+static func _kayitli(id: String, b: Vector2) -> Rect2:
 	var r := varsayilan(id, b)
 	var fark = Ayarlar.dugme_yerleri.get(id)
 	if fark is Vector2:
@@ -106,24 +137,18 @@ static func ust_serit(b: Vector2) -> Rect2:
 	var u := birim(b)
 	return Rect2(b.x * 0.5 - u * 2.4, ust(b), u * 4.8, u * 0.85)
 
+## Açılan komut paneli; altına yalnız mini harita gelebilir (panel açılınca gizlenir).
+static func komut_paneli(b: Vector2) -> Rect2:
+	var u := birim(b)
+	return Rect2(sol_kayma(b, PANEL_EN) + u * 0.18, ust(b) + u * 1.7, u * 4.55, u * 2.56)
+
 ## Verilen düğmenin bindiği ilk düğmenin kimliği, yoksa "".
 static func binen(id: String, r: Rect2, b: Vector2) -> String:
 	if ust_serit(b).intersects(r):
 		return "serit"
+	if id != "mini" and komut_paneli(b).grow(-1.0).intersects(r):
+		return "panel"
 	for o: String in ADLAR:
-		if o != id and gorunur(o) and alan(o, b).grow(-1.0).intersects(r):
+		if o != id and gorunur(o) and (_yerler[o] as Rect2).grow(-1.0).intersects(r):
 			return o
 	return ""
-
-static func gecerli(b: Vector2) -> bool:
-	for id: String in ADLAR:
-		if gorunur(id) and binen(id, alan(id, b), b) != "":
-			return false
-	return true
-
-## Boy, el ya da ekran değişince sürüklenmiş düğmeler üst üste bindiyse baştaki yerleşime dön.
-static func onar(b: Vector2) -> bool:
-	if Ayarlar.dugme_yerleri.is_empty() or gecerli(b):
-		return false
-	Ayarlar.ata("dugme_yerleri", {})
-	return true

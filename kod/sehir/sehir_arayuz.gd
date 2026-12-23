@@ -18,7 +18,9 @@ var joy_topuz := Vector2.ZERO
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	u = GuvenliAlan.arayuz_birimi(get_viewport().get_visible_rect().size)
+	_olcu = get_viewport().get_visible_rect().size
+	_olcu_pay = GuvenliAlan.pay(_olcu)
+	u = GuvenliAlan.arayuz_birimi(_olcu)
 	var kenar := GuvenliAlan.pay(get_viewport().get_visible_rect().size)
 	_tema = Tema.olustur(u)
 	theme = _tema
@@ -48,7 +50,8 @@ func _ready() -> void:
 	_etkilesim.anchor_top = 1.0
 	_etkilesim.anchor_bottom = 1.0
 	_taraf()
-	Ayarlar.degisti.connect(_taraf)
+	if not Ayarlar.degisti.is_connected(_taraf):
+		Ayarlar.degisti.connect(_taraf)
 	_etkilesim.offset_top = -u * 1.7
 	_etkilesim.offset_bottom = -u * 0.6
 	_etkilesim.hide()
@@ -76,6 +79,7 @@ func _yazi(p: Vector2, boyut: float, renk: Color) -> Label:
 	return l
 
 func _process(delta: float) -> void:
+	_olcu_denetle()
 	var K := Kampanya
 	var serbest := not pencere_acik()
 	for d in [_liste_b, _cik_b, _ayar_b, _yer, _bilgi]:

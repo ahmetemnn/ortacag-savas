@@ -301,9 +301,11 @@ func _draw() -> void:
 	var ky := u * (1.65 if s.kurulum.get("turnuva", false) else 1.2)  # turnuvada seyirci çubuğunun altı
 	var fs := int(u * 0.15)
 	var font := ThemeDB.fallback_font
-	var olum_x := (g.komut_alani() if Ayarlar.solak else g.ayar_alani()).position.x - u * 0.2
-	if olum_x < b.x * 0.6:  # düğme sürüklendiyse liste sağ kenardaki yerinde kalsın
-		olum_x = b.x - DugmeDuzeni.yan(b, 0.3) - u * (3.9 if Ayarlar.solak else 1.75)
+	var olum_x := b.x - DugmeDuzeni.yan(b, 0.3) - u * 1.75
+	if Ayarlar.solak:  # sağda komutlar ve mini harita var: liste onların solunda, üst şeritlerin altında başlar
+		ky = u * 1.95
+		olum_x = b.x - DugmeDuzeni.yan(b, 0.3) - u * (4.75 if g.komut_acik else (DugmeDuzeni.MINI_BOY[Ayarlar.mini_harita] + 0.2))
+	ky += DugmeDuzeni.ust(b)
 	for k in s.olumler:
 		var a := clampf(k[4], 0.0, 1.0)
 		var renkler := [Color(0.66, 0.74, 0.88, a), Color(0.9, 0.62, 0.56, a), Color(0.82, 0.8, 0.76, a)]

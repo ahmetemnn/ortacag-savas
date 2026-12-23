@@ -136,7 +136,7 @@ func komut_alani() -> Rect2:
 
 ## Açık komut panelinin arka planı (grup, emir, düzen ve nara satırları).
 func komut_paneli() -> Rect2:
-	return _panel_yeri(0.18, 1.7, 4.55, 2.56)
+	return DugmeDuzeni.komut_paneli(get_viewport().get_visible_rect().size)
 
 ## Panelin son satırında "Nara" düğmesi: yakındaki askerleri toparlar.
 func nara_alani() -> Rect2:
@@ -177,7 +177,6 @@ var disaridan_surulur := false
 
 func _ready() -> void:
 	ornek = self
-	DugmeDuzeni.onar(get_viewport().get_visible_rect().size)
 
 func birim() -> float:
 	return DugmeDuzeni.birim(get_viewport().get_visible_rect().size)

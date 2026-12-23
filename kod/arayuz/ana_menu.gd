@@ -47,6 +47,8 @@ func _ready() -> void:
 	_kamera_guncelle()
 	_arayuz()
 	_ana_sayfa()
+	get_viewport().size_changed.connect(_olcu_degisti)
+	Ayarlar.degisti.connect(_olcu_degisti)
 
 # ---------------------------------------------------------------- sahne
 
@@ -130,6 +132,8 @@ func _kamera_guncelle() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if _yenile and not AyarMenusu.acik:
+		_yeniden_kur()
 	_kamera_guncelle()
 	_isik.light_energy = 1.75 + 0.3 * sin(_t * 9.0) + 0.18 * sin(_t * 23.0 + 1.3)
 	if _test != "" and _t > 2.5:
@@ -143,6 +147,22 @@ func _process(delta: float) -> void:
 			"ozel": _ozel_sayfa()
 			"ozel_basla": _ozel_sayfa(); _ozel_basla()
 
+## Telefon çevrilince ya da kenar payı değişince menü yeni ölçüyle kurulur; ayar menüsü açıksa kapanması beklenir.
+func _olcu_degisti() -> void:
+	var b := get_viewport().get_visible_rect().size
+	if b.y <= b.x and (b != _olcu or GuvenliAlan.pay(b) != _olcu_pay):
+		_yenile = true
+
+var _yenile := false
+var _olcu := Vector2.ZERO
+var _olcu_pay := Vector3.ZERO
+
+func _yeniden_kur() -> void:
+	_yenile = false
+	_katman.queue_free()
+	_arayuz()
+	_ana_sayfa()
+
 # ---------------------------------------------------------------- arayüz
 
 func _arayuz() -> void:
@@ -154,6 +174,8 @@ func _arayuz() -> void:
 	var b := get_viewport().get_visible_rect().size
 	_u = GuvenliAlan.arayuz_birimi(b)
 	var pay := GuvenliAlan.pay(b)
+	_olcu = b
+	_olcu_pay = pay
 	kok.theme = Tema.olustur(_u)
 	_katman.add_child(kok)
 	# Sol tarafı karartan geçiş: menü okunur, sahne sağda görünür.
