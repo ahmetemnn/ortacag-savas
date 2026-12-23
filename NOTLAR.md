@@ -1098,3 +1098,8 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 - Oyuncu ordusunun `krallik` alanı başlangıçta kalır; güncel bağlılık `oyuncu_krallik`tir. Dost/düşman sorusu `oyuncuya_dusman(yer_krallik(y))` ile sorulur.
 - `saat_ekle` günleri tek tek işler; haftalık işler `gun() % 7` ile çalıştığı için gün atlanmamalı.
 - Lambda içinde dış yerel dizgeye ekleme yapılamaz (GDScript kopyayla yakalar); dizi kullan.
+
+### 0.92.0 · Denge
+- Bot 80 günde (tohum 1): lord ün 70 → 115 ve ilk toprak 21. günde; önce 80 günde toprak yoktu. Haydut 24 → 174 altın, 1 → 15 asker. Paralı 60. günde 16-28 asker, önce 81. günde 9-11. Bot görev ve turnuva oynamaz; sayılar yalnız karşılaştırma içindir.
+- 20'ye 10 savaşta ortalama kayıp 4,6 → 1,6; 30'a 30'da 15,8 → 13. Kesir biriktirme yalnız oyuncunun savaşlarında çalışır; lordlar arası sonuçlar 10.000 günlük simülasyona göre ayarlı olduğundan aynı bırakıldı.
+- Botta çeteler günde bir tamamlanır (`_gun_isi`); oyunda kare başına şansla çıkar. Bu satır olmadan bot rakip bulamaz.

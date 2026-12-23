@@ -1807,7 +1807,7 @@ func ordu_kovala(d: Dictionary) -> void:
 	takip_et = true
 
 func _ganimet(d: Dictionary) -> int:
-	return int((20 + Kampanya.toplam(d["birlik"]) * 6 + (150 if d["tur"] == "lord" else 0)) * K.ganimet_carpani())
+	return K.savas_ganimeti(d)
 
 # ---------------------------------------------------------------- kamera ve girdi
 

@@ -1,0 +1,65 @@
+extends Node
+## 0.92 denge sınırları: hızlı çözümde kayıp, çete avının getirisi, oyuncunun savaştaki gücü.
+var K := Kampanya
+var sayac := 0
+var hata := 0
+
+func denetle(ok: bool, ad: String) -> void:
+	sayac += 1
+	if not ok:
+		hata += 1
+		printerr("BAŞARISIZ · ", ad)
+
+func _olc(ben: int, onlar: int) -> Array:
+	var kayip := 0.0
+	var zafer := 0
+	for i in 300:
+		var o := K.oyuncu()
+		o["birlik"] = {"piyade": ben, "okcu": 0, "suvari": 0, "atli_okcu": 0}
+		o["kademe"] = {}
+		o["kadro"] = {}
+		K.kademe_esitle(o)
+		var d := K._ordu("haydut", "Çete", -1, Vector2.ZERO, {"piyade": onlar, "okcu": 0, "suvari": 0, "atli_okcu": 0})
+		if K.otomatik_coz(o, d):
+			zafer += 1
+		kayip += ben - K.toplam(o["birlik"])
+	return [kayip / 300.0, zafer / 300.0]
+
+func _ready() -> void:
+	K.yuva = 902170
+	K.yeni_oyun("parali", -1, false)
+	seed(92)
+	for x in [[20, 10, 0.8, 3.5], [20, 16, 2.5, 7.0], [40, 20, 2.0, 6.0], [12, 10, 1.0, 5.0], [30, 30, 7.0, 15.0]]:
+		var s := _olc(x[0], x[1])
+		print("KAYIP %d'e %d: %.1f · kazanma %%%d" % [x[0], x[1], s[0], int(s[1] * 100)])
+		denetle(s[0] >= x[2] and s[0] <= x[3] and s[1] > 0.9, "%d'e %d kayıp %.1f (%.1f-%.1f)" % [x[0], x[1], s[0], x[2], x[3]])
+		if x[0] >= x[1] * 2:  # üstünken çete avlamak zarar ettirmez: ganimet, kaybedilen acemilerin ücretini karşılar
+			var g: int = K.savas_ganimeti({"tur": "haydut", "birlik": {"piyade": x[1]}})
+			denetle(g > s[0] * K.FIYAT["piyade"] * 1.2, "av kârlı: %d altın, %.1f kayıp" % [g, s[0]])
+	denetle(K.savas_ganimeti({"tur": "lord", "birlik": {"piyade": 25}}) > K.savas_ganimeti({"tur": "haydut", "birlik": {"piyade": 12}}), "lord yenmek çeteden kazançlı")
+	# Biat eden aç kalmaz; toprağı arttıkça ödenek kesilir, toplam gelir düşmez
+	K.statu = "vasal"
+	K.oyuncu_krallik = 2
+	denetle(K.lord_odenegi() == K.LORD_ODENEGI and K.gunluk_gelir() >= 40, "topraksız lordun ödeneği")
+	var once := K.gunluk_gelir()
+	for y in K.yerlesimler.filter(func(v): return v["krallik"] == 2).slice(0, 4):
+		y["sahip"] = "Sen"
+		denetle(K.gunluk_gelir() >= once, "toprak almak geliri düşürmez")
+		once = K.gunluk_gelir()
+	denetle(K.lord_odenegi() == 0, "toprağı yetene ödenek yok")
+	K.statu = "bagimsiz"
+	K.oyuncu_krallik = -1
+	denetle(K.hizmet_ucreti() == 0, "bağımsıza ücret yok")
+	# Küçük paralı bölüğün ücreti maaşı ve azığı karşılar
+	K.statu = "parali"
+	K.oyuncu_krallik = 2
+	for n in [10, 18, 30]:
+		var o := K.oyuncu()
+		o["birlik"] = {"piyade": n - n / 3, "okcu": n / 3, "suvari": 0, "atli_okcu": 0}
+		o["kademe"] = {}
+		o["kadro"] = {}
+		K.kademe_esitle(o)
+		var gider: float = K.gunluk_maas() + K.gunluk_yemek() * 7.0
+		denetle(K.hizmet_ucreti() >= gider * 0.85, "%d kişilik bölük geçinir: ücret %d, gider %.0f" % [n, K.hizmet_ucreti(), gider])
+	print("DENGE · %d denetim · %d hata" % [sayac, hata])
+	get_tree().quit(1 if hata else 0)

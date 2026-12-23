@@ -324,6 +324,8 @@ static func _gelir(a, sayfa: VBoxContainer) -> void:
 		gelir.append(["%s imtiyazı" % ad, K.Ticaret.imtiyaz_geliri(ad)])
 	if K.statu == "parali":
 		gelir.append(["Paralı asker ücreti", K.parali_ucret()])
+	elif K.lord_odenegi() > 0:
+		gelir.append(["Kralın ödeneği", K.lord_odenegi()])
 	if K.Soylular.krallik_vergisi() > 0:
 		gelir.append(["Krallık vergisi", K.Soylular.krallik_vergisi()])
 	# Yönetim, yasa, isyan ve hazinedarın toplam gelire etkisi

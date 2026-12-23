@@ -1,5 +1,12 @@
 # Devam noktası
 
+**0.92.0 · claude/0.92-denge → geliştirme dalı**
+
+- Oyuncu botuyla (`alfa_oyun`) ölçülen erken oyun dengesi: hızlı çözümde küçük savaşların yuvarlama kaybı kalktı, çete ganimeti er başına 6'dan 11'e çıktı, paralı ücretin sabit payı 10'dan 25'e çıktı, toprağı az lorda kral günlük geliri 45'e tamamlar.
+- Test: `denge_test` 18 denetim, 0 hata. Lordlar arası savaş ve pazar değişmedi. Telefonda denenmedi. Sıradaki: 0.93 sağ/sol el, çentik, tablet, özelleştirilebilir HUD.
+
+## Önceki devam noktası
+
 **0.91.0 · claude/0.91-hatalar → geliştirme dalı**
 
 - Oyunun tamamında dört açıdan hata avı: 24 hata doğrulandı ve düzeltildi ([HATALAR.md](HATALAR.md)). En önemlisi: eşya ve yetenekler artık kampanya savaşlarında da işler.
