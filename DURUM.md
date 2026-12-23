@@ -1,5 +1,15 @@
 # Devam noktası
 
+**1.1.0 · claude/1.1-denge → geliştirme dalı**
+
+- Savaş: tutan yaya siperdedir (önden daha az yara, sert vuruş), uzun koşan yorulur, saf 6 m içindeki komşusuna yardım eder. Düşman toplu hücumu kalkan duvarıyla karşılar (atılgan, kurnaz ve kolay zorluklar hariç). Emirsiz piyade düşman yaklaşınca kalkan duvarı kurar.
+- Ölçü (`savas_olc`, eşit 16'ya 16, kahraman kıpırdamaz): saldır 6/16, bekle-saldır 8/16, tut 9/16, duvar 11/16, emirsiz 10/16. 30'a 30: saldır 8/14, duvar 9/14.
+- Kampanya: vasaldan taca 120 ün, 1500 altın, 40 asker; vasalın payı 2 + ün/75 yer, fazlası altın ve ilişki; dibe vurana 30 günde bir eski askerler döner (`toparlanma.gd`).
+- Test: `tempo_test`, `hata101_test`. Telefonda denenmedi.
+- Sıradaki 1.2: telefonda okunurluk ve çizim yükü. 1.3 gerçek sesler, 1.4 modeller ve hızlı başlangıç.
+
+## Önceki devam noktası
+
 **1.0.1 · claude/1.0.1-duzeltme → geliştirme dalı**
 
 - Yüzü kapatan kukuleta ve zincir perde önden açıldı, miğfer kubbeleri başa oturdu (yarım küre iki kat yüksek çiziliyordu).
@@ -8,8 +18,6 @@
 - Açık alanda hiç emir almamış birlikler düşman 8 m'ye girince saldırır; elle verilen emir, düzen ve seçilen mevzi korunur. Eşit 16'ya 16'da emirsiz savaş 0/10 → 10/10.
 - Test: `hata101_test`. Telefonda denenmedi.
 - Sıradaki 1.1: savaş dengesi (düz "Saldır" 25/25 kazanıyor, savunma yetersiz), kampanya temposu (lord başlangıcı 22. günde kral, sonra çöküyor). Sonra 1.2 telefon kullanımı ve çizim yükü (haritada 1.333 ağaç hep çiziliyor), 1.3 gerçek sesler, 1.4 modeller ve hızlı başlangıç.
-
-## Önceki devam noktası
 
 **1.0.0 · claude/1.0-son-kabul → geliştirme dalı**
 

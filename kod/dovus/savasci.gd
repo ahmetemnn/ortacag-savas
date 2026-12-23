@@ -251,6 +251,28 @@ const KUSURSUZ_PENCERE := 0.28
 var karsi_firsat := 0.0
 var _karsi_atak := false
 
+## Siper: yerini tutan yaya önden geleni daha az yarayla karşılar ve sert vurur. Koşan nefesini tüketir.
+const SIPER_SURE := 1.2
+const SIPER_VURUS := 1.2
+const SIPER_KORUMA := 0.78
+const KOSU_BEDELI := 9.0  # saniyede; dinlenme hızından bağımsız
+const KOSU_TABAN := 30.0
+var siper := 0.0
+var kosu := 0.0
+
+## Fizik adımında bir çağrılır: tutuyor (saftaki yerinde duruyor), kosuyor (düşmana doğru serbest koşu)
+func durus(tutuyor: bool, kosuyor: bool, delta: float) -> void:
+	siper = minf(SIPER_SURE, siper + delta) if tutuyor else maxf(0.0, siper - delta * 1.5)
+	if kosuyor:
+		kosu += delta
+		if kosu > 1.5 and dayaniklilik > KOSU_TABAN:
+			harca(KOSU_BEDELI * delta)
+	else:
+		kosu = 0.0
+
+func siperde() -> bool:
+	return siper >= SIPER_SURE * 0.5
+
 func harca(miktar: float) -> void:
 	dayaniklilik = maxf(0.0, dayaniklilik - miktar)
 	_dinlenme = 0.7
@@ -589,6 +611,10 @@ func _isabet_coz() -> void:
 	if yon == Yon.DURT:
 		miktar *= 0.9
 	if _karsi_atak: miktar *= 1.25
+	if not binek_canli() and siperde():
+		miktar *= SIPER_VURUS
+	if not arkadan and not hedef.binek_canli() and hedef.siperde():
+		miktar *= SIPER_KORUMA
 	if arkadan:
 		miktar *= 1.15
 		hedef.moral_degis(-3.0)

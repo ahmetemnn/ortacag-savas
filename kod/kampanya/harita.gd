@@ -1018,6 +1018,12 @@ func _test(delta: float) -> void:
 
 var _pencere_vardi := false
 
+## 1.1: dibe vuran oyuncuya dönenler (toparlanma.gd). Açık pencere varsa yalnız haber satırı kalır.
+func toparlanma_goster(metin: String) -> void:
+	if _arayuz != null and not _arayuz.pencere_acik():
+		zaman_hizi = 0
+		_arayuz.bilgi_goster(metin)
+
 func _notification(o: int) -> void:
 	if o in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST] and is_node_ready() and K != null and K.aktif and not K.ordular.is_empty():
 		K.kaydet()

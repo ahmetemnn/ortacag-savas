@@ -1336,6 +1336,7 @@ func _dusman_grubu(t: String) -> Array:
 	return dusman_birlikleri.filter(func(b): return b.tur == t)
 
 func _plan_sec() -> void:
+	karsilama = 0
 	_son_karar.clear()
 	dusman_plani = randi() % 3
 	if kurulum.get("kusatma", false):
@@ -1375,6 +1376,56 @@ func plan_adi() -> String:
 		return "%s: %s karşında!" % [kurulum.get("tur_adi", "Turnuva"), kurulum.get("dusman_adi", "Rakip")]
 	return ["Düşman hücuma geçiyor!", "Düşman kalkan duvarı kurup bekliyor", "Düşman süvarisi geride bekliyor: kanatlara dikkat", "Mancınık sağ suru dövüyor! Koçbaşını koru veya sura tırman." if Dunya.araclar.is_empty() or int(Dunya.araclar.get("agir", 0)) > 0 else ("Araçları koru, koçbaşıyla kapıyı kır ya da sura tırman." if Dunya.koc != null else "Koçbaşın yok, merdivenlerden sura tırman.")][dusman_plani]
 
+## 1.1 toplu hücuma karşılık: ordumuzun çoğu koşarak geliyorsa düşman piyadesi durup kalkan duvarı kurar,
+## süvarisi beklemeden hücum eder. Saflar çarpışınca duvar açılır. Atılgan komutan ve kolay zorluklar bunu yapmaz.
+const KARSILA_UZAK := 26.0
+const KARSILA_SURE := 14.0
+var karsilama := 0  # 0 yok, 1 bekliyor, 2 bitti
+var _karsila_bas := 0.0
+var _karsila_temas := 0.0
+
+func _toplu_hucum() -> bool:
+	var hepsi := 0
+	var hucumda := 0
+	for b in muttefik_birlikleri:
+		var c := b._canli_sayisi()
+		hepsi += c
+		if b.emir == Birlik.Emir.SALDIR or (b.emir == Birlik.Emir.ILERLE and b.ilerleme_carpani >= 1.0):
+			hucumda += c
+	return hepsi >= 4 and hucumda >= hepsi * 0.6
+
+func _hucumu_karsila(yakin: float) -> bool:
+	if karsilama == 2 or Ayarlar.zorluk in ["cok_kolay", "kolay"] or (zeka != null and zeka.tip in ["atilgan", "kurnaz"]):
+		return false
+	var piyade := _dusman_grubu("piyade").filter(func(b): return b._canli_sayisi() > 0 and not b.has_meta("yedek"))
+	if karsilama == 0:
+		if piyade.is_empty() or yakin > KARSILA_UZAK or yakin < 7.0 or not _toplu_hucum():
+			return false
+		karsilama = 1
+		_karsila_bas = evre_suresi
+		_karsila_temas = 0.0
+		for b in piyade:
+			b.emir_ver(Birlik.Emir.TUT)
+			b.merkez = b.canli_merkez()
+			var d: Savasci = b._en_yakin_dusman()
+			if d != null:
+				var ara: Vector3 = d.govde.global_position - b.merkez
+				b.yon = atan2(-ara.x, -ara.z)
+			b.duzen_ver(Birlik.Duzen.KALKAN_DUVARI)
+		for b in _dusman_grubu("suvari"):
+			b.emir_ver(Birlik.Emir.SALDIR)
+		_duyur("Düşman hücumunu karşılamak için saf tutuyor!", 2.2)
+		return true
+	if yakin < 5.0:
+		_karsila_temas += 0.5
+	if piyade.is_empty() or _karsila_temas >= 4.0 or evre_suresi - _karsila_bas > KARSILA_SURE:
+		karsilama = 2
+		for b in piyade:
+			b.emir_ver(Birlik.Emir.SALDIR)
+			b.duzen_ver(Birlik.Duzen.SAF)
+		return false
+	return true
+
 ## Yarım saniyede bir: düşman birliklerine durum gereği emir ver.
 func _dusman_komutani() -> void:
 	if kurulum.get("egitim", false):
@@ -1394,6 +1445,8 @@ func _dusman_komutani() -> void:
 		for b in piyadeler:
 			yakin = minf(yakin, s.govde.global_position.distance_to(b.merkez))
 	var acik := _acik_arazi()
+	if acik and _hucumu_karsila(yakin):
+		return
 	if acik:
 		_okculari_koru(yakin)
 	if acik and zeka != null and zeka.adim(yakin):
@@ -1623,27 +1676,24 @@ func grup_sec(g: int) -> void:
 	if g > 0 and grup_emri(g) < 0:
 		_duyur(GRUP_ADLARI[g] + " yok", 1.2)
 
-## Hiç emir almamış birlikler düşman burnunun dibine girince dikilip kalmaz, karşılık verir.
-## Oyuncunun verdiği "Tut" emri ya da düzen bozulmaz.
-const KARSILIK_MESAFESI := 8.0
+## Hiç emir almamış piyade, düşman yaklaşınca olduğu yerde kalkan duvarı kurar (1.0.1'de saldırıyordu;
+## 1.1 dengesinde yerini tutmak daha iyi). Oyuncunun verdiği emir, düzen ya da seçtiği mevzi bozulmaz.
+const KARSILIK_MESAFESI := 16.0
 
 func _emirsiz_karsilik() -> void:
 	if Dunya.savunma or kurulum.get("kusatma", false) or kurulum.get("turnuva", false) or kurulum.get("egitim", false):
 		return
-	var l := muttefik_birlikleri.filter(func(b): return not b.emirli and b.emir == Birlik.Emir.TUT and b._canli_sayisi() > 0)
+	var l := muttefik_birlikleri.filter(func(b): return b.tur == "piyade" and not b.emirli and b.emir == Birlik.Emir.TUT and b.duzen == Birlik.Duzen.SAF and b._canli_sayisi() > 0)
 	if l.is_empty():
 		return
 	var d := PackedVector3Array()
 	for s in Savasci.hepsi:
 		if s.takim != 0 and s.savasiyor():
 			d.append(s.govde.global_position)
-	if not l.any(func(b): return _dusman_yakin(b, d)):
-		return
 	for b in l:
-		b.emir_ver(Birlik.Emir.SALDIR)
-	if muttefik_birlikleri.all(func(b): return b.emir == Birlik.Emir.SALDIR or b._canli_sayisi() == 0):
-		emir = Birlik.Emir.SALDIR
-	_duyur("Askerlerin karşılık veriyor!", 2.0)
+		if _dusman_yakin(b, d):
+			b.duzen_ver(Birlik.Duzen.KALKAN_DUVARI)
+			_duyur("Askerlerin kalkan duvarı kurdu!", 2.0)
 
 ## Önce birliğin kutusuna bakılır: ordular yaklaşırken asker asker ölçülmez.
 func _dusman_yakin(b: Birlik, dusman: PackedVector3Array) -> bool:

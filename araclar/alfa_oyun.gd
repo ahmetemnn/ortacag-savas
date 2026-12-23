@@ -308,7 +308,8 @@ func _gun_isi() -> void:
 			_tas("vasal")
 	elif K.statu == "vasal":
 		if K.yerlesimler.filter(func(y): return y["sahip"] == "Sen").size() >= 4 and K.un >= 150:
-			K.ayril()
+			if K.tac_engeli() == "":
+				K.ayril()
 	if K.gun() % 25 == 0:
 		var l := []
 		for d in K.ordular:

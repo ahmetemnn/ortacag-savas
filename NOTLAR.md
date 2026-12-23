@@ -1132,3 +1132,8 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 
 ### 1.0.0 · Son kabul
 - Yeni özellik yok; 0.99'un düzeltilmiş hali. Savaş sonucu `Savas._kampanya_isle` içinde, savaş biter bitmez işlenir; okunmamış rapor `savas_raporu` alanıyla kayda girer.
+
+### 1.1.0 · Denge
+- Önce düz "Saldır" eşit savaşların 25/25'ini, "Tut" 0/15'ini kazanıyordu: tutan asker 4 m dışındaki komşusuna yardım etmiyor, düşman parça parça geliyordu.
+- `savas_olc.tscn` sayı verir, test değildir; değerler tohuma göre oynar, 8'den az savaşla karar verme.
+- Bot (120 gün, tek tohum): lord 22. günde kral olup çökerken artık 120. günde 3 yerli vasal. Bot görev ve turnuva oynamaz.
