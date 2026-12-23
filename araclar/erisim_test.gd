@@ -48,7 +48,23 @@ func _ready() -> void:
 			e.pressed = bas
 			g._dokunus(e)
 			durum.append(g.blok_tutuluyor)
-		denetle(durum == ([true, true, false, false] if kilit else [true, false, true, false]), "blok kilidi %s: %s" % [kilit, durum])
+		denetle(durum == ([true, true, true, false] if kilit else [true, false, true, false]), "blok kilidi %s: %s" % [kilit, durum])
+	Ayarlar.blok_kilit = true
+	g.blok_birak()
+	for adim in [Vector2.ZERO, Vector2(80, 0)]:  # ikinci basışta kaydırmak yönü değiştirir, gardı indirmez
+		var e := InputEventScreenTouch.new()
+		e.index = 1
+		e.position = g.blok_alani().get_center()
+		e.pressed = true
+		g._dokunus(e)
+		var s := InputEventScreenDrag.new()
+		s.index = 1
+		s.position = e.position + adim
+		g._surukleme(s)
+		e.pressed = false
+		g._dokunus(e)
+	denetle(g.blok_tutuluyor and g.blok_kaydirma.x > 70, "kilitliyken yön değişir")
+	Ayarlar.blok_kilit = false
 	g.free()
 	# Rehber
 	K.yuva = 902171
@@ -134,6 +150,17 @@ func _ready() -> void:
 				var pr := p.get_global_rect()
 				denetle(pr.position.y >= -1 and pr.end.y <= ek.y + 1 and pr.end.x <= ek.x + 1, "%s %s yazı %.1f taşmaz: %s" % [y["tur"], boyut, yazi, pr])
 				ui._pencere_kapat()
+			if boyut.y == 900 and yazi == 1.0:  # pencere açıkken ekran küçülür (Safari çubuğu)
+				ui.yerlesim_ac(K.yerlesimler.filter(func(v): return v["tur"] == "sehir")[0])
+				await get_tree().process_frame
+				get_window().size = Vector2i(1600, 738)
+				for i in 3:
+					await get_tree().process_frame
+				var kucuk: Rect2 = ui._pencere.get_child(0).get_child(0).get_global_rect()
+				denetle(kucuk.position.y >= -1 and kucuk.end.y <= 739, "açık pencere küçülen ekrana sığar: %s" % kucuk)
+				ui._pencere_kapat()
+				get_window().size = boyut
+				await get_tree().process_frame
 			print("PENCERE %s %.1f · %d" % [boyut, yazi, acilan])
 	GuvenliAlan.deneme = Vector3(-1, 0, 0)
 	for a in eski:

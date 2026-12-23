@@ -216,11 +216,19 @@ func _arayuz() -> void:
 	_icerik.position = Vector2(0, _u * 2.25)
 	_icerik.size = Vector2(_u * 5.6, b.y - pay.y - pay.z - _u * 2.9)
 	_sol.add_child(_icerik)
+	# Büyük yazıda düğmeler ekranın altından taşarsa liste sığacak kadar küçülür
+	var yer := b.y - pay.y - pay.z - _u * 2.45
+	var ic := _icerik
+	ic.minimum_size_changed.connect(func():
+		var o := minf(1.0, yer / maxf(1.0, ic.get_combined_minimum_size().y))
+		ic.scale = Vector2(o, o))
 	var surum := Label.new()
 	surum.text = "Sürüm " + AnaSahne.SURUM
 	surum.add_theme_font_size_override("font_size", Tema.boy(_u * 0.22))
 	surum.add_theme_color_override("font_color", Color(0.85, 0.78, 0.62, 0.7))
-	surum.position = Vector2(pay.x + _u * 0.9, b.y - pay.z - _u * 0.55)
+	surum.position = Vector2(b.x - pay.x - _u * 3.3, b.y - pay.z - _u * 0.55)
+	surum.size.x = _u * 3.0
+	surum.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	kok.add_child(surum)
 
 func _temizle() -> void:
@@ -449,8 +457,13 @@ func _ozel_dugme(metin: String, eylem: Callable) -> Button:
 func _ozel_secenek(g: Control, metin: String, secili: bool, eylem: Callable, zemin := Color(0, 0, 0, 0)) -> void:
 	var b := _ozel_dugme(metin, eylem)
 	b.custom_minimum_size = Vector2(_u * 1.75, _u * 0.55)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.add_theme_font_override("font", Tema.govde_fontu())
-	b.add_theme_font_size_override("font_size", Tema.boy(_u * 0.21))
+	# Büyük yazıda sığmayan metin kesilmek yerine sığacak kadar küçülür
+	var boy := Tema.boy(_u * 0.21)
+	while boy > int(_u * 0.15) and Tema.govde_fontu().get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x > _u * 1.2:
+		boy -= 1
+	b.add_theme_font_size_override("font_size", boy)
 	b.clip_text = true
 	if zemin.a > 0.0 or secili:
 		var st := StyleBoxFlat.new()
