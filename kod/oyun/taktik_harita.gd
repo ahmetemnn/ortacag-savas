@@ -203,4 +203,4 @@ func ciz(h: Hud, s: Savas) -> void:
 	yaz(h, "Hız: %s (Y)" % ("Yavaş" if Ayarlar.taktik_yavas else "Normal"), yavas_alani(), Color.WHITE)
 	h._kutu(kapat_alani(), "normal", u * 10)
 	yaz(h, "Kapat (M)", kapat_alani(), Color.WHITE)
-	yaz(h, uyari if uyari else "Mavi birliği tut ve sürükle. Beyaz: oyuncu. Kırmızı: düşman.", Rect2(harita.position + Vector2(0, alan.size.y) * u, Vector2(122, 7) * u), KIZIL if uyari else Color("e0d6bc"), 2.8)
+	yaz(h, uyari if uyari else "Listedeki birliğini haritada tut ve sürükle. Beyaz işaret sensin.", Rect2(harita.position + Vector2(0, alan.size.y) * u, Vector2(122, 7) * u), KIZIL if uyari else Color("e0d6bc"), 2.8)

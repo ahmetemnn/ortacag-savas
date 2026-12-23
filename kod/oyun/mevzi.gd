@@ -67,7 +67,7 @@ func yerlestir(s: Savas, hedef: Vector2) -> void:
 		return
 	for p in aday:
 		if not BOLGE.has_point(p):
-			uyari = "Birliğin tamamı mavi bölgede kalmalı."
+			uyari = "Birliğin tamamı çerçevenin içinde kalmalı."
 			return
 		var yer := Vector3(p.x, 0, p.y)
 		if Dunya.engelden_cik(yer, 1.2 if atli else 0.6) != yer:
@@ -153,4 +153,4 @@ func ciz(h: Hud, s: Savas) -> void:
 		h._kutu(dugme(i), "secili" if i == 5 else "normal", u * 10)
 		yaz(h, "Savaşı başlat" if i == 5 else "Sıfırla", dugme(i), Color.WHITE)
 	var alt := Rect2(harita.position + Vector2(0, 66) * u, Vector2(122, 7) * u)
-	yaz(h, uyari if uyari else "Birlik seç ve mavi bölgeye dokun.  •  Beyaz işaretler sen ve atın.", alt, KIZIL if uyari else Color("e0d6bc"), 3.0)
+	yaz(h, uyari if uyari else "Birlik seç ve çerçevenin içine dokun.  •  Beyaz işaretler sen ve atın.", alt, KIZIL if uyari else Color("e0d6bc"), 3.0)

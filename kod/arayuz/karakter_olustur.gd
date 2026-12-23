@@ -221,23 +221,27 @@ func _onizleme_kur(b: Vector2) -> void:
 	add_child(yk)
 	_doner = Node3D.new()
 	_doner.rotation.y = _donus
+	var uzama := _u * 0.8 * (Tema.yazi - 1.0)  # büyük yazıda hikâye yine iki satır görünsün
 	# Arma ve ad
 	_arma = Arma.new()
 	_arma.custom_minimum_size = Vector2(_u * 1.0, _u * 1.15)
 	_arma.size = _arma.custom_minimum_size
-	_arma.position = Vector2(_pay.x + _u * 0.5, b.y - _pay.z - _u * 1.35)
+	_arma.position = Vector2(_pay.x + _u * 0.5, b.y - _pay.z - _u * 1.35 - uzama)
 	add_child(_arma)
 	_ad_etiket = Label.new()
 	_ad_etiket.add_theme_font_override("font", Tema.baslik_fontu())
 	_ad_etiket.add_theme_font_size_override("font_size", Tema.boy(_u * 0.36))
 	_ad_etiket.add_theme_color_override("font_color", Tema.ALTIN_ACIK)
-	_ad_etiket.position = Vector2(_pay.x + _u * 1.65, b.y - _pay.z - _u * 1.3)
+	_ad_etiket.position = Vector2(_pay.x + _u * 1.65, b.y - _pay.z - _u * 1.3 - uzama)
+	_ad_etiket.size.x = b.x * 0.43 - _pay.x - _u * 1.7
+	_ad_etiket.clip_text = true
+	_ad_etiket.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	add_child(_ad_etiket)
 	_hikaye_etiket = Label.new()
 	_hikaye_etiket.add_theme_font_size_override("font_size", Tema.boy(_u * 0.19))
 	_hikaye_etiket.add_theme_color_override("font_color", Color(0.85, 0.79, 0.68))
-	_hikaye_etiket.position = Vector2(_pay.x + _u * 1.65, b.y - _pay.z - _u * 0.78)
-	_hikaye_etiket.size = Vector2(b.x * 0.43 - _pay.x - _u * 1.7, _u * 0.65)
+	_hikaye_etiket.position = Vector2(_pay.x + _u * 1.65, b.y - _pay.z - _u * 0.78 - uzama)
+	_hikaye_etiket.size = Vector2(b.x * 0.43 - _pay.x - _u * 1.7, _u * 0.65 + uzama)
 	_hikaye_etiket.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_hikaye_etiket.clip_text = true
 	_hikaye_etiket.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS

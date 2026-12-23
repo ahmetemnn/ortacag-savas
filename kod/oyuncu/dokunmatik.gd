@@ -246,6 +246,16 @@ func sifirla() -> void:
 	joy_aktif = false; hareket = Vector2.ZERO
 	saldiri_tutuluyor = false; blok_tutuluyor = false
 
+var _blok_kilitliydi := false
+
+## Kilit yalnız kılıçta geçerli: yayda aynı düğme nefes tutar ve basılı tutulur.
+func blok_kilitli() -> bool:
+	return Ayarlar.blok_kilit and not (is_instance_valid(Savas.ornek) and is_instance_valid(Savas.ornek.oyuncu) and Savas.ornek.oyuncu.yay_elde)
+
+func blok_birak() -> void:
+	blok_tutuluyor = false
+	blok_kaydirma = Vector2.ZERO
+
 func esik() -> float:
 	return birim() * 0.28
 
@@ -361,7 +371,8 @@ func _dokunus(e: InputEventScreenTouch) -> void:
 			saldiri_basildi = true; saldiri_tutuluyor = true; saldiri_kaydirma = Vector2.ZERO
 		elif _blok < 0 and blok_alani().grow(birim() * 0.15).has_point(p):
 			_blok = e.index; _blok_bas = p
-			blok_tutuluyor = not (Ayarlar.blok_kilit and blok_tutuluyor); blok_kaydirma = Vector2.ZERO
+			_blok_kilitliydi = blok_tutuluyor
+			blok_tutuluyor = true; blok_kaydirma = Vector2.ZERO
 		elif _joy < 0 and joy_bolgesinde(p):
 			_joy = e.index; joy_merkez = p; joy_topuz = p; joy_aktif = true
 		elif _bak < 0:
@@ -377,8 +388,9 @@ func _dokunus(e: InputEventScreenTouch) -> void:
 				saldiri_kaydirma = Vector2.ZERO
 		elif e.index == _blok:
 			_blok = -1
-			if not Ayarlar.blok_kilit:
-				blok_tutuluyor = false
+			# Kilitliyken kısa dokunuş gardı indirir, kaydırmak yalnız yönü değiştirir
+			if not blok_kilitli() or e.canceled or (_blok_kilitliydi and blok_kaydirma.length() < esik()):
+				blok_birak()
 		elif e.index == _joy:
 			_joy = -1; joy_aktif = false; hareket = Vector2.ZERO
 		elif e.index == _bak:

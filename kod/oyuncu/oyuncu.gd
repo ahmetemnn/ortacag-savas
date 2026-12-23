@@ -193,6 +193,8 @@ func devralinacak() -> Asker:
 ## Askerin bedenine geç: oyuncu onun yerinde, onun canıyla savaşa döner.
 func devral(a: Asker) -> void:
 	call_deferred("_interp_sifirla")
+	if is_instance_valid(Dokunmatik.ornek):
+		Dokunmatik.ornek.blok_birak()  # kilitli blok yeni bedene taşınmasın
 	var asker_cani := a.savasci.can  # onun canıyla: zırhının can payı her geçişte yeniden dolmaz
 	var konum := a.global_position
 	var yon := a.rotation.y
@@ -517,6 +519,8 @@ func yay_kus(acik: bool) -> void:
 		bildir("Bu silahı kullanmak için attan in.")
 		return
 	yay_elde = acik
+	if is_instance_valid(Dokunmatik.ornek):
+		Dokunmatik.ornek.blok_birak()
 	_yay_evre(Okcu.Evre.HAZIR)
 	if savasci.durum == Savasci.Durum.BLOK:
 		savasci.blok_birak()

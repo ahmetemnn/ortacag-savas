@@ -487,6 +487,7 @@ func _pencere_ac(baslik: String, metin: String, dugmeler: Array, genislik := 10.
 		v.custom_minimum_size = Vector2(u * genislik, 0)
 		p.add_child(v)
 		p.resized.connect(_sigdir.bind(p, merkez))
+		merkez.resized.connect(_sigdir.bind(p, merkez))  # pencere açıkken ekran küçülürse
 	if baslik != "" or tam:
 		var ust := HBoxContainer.new()
 		v.add_child(ust)
@@ -561,6 +562,8 @@ func _oyun_menusu(y: Dictionary, metin: String, secenekler: Array) -> void:
 	perde.add_child(merkez)
 	var p := PanelContainer.new()
 	merkez.add_child(p)
+	p.resized.connect(_sigdir.bind(p, merkez))
+	merkez.resized.connect(_sigdir.bind(p, merkez))
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", int(u * 0.3))
 	p.add_child(h)
