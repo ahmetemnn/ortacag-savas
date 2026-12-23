@@ -49,7 +49,7 @@ def gorunur(m, onceki, sonra):
         return False
     if re.search(r"res://|user://|\.gd|\.tscn|\.png|^--|^#|function\(|=>|^[a-z]+/[a-z]|navigator|shader_type|<\w+", m):
         return False
-    if re.search(r"(print|printerr|get_meta|set_meta|has_meta|load|get_node|find_child|\.name = |has_section_key|set_shader_parameter|&|\$)\(?$", onceki.rstrip()):
+    if re.search(r"(print|printerr|get_meta|set_meta|has_meta|load|get_node|find_child|\.name =|has_section_key|set_shader_parameter|&|\$)\(?$", onceki.rstrip()):
         return False
     if re.search(r"Ceviri\.sec\(.*, $", onceki):
         return False  # yere özel İngilizcesi kodda verilmiş

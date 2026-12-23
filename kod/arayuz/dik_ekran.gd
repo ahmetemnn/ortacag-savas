@@ -41,6 +41,7 @@ func denetle() -> void:
 		_onceki = get_tree().paused
 		get_tree().paused = true
 		if is_instance_valid(Dokunmatik.ornek):
+			Dokunmatik.ornek.harita_kapat()  # kalkışı görülmeyen parmak taktik haritayı kilitlemesin
 			Dokunmatik.ornek.sifirla()
 	else:
 		get_tree().paused = _onceki

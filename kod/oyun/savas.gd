@@ -2073,6 +2073,16 @@ func _turnuva_isle() -> void:
 func ok_sirasi() -> int:
 	return ok_sonucu.find_custom(func(x): return x[0] == "Sen")
 
+## Kampanya savaşının sonucu biter bitmez işlenir ve kaydedilir: sonuç ekranında sayfa kapansa da kaybolmaz.
+func _kampanya_isle() -> void:
+	if kurulum.is_empty() or kurulum.get("ozel", false) or kurulum.get("turnuva", false) or Kampanya.bekleyen_savas.is_empty() or Kampanya.ordular.is_empty():
+		return
+	Kampanya.savas_kazanimi(oyuncu.kazanim)
+	var sv: Savasci = oyuncu.savasci
+	Kampanya.can_yuzde = clampf(sv.can / sv.azami_can * 100.0, 15.0, 100.0) if sv.canli() else 15.0
+	var o := kayip_oranlari()
+	Kampanya.savas_sonucu(kazandi, o[0], o[1])
+
 func _bitir(k: bool) -> void:
 	if is_instance_valid(Dokunmatik.ornek):
 		Dokunmatik.ornek.harita_kapat()
@@ -2086,6 +2096,7 @@ func _bitir(k: bool) -> void:
 	Ses.savas_ugultusu(false)
 	Ses.ortam_muzik("", "sakin")
 	_turnuva_isle()
+	_kampanya_isle()
 	Ses.cal_2d("zafer" if k or ok_sirasi() in [0, 1, 2] else "yenilgi")
 
 ## Kampanya için kayıp oranları [müttefik, düşman]: ölenler / sahaya çıkanlar.

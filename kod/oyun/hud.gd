@@ -104,11 +104,7 @@ func _input(e: InputEvent) -> void:
 			# Sonuç Savas._turnuva_isle içinde işlendi ve kaydedildi.
 			get_tree().change_scene_to_file("res://sahneler/%s.tscn" % ("harita" if Kampanya.bekleyen_savas.is_empty() else "ana"))
 		elif not s.kurulum.is_empty() and not s.kurulum.get("ozel", false):
-			Kampanya.savas_kazanimi(s.oyuncu.kazanim)
-			var o: Array = s.kayip_oranlari()
-			var sv: Savasci = s.oyuncu.savasci
-			Kampanya.can_yuzde = clampf(sv.can / sv.azami_can * 100.0, 15.0, 100.0) if sv.canli() else 15.0
-			Kampanya.savas_sonucu(s.kazandi, o[0], o[1])
+			# Sonuç Savas._kampanya_isle içinde işlendi ve kaydedildi.
 			get_tree().change_scene_to_file("res://sahneler/harita.tscn")
 		else:
 			s.baslat()
