@@ -19,6 +19,8 @@ func _dokun(g: Dokunmatik, i: int, p: Vector2, bas: bool) -> void:
 	g._dokunus(e)
 
 func _ready() -> void:
+	get_window().size = Vector2i(1600, 720)  # telefon oranı; başsız pencere kare açılır
+	await get_tree().process_frame
 	var eski := {}
 	for a in Ayarlar.ALANLAR:
 		eski[a] = Ayarlar.get(a)
@@ -64,6 +66,7 @@ func _ready() -> void:
 	var g := Dokunmatik.new()
 	add_child(g)
 	var ek := get_viewport().get_visible_rect().size
+	print("EKRAN ", ek)
 	_dokun(g, 0, Vector2(ek.x * 0.8, ek.y * 0.75), true)
 	denetle(g.joy_aktif, "solakta joystick sağda")
 	_dokun(g, 1, g.saldiri_alani().get_center(), true)
