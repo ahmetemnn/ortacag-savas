@@ -1,5 +1,15 @@
 # Devam noktası
 
+**1.4.1 · claude/1.4.1-web → geliştirme dalı** (kullanıcının 5 fazlık planı, Faz 1)
+
+- Web paketi 41,7 → 17,4 MB (gzip'li; açılmış hâli 21,5). 22 doku 512'ye, okçunun iki göz dokusu 256'ya indi; `ceviri/` ve kullanılmayan iki doku pakete girmez.
+- Motor, oyun ve müzik ayrı ayrı gzip'lenip içerik özetiyle adlandırılır: değişmeyen dosya yeni sürümde yeniden inmez. Müzik (4,7 MB) oyun açıldıktan sonra iner (`Ses.muzik_paketi_ac`).
+- `araclar/web/yukle.js`: parçaları tarayıcıda saklar (Cache API), kopan parçayı yineler, bozuk ve eski parçayı siler. `ekran.js`: MB, yüzde, ipuçları.
+- Test: `node araclar/web_yukle_test.js <klasör>`, `ses_ortam_test`. Telefonda denenmedi.
+- Sıradaki: Faz 2 (temas gölgesi, mimari derinliği, zemin tekrarı). Her fazdan önce kullanıcı onayı gerekir.
+
+## Önceki devam noktası
+
 **1.4.0 · claude/1.4-gorunum → geliştirme dalı**
 
 - Atlar (`at_gorunum.gd`): sekiz don, nişaneler, benek ve tüy izi köşe renginde; dokuz yüzey tek yüzeye indi. Gövde kesitinden örülen, omurgayla bükülen koşum: hafif atta eyer örtüsü, savaş atında yarım, ağır atta tam örtü. Kampanyada oyuncunun atı hep aynı renk.
@@ -7,8 +17,6 @@
 - Sivri kalkanlar ters duruyordu, düzeldi (`KALKAN_Z`).
 - Yeni kampanya: "Hızlı başla" hazır karakterle doğrudan haritaya, "Karakterini yarat" eski on adıma gider.
 - Test: `gorunum14_test`. Telefonda denenmedi.
-
-## Önceki devam noktası
 
 **1.3.0 · claude/1.3-sesler → geliştirme dalı**
 

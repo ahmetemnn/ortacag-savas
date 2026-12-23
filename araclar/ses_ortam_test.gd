@@ -82,5 +82,22 @@ func _ready() -> void:
 	d(Ses._hedefler == ["", "sakin"], "savaş sonu")
 	saha.free()
 	d(Ses._katmanlar.size() == 2, "oynatıcılar sabit")
+	# 1.4.1: web'de müzik ayrı paketten sonradan gelir
+	var yol := OS.get_user_data_dir().path_join("muzik_dene.pck")
+	var p := PCKPacker.new()
+	p.pck_start(yol)
+	p.add_file("res://assets/ses/muzik_yol1.ogg.import", "res://assets/ses/muzik_yol1.ogg.import")
+	p.flush()
+	Ses._calanlar[1] = "savas"
+	Ses._katmanlar[1].stream = null
+	d(Ses.muzik_paketi_ac(yol) and Ses._calanlar[1] == "", "paket gelince sessiz tür yeniden seçilir")
+	d(not Ses.muzik_paketi_ac("/olmayan.pck"), "paket yoksa oyun sürer")
+	d(Ses.MUZIKLER.keys().all(func(t): return Ses._parca_akisi(t) != null), "paketten sonra bütün türler çalar")
+	DirAccess.remove_absolute(yol)
+	var on := FileAccess.get_file_as_string("res://export_presets.cfg")
+	var web := on.substr(on.find("platform=\"Web\"")).get_slice("exclude_filter=", 1).get_slice("\n", 0)
+	var android := on.substr(on.find("platform=\"Android\"")).get_slice("exclude_filter=", 1).get_slice("\n", 0)
+	d("muzik_*" in web and not "muzik_*" in android, "müzik yalnız web'de ayrı paket")
+	d("ceviri/*" in web, "çeviri kaynağı pakete girmez")
 	print("SES ORTAM · %d denetim · %d hata" % [sayi, hata])
 	get_tree().quit(1 if hata else 0)

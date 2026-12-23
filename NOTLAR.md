@@ -73,7 +73,7 @@ Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 - Düşman komutanı: hücum / kalkan duvarı / kanat planı (test: --plan=N). Mızraklılar önden gelen süvariyi durdurur.
   Mızraklı oyuncu dörtnalda SALDIR'ı tutarsa kargı hücumu.
 - Test bayrakları: --seyirci (denge), --at_kos, --yan_kamera, --duzen, --devral, --nara, --plan=N.
-- Web yayını: araclar/web_yayinla.sh "<mesaj>" (önbellek kırma dahil).
+- Web yayını: araclar/web_yayinla.py (yalnız dosyaları hazırlar).
 - iPhone 14, 0.6.0, varsayılan ordu (%70): ~40 FPS, takılma azaldı (kullanıcı ölçümü).
 
 ## 0.7 — Kampanya haritası (ilk sürüm: gezinme ve savaş)
@@ -1142,3 +1142,8 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 - At ağı ve koşum `at_gorunum.gd` önbelleğinde paylaşılır. Örtü `_yuzey(z, açı, pay)` ile gövde kesitinden çıkar; yeni koşum parçaları da bunu kullanmalı.
 - `knight_0.png` kumaşı renksizdir: modeli doğrudan yükleyen her yer `AskerGorsel._orm_bagla` ve `_kumas_boya` çağırmalı.
 - 60 kişilik savaşın başında çizim çağrısı 652 → 491 (sunucu, yazılımsal çizim). Sekiz kültür hâlâ üç gövde modelini paylaşır.
+
+### 1.4.1 · Web paketi
+- Yayın: `araclar/web_yayinla.py <godot> <oyna klasörü>`, sonra `node araclar/web_yukle_test.js <oyna klasörü>`, sonra o depoda commit ve push.
+- Basis Universal denendi: paket 168 MB oldu. ETC2 (VRAM) kalır; asıl kazanç boyut sınırı ve gzip.
+- `index.wasm` yalnız 1.4.0 ve öncesinin açık kalmış sayfası için bir sürüm daha durur, sonraki yayında kendiliğinden silinir.
