@@ -47,9 +47,20 @@ func _draw() -> void:
 		_ticaret_baglari(h, alan)
 	# Panellerin ve düğmelerin altına etiket yazılmaz
 	if h._arayuz != null:
-		for c in h._arayuz.get_children() + ([Rehber.ornek] if is_instance_valid(Rehber.ornek) else []):
-			if c is Control and c.is_visible_in_tree() and c.size.x > 1.0 and c.size.x < ekran.size.x * 0.95 and c.mouse_filter != MOUSE_FILTER_IGNORE:
+		for c in h._arayuz.get_children():
+			if not c is Control or not c.is_visible_in_tree():
+				continue
+			if c is BoxContainer:  # satırın boş yanı değil, içindeki düğmeler kapalı sayılır
+				for d in c.get_children():
+					if d is Control and d.visible:
+						_dolu.append(d.get_global_rect())
+			elif c.size.x > 1.0 and c.size.x < ekran.size.x * 0.95 and (c is Rehber or c.mouse_filter != MOUSE_FILTER_IGNORE):
 				_dolu.append(c.get_global_rect())
+	# Yakınlık ya da süzgeç değişince eski görünürlük unutulur
+	var ayar := Vector2(h.mesafe, h.etiket_filtre)
+	if ayar != _son_ayar:
+		_son_ayar = ayar
+		_gorundu.clear()
 	# Önce ordular yer tutar, sonra şehir, kale ve köyler; çakışan küçük etiket çizilmez, yaklaşınca görünür
 	_ordulari_olc(h, kam, ekran, gf)
 	if _sira.size() != K.yerlesimler.size():
@@ -80,7 +91,14 @@ func _draw() -> void:
 		var sol := m - Vector2(top * 0.5, yuk * 0.5)
 		var ayrinti: bool = not koy and h.mesafe < 95.0
 		var kap := Rect2(sol, Vector2(top, yuk + (u * 0.38 if ayrinti else 0.0)))
-		if y["sahip"] != "Sen" and _dolu.any(func(q: Rect2): return q.intersects(kap)):
+		# Gidilen, kuşatılan ve kendi yerinin adı hep yazılır; yeri doluysa ordu levhalarının üstüne kayar
+		if y["sahip"] == "Sen" or y["ad"] == h._hedef_yer.get("ad", "") or y.has("abluka"):
+			for k in _ordu_kap:
+				var q := Rect2(k[1], Vector2(k[2], k[3]))
+				if q.intersects(kap):
+					sol.y = q.position.y - kap.size.y - u * 0.03
+					kap.position = sol
+		elif not _yazilir("y" + y["ad"], kap):
 			continue
 		var dusman: bool = K.oyuncuya_dusman(K.yer_krallik(y))
 		_levha(sol, top, yuk, y["sahip"] == "Sen")
@@ -111,6 +129,27 @@ func _draw() -> void:
 		_ordu_ciz(k, gf)
 
 var _yer_sayisi := 0  # bu karede yazılan yerleşim
+var _son_ayar := Vector2.ZERO
+var _gorundu := {}  # etiket -> son yer kapladığı an (ms); gizliyse eksi
+
+## Titremesin: görünen etiket az çakışmaya katlanır, gizlenen yarım saniye boş kalınca döner
+func _yazilir(ad: String, kap: Rect2) -> bool:
+	var simdi := Time.get_ticks_msec()
+	var once: int = _gorundu.get(ad, 0)
+	var olc := kap.grow(-u * 0.05) if once >= 0 else kap.grow(u * 0.05)
+	var dolu := false
+	for q in _dolu:
+		if q.intersects(olc):
+			dolu = true
+			break
+	if dolu:
+		_gorundu[ad] = -simdi - 1
+		return false
+	if once < 0 and simdi + once < 500:
+		return false
+	_gorundu[ad] = 1
+	return true
+
 var _sira: Array = []
 var _ordu_kap: Array = []  # [ordu, levha köşesi, genişlik, yükseklik, ad, ad genişliği]
 
@@ -139,7 +178,7 @@ func _ordulari_olc(h: HaritaSahne, kam: Camera3D, ekran: Rect2, gf: Font) -> voi
 		var sw := gf.get_string_size(str(Kampanya.toplam(o["birlik"])), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var top := u * 0.264 + gw + sw + u * 0.3
 		var kap := Rect2(m - Vector2(top * 0.5, u * 0.19), Vector2(top, u * 0.38))
-		if not oy and _dolu.any(func(q: Rect2): return q.intersects(kap)):
+		if not oy and not _yazilir("o%d" % o["id"], kap):
 			continue
 		_dolu.append(kap)
 		_ordu_kap.append([o, kap.position, top, u * 0.38, ad, gw])

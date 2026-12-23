@@ -298,6 +298,10 @@ func _process(delta: float) -> void:
 		# Ölü beden: ölüm animasyonu bitince son poz donar, iskelet artık ilerletilmez.
 		if savasci.durum == Savasci.Durum.OLU and not oynatici.is_playing():
 			_biriken = 0.0
+			_sayac_olu += 1
+			if _sayac_olu % 20 == 0:  # cesede yaklaşınca gölgesi dönsün
+				ortak_guncelle(get_viewport())
+				_golge_ayari()
 			return
 		ortak_guncelle(get_viewport())
 		_sayim += 1
@@ -322,6 +326,7 @@ func _process(delta: float) -> void:
 ## Telefonda uzaktaki askerin gölgesi çizilmez: 60 kişilik savaşta çizimin yüzde kırkı gölgeydi.
 const GOLGE_UZAK := 16.0
 var _golgeli := true
+var _sayac_olu := randi() % 20
 var _golge_agi: Array = []
 
 func _golge_ayari() -> void:

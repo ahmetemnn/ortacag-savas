@@ -35,6 +35,12 @@ func _ready() -> void:
 				en = minf(en, n.get_theme_font_size("font_size"))
 		denetle(en >= A.u * 0.24 - 1.0, "%s: en küçük yazı %.0f" % [ekran, en])
 		var E: HaritaEtiketleri = h.find_children("*", "HaritaEtiketleri", true, false)[0] if not h.find_children("*", "HaritaEtiketleri", true, false).is_empty() else A.find_children("*", "HaritaEtiketleri", true, false)[0]
+		E._gorundu.clear()
+		var gozcu: Button = A.find_children("*", "Button", true, false).filter(func(b): return b.text == "Gözcü")[0]
+		var gr := gozcu.get_global_rect()
+		denetle(not E._dolu.any(func(q): return q.has_point(gr.get_center() - Vector2(gr.size.x * 1.2, 0)) and q.size.y > 1.0 and q.intersects(gr)), "%s: düğmelerin yanındaki boşluk kapalı sayılmaz" % ekran)
+		E._dolu.assign([Rect2(0, 0, 50, 50)])
+		denetle(not E._yazilir("dene", Rect2(10, 10, 80, 20)) and not E._yazilir("dene", Rect2(200, 10, 80, 20)), "%s: gizlenen etiket hemen geri yanıp sönmez" % ekran)
 		var ordu := 0
 		for i in E._ordu_kap.size():
 			for j in i:
