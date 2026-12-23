@@ -161,7 +161,7 @@ func _parca(x: String, a: String, derin: int) -> String:
 		var e: String = _tam.get(t, "")
 		if e == "" and a != "\n":
 			e = _kalipla(t, derin)
-		if e.begins_with(on):
+		if e != "" and on != "" and e.begins_with(on):
 			return e.trim_prefix(on)
 	return _cevir(x, derin + 1)
 
