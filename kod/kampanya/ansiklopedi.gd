@@ -215,7 +215,7 @@ static func _topraklar(k: int) -> Array:
 
 static func _grup(liste: VBoxContainer, metin: String, u: float) -> void:
 	var l := Label.new()
-	l.text = metin.to_upper()
+	l.text = Turkce.buyuk(metin)
 	l.add_theme_font_override("font", Tema.baslik_fontu())
 	l.add_theme_font_size_override("font_size", int(u * 0.24))
 	l.add_theme_color_override("font_color", Tema.ALTIN)
@@ -286,7 +286,7 @@ static func _ust(a, sayfa: VBoxContainer, simge: Control, baslik: String, alt: S
 static func _bolum(a, sayfa: VBoxContainer, metin: String) -> void:
 	var u: float = a.u
 	var l := Label.new()
-	l.text = metin.to_upper()
+	l.text = Turkce.buyuk(metin)
 	l.add_theme_font_override("font", Tema.baslik_fontu())
 	l.add_theme_font_size_override("font_size", int(u * 0.27))
 	l.add_theme_color_override("font_color", Tema.ALTIN)

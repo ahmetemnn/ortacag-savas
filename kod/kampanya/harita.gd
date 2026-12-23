@@ -64,6 +64,10 @@ var _test_dizin := ""
 var _test_sure := 0.0
 var _test_adim := 0
 
+func _exit_tree() -> void:
+	if ornek == self:
+		ornek = null  # serbest bırakılmış haritaya erişilmesin
+
 func _ready() -> void:
 	Ses.savas_ugultusu(false)
 	Ses.ortam_muzik("", "sakin")
@@ -1075,7 +1079,7 @@ func _process(delta: float) -> void:
 			if f.durak != d["konum"]:  # aynı yerde beklerken 215 yerleşimi her karede tarama
 				f.durak = d["konum"]
 				f.durak_iceride = _yerlesimde(d["konum"])
-			iceride = f.durak_iceride
+			iceride = f.durak_iceride and d.get("durum", "") != "kusat"
 		f.visible = not iceride
 		f.guncelle(p, _ordu_metni(d), not iceride and kamera.global_position.distance_to(p) < yakin_esik, delta)
 	_hedef_isareti.visible = not o["yol"].is_empty()
@@ -1472,7 +1476,7 @@ func _yz_kusatma(d: Dictionary, dt_h: float) -> void:
 		_yerlesim_yenile(y)
 	else:
 		y["garnizon"] = g["birlik"]
-		K.haber("Gün %d: %s'in %s kuşatması başarısız oldu." % [K.gun(), d["ad"], y["ad"]])
+		K.haber("Gün %d: %s %s kuşatması başarısız oldu." % [K.gun(), Turkce.ek(d["ad"], "in"), y["ad"]])
 		if Kampanya.toplam(d["birlik"]) <= 0:
 			K.yenildi(d)
 
@@ -1628,6 +1632,8 @@ func _carpismalar() -> void:
 				var dusman: Dictionary = b if a["tur"] == "oyuncu" else a
 				if K.oyuncu()["kacis"] > K.saat:
 					continue
+				if dusman.get("durum", "") == "kusat" and K.savunma.get("yer", "?") == dusman.get("hedef_yer", "") and K.Kusatma.savunmada(K.yerlesim_bul(K.savunma["yer"])):
+					continue  # surların içindesin: kuşatan ancak hücumda ya da huruçta karşına çıkar
 				_karsilasma(dusman)
 				return
 			# İki yapay zekâ ordusu: arka planda çözülür
@@ -1784,8 +1790,9 @@ func savas_sec(d: Dictionary, nasil: String) -> void:
 				metin += "\nKaçarken artçıların yakalandı: %d asker kaybettin." % n
 			o["kacis"] = K.saat + 2.5
 			d["kacis"] = K.saat + 1.0
-			d["durum"] = "bekle"
-			d["yol"] = PackedVector2Array()
+			if d.get("durum", "") != "kusat":  # oyuncunun kaçması başkasının kuşatmasını kaldırmaz
+				d["durum"] = "bekle"
+				d["yol"] = PackedVector2Array()
 			K.Kesif.hal_sec("")
 			K.Kesif.kampa_don(d)
 			_arayuz.bilgi_goster(metin)
@@ -1812,12 +1819,23 @@ func _kamera_guncelle() -> void:
 	kamera.position = odak + Vector3(0, sin(egim), cos(egim)) * mesafe
 	kamera.look_at(odak)
 
+## Pencere açılırken basılı kalan parmakların kalkışı haritaya ulaşmaz; hayalet parmak dokunmayı kilitlemesin.
+func _parmaklari_birak() -> void:
+	_dokunuslar.clear()
+	_onceki_aralik = 0.0
+	_surukledi = true
+
 func _unhandled_input(e: InputEvent) -> void:
 	if not K.aktif or _arayuz.pencere_acik():
+		_parmaklari_birak()
 		return
 	if _arayuz.kart_acik() and ((e is InputEventScreenTouch and e.pressed) or (e is InputEventMouseButton and e.pressed and e.button_index <= 2)):
 		_arayuz.kart_kapat()
 		_kart_kapandi = true
+		if e is InputEventScreenTouch:  # aynı parmak kaydırmayı sürdürebilsin
+			_dokunuslar[e.index] = e.position
+			_bas_konum = e.position
+			_surukledi = false
 		return
 	if _kart_kapandi and ((e is InputEventScreenTouch and not e.pressed) or (e is InputEventMouseButton and not e.pressed)):
 		_kart_kapandi = false
@@ -1834,13 +1852,16 @@ func _unhandled_input(e: InputEvent) -> void:
 				_surukledi = true
 				_onceki_aralik = _aralik()
 		else:
-			_dokunuslar.erase(e.index)
+			if not _dokunuslar.erase(e.index):
+				return  # basışı görülmemiş parmak
 			if _dokunuslar.is_empty() and not _surukledi:
 				if Time.get_ticks_msec() - _bas_zaman < 450:
 					_dokun(e.position)
 				else:
 					_uzun_bas(e.position)
 	elif e is InputEventScreenDrag:
+		if not _dokunuslar.has(e.index):
+			return
 		_dokunuslar[e.index] = e.position
 		if _dokunuslar.size() >= 2:
 			var a := _aralik()
@@ -1875,7 +1896,7 @@ func _uzun_bas(ekran: Vector2) -> void:
 	var en := {}
 	var en_d := u * 1.1
 	for d in K.ordular:
-		if d.get("durum", "") == "yenik" or not _figurler.has(d["id"]) or not _gorunen.has(d["id"]):
+		if d.get("durum", "") == "yenik" or not _figurler.has(d["id"]) or not _figurler[d["id"]].visible:
 			continue
 		var p3: Vector3 = _figurler[d["id"]].global_position + Vector3(0, 2.0, 0)
 		if kamera.is_position_behind(p3):
@@ -1924,8 +1945,8 @@ func _dokun(ekran: Vector2) -> void:
 	var en_iyi := {}
 	var en_d := u * 0.7
 	for d in K.ordular:
-		if d["tur"] == "oyuncu" or d.get("durum", "") == "yenik" or not _gorunen.has(d["id"]):
-			continue
+		if d["tur"] == "oyuncu" or d.get("durum", "") == "yenik" or not _gorunen.has(d["id"]) or (_figurler.has(d["id"]) and not _figurler[d["id"]].visible):
+			continue  # şehrin içindeki lord dokunma hedefi değildir
 		var p := _v3(d["konum"]) + Vector3(0, 2.0, 0)
 		if kamera.is_position_behind(p):
 			continue

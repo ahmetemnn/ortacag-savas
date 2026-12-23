@@ -98,7 +98,7 @@ static func _ozellik_karti(a, g: GridContainer, o: String) -> void:
 	var h := HBoxContainer.new()
 	v.add_child(h)
 	var ad := Label.new()
-	ad.text = K.OZELLIKLER[o][0].to_upper()
+	ad.text = Turkce.buyuk(K.OZELLIKLER[o][0])
 	ad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ad.add_theme_font_override("font", Tema.baslik_fontu())
 	ad.add_theme_font_size_override("font_size", int(u * 0.27))

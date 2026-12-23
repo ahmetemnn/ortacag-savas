@@ -1092,3 +1092,9 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 ### 0.90.0 · Alfa
 - `alfa_oyun.tscn -- gun=300 bas=0 t=1`: hile yapmayan oyuncu botu. Görev ve turnuva oynamaz; 180 günde krallığa ulaşamadı. İlk aylarda savaş geliri maaşı karşılamıyor, ticaret botta günde yaklaşık 100 altın getiriyor. 0.92 dengesinde kullanılacak.
 - `Kusatma.kusatan({})` boş döner: hedefi olmayan orduyla karşılaşmada çağrılıyor.
+
+### 0.91.0 · Hata avı
+- `oyuncu_gelisimi()` artık meydan, kuşatma ve savunma kurulumlarında "oyuncu" anahtarıyla gider. Hasar ve ok çarpanının 1,5 üstündeki payının %35'i, 130 üstündeki canın yarısı işler (`azalan`).
+- Oyuncu ordusunun `krallik` alanı başlangıçta kalır; güncel bağlılık `oyuncu_krallik`tir. Dost/düşman sorusu `oyuncuya_dusman(yer_krallik(y))` ile sorulur.
+- `saat_ekle` günleri tek tek işler; haftalık işler `gun() % 7` ile çalıştığı için gün atlanmamalı.
+- Lambda içinde dış yerel dizgeye ekleme yapılamaz (GDScript kopyayla yakalar); dizi kullan.

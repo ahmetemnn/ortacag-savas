@@ -173,7 +173,7 @@ static func savas_aciliyor(k: int) -> void:
 	var soz := _bozulan_soz(k)
 	if soz != "":
 		soz_bozdu(k)
-		K.haber("Gün %d: %s bozdun. Öteki saraylar bunu yazdı." % [K.gun(), soz.left(1).to_upper() + soz.substr(1)])
+		K.haber("Gün %d: %s bozdun. Öteki saraylar bunu yazdı." % [K.gun(), Turkce.buyuk(soz.left(1)) + soz.substr(1)])
 	if nedenler(k).is_empty():
 		K.destek = maxi(0, K.destek - 8)
 		if K.taht.get("kuruldu", false):

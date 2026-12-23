@@ -148,10 +148,10 @@ static func olustur(takim: int, renk: Color) -> Oyuncu:
 		o._vurus_donmasi()
 		o.isabet_isareti = 0.3
 		o.isabet_sayisi += 1
-		o.isabet_oldurdu = not h.canli()
+		o.isabet_oldurdu = h.oldu_mu()
 		# Yetenek tecrübesi (kampanyaya taşınır)
 		var yt: String = "okculuk" if o.yay_elde else Kampanya.SILAH_YETENEGI.get(o.sinif, "tek_el")
-		o._kazan(yt, float(mk) * 0.08 + (4.0 if not h.canli() else 0.0))
+		o._kazan(yt, float(mk) * 0.08 + (4.0 if h.oldu_mu() else 0.0))
 		if o.atta:
 			o._kazan("binicilik", float(mk) * 0.04))
 	o.savasci.kritik_vurdu.connect(func(_hedef, miktar):
@@ -192,7 +192,7 @@ func devralinacak() -> Asker:
 ## Askerin bedenine geç: oyuncu onun yerinde, onun canıyla savaşa döner.
 func devral(a: Asker) -> void:
 	call_deferred("_interp_sifirla")
-	var oran := a.savasci.can / a.savasci.azami_can
+	var asker_cani := a.savasci.can  # onun canıyla: zırhının can payı her geçişte yeniden dolmaz
 	var konum := a.global_position
 	var yon := a.rotation.y
 	a.queue_free()
@@ -207,7 +207,7 @@ func devral(a: Asker) -> void:
 	kamera_modu(ucuncu_sahis)
 	if yay_elde:
 		yay_kus(false)
-	savasci.dirilt(savasci.azami_can * oran)
+	savasci.dirilt(minf(asker_cani, savasci.azami_can))
 	gorsel._anim = ""
 	gorsel._onceki_durum = -1
 	bildir("Bir askerinin yerine geçtin", Color(0.6, 0.85, 1.0))
@@ -722,13 +722,23 @@ func ata_bin() -> void:
 		savasci.blok_birak()
 	Ses.cal("toynak", global_position, 0.0, 0.8)
 
+## Eyerdeki hasar, menzil ve gövde ölçüleri yaya hale döner; inerken de attan düşerken de.
+func _yaya_degerleri() -> void:
+	at_hiz = 0.0
+	savasci.hasar = _temel_hasar
+	savasci.govde_alt = 0.15
+	savasci.govde_ust = 1.78
+	savasci.govde_yaricap = 0.32
+	savasci.menzil = _temel_menzil
+	savasci.sersem_suresi *= 2.0
+	savasci.binek = null
+
 func attan_in() -> void:
 	if not atta or not is_instance_valid(at):
 		return
 	call_deferred("_interp_sifirla")
 	atta = false
-	at_hiz = 0.0
-	savasci.hasar = _temel_hasar
+	_yaya_degerleri()
 	var at_kuresel := at.global_transform
 	at.reparent(get_parent(), false)
 	at.global_transform = at_kuresel
@@ -739,12 +749,6 @@ func attan_in() -> void:
 	var k := _sekil.shape as CapsuleShape3D
 	k.radius = 0.35; k.height = 1.8
 	_sekil.position.y = 0.9
-	savasci.govde_alt = 0.15
-	savasci.govde_ust = 1.78
-	savasci.govde_yaricap = 0.32
-	savasci.menzil = _temel_menzil
-	savasci.sersem_suresi *= 2.0
-	savasci.binek = null
 	# Atın soluna in
 	var sol := -at.global_transform.basis.x
 	global_position += sol * 1.1
@@ -753,7 +757,7 @@ func attan_in() -> void:
 ## Öldün: gövde attan düşer, at başıboş kalır.
 func _attan_dus() -> void:
 	call_deferred("_interp_sifirla")
-	savasci.binek = null
+	_yaya_degerleri()
 	var konum := global_position + at.global_transform.basis.x * 0.9
 	atta = false
 	var at_kuresel := at.global_transform

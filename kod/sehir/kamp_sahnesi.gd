@@ -172,9 +172,10 @@ func mekan_ac(tur: String, soz := "", ek := "") -> void:
 	var C := K.Kamp
 	var d: Array = []
 	var metin := soz
+	var nedenler: Array[String] = []  # lambda dış dizgeyi değiştiremez, diziye ekler
 	var yap := func(ad: String, engel_: String, f: Callable, basari: String) -> void:
 		if engel_ != "":
-			metin += ("\n" if metin != "" else "") + "(%s: %s)" % [ad, engel_]
+			nedenler.append("(%s: %s)" % [ad, engel_])
 		else:
 			d.append([ad, _is.bind(tur, f, basari)])
 	match tur:
@@ -222,6 +223,8 @@ func mekan_ac(tur: String, soz := "", ek := "") -> void:
 				metin += "\n\nGözcülerin yolda, %d saat daha uzağı görecekler." % ceili(K.Kesif.gozcu_kalan())
 			else:
 				d.append(["Gözcü yolla", _is.bind(tur, _gozcu_yolla, "Gözcüler karanlığa karıştı.")])
+	if not nedenler.is_empty():
+		metin += ("\n" if metin != "" else "") + "\n".join(nedenler)
 	if ek != "":
 		metin += "\n\n" + ek
 	d.append(["Çık", _kapat])

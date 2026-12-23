@@ -206,7 +206,7 @@ func _daire(r: int, renk: Color) -> ImageTexture:
 
 func _bolum(ad: String) -> void:
 	var l := Label.new()
-	l.text = ad.to_upper()
+	l.text = Turkce.buyuk(ad)
 	l.add_theme_color_override("font_color", Color(0.95, 0.75, 0.4))
 	l.add_theme_font_size_override("font_size", int(_u * 0.22))
 	_kutu.add_child(l)
