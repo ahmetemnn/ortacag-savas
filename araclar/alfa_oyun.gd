@@ -184,12 +184,16 @@ func _ticaret() -> bool:
 				pass
 		_ticaret_kari += K.altin - once
 		_hedef_pazar = ""
+		return true  # yeni karar: önce asker, av ve terfi
 	var y := _yakin(K.yerlesimler, acik)
-	if y.is_empty() or K.altin < 60:
+	if y.is_empty() or (K.altin < 60 and K.envanter.is_empty()):
 		return false
 	if not _git(y["konum"]):
 		return true
 	K.kesfet(y)
+	_esya_sat(y)
+	if K.altin < 60:
+		return false
 	var l: Array = K.Ticaret.rotalar(y)
 	if l.is_empty():  # başka pazar tanımıyor: en yakın ikinci şehri keşfet
 		var z := _yakin(K.yerlesimler, func(v): return acik.call(v) and v["ad"] != y["ad"] and not v.has("kesif_gunu"))
@@ -253,6 +257,10 @@ func _kusatma() -> void:
 
 ## Günde bir: diplomasi, taht, eyalet, imparatorluk
 func _gun_isi() -> void:
+	# Oyunda çeteler kare başına şansla çıkar; saatlik adımda günde bir tamamlanır (dunya_sim ile aynı)
+	var cete: int = K.ordular.filter(func(x): return x["tur"] == "haydut" and not x.has("gizli_kamp") and not x.has("ayaklanma") and not x.has("sabit") and not x.has("avci")).size()
+	for i in mini(4, K.Kesif.cete_hedefi() - cete):
+		K._haydut_cikar()
 	if K.statu == "kral":
 		_tas("krallık")
 		var T := K.Yonetim
@@ -301,6 +309,17 @@ func _gun_isi() -> void:
 	elif K.statu == "vasal":
 		if K.yerlesimler.filter(func(y): return y["sahip"] == "Sen").size() >= 4 and K.un >= 150:
 			K.ayril()
+	if K.gun() % 25 == 0:
+		var l := []
+		for d in K.ordular:
+			if d["tur"] != "oyuncu" and d.get("durum", "") != "yenik" and K.dusman_mi(K.oyuncu(), d) and not d.has("sabit"):
+				l.append("%s%d/%.0f@%d" % [String(d["tur"]).left(1), K.toplam(d["birlik"]), K.guc(d), (d["konum"] as Vector2).distance_to(K.oyuncu()["konum"])])
+		l.sort()
+		print("RAKİP ", K.gun(), " ben ", K.toplam(K.oyuncu()["birlik"]), "/%.0f " % K.guc(K.oyuncu()), l.slice(0, 16))
+	for d in K.ordular:
+		var p: Vector2 = d["konum"]
+		if absf(p.x) > K.YARI.x or absf(p.y) > K.YARI.y:
+			print("DIŞ ", K.gun(), " ", d["ad"], " ", d["tur"], " ", d.get("durum"), " ", p, " yol ", d["yol"].slice(0, 2), " anahtar ", d.keys())
 	if K.gun() % 10 == 0:
 		var o: Dictionary = K.oyuncu()
 		print("GÜN %d %s altın %d gelir %d maaş %d yemek %d asker %d güç %.0f ün %d moral %.0f ticaret %d sayaç %s" % [K.gun(), K.statu, K.altin, K.gunluk_gelir(), K.gunluk_maas(), K.yiyecek_gunu(), K.toplam(o["birlik"]), K.guc(o), K.un, K.moral, _ticaret_kari, sayac])
