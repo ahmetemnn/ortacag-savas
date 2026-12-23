@@ -7,10 +7,29 @@ const ASKER := 8
 const ALTIN := 250
 const YEMEK_GUNU := 8
 
+## Yenilgiyle geçen gün içindeysek haber ayrı pencere açmaz, yenilgi raporunun sonuna eklenir
+static var yenilgide := false
+static var mesaj := ""
+
 static func dipte() -> bool:
 	var K := Kampanya
-	return K.gun() >= ILK_GUN and K.toplam(K.oyuncu()["birlik"]) < ASKER and K.altin < ALTIN \
+	return K.gun() >= ILK_GUN and _asker() < ASKER and _para() < ALTIN \
 		and not K.Kusatma.etkin() and K.bekleyen_savas.is_empty() and K.turnuva.is_empty()
+
+## Garnizona bırakılan asker ile kasa ve hazinedeki para da sayılır: saklayana yardım gelmez
+static func _asker() -> int:
+	var K := Kampanya
+	var n: int = K.toplam(K.oyuncu()["birlik"])
+	for y in K.yerlesimler:
+		if y["sahip"] == "Sen" and y.get("garnizon_kadro") is Dictionary:
+			var kd: Dictionary = K.Birlikler.garnizon_kadrosu(y)
+			for id in kd:
+				n += int(kd[id][0])
+	return n
+
+static func _para() -> int:
+	var d: Dictionary = Kampanya.Maliye.durum()
+	return Kampanya.altin + int(d["kasa"]) + int(d["hazine"])
 
 static func son_gun() -> int:
 	return int(Kampanya.DunyaDengesi.durum().get("toparlan", -ARA))
@@ -38,13 +57,15 @@ static func gunluk() -> void:
 	var baris := _ates_kes()
 	if not baris.is_empty():
 		metin += "\n\nDüşmanların seni bitmiş sayıp savaşı bıraktı: %s." % ", ".join(baris)
-	if is_instance_valid(HaritaSahne.ornek):
+	if yenilgide:
+		mesaj = metin
+	elif is_instance_valid(HaritaSahne.ornek):
 		HaritaSahne.ornek.toparlanma_goster(metin)
 
 static func _ates_kes() -> Array[String]:
 	var K := Kampanya
 	var l: Array[String] = []
-	if K.statu != "kral" or K.yerlesimler.filter(func(y): return y["sahip"] == "Sen").size() > 1:
+	if K.statu != "kral" or K.yerlesimler.filter(func(y): return y["krallik"] == K.OYUNCU_K and not y.get("bagimsiz", false)).size() > 1:
 		return l
 	for s in K.savaslar.duplicate():
 		if K.OYUNCU_K in [s[0], s[1]]:

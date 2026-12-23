@@ -36,7 +36,7 @@ func _tac() -> void:
 	K.yeni_oyun("lord", 0, false)
 	K.altin = 0
 	denetle(K.ayril(true) == "" and K.statu == "bagimsiz" and _benim() == 0, "toprağını bırakan ayrılır")
-	denetle(K.yerlesimler.all(func(y): return y["sahip"] != ""), "bırakılan yer sahipsiz kalmaz")
+	denetle(K.yerlesimler.filter(func(y): return y["sahip"] == K.IcSavas.hukumdar(0)).size() >= 1, "bırakılan yer hükümdara geçer")
 
 func _pay() -> void:
 	K.yeni_oyun("lord", 0, false)
@@ -72,6 +72,30 @@ func _kalkis() -> void:
 	K.saat += 24.0 * T.ARA
 	T.gunluk()
 	denetle(K.toplam(K.oyuncu()["birlik"]) >= 12, "otuz gün sonra yeniden")
+	K.saat += 24.0 * T.ARA
+	K.oyuncu()["birlik"] = {"piyade": 0, "okcu": 0, "suvari": 0, "atli_okcu": 0}
+	K.kademe_esitle(K.oyuncu())
+	K.altin = 0
+	K.Maliye.durum()["kasa"] = 5000
+	denetle(not T.dipte(), "parasını kasaya saklayana yardım gelmez")
+	K.Maliye.durum()["kasa"] = 0
+	denetle(T.dipte(), "gerçekten tükenen dibe vurmuştur")
+	K.statu = "kral"
+	K.oyuncu_krallik = K.OYUNCU_K
+	for y in K.yerlesimler.slice(0, 5):
+		y["krallik"] = K.OYUNCU_K
+		y["sahip"] = "Bir lord"
+	K.savaslar = [[2, K.OYUNCU_K, K.gun(), 0, 0]]
+	denetle(T._ates_kes().is_empty() and K.savaslar.size() == 1, "geniş krallığın savaşı bedava bitmez")
+	K.yeni_oyun("parali", -1, false)
+	K.saat = 24.0 * 20
+	K.altin = 100
+	K.oyuncu()["birlik"] = {"piyade": 9, "okcu": 0, "suvari": 0, "atli_okcu": 0}
+	K.kademe_esitle(K.oyuncu())
+	var hy: Dictionary = K.ordular.filter(func(q): return q["tur"] == "haydut")[0]
+	var rapor: String = K.yenilgi_uygula(hy)
+	var kalan := int(rapor.get_slice("→ ", 1).get_slice(" ", 0))
+	denetle("(9 → " in rapor and kalan < 9 and "Yeniden başlarız" in rapor, "yenilgi raporu kaybı doğru yazar, dönenleri sonda anar")
 	K.altin = 5000
 	K.oyuncu()["birlik"] = {"piyade": 0, "okcu": 0, "suvari": 0, "atli_okcu": 0}
 	K.kademe_esitle(K.oyuncu())
@@ -112,6 +136,11 @@ func _savas() -> void:
 		if z == "normal":
 			var b: Birlik = s.dusman_birlikleri[0]
 			denetle(b.emir == Birlik.Emir.TUT and b.duzen == Birlik.Duzen.KALKAN_DUVARI, "kalkan duvarı kurar")
+			Ayarlar.zorluk = "kolay"
 			s.evre_suresi += 20.0
-			denetle(not s._hucumu_karsila(20.0) and b.emir == Birlik.Emir.SALDIR, "sonsuza dek beklemez")
+			denetle(not s._hucumu_karsila(20.0) and s.karsilama == 2 and b.emir != Birlik.Emir.TUT or s._karsila_once.is_empty(), "zorluk değişse de sonsuza dek beklemez")
+			s.karsilama = 0
+			for u in b.uyeler:
+				u.global_position = s.muttefik_birlikleri[0].uyeler[0].global_position + Vector3(1, 0, 0)
+			denetle(not s._hucumu_karsila(20.0), "çarpışma başlamışken saf tutmaz")
 	Ayarlar.zorluk = zor

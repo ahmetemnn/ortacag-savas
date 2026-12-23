@@ -1839,11 +1839,16 @@ func yenilgi_uygula(d: Dictionary) -> String:
 		o["konum"] = en["konum"] + Vector2(3, 3)
 	o["yol"] = PackedVector2Array()
 	moral = maxf(0.0, moral - 15.0)
+	var kalan := toplam(o["birlik"])
+	Toparlanma.mesaj = ""
+	Toparlanma.yenilgide = true
 	saat_ekle(24.0)
+	Toparlanma.yenilgide = false
+	var donen := "\n\n" + Toparlanma.mesaj if Toparlanma.mesaj != "" else ""
 	Aile.yenilgi()
 	haber("Gün %d: %s seni yendi." % [gun(), d["ad"]])
 	return "YENİLGİ. %s seni yendi.\nOrdunun çoğu dağıldı (%d → %d asker, %d yaralı), %d altın kaybettin.%s\nYaralı halde %s yakınlarına çekildin; bir gün geçti." % [
-		d["ad"], once, toplam(o["birlik"]), yarali, kayip_altin, ("\nYükünün yarısı yağmalandı (~%d altınlık mal)." % kayip_mal) if kayip_mal > 0 else "", en.get("ad", "güvenli bir yer")] + Kanun.yenildin(d)
+		d["ad"], once, kalan, yarali, kayip_altin, ("\nYükünün yarısı yağmalandı (~%d altınlık mal)." % kayip_mal) if kayip_mal > 0 else "", en.get("ad", "güvenli bir yer")] + Kanun.yenildin(d) + donen
 
 
 # ---------------------------------------------------------------- ekonomi: asker, kademe, maaş, yiyecek
@@ -2403,7 +2408,7 @@ func kusatma_kazanildi(y: Dictionary, teslim := false) -> String:
 		if dolu:
 			var devir := _vasal_devri(y)
 			if devir != "":
-				return ("TESLİM!" if teslim else "ZAFER!") + " %s düştü (%s → %s).\nGanimet: %d altın.\n%s" % [y["ad"], eski, kr(oyuncu_krallik)["ad"], ganimet, devir]
+				return ("TESLİM!" if teslim else "ZAFER!") + " %s düştü (%s → %s)." % [y["ad"], eski, kr(oyuncu_krallik)["ad"]] + "\nGanimet: %d altın.\n" % ganimet + devir
 		return ("TESLİM!" if teslim else "ZAFER!") + " %s artık senin (%s → %s).\nGanimet: %d altın. Her gün gelir getirecek." % [y["ad"], eski, kr(oyuncu_krallik)["ad"], ganimet]
 	y["garnizon"] = krallik_birligi(y["krallik"], 4)
 	y.erase("garnizon_kadro")
@@ -3550,7 +3555,7 @@ func ayril(birak := false) -> String:
 			y.erase("insaat")
 			y.erase("kent")
 			Halk.temizle(y)
-			y["sahip"] = String(_kral_lordu(k).get("ad", kr(k)["ad"]))
+			y["sahip"] = IcSavas.hukumdar(k)
 		topraklar = []
 	if topraklar.is_empty():
 		statu = "bagimsiz"
@@ -3562,12 +3567,6 @@ func ayril(birak := false) -> String:
 		y["krallik"] = OYUNCU_K
 	savas_ilan(k, OYUNCU_K)
 	return ""
-
-func _kral_lordu(k: int) -> Dictionary:
-	for o in ordular:
-		if o["tur"] == "lord" and o["krallik"] == k:
-			return o
-	return {}
 
 ## Karakter oluşturmada verilen klan adı (yoksa boş).
 func klan_adi() -> String:

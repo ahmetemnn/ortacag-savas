@@ -1337,6 +1337,7 @@ func _dusman_grubu(t: String) -> Array:
 
 func _plan_sec() -> void:
 	karsilama = 0
+	_karsila_once.clear()
 	_son_karar.clear()
 	dusman_plani = randi() % 3
 	if kurulum.get("kusatma", false):
@@ -1394,17 +1395,38 @@ func _toplu_hucum() -> bool:
 			hucumda += c
 	return hepsi >= 4 and hucumda >= hepsi * 0.6
 
+## Düşman piyadesi ile bizim ayaktaki askerlerin gerçek en yakın mesafesi (birlik merkezi çarpışmada geride kalır)
+func _yaya_mesafesi(piyade: Array) -> float:
+	var biz := PackedVector3Array()
+	for s in Savasci.hepsi:
+		if s.takim == 0 and s.savasiyor() and not s.binek_canli():
+			biz.append(s.govde.global_position)
+	var en := INF
+	for b in piyade:
+		for u in b.uyeler:
+			if is_instance_valid(u) and u.savasci.savasiyor():
+				for p in biz:
+					en = minf(en, p.distance_squared_to(u.global_position))
+	return sqrt(en)
+
+var _karsila_once := {}  # birlik -> [emir, düzen, merkez, yön]
+
 func _hucumu_karsila(yakin: float) -> bool:
-	if karsilama == 2 or Ayarlar.zorluk in ["cok_kolay", "kolay"] or (zeka != null and zeka.tip in ["atilgan", "kurnaz"]):
+	if karsilama == 2:
 		return false
 	var piyade := _dusman_grubu("piyade").filter(func(b): return b._canli_sayisi() > 0 and not b.has_meta("yedek"))
 	if karsilama == 0:
-		if piyade.is_empty() or yakin > KARSILA_UZAK or yakin < 7.0 or not _toplu_hucum():
+		# Temkinli ve nişancı zaten mevzi tutar, atılgan ve kurnaz bilerek yapmaz; kolay zorlukta düşman ağır davranır
+		if (zeka != null and zeka.tip in ["atilgan", "kurnaz", "temkinli", "nisanci"]) or float(zorluk_profili.get("tepki", 1.0)) > 1.05:
+			return false
+		if piyade.is_empty() or yakin > KARSILA_UZAK or piyade.any(func(b): return b.korunan != null) or not _toplu_hucum() or _yaya_mesafesi(piyade) < 7.0:
 			return false
 		karsilama = 1
 		_karsila_bas = evre_suresi
 		_karsila_temas = 0.0
+		_karsila_once.clear()
 		for b in piyade:
+			_karsila_once[b] = [b.emir, b.duzen, b.merkez, b.yon]
 			b.emir_ver(Birlik.Emir.TUT)
 			b.merkez = b.canli_merkez()
 			var d: Savasci = b._en_yakin_dusman()
@@ -1412,17 +1434,31 @@ func _hucumu_karsila(yakin: float) -> bool:
 				var ara: Vector3 = d.govde.global_position - b.merkez
 				b.yon = atan2(-ara.x, -ara.z)
 			b.duzen_ver(Birlik.Duzen.KALKAN_DUVARI)
-		for b in _dusman_grubu("suvari"):
-			b.emir_ver(Birlik.Emir.SALDIR)
+		if zeka != null and zeka.tip == "kanatci":
+			zeka.evre = 1  # piyade karşılarken atlılar yine iki yandan dolanır
+			zeka._iki_kanat(true)
+		else:
+			for b in _dusman_grubu("suvari"):
+				b.emir_ver(Birlik.Emir.SALDIR)
 		_duyur("Düşman hücumunu karşılamak için saf tutuyor!", 2.2)
 		return true
-	if yakin < 5.0:
+	var ara := _yaya_mesafesi(piyade)
+	if ara < 5.0:
 		_karsila_temas += 0.5
-	if piyade.is_empty() or _karsila_temas >= 4.0 or evre_suresi - _karsila_bas > KARSILA_SURE:
+	if piyade.is_empty() or _karsila_temas >= 4.0 or (_karsila_temas == 0.0 and (evre_suresi - _karsila_bas > KARSILA_SURE or not _toplu_hucum())):
 		karsilama = 2
 		for b in piyade:
-			b.emir_ver(Birlik.Emir.SALDIR)
-			b.duzen_ver(Birlik.Duzen.SAF)
+			if _karsila_temas > 0.0 or ara < 9.0:
+				b.emir_ver(Birlik.Emir.SALDIR)
+				b.duzen_ver(Birlik.Duzen.SAF)
+			elif _karsila_once.has(b):  # hücum gelmedi: eski işine döner
+				var e: Array = _karsila_once[b]
+				b.emir_ver(e[0] if e[0] != Birlik.Emir.SALDIR else Birlik.Emir.ILERLE)
+				b.duzen_ver(e[1])
+				if e[0] == Birlik.Emir.TUT:
+					b.merkez = e[2]
+					b.yon = e[3]
+		_karsila_once.clear()
 		return false
 	return true
 

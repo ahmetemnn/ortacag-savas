@@ -128,6 +128,10 @@ func _yol(bas: String) -> void:
 	else:
 		K.savaslar = [[K.oyuncu_krallik, 5, K.gun(), 0, 0]]
 		denetle(_al(_surlu(5)[0]) and K.statu == "vasal", bas + ": vasal toprak alır")
+		K.un = mini(K.un, K.TAC_UN - 1)
+		denetle(K.ayril() != "" and K.statu == "vasal", bas + ": ünü yetmeyen taç takamaz")
+		_guclen()
+		K.un = K.TAC_UN
 		denetle(K.ayril() == "" and K.statu == "kral", bas + ": toprakla ayrılan krallık kurar")
 	await _durak(bas + " krallık")
 	# Taht ve taç
