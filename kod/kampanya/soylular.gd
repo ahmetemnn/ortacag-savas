@@ -506,7 +506,7 @@ static func varisler() -> Array:
 	var ilk: String = K.es.get("ilk_varis", K.es["varis"])
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([K.es.get("ad", ""), K.es.get("gun", 0), ilk])
-	var adlar := ["Aslı", "Tuna", "Ilgın", "Mert", "Sera", "Alaz", "Nil", "Doğu"]
+	var adlar := ["Aslı", "Tuna", "Ilgın", "Mert", "Sera", "Alaz", "Nil", "Doğan"]
 	var huylar: Array = VARIS_HUYU.keys()
 	var l := [[ilk, huylar[r.randi() % huylar.size()]]]
 	var i := r.randi() % adlar.size()

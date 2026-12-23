@@ -1002,7 +1002,7 @@ func _ad_adimi() -> void:
 	ks.add_child(kl)
 	_sancak_duzenleyici()
 	_baslik("Hayat hikâyen")
-	_metin(_ad + ". " + _hikaye(), 0.22, Color(0.9, 0.85, 0.74))
+	_metin(_ad + ".\n" + _hikaye(), 0.22, Color(0.9, 0.85, 0.74))
 	_baslik("Özet")
 	var bilgi: Dictionary = Gecmis.LISTE[_gecmis]
 	var kr: Dictionary = K.KRALLIKLAR[_koken]

@@ -8,7 +8,7 @@ const DOSYA := "res://assets/ceviri_en.json"
 const AYRAC := ["\n", "  ·  ", " · ", " — ", " → ", ". ", "; ", ": ", " (", ", ", " + ", "/", " ile ", "   "]
 const ONBELLEK := 6000
 const COGUL := {"archer": "archers", "horse archer": "horse archers", "mule": "mules", "tool": "tools"}
-const TEKIL := {"cities": "city", "men": "man", "children": "child", "spies": "spy", "horses": "horse", "villages": "village", "castles": "castle", "battles": "battle", "axes": "axe", "companies": "company", "caravans": "caravan", "branches": "branch", "pieces": "piece", "places": "place", "oaths": "oath", "victories": "victory", "candidates": "candidate", "provinces": "province", "families": "family", "properties": "property", "supplies": "supply", "allies": "ally", "enemies": "enemy", "businesses": "business"}
+const TEKIL := {"troops": "soldier", "sheep": "sheep", "wounded": "wounded", "cities": "city", "men": "man", "children": "child", "spies": "spy", "horses": "horse", "villages": "village", "castles": "castle", "battles": "battle", "axes": "axe", "companies": "company", "caravans": "caravan", "branches": "branch", "pieces": "piece", "places": "place", "oaths": "oath", "victories": "victory", "candidates": "candidate", "provinces": "province", "families": "family", "properties": "property", "supplies": "supply", "allies": "ally", "enemies": "enemy", "businesses": "business"}
 
 static var _tek: Ceviri
 static var _etkin := false
@@ -23,8 +23,12 @@ var _sozcuk := RegEx.create_from_string("\\p{L}+")
 var _ek := RegEx.create_from_string("^(.*[^\\s])'(\\p{Ll}{1,5})$")
 var _sayi_bas := RegEx.create_from_string("^([%×~]?[+-]?[\\d.,]+%?\\s+)(\\p{L}.*)$")
 var _sayi_son := RegEx.create_from_string("^(.*\\p{L}[)]?)(\\s+[%×~+-]*[\\d.,]+)$")
-static var _yz := RegEx.create_from_string("%([\\d.,]+)")
-var _bir := RegEx.create_from_string("(^|[^\\d.,×+/-])1 (days|hours|lands|holdings|cities|castles|villages|volunteers|units|mules|carts|horses|bundles|battles|soldiers|men|points|levels|targets|arrows|quests|companions|prisoners|workers|provinces|wars|enemies|allies|rounds|seats|votes|children|candidates|caravans|businesses|clans|lords|families|spies|exiles|steps|meters|types|victories|opponents|suspects|clues|contracts|letters|tiers|kinds|places|members)\\b")
+static var _yz := RegEx.create_from_string("%([\\d.,]*\\d)")
+var _bir := RegEx.create_from_string("(^|[^\\d.,×+/-])1 (days|hours|lands|holdings|cities|castles|villages|volunteers|units|mules|carts|horses|bundles|battles|soldiers|men|points|levels|targets|arrows|quests|companions|prisoners|workers|provinces|wars|enemies|allies|rounds|seats|votes|children|candidates|caravans|businesses|clans|lords|families|spies|exiles|steps|meters|types|victories|opponents|suspects|clues|contracts|letters|tiers|kinds|places|members|veterans|troops|archers|lords|weapons|tools|prizes|items|scouts|spies|fights|sheep|wounded)\\b")
+var _etiket := RegEx.create_from_string("\\[/?[a-z_]+(=[^\\]]*)?\\]")
+var _gun := RegEx.create_from_string("^Gün (\\d+): ([\\s\\S]*)$")
+var _kucukharf := RegEx.create_from_string("(^|\\s)\\p{Ll}{3,}")
+static var _ondalik := RegEx.create_from_string("(\\d),(\\d{1,2})(?!\\d)")
 var _yer := RegEx.create_from_string("\\{(\\d+)\\}")
 ## Denetim: çevrilemeyen metinler burada toplanır (yalnız testler açar).
 var denetim := false
@@ -80,9 +84,14 @@ func kur(v: Array) -> void:
 		var k: String = x[0]
 		if x[2] == "" and _kirp(k).length() > 3 and _harf.search(k) != null:
 			if k.begins_with(" ") and _kirp(k) == k.strip_edges() and not k[1] in "(+-%":
-				ekler.append(["{1}" + k, "{1}" + x[1], "s"])
+				ekler.append(["{1}" + k, "{1}" + x[1], "s", true])
 			elif k.ends_with(" ") and _kirp(k) == k.strip_edges() and not k.strip_edges().right(1) in ".:!?":
-				ekler.append([k + "{1}", x[1] + "{1}", "s"])
+				ekler.append([k + "{1}", x[1] + "{1}", "s", true])
+	for x in v:  # ayraçla başlayan kalıp, metin bölününce ayraçsız kalır
+		if x[2] != "":
+			var a := _kirp(x[0])
+			if a != x[0] and _harf.search(_yer.sub(a, "", true)) != null:
+				ekler.append([a, _kirp(x[1]), x[2]])
 	v = v + ekler
 	# Dizin: kalıbın en seyrek sözcüğü. Önce sözcük sıklığı sayılır.
 	var sayi := {}
@@ -106,7 +115,7 @@ func kur(v: Array) -> void:
 		if not _dizin.has(en):
 			_dizin[en] = []
 		_dizin[en].append(_kalip.size())
-		_kalip.append([x[0], x[1], x[2], _yer.sub(x[0], "", true).length(), null])
+		_kalip.append([x[0], x[1], x[2], _yer.sub(x[0], "", true).length(), null, x.size() > 3])
 
 static func _kirp(s: String) -> String:
 	return s.lstrip(" ·\n,;").rstrip(" ·\n")
@@ -115,7 +124,7 @@ func _bitisik(k: String, w: String) -> bool:
 	return ("}" + w) in k or (w + "{") in k
 
 static func _yuzde(s: String) -> String:
-	return _yz.sub(s, "$1%", true)
+	return _ondalik.sub(_yz.sub(s, "$1%", true), "$1.$2", true)
 
 static func _kucult(s: String) -> String:
 	return s.replace("I", "ı").replace("İ", "i").to_lower()
@@ -129,6 +138,69 @@ func cevir(metin: String) -> String:
 	_bellek[metin] = s
 	return s
 
+## Boşlukla ayrılan iki değeri, iki yanı da tanınan yerden böler (tanınmazsa ilk boşluk kalır).
+func _bol(d: Array[String], n: int) -> void:
+	var w := (d[n] + " " + d[n + 1]).split(" ")
+	var en := -1
+	for i in range(1, w.size()):
+		var a := " ".join(w.slice(0, i))
+		var b := " ".join(w.slice(i))
+		var puan := int(_bilinen(a)) * 2 + int(_bilinen(b)) * 2 + int(_ek.search(a) != null) * 3
+		if puan > en:
+			en = puan
+			d[n] = a
+			d[n + 1] = b
+
+func _bilinen(s: String) -> bool:
+	var e := _ek.search(s)
+	return _tam.has(s) or _kucuk.has(s) or _ad_mi(s if e == null else e.get_string(1))
+
+## Dünyadaki adlar (yerleşim, ordu, lord) ve oyuncunun yazdığı adlar
+var _adlar := {}
+var _yazilan := {}
+var _ad_an := -100000
+
+func _adlari_oku() -> void:
+	var simdi := Time.get_ticks_msec()
+	if simdi - _ad_an < 3000:
+		return
+	_ad_an = simdi
+	var agac := Engine.get_main_loop() as SceneTree
+	var k: Node = agac.root.get_node_or_null("Kampanya") if agac != null else null
+	if k == null:
+		return
+	_adlar.clear()
+	for y in k.yerlesimler:
+		_adlar[y["ad"]] = true
+	for o in k.ordular:
+		_adlar[o["ad"]] = true
+	for i in k.KRALLIKLAR.size():
+		_adlar[k.kr(i)["ad"]] = true
+	var once := _yazilan.keys()
+	_yazilan.clear()
+	for ad in [k.oyuncu_adi, k.klan_adi(), k.oyuncu_krallik_adi] + k.aile.get("cocuklar", []).map(func(c): return c.get("ad", "") if c is Dictionary else ""):
+		if str(ad).length() > 1 and ad != "Adsız":
+			_yazilan[str(ad)] = true
+	if once != _yazilan.keys():
+		_bellek.clear()
+
+func _ad_mi(s: String) -> bool:
+	_adlari_oku()
+	return _adlar.has(s) or _yazilan.has(s)
+
+func _ozel(s: String) -> bool:
+	_adlari_oku()
+	return _yazilan.has(s)
+
+## [color=…]Tek elli 10[/color]: etiketler durur, aradaki yazı çevrilir
+func _etiketli(m: String, derin: int) -> String:
+	var s := ""
+	var i := 0
+	for e in _etiket.search_all(m):
+		s += _cevir(m.substr(i, e.get_start() - i), derin + 1) + e.get_string()
+		i = e.get_end()
+	return s + _cevir(m.substr(i), derin + 1)
+
 ## "1 days" → "1 day"
 func _tekil(s: String) -> String:
 	if not "1 " in s:
@@ -139,28 +211,42 @@ func _tekil(s: String) -> String:
 	return s
 
 func _cevir(m: String, derin: int) -> String:
+	if derin > 0 and _ozel(m):  # oyuncunun yazdığı ad sözlükte de olsa çevrilmez
+		return m
 	if _tam.has(m):
 		return _tam[m]
 	if derin > 7 or _harf.search(m) == null:
-		return m
-	# Baştaki ve sondaki boşluk, madde işareti
-	var bas := 0
-	while bas < m.length() and m[bas] in " \n\t»•◆·+–-(\"▲▼~":
-		bas += 1
-	var son := m.length()
-	while son > bas and m[son - 1] in " \n\t\"":
-		son -= 1
-	if bas > 0 or son < m.length():
-		return m.substr(0, bas) + _cevir(m.substr(bas, son - bas), derin + 1) + m.substr(son)
+		return _yuzde(m)
+	if "[" in m and _etiket.search(m) != null:
+		return _etiketli(m, derin)
+	# "Gün 5: Aldrenhal…" önündeki tarih cümlenin parçası değildir: önce tarihli kalıplar, sonra kalanı ayrı
+	var g := _gun.search(m)
+	if g != null:
+		var t := _kalipla(m, derin, true)
+		return t if t != "" else "Day %s: %s" % [g.get_string(1), _cevir(g.get_string(2), derin + 1)]
 	var k := _kalipla(m, derin)
 	if k != "":
 		return k
+	# Baştaki ve sondaki boşluk ile madde işareti; sonra artı, ayraç ve tırnak
+	for kume: Array in [[" \n\t»•◆·▲▼~", " \n\t"], ["+–-(\"", "\"):"]]:
+		var bas := 0
+		while bas < m.length() and m[bas] in kume[0]:
+			bas += 1
+		var son := m.length()
+		while son > bas and m[son - 1] in kume[1]:
+			son -= 1
+		if bas > 0 or son < m.length():
+			return m.substr(0, bas) + _cevir(m.substr(bas, son - bas), derin + 1) + m.substr(son)
 	for a: String in AYRAC:
-		var i := m.find(a)
-		if i <= 0:
+		if m.find(a) <= 0:
 			continue
-		var c := _parcala(m.split(a), a, derin)
-		var birlesik := (" and " if a == " ile " else a).join(c)
+		var p := m.split(a)
+		var c := _parcala(p, a, derin)
+		if a == " ile ":  # "A ile B"; "ile savaştayız" gibi cümle parçasında dokunma
+			if range(p.size()).all(func(n): return c[n] != p[n] or _ad_mi(p[n])):
+				return " and ".join(c)
+			continue
+		var birlesik := a.join(c)
 		if birlesik != m:
 			return birlesik
 	var kk := _kucult(m)
@@ -173,9 +259,9 @@ func _cevir(m: String, derin: int) -> String:
 	if e != null:
 		return _cevir(e.get_string(1), derin + 1)
 	if m.ends_with(".") or m.ends_with(")") or m.ends_with("!") or m.ends_with(":") or m.ends_with(","):
-		var g := m.left(-1)
-		var c := _cevir(g, derin + 1)
-		if c != g:
+		var on := m.left(-1)
+		var c := _cevir(on, derin + 1)
+		if c != on:
 			return c + m.right(1)
 	# "5 piyade", "30   Ordu sınırı", "Zırh 50", "Kaba %11"
 	var n := _sayi_bas.search(m)
@@ -250,7 +336,7 @@ func _bul(x: String, a: String, derin: int) -> String:
 			return e.trim_prefix(on)
 	return _kalipla(x, derin) if x.length() < 300 else ""
 
-func _kalipla(m: String, derin: int) -> String:
+func _kalipla(m: String, derin: int, tarihli := false) -> String:
 	var aday := {}
 	for w in _sozcuk.search_all(m):
 		for i in _dizin.get(w.get_string(), []):
@@ -261,25 +347,36 @@ func _kalipla(m: String, derin: int) -> String:
 	l.sort_custom(func(p, q): return _kalip[p][3] > _kalip[q][3])
 	for i in l:
 		var x: Array = _kalip[i]
-		if x[3] > m.length():
+		if x[3] > m.length() or (tarihli and not String(x[0]).begins_with("Gün {1}: ")):
 			continue
 		if x[4] == null:
 			x[4] = _derle(x[0], x[2])
 		var r: RegExMatch = x[4].search(m)
 		if r == null:
 			continue
-		var s: String = x[1]
+		var d: Array[String] = []
 		for n in range(1, r.get_group_count() + 1):
-			var g := r.get_string(n)
-			s = s.replace("{%d}" % n, "\u0002%d\u0002" % n)
-			s = s.replace("\u0002%d\u0002" % n, _cevir(g, derin + 1) if x[2][n - 1] == "s" else g)
-		return s
+			d.append(r.get_string(n))
+		for n in d.size() - 1:  # yan yana iki ad: "Lord Aldwyn'in Redwick" doğru yerden bölünsün
+			if x[2][n] == "s" and x[2][n + 1] == "s" and "{%d} {%d}" % [n + 1, n + 2] in x[0]:
+				_bol(d, n)
+		var s: String = x[1]
+		var gecer := true
+		for n in d.size():
+			var c := _cevir(d[n], derin + 1) if x[2][n] == "s" else d[n]
+			if x[5] and c == d[n] and not _ad_mi(c) and _kucukharf.search(c) != null:
+				gecer = false  # ek kalıbı ("{1} klanı") çevrilemeyen bir cümlenin ortasına takıldı
+				break
+			s = s.replace("{%d}" % (n + 1), "\u0002%d\u0003" % n)
+			s = s.replace("\u0002%d\u0003" % n, c)
+		if gecer:
+			return s
 	return ""
 
 func _derle(k: String, turler: String) -> RegEx:
 	# Yer tutucu, kalıpta olmayan satır sonunu ve " · " ayracını aşamaz: yoksa komşu yazıyı da yutar
-	var ic := "(?:(?!%s)[\\s\\S])*?" % "|".join([["\n", "\\n"], [" · ", " · "]].filter(func(a): return not a[0] in k).map(func(a): return a[1]))
-	if "\n" in k and " · " in k:
+	var ic := "(?:(?!%s)[\\s\\S])*?" % "|".join([["\n", "\\n"], [" · ", " · "], [". ", "\\. "]].filter(func(a): return not a[0] in k).map(func(a): return a[1]))
+	if "\n" in k and " · " in k and ". " in k:
 		ic = "[\\s\\S]*?"
 	var s := "^"
 	var i := 0
