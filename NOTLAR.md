@@ -1147,3 +1147,7 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 - Yayın: `araclar/web_yayinla.py <godot> <oyna klasörü>`, sonra `node araclar/web_yukle_test.js <oyna klasörü>`, sonra o depoda commit ve push.
 - Basis Universal denendi: paket 168 MB oldu. ETC2 (VRAM) kalır; asıl kazanç boyut sınırı ve gzip.
 - `index.wasm` yalnız 1.4.0 ve öncesinin açık kalmış sayfası için bir sürüm daha durur, sonraki yayında kendiliğinden silinir.
+
+### 1.4.2 · Derinlik
+- Yeni yapı yüzü `HaritaSahne._yuz` ya da `SehirGorsel._govde` ile eklenmeli; ikisi de ön yüzü saat yönünde yazar.
+- Temas gölgesine katılmak için düğüm `temas_golgesi` grubuna girer ve `temas` değişkeni taşır.

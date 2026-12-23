@@ -80,6 +80,7 @@ var sinif := "kilic"
 func kur(model_adi: String, takim_rengi: Color, boya := 0.3, kafa_gizle := false, sinif := "kilic") -> void:
 	self.model_adi = model_adi
 	self.sinif = sinif
+	add_to_group(&"temas_golgesi")
 	model = load(MODELLER[model_adi]).instantiate()
 	add_child(model)
 	model.rotation.y = PI  # Mixamo +Z'ye bakar, Godot'da ileri -Z
@@ -346,6 +347,7 @@ func _process(delta: float) -> void:
 ## Telefonda uzaktaki askerin gölgesi çizilmez: 60 kişilik savaşta çizimin yüzde kırkı gölgeydi.
 const GOLGE_UZAK := 16.0
 var _golgeli := true
+var temas := 0.0  # temas gölgesinin koyuluğu (temas_golgesi.gd)
 var _sayac_olu := randi() % 20
 var _golge_agi: Array = []
 

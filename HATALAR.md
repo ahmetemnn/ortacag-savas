@@ -60,3 +60,6 @@ Fiziksel cihazda kanat ve koruma emirleri henüz doğrulanmadı. [Kontrol adıml
 - İndirme hatasında ana ekrandan açılan oyunda çıkış yolu yoktu: "Yeniden dene" düğmesi eklendi, bağlantı gelince sayfa kendiliğinden yenilenir.
 - Eski sürümü açık sekme, yeni sürümün sakladığı dosyaları siliyordu.
 - `web_yayinla.py` yayımlanmadan iki kez çalışınca yayındaki sürümün parçalarını siliyordu; artık son commit esas alınır.
+
+### 1.4.2
+- Harita ve şehir yapılarının yüzleri güneşi ters yönden alıyordu: çizici arka yüzde normali çevirir, `_yuz` köşe sırasını denetlemiyordu (`derinlik_test`).

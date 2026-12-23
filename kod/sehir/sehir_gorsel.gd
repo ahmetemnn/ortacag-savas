@@ -12,6 +12,7 @@ const Kaplama := preload("res://kod/oyun/kaplama.gd")
 ## Kültürün çatı örtüsü; köylerde beşik çatı samandır
 const CATI_MLZ := {"besik": "kiremit", "uzun": "saman", "tekne": "ahsap_kalas", "dik": "kiremit", "sira": "kiremit", "cadir": "keten", "blok": "kiremit", "duz": "siva_duvar"}
 const ESYA_PARCA := 24.0  # mesafe öbek merkezine ölçülür: küçük öbek, yakındaki eşya silinmesin
+const AHSAP := Color(0.34, 0.24, 0.15)
 const MLZ := ["tas_duvar", "ahsap_kalas", "siva_duvar", "cati", "keten"]
 
 var kok: Node3D
@@ -26,6 +27,7 @@ var sv: SurfaceTool        # sıva
 var sc: SurfaceTool        # çatı örtüsü
 var sk: SurfaceTool        # kumaş
 var _cati_mlz := "kiremit"
+var _dip: SurfaceTool      # bina diplerindeki yumuşak kararma (şehir başına tek ağ)
 var _saman_kopya := false  # köyde kiremit yerine saman: renk de samana çekilir
 var _esyalar := {}         # eşya adı -> parça anahtarı -> dönüşümler
 var _kapilar: Array = []
@@ -49,6 +51,8 @@ func kur(ebeveyn: Node3D, plan: Dictionary, kultur: int, r1: Color, r2: Color, t
 	_kapilar = plan["kapilar"].values()
 	for m in MLZ:
 		_parcalar[m] = {}
+	_dip = SurfaceTool.new()
+	_dip.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var r := RandomNumberGenerator.new()
 	r.seed = tohum
 	if plan["koy"]:
@@ -92,6 +96,14 @@ func _bitir() -> void:
 			if ad == "keten":
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			kok.add_child(mi)
+	var dip := _dip.commit()
+	if dip != null and dip.get_surface_count() > 0:
+		var dm := MeshInstance3D.new()
+		dm.mesh = dip
+		dm.name = "BinaDibi"
+		dm.material_override = preload("res://kod/oyun/temas_golgesi.gd").malzeme()
+		dm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		kok.add_child(dm)
 	for ad in _esyalar:
 		var mesh: Mesh = load("res://modeller/cevre/%s/%s.res" % [ad.trim_suffix("_hafif"), ad])
 		for a in _esyalar[ad]:
@@ -163,6 +175,60 @@ func _k(s: SurfaceTool, yan: float, y: float, ileri: float, boyut: Vector3, c: C
 	var p := _m + _sag * yan + _on * ileri + Vector3(0, y + boyut.y * 0.5, 0)
 	HaritaSahne.kutu(s, p, boyut if absf(_on.z) > 0.5 else Vector3(boyut.z, boyut.y, boyut.x), c)
 
+## Köşe rengiyle gölgelenen gövde: dipte ve saçak altında kararır. Görünmeyen alt ve üst yüz çizilmez.
+## alt/ust: o kenardaki parlaklık (1 kararma yok), serit: geçişin yüksekliği
+func _govde(s: SurfaceTool, yan: float, y: float, ileri: float, boyut: Vector3, c: Color, alt: float, ust: float, serit := 0.9) -> void:
+	var kat := [[0.0, alt]]
+	if boyut.y > serit * 2.5:
+		if alt < 1.0:
+			kat.append([serit, 1.0])
+		if ust < 1.0:
+			kat.append([boyut.y - serit * 0.8, 1.0])
+	kat.append([boyut.y, ust])
+	var k := [Vector2(-1, 1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, -1)]
+	for i in 4:
+		var a: Vector2 = k[i]
+		var e: Vector2 = k[(i + 1) % 4]
+		var n := (_sag * (a.x + e.x) + _on * (a.y + e.y)).normalized()
+		for j in kat.size() - 1:
+			var v := []
+			for q in [[a, 0], [e, 0], [e, 1], [a, 1]]:
+				var kt: Array = kat[j + q[1]]
+				v.append([_nokta(yan + q[0].x * boyut.x * 0.5, y + float(kt[0]), ileri + q[0].y * boyut.z * 0.5), _koyu(c, kt[1])])
+			# Godot'da ön yüz saat yönündedir
+			var ters: bool = (v[1][0] - v[0][0]).cross(v[2][0] - v[0][0]).dot(n) > 0.0
+			for q in ([0, 2, 1, 0, 3, 2] if ters else [0, 1, 2, 0, 2, 3]):
+				s.set_color(v[q][1])
+				s.set_normal(n)
+				s.add_vertex(v[q][0])
+
+static func _koyu(c: Color, oran: float) -> Color:
+	return Color(c.r * oran, c.g * oran, c.b * oran, c.a)
+
+## Binanın çevresinde zemine düşen yumuşak karartı
+func _dip_golge(en: float, der: float, yay := 1.1, guc := 0.5) -> void:
+	var ic := []
+	var dis := []
+	for v in [Vector2(-1, 1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+		ic.append(_nokta(v.x * en * 0.5, 0.05, v.y * der * 0.5))
+		dis.append(_nokta(v.x * (en * 0.5 + yay), 0.05, v.y * (der * 0.5 + yay)))
+	for i in 4:
+		var j := (i + 1) % 4
+		for q in [[ic[i], guc], [dis[i], 0.0], [dis[j], 0.0], [ic[i], guc], [dis[j], 0.0], [ic[j], guc]]:
+			_dip.set_color(Color(0, 0, 0, q[1]))
+			_dip.set_uv(Vector2(0.5, 0.5))
+			_dip.set_normal(Vector3.UP)
+			_dip.add_vertex(q[0])
+
+## Saçak altı: çatının alt yüzü ve kenar tahtası
+func _sacak(yan: float, y: float, ileri: float, en: float, der: float, c: Color, tahta := true) -> void:
+	var v := [_nokta(yan - en * 0.5, y, ileri + der * 0.5), _nokta(yan + en * 0.5, y, ileri + der * 0.5), _nokta(yan + en * 0.5, y, ileri - der * 0.5), _nokta(yan - en * 0.5, y, ileri - der * 0.5)]
+	HaritaSahne._yuz(sa, v, c.darkened(0.55), _nokta(yan, y + 1.0, ileri))
+	if tahta:
+		for i in [-1.0, 1.0]:
+			var t := [_nokta(yan - en * 0.5, y - 0.1, ileri + i * der * 0.5), _nokta(yan + en * 0.5, y - 0.1, ileri + i * der * 0.5), _nokta(yan + en * 0.5, y + 0.12, ileri + i * der * 0.5), _nokta(yan - en * 0.5, y + 0.12, ileri + i * der * 0.5)]
+			HaritaSahne._yuz(sa, t, c.darkened(0.35), _nokta(yan, y, ileri))
+
 func _nokta(yan: float, y: float, ileri: float) -> Vector3:
 	return _m + _sag * yan + _on * ileri + Vector3(0, y, 0)
 
@@ -203,10 +269,12 @@ func _cati(yan: float, y: float, ileri: float, en: float, der: float, c: Color) 
 				_k(sv, yan, y, ileri + i * (der * 0.5 - 0.15), Vector3(en, 0.5, 0.3), b["duvar"].darkened(0.1))
 		"blok", "cadir":
 			_piramit(sc, yan, y, ileri, en + 0.8, yuk, der + 0.8, c)
+			_sacak(yan, y, ileri, en + 0.8, der + 0.8, AHSAP, false)
 			_cati_carpisma(yan, y, ileri, en + 0.8, yuk, der + 0.8, 0.0)
 		_:
-			_besik(yan, y, ileri, en + 0.5, yuk, der + 1.0, c)
-			_cati_carpisma(yan, y, ileri, en + 0.5, yuk, der + 1.0, en + 0.5)
+			_besik(yan, y, ileri, en + 0.9, yuk, der + 1.3, c)
+			_sacak(yan, y, ileri, en + 0.9, der + 1.3, AHSAP)
+			_cati_carpisma(yan, y, ileri, en + 0.9, yuk, der + 1.3, en + 0.9)
 			if tip == "tekne":
 				_k(sa, yan, y + yuk, ileri, Vector3(en + 1.8, 0.22, 0.22), c.darkened(0.3))
 
@@ -225,6 +293,16 @@ func _cephe(en: float, der: float, h: float, genis_kapi: bool) -> void:
 				continue
 			_k(sa, x, py, f + 0.04, Vector3(0.95, 1.05, 0.12), Color(0.33, 0.23, 0.14))
 			_k(st, x, py + 0.12, f + 0.09, Vector3(0.68, 0.8, 0.08), Color(0.12, 0.11, 0.1))
+			_pervaz(x, py, f)
+
+## Pencere altlığı, orta kayıt ve açık kepenkler
+func _pervaz(x: float, py: float, f: float) -> void:
+	_k(sa, x, py - 0.07, f + 0.12, Vector3(1.15, 0.1, 0.24), AHSAP.lightened(0.12))
+	for i in [-1.0, 1.0]:
+		var v := [_nokta(x + i * 0.49, py + 0.08, f + 0.13), _nokta(x + i * 0.86, py + 0.08, f + 0.07), _nokta(x + i * 0.86, py + 0.96, f + 0.07), _nokta(x + i * 0.49, py + 0.96, f + 0.13)]
+		HaritaSahne._yuz(sa, v, renk.lerp(AHSAP, 0.55), _nokta(x, py, f - 2.0))
+	var o := [_nokta(x - 0.035, py + 0.12, f + 0.14), _nokta(x + 0.035, py + 0.12, f + 0.14), _nokta(x + 0.035, py + 0.92, f + 0.14), _nokta(x - 0.035, py + 0.92, f + 0.14)]
+	HaritaSahne._yuz(sa, o, AHSAP, _nokta(x, py, f - 2.0))
 
 func _bina(p: Dictionary, r: RandomNumberGenerator) -> void:
 	_parca_sec(p["merkez"])
@@ -263,11 +341,14 @@ func _bina(p: Dictionary, r: RandomNumberGenerator) -> void:
 	if tur == "ev" and b["ev"] == "cadir":
 		var yr := minf(en, der) * 0.5
 		HaritaSahne.silindir(sk, _m, yr, 2.0, duvar, 12)
+		_dip_golge(yr * 1.6, yr * 1.6, yr * 0.2 + 0.9, 0.45)
 		HaritaSahne.koni(sc, _m + Vector3(0, 2.0, 0), yr * 1.08, 1.5, cati, 12)
 		_k(sa, 0, 0, yr, Vector3(1.0, 1.8, 0.2), renk.darkened(0.2))
 		return
 	if tur == "yoksul":
-		_k(sa, 0, 0, 0, Vector3(en * 0.9, h, der * 0.85), Color(0.42, 0.33, 0.24) * ton)
+		_govde(sa, 0, 0, 0, Vector3(en * 0.9, h, der * 0.85), Color(0.42, 0.33, 0.24) * ton, 0.55, 0.6, 0.7)
+		_dip_golge(en * 0.9, der * 0.85, 0.8)
+		_sacak(0, h, 0, en, der, AHSAP, false)
 		_besik(0, h, 0, en, 0.9, der, Color(0.5, 0.43, 0.28) * ton)
 		_k(sa, 0, 0, der * 0.43, Vector3(1.0, 1.8, 0.08), Color(0.25, 0.2, 0.17))
 		return
@@ -275,8 +356,12 @@ func _bina(p: Dictionary, r: RandomNumberGenerator) -> void:
 	# Saray ve zindan kesme taş, kütük kültürü ahşap, kalanı sıva
 	var gs: SurfaceTool = st if tur in ["zindan", "saray", "kisla"] else (sa if b["ev"] == "uzun" else sv)
 	# Taş temel ve gövde
-	_k(st, 0, 0, 0, Vector3(en + 0.2, 0.5, der + 0.2), b["tas"].darkened(0.15))
-	_k(gs, 0, 0, 0, Vector3(en, h, der), b["tas"] if tur in ["zindan", "saray"] else duvar)
+	_govde(st, 0, 0, 0, Vector3(en + 0.2, 0.5, der + 0.2), b["tas"].darkened(0.05), 0.55, 1.0)
+	HaritaSahne._yuz(st, [_nokta(-en * 0.5 - 0.1, 0.5, der * 0.5 + 0.1), _nokta(en * 0.5 + 0.1, 0.5, der * 0.5 + 0.1), _nokta(en * 0.5 + 0.1, 0.5, -der * 0.5 - 0.1), _nokta(-en * 0.5 - 0.1, 0.5, -der * 0.5 - 0.1)], b["tas"].lightened(0.05), _m)
+	# Düz damda ve mazgallı taş yapıda saçak yoktur
+	var ust := 1.0 if b["ev"] == "duz" or tur in ["zindan", "saray"] else 0.55
+	_govde(gs, 0, 0.4, 0, Vector3(en, h - 0.4, der), b["tas"] if tur in ["zindan", "saray"] else duvar, 0.7, ust)
+	_dip_golge(en + 0.2, der + 0.2)
 	if not tasli and b["ev"] in ["besik", "dik", "tekne"]:
 		# Ahşap karkas
 		var kiris := Color(0.3, 0.21, 0.13)
@@ -364,8 +449,9 @@ func _yapi(p: Dictionary, en: float, der: float, h: float, duvar: Color, cati: C
 			_cephe(en, der, h * 0.7, true)
 			return
 	var tasli: bool = s >= 2 or tur in ["hazine", "karakol", "mahkeme"]
-	_k(st, 0, 0, 0, Vector3(en + 0.2, 0.5, der + 0.2), tas.darkened(0.15))
-	_k(st if tasli else sv, 0, 0, 0, Vector3(en, h, der), tas if tasli else duvar)
+	_govde(st, 0, 0, 0, Vector3(en + 0.2, 0.5, der + 0.2), tas.darkened(0.05), 0.55, 1.0)
+	_govde(st if tasli else sv, 0, 0.4, 0, Vector3(en, h - 0.4, der), tas if tasli else duvar, 0.7, 0.6)
+	_dip_golge(en + 0.2, der + 0.2)
 	_cephe(en, der, h, tur in ["ambar", "hara", "ibadethane", "lonca"])
 	if s >= 2:
 		_k(st, 0, h - 0.3, 0, Vector3(en + 0.3, 0.3, der + 0.3), tas.lightened(0.12))

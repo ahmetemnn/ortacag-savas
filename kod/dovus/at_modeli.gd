@@ -11,6 +11,7 @@ var _kaynak: Mesh
 var _govde_mi: MeshInstance3D
 var _kosum_mi: MeshInstance3D
 var _takim_renk := Color.WHITE
+var temas := 0.0  # temas gölgesinin koyuluğu (temas_golgesi.gd)
 
 var model: Node3D
 var oynatici: AnimationPlayer
@@ -153,6 +154,7 @@ static func olustur(renk: Color, don := "", kimlik := -1) -> AtModeli:
 	_sayac += 1
 	a._bekleme = _sayac % 4  # güncellemeleri karelere yay
 	a.name = "At"
+	a.add_to_group(&"temas_golgesi")
 	a.model = load("res://assets/at/at.glb").instantiate()
 	a.add_child(a.model)
 	a.model.scale = Vector3.ONE * OLCEK

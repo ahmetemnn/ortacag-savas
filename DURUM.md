@@ -1,5 +1,15 @@
 # Devam noktası
 
+**1.4.2 · claude/1.4.2-derinlik → geliştirme dalı** (5 fazlık plan, Faz 2)
+
+- Temas gölgesi (`temas_golgesi.gd`): gerçek gölgesi olmayan asker ve atın altında yumuşak leke; bütün ordu tek çizim çağrısı.
+- Şehir ve köy: duvar dibi ve saçak altı köşe rengiyle kararır, bina dibinde zemine karartı düşer; saçak genişledi, alt yüzü ve kenar tahtası var; pencerelerde altlık ve kepenk.
+- `HaritaSahne._yuz` köşe sırası düzeldi: harita ve şehir yapıları güneşi ters yönden alıyordu.
+- Zemin: 90-260 m dalga boylu ton farkı (köşede hesaplanır), ikinci doku ölçeği döndürülür; düşük kalitede kabartma tek ölçekte okunur.
+- Test: `derinlik_test`. Telefonda denenmedi. Sıradaki: Faz 3 (dövüş hissi, yeni hareketler, ses, PC). Kullanıcı onayı gerekir.
+
+## Önceki devam noktası
+
 **1.4.1 · claude/1.4.1-web → geliştirme dalı** (kullanıcının 5 fazlık planı, Faz 1)
 
 - Web paketi 41,7 → 17,4 MB (gzip'li; açılmış hâli 21,5). 22 doku 512'ye, okçunun iki göz dokusu 256'ya indi; `ceviri/` ve kullanılmayan iki doku pakete girmez.
@@ -7,8 +17,6 @@
 - `araclar/web/yukle.js`: parçaları tarayıcıda saklar (Cache API), kopan parçayı yineler, bozuk ve eski parçayı siler. `ekran.js`: MB, yüzde, ipuçları.
 - Test: `node araclar/web_yukle_test.js <klasör>`, `ses_ortam_test`. Telefonda denenmedi.
 - Sıradaki: Faz 2 (temas gölgesi, mimari derinliği, zemin tekrarı). Her fazdan önce kullanıcı onayı gerekir.
-
-## Önceki devam noktası
 
 **1.4.0 · claude/1.4-gorunum → geliştirme dalı**
 

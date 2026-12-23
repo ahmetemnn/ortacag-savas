@@ -190,6 +190,7 @@ func kur(tohum: int) -> void:
 	_yuk.frequency = 0.012
 	_yuk.fractal_octaves = 4
 	_makro_hazirla(tohum)
+	add_child(preload("res://kod/oyun/temas_golgesi.gd").new())
 	_ortam()
 	_zemin()
 	if _akarsu_aktif:
@@ -417,6 +418,8 @@ func _ayarlar_uygula() -> void:
 		_vitrin_uygula()
 		return
 	var k: int = Ayarlar.kalite
+	if _zemin_mat != null:
+		_zemin_mat.set_shader_parameter("hafif", k == 0)
 	gunes.shadow_enabled = Ayarlar.golgeler
 	gunes.directional_shadow_blend_splits = false
 	gunes.shadow_blur = 1.0
