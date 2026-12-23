@@ -22,6 +22,7 @@ def degis(eski, yeni):
     assert s.count(eski) == 1, eski
     s = s.replace(eski, yeni)
 degis('<html lang="en">', '<html lang="tr">')
+degis(r"'Error\nThe following features required to run Godot projects on the Web are missing:\n'", r"'Bu tarayıcı oyunu açamıyor. Güncel Safari ya da Chrome ile dene. Eksik olan:\n'")
 degis('src="index.js"', 'src="index.js?v=%s-%s"' % (surum, kimlik))
 degis('"args":[]', '"args":["--main-pack","index.pck"]')
 bas = s.index("engine.startGame({")

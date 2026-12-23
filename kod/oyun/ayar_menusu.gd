@@ -149,6 +149,13 @@ func _ready() -> void:
 	_secim("FPS göster", "fps_goster")
 	_bolum("Ses")
 	_kaydirici("Ana ses", "ses", 0.0, 1.0, 0.05, "%d%%", 100.0)
+	_bolum("Yardım")
+	var bildir := Button.new()
+	bildir.name = "SorunBildir"
+	bildir.text = "Raporu aç"
+	bildir.custom_minimum_size = Vector2(_u * 1.8, _u * 0.55)
+	bildir.pressed.connect(func(): add_child(SorunBildir.new(_u)))
+	_satir("Sorun bildir").add_child(bildir)
 	_bolum("Oyun")
 	_secim("Dost ateşi (menzilli)", "dost_atesi")
 	var zorluk := OptionButton.new()

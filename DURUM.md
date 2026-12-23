@@ -1,5 +1,15 @@
 # Devam noktası
 
+**0.95.0 · claude/0.95-beta → geliştirme dalı**
+
+- `Tani` (kod/tani.gd): hatalar (Logger), sahne başına kare akışı ve beklenmedik kapanışlar yalnız cihazda, `user://tani.cfg` içinde. Hiçbir şey gönderilmez; raporda ad ve kayıt içeriği yok.
+- Ayarlar → Sorun bildir: raporu gösterir, kopyalar, dosyaya kaydeder (`SorunBildir`).
+- Web: kayıtlar için kalıcı alan istenir (`navigator.storage.persist`), tarayıcı uyumsuzluk iletisi Türkçe.
+- [BETA.md](BETA.md): deneme adımları, sorun bildirme, bilinen eksikler. Dağıtım yapılmadı, APK çıkarılmadı.
+- Test: `tani_test`. Sıradaki: 0.96 Türkçe ve İngilizce arayüz.
+
+## Önceki devam noktası
+
 **0.94.0 · claude/0.94-erisim → geliştirme dalı**
 
 - Ayarlar → Görme ve kolaylık: yazı boyu (%100-130), iki renk körlüğü paleti, taraf işaretleri (dost halka, düşman üçgen), tek dokunuşla blok, ekran kızarmasını kapatma.
@@ -7,8 +17,6 @@
 - Renkler `Tema.PALETLER`: KIRMIZI, YESIL, taraf_rengi, harita_rengi, can_rengi.
 - Eğitim 7 adım (`Talim`), basılacak düğmeyi parlak halkayla gösterir. Haritada ilk günlerin rehberi (`Rehber`, 6 iş); ilerleme Ayarlar'da, eski oyuncuya kendiliğinden açılmaz.
 - Test: `erisim_test`, `talim_test`. Telefonda ve renk körü bir oyuncuyla denenmedi. Sıradaki: 0.95 beta hazırlığı.
-
-## Önceki devam noktası
 
 **0.93.0 · claude/0.93-duzen → geliştirme dalı**
 
