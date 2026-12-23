@@ -88,6 +88,17 @@ func _ready() -> void:
 	if e != null:
 		e.dosyaya()
 		denetle(FileAccess.file_exists("user://ortacag-savas-rapor-%s.txt" % AnaSahne.SURUM), "dosyaya kaydeder")
+	# Hakkında: atıf isteyen lisanslar oyunda görünür
+	(m.find_child("Hakkinda", true, false) as Button).pressed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var h_: Array = m.find_children("*", "Hakkinda", true, false)
+	denetle(h_.size() == 1 and get_viewport().get_visible_rect().encloses(h_[0].get_global_rect()), "hakkında ekranı sığar")
+	var yazi := ""
+	for l in h_[0].find_children("*", "Label", true, false):
+		yazi += l.text
+	for x in ["game-icons.net", "CC BY 3.0", "Mixamo", "Open Font License", "Permission is hereby granted", "Juan Linietsky", "FreeType", "veri göndermez"]:
+		denetle(x in yazi, "hakkında: %s" % x)
 	m._kapat()
 	print("TANI · %d denetim · %d hata" % [sayac, hata])
 	get_tree().quit(1 if hata else 0)

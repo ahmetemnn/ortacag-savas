@@ -165,6 +165,12 @@ func _ready() -> void:
 	bildir.custom_minimum_size = Vector2(_u * 1.8, _u * 0.55)
 	bildir.pressed.connect(func(): add_child(SorunBildir.new(_u)))
 	_satir("Sorun bildir").add_child(bildir)
+	var hak := Button.new()
+	hak.name = "Hakkinda"
+	hak.text = "Göster"
+	hak.custom_minimum_size = Vector2(_u * 1.8, _u * 0.55)
+	hak.pressed.connect(func(): add_child(Hakkinda.new(_u)))
+	_satir("Hakkında, lisanslar ve gizlilik").add_child(hak)
 	_bolum("Oyun")
 	_secim("Dost ateşi (menzilli)", "dost_atesi")
 	var zorluk := OptionButton.new()
