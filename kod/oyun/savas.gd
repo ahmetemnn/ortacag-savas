@@ -1766,8 +1766,8 @@ func emir_ver(e: int) -> void:
 		return
 	if secili_grup == 0:
 		emir = e
-	if e == Birlik.Emir.SALDIR and savasiyor():
-		Ses.cal_2d("hucum")
+	if e == Birlik.Emir.SALDIR and savasiyor() and hedef.any(func(b): return b._canli_sayisi() >= 3):
+		Ses.nara()
 	for b in hedef:
 		b.emir_ver(e)
 		b.emirli = true
@@ -2227,12 +2227,11 @@ func _bitir(k: bool) -> void:
 	evre = Evre.BITTI
 	evre_suresi = 0.0
 	Ses.savas_ugultusu(false)
-	Ses.ortam_muzik("", "sakin")
 	_turnuva_isle()
 	_kampanya_isle()
 	if k and kurulum.get("turnuva", false):
 		Ses.cal("alkis", oyuncu.global_position)
-	Ses.cal_2d("zafer" if k or ok_sirasi() in [0, 1, 2] else "yenilgi")
+	Ses.bitis("zafer" if k or ok_sirasi() in [0, 1, 2] else "yenilgi")
 
 ## Kampanya için kayıp oranları [müttefik, düşman]: ölenler / sahaya çıkanlar.
 func kayip_oranlari() -> Array:

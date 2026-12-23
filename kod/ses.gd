@@ -52,6 +52,10 @@ const GECIS_SN := 0.65
 var _donguler := {}  # "ortam_<tür>" -> akış
 var _parca := {}  # müzik türü -> [sıradaki parça, saniye]
 var _insan_son := -1000
+var _insan_rng := RandomNumberGenerator.new()  # savaşın rastgele sayılarına dokunmaz
+var _nara: AudioStreamPlayer
+var _nara_son := -10000
+var _bitis := false  # zafer ya da yenilgi parçası çalıyor, müzik susuyor
 var _katmanlar: Array[AudioStreamPlayer] = []
 var _hedefler: Array[String] = ["", ""]
 var _calanlar: Array[String] = ["", ""]
@@ -98,15 +102,24 @@ func _ready() -> void:
 	add_child(_arayuz)
 	_ruzgar = _dongu("ruzgar", -16.0)
 	_ugultu = _dongu("kalabalik", -80.0)
+	_ugultu.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 	_ugultu.pitch_scale = 0.8  # uzaktan boğuk gelsin
 	for tur in ORTAM_TURLERI:
 		_donguler["ortam_" + tur] = _dongulu(ORTAM_DOSYASI[tur][0])
 	for i in 2:
 		var p := AudioStreamPlayer.new()
 		p.volume_db = -80.0
+		# Web'de varsayılan "Sample" kipi parçayı baştan sona çözer: yarım saniye donma, 80 MB bellek
+		p.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 		add_child(p)
 		_katmanlar.append(p)
 	_katmanlar[1].finished.connect(_parca_bitti)
+	_nara = AudioStreamPlayer.new()
+	add_child(_nara)
+	_arayuz.finished.connect(func():
+		if _bitis:
+			_bitis = false
+			ortam_muzik("", "sakin"))
 
 func _yukle(dosya: String) -> AudioStream:
 	for uzanti in [".ogg", ".wav"]:
@@ -153,6 +166,9 @@ func _parca_bitti() -> void:
 var sehirde := false
 
 func ortam_muzik(ortam: String, muzik: String) -> void:
+	if _bitis and muzik != "":  # sonuç ekranından erken çıkıldı
+		_bitis = false
+		_arayuz.stop()
 	if sehirde and muzik == "sakin":
 		muzik = "sehir"
 	_hedefler[0] = ortam if ortam in ORTAM_TURLERI else ""
@@ -231,11 +247,33 @@ func _konumlu_cal(ad: String, konum: Vector3, ek_db: float, perde: float, simdi:
 
 ## İnsan sesi: seyrek ve sırayla. Kalabalık savaşta herkes birden bağırmaz.
 func insan(ad: String, konum: Vector3, sans: float) -> void:
+	if DisplayServer.get_name() == "headless": return
 	var simdi := Time.get_ticks_msec()
-	if simdi - _insan_son < (260 if _telefon else 160) or randf() > sans:
+	if simdi - _insan_son < (260 if _telefon else 160) or _insan_rng.randf() > sans:
 		return
+	var kam := get_viewport().get_camera_3d()
+	if kam != null and kam.global_position.distance_squared_to(konum) > 32.0 * 32.0:
+		return  # uzaktaki, yakındakinin sırasını almasın
 	_insan_son = simdi
-	cal(ad, konum, 0.0, randf_range(0.9, 1.08))
+	cal(ad, konum, 0.0, _insan_rng.randf_range(0.9, 1.08))
+
+## Ordunun hücum narası: kendi oynatıcısında, boruyu kesmez; art arda emirde yinelenmez.
+func nara() -> void:
+	var simdi := Time.get_ticks_msec()
+	if DisplayServer.get_name() == "headless" or simdi - _nara_son < 6000: return
+	_nara_son = simdi
+	_nara.stream = _sec("hucum")
+	_nara.volume_db = SEVIYE["hucum"]
+	_nara.play()
+
+## Savaş sonu parçası: müzik susar, parça bitince yol müziği döner.
+func bitis(ad: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		ortam_muzik("", "sakin")
+		return
+	ortam_muzik("", "")
+	cal_2d(ad)
+	_bitis = true
 
 ## Konumsuz (arayüz / müzik) efekt çal.
 func cal_2d(ad: String, ek_db := 0.0) -> void:

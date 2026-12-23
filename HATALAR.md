@@ -43,3 +43,8 @@ Fiziksel cihazda kanat ve koruma emirleri henüz doğrulanmadı. [Kontrol adıml
 - Yazı 1.3 ve İngilizcede alt çubuk ekrana sığmıyor, Menü dışarıda kalıyordu; artık çubuk sığana dek küçülür.
 - İki sütunlu menüde uzun seçeneğin fiyatı "..." ile kesiliyordu.
 - Küçülen tam pencereler sola yapışıyordu. Etiketler titriyor, gidilen şehrin adı ordu etiketiyle örtülüyordu. Uzakta ölen askerin gölgesi geri gelmiyordu.
+
+### 1.3.0 incelemesi (birleşmeden önce düzeltildi, `ses_ortam_test`, `izgara_test`)
+- Web'de her müzik değişiminde parça baştan sona çözülüyor, oyun yarım saniye donup 80 MB bellek ayırıyordu; uzun sesler artık akışla çalar.
+- İnsan sesleri savaşın ortak rastgele sayılarını tüketip sonuçları tekrarlanamaz yapıyordu.
+- Zafer parçası yol müziğiyle üst üste biniyor, hücum narası boruyu kesiyordu.

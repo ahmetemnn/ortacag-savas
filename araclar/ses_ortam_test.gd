@@ -27,6 +27,13 @@ func _ready() -> void:
 	Ses.ortam_muzik("sehir", "sakin")
 	d(Ses._hedefler[1] == "sehir", "şehirde yol müziğine dönülmez")
 	Ses.sehirde = false
+	for p in Ses._katmanlar + [Ses._ugultu]:
+		d(p.playback_type == AudioServer.PLAYBACK_TYPE_STREAM, "uzun ses akışla çalar, web'de donma yok")
+	seed(3)
+	var beklenen := randf()
+	seed(3)
+	Ses.insan("bagir", Vector3.ZERO, 1.0)
+	d(randf() == beklenen, "insan sesi savaşın rastgele sayısını harcamaz")
 	Ses.ortam_muzik("kamp", "sakin")
 	Ses._process(0.1)
 	Ses._process(Ses.GECIS_SN)

@@ -8,6 +8,11 @@ run/main_scene="res://sahneler/ana.tscn"
 config/features=PackedStringArray("4.8", "Mobile")
 config/icon="res://icon.svg"
 
+[audio]
+
+; Müzik ana döngüde karışır: kare uzasa da cızırdamasın. Kısa efektler bundan etkilenmez.
+driver/output_latency.web=150
+
 [autoload]
 
 Anims="*res://kod/anim_db.gd"
