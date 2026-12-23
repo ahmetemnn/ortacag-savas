@@ -2075,7 +2075,7 @@ func ok_sirasi() -> int:
 
 ## Kampanya savaşının sonucu biter bitmez işlenir ve kaydedilir: sonuç ekranında sayfa kapansa da kaybolmaz.
 func _kampanya_isle() -> void:
-	if kurulum.is_empty() or kurulum.get("ozel", false) or kurulum.get("turnuva", false) or Kampanya.bekleyen_savas.is_empty():
+	if kurulum.is_empty() or kurulum.get("ozel", false) or kurulum.get("turnuva", false) or Kampanya.bekleyen_savas.is_empty() or Kampanya.ordular.is_empty():
 		return
 	Kampanya.savas_kazanimi(oyuncu.kazanim)
 	var sv: Savasci = oyuncu.savasci
