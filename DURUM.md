@@ -7,6 +7,8 @@
 - Web paketi Chromium'da: İngilizce, kayıt dışa ve içe aktarma çalıştı. iPhone'da denenmedi.
 - Açık riskler: telefonda kare hızı, ısınma ve pil ölçülmedi (0.97 yapılmadı); Mixamo koşulları mağaza başvurusundan önce yeniden okunmalı. Sıradaki: 1.0 son kabul ve web yayını.
 
+Sürüm adayı hata avında 6 gerçek hata bulundu ve düzeltildi (ayrıntı HATALAR.md, test `araclar/hata99_test.tscn`).
+
 ## Önceki devam noktası
 
 **0.98.0 · claude/0.98-kayit → geliştirme dalı**

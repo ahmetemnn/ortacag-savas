@@ -397,11 +397,11 @@ func _isit() -> void:
 	var ok := Silahlar.ok()
 	_isitma.add_child(ok)
 	ok.position = merkez + Vector3(0, 1, 1)
-	var eski := Efekt.kok
+	var eski = Efekt.kok  # önceki savaştan kalmış, silinmiş olabilir
 	Efekt.kok = _isitma
 	Efekt.kan(merkez + Vector3(0, 1, 0), Vector3.FORWARD, 0.2)
 	Efekt.kivilcim(merkez + Vector3(0, 1, 0), 0.2)
 	Efekt.kan_golu(merkez + Vector3(-1, 0, 0.5))
 	var toz := Efekt.toz_bulutu(at)
 	toz.emitting = true
-	Efekt.kok = eski
+	Efekt.kok = eski if is_instance_valid(eski) else null

@@ -587,6 +587,8 @@ func yol_bul(a: Vector2, b: Vector2) -> PackedVector2Array:
 	var basta := yol.size() > 0 and gecilir_mi(a)
 	if basta:
 		yol[0] = a
+		if yol.size() == 1:  # adacıkta tek açık hücre: boş yol orduyu orada kilitliyordu
+			return PackedVector2Array([b if gecilir_mi(b) else izgara.get_point_position(cb)])
 	# Gereksiz ara noktaları at (düz çizgide yürünebilen)
 	var sade := PackedVector2Array()
 	if yol.is_empty():
@@ -1798,9 +1800,12 @@ func savas_sonucu(kazandi: bool, m_oran: float, d_oran: float) -> void:
 func yenilgi_uygula(d: Dictionary) -> String:
 	Kusatma.kaldir("Yenilgiden sonra kuşatma kampı dağıldı.")
 	var o := oyuncu()
-	var once := toplam(o["birlik"])
 	if _savas_once.is_empty():
 		_savas_once = Sifa.cek(o)
+	var once := 0  # savaştan önceki mevcut
+	for t in _savas_once["kademe"]:
+		for n in _savas_once["kademe"][t]:
+			once += int(n)
 	oranla_kayip(o, 0.6)
 	Sifa.bozgun()
 	Yoldas.oldu("yenilgi")

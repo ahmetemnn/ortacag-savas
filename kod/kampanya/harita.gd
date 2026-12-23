@@ -1015,11 +1015,23 @@ func _test(delta: float) -> void:
 			get_tree().quit()
 	_test_adim += 1
 
+var _pencere_vardi := false
+
+func _notification(o: int) -> void:
+	if o in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST] and is_node_ready() and K != null and K.aktif and not K.ordular.is_empty():
+		K.kaydet()
+
 func _process(delta: float) -> void:
 	if _test_dizin != "":
 		_test(delta)
 	if not K.aktif or K.ordular.is_empty():
 		return
+	# Zaman dururken yapılan alışveriş de kalsın: pencere kapanınca kaydet
+	var pencere := _arayuz.pencere_acik()
+	if _pencere_vardi and not pencere:
+		_kayit_sayac = 0.0
+		K.kaydet()
+	_pencere_vardi = pencere
 	_sinir_denetle(delta)
 	var o: Dictionary = K.oyuncu()
 	if _yeni_emir and not duraklat:
