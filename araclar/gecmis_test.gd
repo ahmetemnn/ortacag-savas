@@ -14,6 +14,8 @@ func denetle(ok: bool, ad: String) -> void:
 		printerr("BAŞARISIZ · ", ad)
 
 func _ready() -> void:
+	get_window().size = Vector2i(1600, 720)  # telefon oranı; başsız pencere kare açılır
+	await get_tree().process_frame
 	if K.kayit_var(YUVA):
 		get_tree().quit(2)
 		return

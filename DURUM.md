@@ -1,12 +1,20 @@
 # Devam noktası
 
+**0.93.0 · claude/0.93-duzen → geliştirme dalı**
+
+- Savaş düğmelerinin yeri tek yerden gelir: `kod/oyuncu/dugme_duzeni.gd`. Solak ayna, düğme boyu (%80-120), mini harita boyu (kapalı/normal/büyük) ve sürüklenen yerler dokunma ile çizimde aynıdır.
+- `DugmeYerlesimi`: Ayarlar → Düğmelerin yeri. Dolu yere ve ekran dışına bırakılamaz; el değişince yerler aynalanır, boy yüzünden binen düzen sıfırlanır.
+- `GuvenliAlan`: çentik payı. Web'de `viewport-fit=cover` ve `env(safe-area-inset-*)`, telefonda `get_display_safe_area`. Savaş, harita, şehir, ana menü ve karakter ekranı kullanır. Elle ek boşluk ayarı var.
+- Tablet: düğme ve pencere birimi genişlikle sınırlı.
+- Test: `duzen_test` (5 ekran, 3 çentik, 2 el, 3 boy, 3 mini harita). iPhone'da çentik payı denenmedi. Sıradaki: 0.94 erişilebilirlik ve rehberli eğitim.
+
+## Önceki devam noktası
+
 **0.92.0 · claude/0.92-denge → geliştirme dalı**
 
 - Oyuncu botuyla (`alfa_oyun`) ölçülen erken oyun dengesi: hızlı çözümde küçük savaşların yuvarlama kaybı kalktı, çete ganimeti er başına 6'dan 11'e çıktı, paralı ücretin sabit payı 10'dan 25'e çıktı, toprağı az lorda kral ödenek verir (45-70; toprağın olağan vergisinin yarısı düşer).
 - İnceleme düzeltmeleri: hızlı çözüm ganimeti savaştan önceki mevcuda göre öder (önce kalana göre, beşte biri kadardı); kervan koruması, milis, avcı ve isyancı çete ganimeti vermez; çete payı ilk 20 kişiyle sınırlı; sur savunması ve garnizonla dağıtmada da kesir birikir.
 - Test: `denge_test` 29 denetim, 0 hata. Lordlar arası savaş ve pazar değişmedi. Telefonda denenmedi. Sıradaki: 0.93 sağ/sol el, çentik, tablet, özelleştirilebilir HUD.
-
-## Önceki devam noktası
 
 **0.91.0 · claude/0.91-hatalar → geliştirme dalı**
 

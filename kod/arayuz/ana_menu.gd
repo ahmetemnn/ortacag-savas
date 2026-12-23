@@ -47,6 +47,8 @@ func _ready() -> void:
 	_kamera_guncelle()
 	_arayuz()
 	_ana_sayfa()
+	get_viewport().size_changed.connect(_olcu_degisti)
+	Ayarlar.degisti.connect(_olcu_degisti)
 
 # ---------------------------------------------------------------- sahne
 
@@ -130,6 +132,8 @@ func _kamera_guncelle() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if _yenile and not AyarMenusu.acik:
+		_yeniden_kur()
 	_kamera_guncelle()
 	_isik.light_energy = 1.75 + 0.3 * sin(_t * 9.0) + 0.18 * sin(_t * 23.0 + 1.3)
 	if _test != "" and _t > 2.5:
@@ -143,6 +147,22 @@ func _process(delta: float) -> void:
 			"ozel": _ozel_sayfa()
 			"ozel_basla": _ozel_sayfa(); _ozel_basla()
 
+## Telefon çevrilince ya da kenar payı değişince menü yeni ölçüyle kurulur; ayar menüsü açıksa kapanması beklenir.
+func _olcu_degisti() -> void:
+	var b := get_viewport().get_visible_rect().size
+	if b.y <= b.x and (b != _olcu or GuvenliAlan.pay(b) != _olcu_pay):
+		_yenile = true
+
+var _yenile := false
+var _olcu := Vector2.ZERO
+var _olcu_pay := Vector3.ZERO
+
+func _yeniden_kur() -> void:
+	_yenile = false
+	_katman.queue_free()
+	_arayuz()
+	_ana_sayfa()
+
 # ---------------------------------------------------------------- arayüz
 
 func _arayuz() -> void:
@@ -152,7 +172,10 @@ func _arayuz() -> void:
 	kok.set_anchors_preset(Control.PRESET_FULL_RECT)
 	kok.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var b := get_viewport().get_visible_rect().size
-	_u = b.y / 10.0
+	_u = GuvenliAlan.arayuz_birimi(b)
+	var pay := GuvenliAlan.pay(b)
+	_olcu = b
+	_olcu_pay = pay
 	kok.theme = Tema.olustur(_u)
 	_katman.add_child(kok)
 	# Sol tarafı karartan geçiş: menü okunur, sahne sağda görünür.
@@ -172,7 +195,7 @@ func _arayuz() -> void:
 	golge.size = Vector2(b.x * 0.6, b.y)
 	kok.add_child(golge)
 	_sol = Control.new()
-	_sol.position = Vector2(_u * 0.9, 0)
+	_sol.position = Vector2(pay.x + _u * 0.9, pay.y)
 	_sol.size = Vector2(_u * 6.2, b.y)
 	kok.add_child(_sol)
 	_baslik = Label.new()
@@ -191,13 +214,13 @@ func _arayuz() -> void:
 	_icerik = VBoxContainer.new()
 	_icerik.add_theme_constant_override("separation", int(_u * 0.16))
 	_icerik.position = Vector2(0, _u * 2.25)
-	_icerik.size = Vector2(_u * 5.6, b.y - _u * 2.9)
+	_icerik.size = Vector2(_u * 5.6, b.y - pay.y - pay.z - _u * 2.9)
 	_sol.add_child(_icerik)
 	var surum := Label.new()
 	surum.text = "Sürüm " + AnaSahne.SURUM
 	surum.add_theme_font_size_override("font_size", int(_u * 0.22))
 	surum.add_theme_color_override("font_color", Color(0.85, 0.78, 0.62, 0.7))
-	surum.position = Vector2(_u * 0.9, b.y - _u * 0.55)
+	surum.position = Vector2(pay.x + _u * 0.9, b.y - pay.z - _u * 0.55)
 	kok.add_child(surum)
 
 func _temizle() -> void:
@@ -331,8 +354,9 @@ func _ozel_sayfa() -> void:
 	var b := get_viewport().get_visible_rect().size
 	_ozel_panel = PanelContainer.new()
 	_ozel_panel.add_theme_stylebox_override("panel", Tema.panel(_u))
-	_ozel_panel.position = Vector2(_u * 7.2, _u * 1.95)
-	_ozel_panel.size = Vector2(b.x - _u * 7.55, b.y - _u * 2.3)
+	var pay := GuvenliAlan.pay(b)
+	_ozel_panel.position = Vector2(pay.x + _u * 7.2, pay.y + _u * 1.95)
+	_ozel_panel.size = Vector2(b.x - pay.x * 2.0 - _u * 7.55, b.y - pay.y - pay.z - _u * 2.3)
 	_sol.get_parent().add_child(_ozel_panel)
 	var kay := ScrollContainer.new()
 	kay.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

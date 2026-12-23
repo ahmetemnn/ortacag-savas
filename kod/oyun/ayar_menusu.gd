@@ -25,7 +25,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var b := get_viewport().get_visible_rect().size
-	_u = maxf(60.0, minf(b.x, b.y) / 6.5)
+	_u = DugmeDuzeni.birim(b)
 	var yazi := int(_u * 0.2)
 
 	var perde := ColorRect.new()
@@ -33,7 +33,7 @@ func _ready() -> void:
 	perde.size = b
 	add_child(perde)
 
-	var tu := b.y / 10.0
+	var tu := GuvenliAlan.arayuz_birimi(b)
 	var tema: Theme = Tema.olustur(tu).duplicate()
 	tema.default_font_size = yazi
 	tema.set_font_size("font_size", "Button", int(yazi * 0.85))
@@ -66,7 +66,7 @@ func _ready() -> void:
 
 	var ust := HBoxContainer.new()
 	dikey.add_child(ust)
-	var baslik := Tema.baslik("Ayarlar", b.y / 10.0, 0.5)
+	var baslik := Tema.baslik("Ayarlar", tu, 0.5)
 	baslik.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ust.add_child(baslik)
 	var kapat := Button.new()
@@ -94,6 +94,17 @@ func _ready() -> void:
 	_secim("Hasarın geldiği yön", "hasar_yonu")
 	_secim("Kan sıçraması ve izleri", "kan_efekti")
 	_secim("Darbe kıvılcımları", "kivilcim")
+	_bolum("Savaş ekranı")
+	_secim("Solak düzen (joystick sağda)", "solak")
+	_kaydirici("Düğme boyu", "dugme_boyu", 0.8, 1.2, 0.05, "%d%%", 100.0)
+	_kademe("Mini harita", "mini_harita", ["Kapalı", "Normal", "Büyük"])
+	_kaydirici("Ek kenar boşluğu (çentik)", "kenar_payi", 0.0, 0.06, 0.01, "%d%%", 100.0)
+	var yerler := Button.new()
+	yerler.name = "DugmeYerleri"
+	yerler.text = "Sürükleyerek yerleştir"
+	yerler.custom_minimum_size = Vector2(_u * 2.4, _u * 0.55)
+	yerler.pressed.connect(func(): add_child(DugmeYerlesimi.new()))
+	_satir("Düğmelerin yeri").add_child(yerler)
 	_bolum("Grafik")
 	var profil := OptionButton.new()
 	profil.name = "GrafikProfili"

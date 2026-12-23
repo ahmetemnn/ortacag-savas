@@ -1894,7 +1894,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 ## Basılı tutma: altındaki ordu ya da yerleşimin bilgi kartı
 func _uzun_bas(ekran: Vector2) -> void:
-	var u := get_viewport().get_visible_rect().size.y / 10.0
+	var u := GuvenliAlan.arayuz_birimi(get_viewport().get_visible_rect().size)
 	var en := {}
 	var en_d := u * 1.1
 	for d in K.ordular:
@@ -1942,7 +1942,7 @@ func _ekran(p: Vector3) -> Vector2:
 
 func _dokun(ekran: Vector2) -> void:
 	_yeni_emir = true
-	var u := get_viewport().get_visible_rect().size.y / 10.0
+	var u := GuvenliAlan.arayuz_birimi(get_viewport().get_visible_rect().size)
 	# Önce ordular, sonra yerleşimler
 	var en_iyi := {}
 	var en_d := u * 0.7

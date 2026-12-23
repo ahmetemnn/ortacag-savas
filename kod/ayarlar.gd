@@ -48,6 +48,12 @@ const Zorluk := preload("res://kod/dovus/zorluk_dengesi.gd")
 var zorluk := "normal"
 var kamera_sarsinti := 1.0
 var taktik_yavas := false
+## Ekran düzeni (0.93): joystick ve düğmelerin tarafı, düğme boyu, sürüklenen yerler, mini harita, ek kenar payı.
+var solak := false
+var dugme_boyu := 1.0
+var dugme_yerleri := {}
+var mini_harita := 1  # 0 kapalı, 1 normal, 2 büyük
+var kenar_payi := 0.0
 var _taktik_etkin := false
 var _vurus_etkin := false
 var _vurus_no := 0
@@ -64,7 +70,8 @@ func silah_indisi() -> int:
 
 const ALANLAR := ["hassasiyet", "dikey_ters", "kalite", "cozunurluk", "cimen", "golgeler", "ses",
 	"fps_goster", "kare_siniri", "otomatik_olcek", "asker_sayisi", "titresim", "kamera_sarsinti", "kolay_kontrol", "oyuncu_silah",
-	"kan_efekti", "kivilcim", "hasar_yonu", "dost_atesi", "menzilli_silah", "binek_turu", "zorluk", "taktik_yavas"]
+	"kan_efekti", "kivilcim", "hasar_yonu", "dost_atesi", "menzilli_silah", "binek_turu", "zorluk", "taktik_yavas",
+	"solak", "dugme_boyu", "dugme_yerleri", "mini_harita", "kenar_payi"]
 
 func _ready() -> void:
 	var c := ConfigFile.new()
@@ -72,6 +79,7 @@ func _ready() -> void:
 		for a in ALANLAR:
 			set(a, c.get_value("ayar", a, get(a)))
 		asker_sayisi = clampf(asker_sayisi, 0.35, 5.6)
+		_duzen_onar()
 		if not Menzil.PROFILLER.has(menzilli_silah):
 			menzilli_silah = "kisa_yay"
 		if not Binek.KIMLIKLER.has(binek_turu):
@@ -91,6 +99,16 @@ func _ready() -> void:
 			cozunurluk = 0.7
 			asker_sayisi = 0.7  # telefonda daha küçük ordular: takılma olmasın
 	uygula()
+	if OS.has_feature("web_ios") or OS.has_feature("web_android") or OS.has_feature("mobile"):
+		add_child.call_deferred(load("res://kod/arayuz/dik_ekran.gd").new())
+
+func _duzen_onar() -> void:
+	dugme_boyu = clampf(dugme_boyu, 0.8, 1.2) if is_finite(dugme_boyu) else 1.0
+	kenar_payi = clampf(kenar_payi, 0.0, 0.06) if is_finite(kenar_payi) else 0.0
+	mini_harita = clampi(mini_harita, 0, 2)
+	for id in dugme_yerleri.keys():
+		if not (dugme_yerleri[id] is Vector2 and dugme_yerleri[id].is_finite()):
+			dugme_yerleri.erase(id)
 
 func kaydet() -> void:
 	var c := ConfigFile.new()
