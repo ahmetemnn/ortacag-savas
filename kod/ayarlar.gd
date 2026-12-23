@@ -62,6 +62,7 @@ var takim_isareti := false
 var blok_kilit := false  # BLOK basılı tutmak yerine dokununca açılıp kapanır
 var parlama := true  # hasar alınca kenarların kızarması ve nabız
 var rehber_adim := 0
+var kisayol_goruldu := false  # 1.4.3 tuş düzeni bir kez bildirildi
 var dil := "tr"  # "tr" ya da "en"
 var _taktik_etkin := false
 var _vurus_etkin := false
@@ -81,7 +82,7 @@ const ALANLAR := ["hassasiyet", "dikey_ters", "kalite", "cozunurluk", "cimen", "
 	"fps_goster", "kare_siniri", "otomatik_olcek", "asker_sayisi", "titresim", "kamera_sarsinti", "kolay_kontrol", "oyuncu_silah",
 	"kan_efekti", "kivilcim", "hasar_yonu", "dost_atesi", "menzilli_silah", "binek_turu", "zorluk", "taktik_yavas",
 	"solak", "dugme_boyu", "dugme_yerleri", "mini_harita", "kenar_payi",
-	"yazi_boyu", "renk_paleti", "takim_isareti", "blok_kilit", "parlama", "rehber_adim", "dil"]
+	"yazi_boyu", "renk_paleti", "takim_isareti", "blok_kilit", "parlama", "rehber_adim", "kisayol_goruldu", "dil"]
 
 func _ready() -> void:
 	var c := ConfigFile.new()

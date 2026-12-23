@@ -64,6 +64,9 @@ func _ders_durumu(d: int) -> void:
 		"tekme":
 			if sv.tekmeliyor:
 				_ders_ilerle()
+		"karsi":
+			if vurdu and sv._karsi_atak:
+				_ders_ilerle()
 
 ## Sahaya çıkan asker sayıları [müttefik, düşman] (oyuncu hariç)
 var uretilen := [0, 0]
@@ -250,6 +253,9 @@ func baslat() -> void:
 		oyuncu.savasci.azami_can *= 1.5
 		oyuncu.savasci.can = oyuncu.savasci.azami_can
 		oyuncu.savasci.durum_degisti.connect(_ders_durumu)
+		oyuncu.savasci.sahte_yapti.connect(func():
+			if Talim.kimlik(ders) == "sahte":
+				_ders_ilerle())
 		oyuncu.savasci.isabet_etti.connect(func(_hedef, _miktar):
 			if Talim.kimlik(ders) == "isabet":
 				_ders_ilerle())
@@ -327,6 +333,8 @@ func _turnuva_takimlari() -> void:
 		for j in uyeler.size():
 			var u: Dictionary = uyeler[j]
 			var asker: Node3D = Atli.olustur(u["model"], t, tk["renk"], u["ad"], float(u["beceri"]), Atli.Tur.HUCUM) if atli else Asker.olustur(u["model"], t, tk["renk"], u["ad"], float(u["beceri"]), sinif)
+			if atli and sinif == "mizrak" and not asker.kargili:
+				asker.kargi_ver()
 			if asker.gorsel != null:
 				# Takım rengi tabard ve kalkan: kim kimin takımında, uzaktan belli olsun
 				asker.gorsel.gorunum_uygula(0, 1, tk["renk"], (tk["renk"] as Color).lightened(0.45))
@@ -1768,6 +1776,8 @@ func emir_ver(e: int) -> void:
 		emir = e
 	if e == Birlik.Emir.SALDIR and savasiyor() and hedef.any(func(b): return b._canli_sayisi() >= 3):
 		Ses.nara()
+	elif e == Birlik.Emir.TUT and savasiyor():
+		Ses.birlik("dur")
 	for b in hedef:
 		b.emir_ver(e)
 		b.emirli = true
@@ -1787,6 +1797,8 @@ func ek_emir_ver(e: int) -> void:
 		return
 	if e < 4 or e >= EMIR_ADLARI.size():
 		return
+	if e == 4 and savasiyor():
+		Ses.birlik("cekil")
 	if e >= 9 and e <= 11:
 		taktik_ver(e - 9)
 		return
@@ -1902,6 +1914,8 @@ func duzen_degistir() -> void:
 			d = Birlik.Duzen.SAF
 		b.duzen_ver(d)
 		b.emirli = true
+	if yeni in [Birlik.Duzen.KALKAN_DUVARI, Birlik.Duzen.KAPLUMBAGA] and savasiyor():
+		Ses.birlik("kalkan_vur")
 	_duyur("Düzen: " + Birlik.duzen_adi(yeni), 1.6)
 
 func _duyur(metin: String, sure := 2.5) -> void:
@@ -2096,7 +2110,11 @@ func _process(delta: float) -> void:
 			if evre_suresi >= 3.0:
 				evre = Evre.SAVAS
 				evre_suresi = 0.0
-				if not kurulum.get("egitim", false):
+				if g != null and not g.dokunmatik_mi() and not Ayarlar.kisayol_goruldu:
+					Ayarlar.kisayol_goruldu = true
+					Ayarlar.kaydet()
+					_duyur("Yeni tuşlar: F1-F4 emir, 1-2 silah, 3 at. H: bütün kısayollar", 6.0)
+				elif not kurulum.get("egitim", false):
 					_duyur(plan_adi(), 2.5)
 				Ses.savas_ugultusu(true)
 				Ses.ortam_muzik("arena" if kurulum.get("turnuva", false) else "", "senlik" if kurulum.get("turnuva", false) else ("savas" if not kurulum.get("egitim", false) else "sakin"))

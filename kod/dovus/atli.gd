@@ -25,6 +25,9 @@ var gorsel: AskerGorsel
 var at: AtModeli
 var eyer: Node3D
 var tur := Tur.HUCUM
+## Kargılı süvari: dörtnala mızrağını indirip saplar. Süvarilerin yarıya yakını taşır.
+var kargili := false
+var _kargi_sure := 0.0
 var birlik: Birlik
 var yuva := 0
 var isabet := 0.5
@@ -89,7 +92,8 @@ static func olustur(model_adi: String, takim: int, renk: Color, ad: String, bece
 	a.gorsel.position = Vector3(0, -0.8, 0.05)
 	a.gorsel.savasci = a.savasci
 	a.gorsel.govde = a
-	a.gorsel.kur("okcu" if t == Tur.OKCU else model_adi, renk, 0.3 if model_adi == "sovalye" else 0.15)
+	a.kargili = t == Tur.HUCUM and posmod(hash([ad, 143]), 100) < 45
+	a.gorsel.kur("okcu" if t == Tur.OKCU else model_adi, renk, 0.3 if model_adi == "sovalye" else 0.15, false, "mizrak" if a.kargili else "kilic")
 	a.gorsel.bindir()
 	a.savasci.kalkan_kur(a.gorsel, 70.0 if t == Tur.HUCUM else 0.0)
 
@@ -209,8 +213,10 @@ func _physics_process(delta: float) -> void:
 	yon += _ayrilma() * 0.6
 	_sur(yon, istenen_hiz, delta)
 	if tur == Tur.HUCUM:
+		if kargili and savasci.canli():
+			_kargi(delta)
 		_cigne(delta)
-		if savasci.canli():
+		if savasci.canli() and _kargi_sure <= 0.0:
 			_kilic(delta)
 	else:
 		_ok_dongusu(delta)
@@ -356,6 +362,87 @@ func _okcu_hareketi() -> Array:
 		return [(hedefe * 0.8 + teget * 0.3).normalized(), OKCU_HIZ]
 	return [(teget + hedefe * (m - 22.0) * 0.05).normalized(), OKCU_HIZ * 0.75]
 
+## Atlı dövüş turnuvası: elindeki kılıç yerine kargı
+func kargi_ver() -> void:
+	kargili = true
+	for c in gorsel._kilic_ek.get_children():
+		c.queue_free()
+	gorsel._kilic_ek.add_child(Silahlar.mizrak())
+	gorsel._kilic_ek.get_child(-1).transform = Transform3D(Basis.from_euler(Vector3(0, 0, -PI / 2)), Vector3(0, 0.08, 0.03))
+	gorsel.sinif = "mizrak"
+
+## Kargının önündeki en yakın düşman. Oyuncu ve yapay zekâ ortak kullanır.
+static func kargi_hedefi(binici: Savasci, ileri: Vector3, haric: Dictionary) -> Savasci:
+	var s: Savasci
+	var en := INF
+	var yer := binici.govde.global_position
+	var bas := binici._ses_noktasi(1.65)
+	for aday in Savasci.yakindakiler(yer, 5.0):
+		if aday.takim == binici.takim or not aday.canli() or haric.has(aday):
+			continue
+		var ara := aday.govde.global_position - yer
+		if absf(ara.y) > 1.6:
+			continue
+		ara.y = 0
+		var m := ara.length()
+		if m >= en or m > Savasci.SilahDengesi.KARGI_ERIMI + aday.govde_yaricap or m < 0.3 or ara.dot(ileri) < m * cos(deg_to_rad(22.0)):
+			continue
+		if binici._vurus_yolu_acik(bas, aday._ses_noktasi(1.25), aday.govde):
+			en = m
+			s = aday
+	return s
+
+## Kargı hücumu: hedefe dörtnala yaklaşırken mızrak iner, atın hızıyla saplanır.
+## Yüzü dönük, yerinde duran mızraklı piyade atı yine durdurur; kalkan darbenin çoğunu alır.
+func _kargi(delta: float) -> void:
+	var hizli := hiz >= Savasci.SilahDengesi.KARGI_HIZI
+	if _kargi_sure <= 0.0:
+		if not hizli or savasci.durum != Savasci.Durum.BOSTA or _hedef == null or not _hedef.canli():
+			return
+		var ara := _hedef.govde.global_position - global_position
+		ara.y = 0
+		var m := ara.length()
+		if m < 4.5 or m > 11.0 or ara.dot(-global_basis.z) < m * 0.93:
+			return
+		savasci.saldiri_baslat(Savasci.Yon.DURT)
+		if savasci.durum == Savasci.Durum.KALDIR:
+			_kargi_sure = 2.0
+		return
+	_kargi_sure -= delta
+	if savasci.durum != Savasci.Durum.KALDIR:  # darbe yedi
+		_kargi_sure = 0.0
+		return
+	if not hizli or _kargi_sure <= 0.0:
+		_kargi_sure = 0.0
+		savasci.hazirligi_iptal_et()
+		return
+	var ileri := -global_basis.z
+	ileri.y = 0
+	ileri = ileri.normalized()
+	var s := kargi_hedefi(savasci, ileri, _cignenen)
+	if s == null:
+		return
+	_kargi_sure = 0.0
+	_cignenen[s] = 1.5
+	if mizrak_karsilar(s, ileri, savasci, hiz):
+		hiz = 1.0
+		return
+	savasci.kargi_vurdu()
+	var miktar := Savasci.SilahDengesi.kargi_hasari(hiz, false)
+	var kalkanla := s.kalkan and s.durum == Savasci.Durum.BLOK and s.govde.global_basis.z.dot(ileri) > 0.55
+	if kalkanla:
+		s.kalkan_yipran(miktar)
+		miktar *= 0.35
+		Ses.cal("temas_tahta", s._ses_noktasi(), 2.0, 0.8)
+	else:
+		Ses.cal("darbe", s._ses_noktasi(1.2), 2.0, 0.85)
+		Efekt.kan(s._ses_noktasi(1.25), ileri)
+	s.darbe_al(savasci, miktar, 0.5 if kalkanla else 0.9)
+	savasci.isabet_etti.emit(s, miktar)
+	if s.govde is CharacterBody3D and not s.govde is Atli:
+		s.savrulma = ileri * (3.0 if kalkanla else 5.0)
+	hiz *= 0.85
+
 ## Hızla geçerken önündeki yayaları devirir.
 func _cigne(delta: float) -> void:
 	hiz = hucum_darbesi(savasci, -global_transform.basis.z, hiz, _cignenen, delta)
@@ -428,7 +515,7 @@ func _kilic(delta: float) -> void:
 	if ara.length() > savasci.menzil + 2.5:
 		return
 	var sag := ara.dot(global_transform.basis.x) > 0.0
-	savasci.saldiri_baslat(Savasci.Yon.TEPE if randf() < 0.4 else (Savasci.Yon.SAG if sag else Savasci.Yon.SOL))
+	savasci.saldiri_baslat(Savasci.Yon.DURT if kargili else Savasci.Yon.TEPE if randf() < 0.4 else (Savasci.Yon.SAG if sag else Savasci.Yon.SOL))
 	_tutma = 0.1
 	_saldiri_bekleme = randf_range(0.8, 1.6)
 

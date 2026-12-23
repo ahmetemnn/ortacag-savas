@@ -151,6 +151,9 @@ func devral_alani() -> Rect2:
 var ayar_istendi := false
 ## Kılıç / yay geçişi istendi.
 var silah_degisti := false
+var silah_istegi := -1  # 0 yakın silah, 1 yay
+## Klavye kısayolları listesi (H)
+var kisayol_acik := false
 ## Ata bin / attan in istendi; düğme yalnız binilebilir at yakındayken görünür.
 var binek_degisti := false
 var binek_gorunur := false
@@ -269,6 +272,7 @@ func kare_sonu() -> void:
 	saldiri_birakildi = false
 	kamera_degisti = false
 	silah_degisti = false
+	silah_istegi = -1
 	binek_degisti = false
 	tekme_basildi = false
 	bakis = Vector2.ZERO
@@ -415,7 +419,29 @@ func _surukleme(e: InputEventScreenDrag) -> void:
 		bakis += dd
 		_bak_son = p
 
+## Dokunmatik ekranlı bilgisayarda fare ya da klavyeye geçilince parmak düğmeleri kalkar.
+func _masaustune_don(e: InputEvent) -> void:
+	if not _dokunma_var or OS.has_feature("mobile") or OS.has_feature("web_ios") or OS.has_feature("web_android"):
+		return
+	if e.device == InputEvent.DEVICE_ID_EMULATION:
+		return
+	if e is InputEventKey or e is InputEventMouseButton or (e is InputEventMouseMotion and e.relative.length() > 3.0):
+		_dokunma_var = false
+		sifirla()
+
+## Tarayıcı Esc ile fare kilidini kendisi çözer: basılı kalan saldırı ve blok bırakılır.
+var _kilitliydi := false
+func _kilit_izle() -> void:
+	var kilitli := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	if _kilitliydi and not kilitli and not dokunmatik_mi():
+		sifirla()
+	_kilitliydi = kilitli
+
+func fare_serbest() -> bool:
+	return not dokunmatik_mi() and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED
+
 func _fare_klavye(e: InputEvent) -> void:
+	_masaustune_don(e)
 	if e is InputEventMouseMotion:
 		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 			bakis += e.relative * 0.12 * Ayarlar.hassasiyet
@@ -436,9 +462,16 @@ func _fare_klavye(e: InputEvent) -> void:
 			blok_tutuluyor = e.pressed
 			blok_kaydirma = Vector2.ZERO
 	elif e is InputEventKey and e.pressed and not e.echo:
-		if e.keycode == KEY_ESCAPE:
+		if e.keycode == KEY_ESCAPE and kisayol_acik:
+			kisayol_acik = false
+		elif e.keycode == KEY_ESCAPE:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 			ayar_istendi = true
+		elif e.keycode == KEY_H:
+			kisayol_acik = not kisayol_acik
+		elif e.keycode >= KEY_F1 and e.keycode <= KEY_F4:
+			emir_secimi = e.keycode - KEY_F1
+			get_viewport().set_input_as_handled()
 		elif e.keycode == KEY_V:
 			kamera_degisti = true
 		elif e.keycode == KEY_Q:
@@ -447,8 +480,12 @@ func _fare_klavye(e: InputEvent) -> void:
 			binek_degisti = true
 		elif e.keycode == KEY_E:
 			tekme_basildi = true
-		elif e.keycode >= KEY_1 and e.keycode <= KEY_4:
-			emir_secimi = e.keycode - KEY_1 + (emir_sayfasi * 4 if komut_acik else 0)
+		elif komut_acik and e.keycode >= KEY_1 and e.keycode <= KEY_4:
+			emir_secimi = e.keycode - KEY_1 + emir_sayfasi * 4
+		elif e.keycode in [KEY_1, KEY_2]:
+			silah_istegi = e.keycode - KEY_1
+		elif e.keycode == KEY_3:
+			binek_degisti = true
 		elif e.keycode >= KEY_5 and e.keycode <= KEY_8:
 			grup_secimi = e.keycode - KEY_5
 		elif e.keycode == KEY_9:
@@ -466,6 +503,7 @@ func _fare_klavye(e: InputEvent) -> void:
 			devral_istendi = true
 
 func _process(_d: float) -> void:
+	_kilit_izle()
 	if taktik_harita != null:
 		var s := Savas.ornek
 		if not is_instance_valid(s) or not s.savasiyor() or not is_instance_valid(s.oyuncu) or not s.oyuncu.savasci.canli():

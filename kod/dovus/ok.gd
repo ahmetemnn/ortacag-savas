@@ -115,6 +115,7 @@ static func at(kok: Node, konum: Vector3, ilk_hiz: Vector3, atan_savasci: Savasc
 	o.atan = atan_savasci
 	o.hasar = hasar_degeri
 	kok.add_child(o)
+	Ses.ok_atildi(konum)
 	o.global_position = konum
 	o._yonel()
 	# Önceki atışın son konumundan yeni yayın ucuna ara kare çizme.

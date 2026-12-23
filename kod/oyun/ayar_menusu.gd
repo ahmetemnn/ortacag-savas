@@ -21,6 +21,7 @@ func _ready() -> void:
 	acik = true
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().paused = true
+	_fare_kilitliydi = is_instance_valid(Dokunmatik.ornek) and not Dokunmatik.ornek.dokunmatik_mi() and Savas.ornek != null and not Savas.ornek.bitti()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -358,8 +359,13 @@ func _kademe(ad: String, alan: String, adlar: Array) -> void:
 		d.pressed.connect(func(): Ayarlar.ata(alan, i))
 		h.add_child(d)
 
+## Savaştan açıldıysa kapanınca fare yeniden kilitlenir (tıklama tarayıcının istediği izni verir)
+var _fare_kilitliydi := false
+
 func _kapat() -> void:
 	acik = false
+	if _fare_kilitliydi and Savas.ornek != null and Savas.ornek.savasiyor():
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	get_tree().paused = false
 	if Dokunmatik.ornek:
 		Dokunmatik.ornek.sifirla()
