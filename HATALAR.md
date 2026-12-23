@@ -26,3 +26,4 @@ Fiziksel cihazda kanat ve koruma emirleri henüz doğrulanmadı. [Kontrol adıml
 - Yenilgi metni savaş öncesi asker sayısını yanlış yazıyordu.
 - Savaş sahnesi yeniden açılırken silinmiş efekt kökü hata veriyordu.
 - Bilinen sınır: denizaşırı hedefi kovalayan ordu kıyıda gidip gelebilir.
+- Sonuç ekranında kapanan oyunda savaş raporu penceresi haritada çıkmıyordu; rapor da kayda girer.

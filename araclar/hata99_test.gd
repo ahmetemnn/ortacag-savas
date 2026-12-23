@@ -97,9 +97,20 @@ func _savas() -> void:
 		var son := K.altin
 		denetle(K.bekleyen_savas.is_empty() and (son > altin if kazan else son < altin), "sonuç hemen işlenir (%s): %d → %d" % [kazan, altin, son])
 		denetle(K.yukle(Y) and K.bekleyen_savas.is_empty() and K.altin == son, "sonuç ekranında kapanınca kaybolmaz")
+		var rapor: String = K.get_meta("sonuc", "")
+		K.remove_meta("sonuc")
+		denetle(K.yukle(Y) and rapor != "" and K.get_meta("sonuc", "") == rapor, "savaş raporu kayıttan döner")
 		s._kampanya_isle()
 		denetle(K.altin == son, "sonuç iki kez işlenmez")
 		a.free()
+		var h: Node = load("res://sahneler/harita.tscn").instantiate()
+		add_child(h)
+		await _kare(3)
+		denetle(h._arayuz.pencere_acik() and not K.has_meta("sonuc"), "rapor penceresi haritada açılır")
+		h._arayuz._pencere_kapat()
+		await _kare(3)
+		h.free()
+		denetle(K.yukle(Y) and not K.has_meta("sonuc"), "okunan rapor bir daha çıkmaz")
 		await _kare()
 
 func _perde() -> void:

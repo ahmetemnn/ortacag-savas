@@ -1220,7 +1220,7 @@ func _kayit_verisi() -> Dictionary:
 		"elci_gunleri": elci_gunleri, "muttefik": muttefik, "ittifak_sonu": ittifak_sonu,
 		"savaslar": savaslar, "iliski": iliski, "statu": statu, "kisisel_dusman": kisisel_dusman, "yikik": yikik, "oyuncu_krallik_adi": oyuncu_krallik_adi, "yoldaslar": yoldaslar,
 		"surum": 3, "can_yuzde": can_yuzde, "yetenek": yetenek, "yetenek_xp": yetenek_xp, "ozellik": ozellik, "odak": odak, "ozellik_puan": ozellik_puan, "odak_puan": odak_puan, "perk_secim": perk_secim, "seviye": seviye, "tecrube": tecrube, "bos_puan": bos_puan, "ekipman": ekipman, "envanter": envanter, "kusanilan": kusanilan, "turnuvalar": turnuvalar, "turnuva": turnuva, "yiyecek": yiyecek, "moral": moral, "un": un, "son_gun": _son_gun, "baslangic": baslangic, "oyuncu_krallik": oyuncu_krallik, "altin": altin, "saat": saat,
-		"yerlesimler": yerlesimler, "ordular": ordular, "sonraki_id": sonraki_id, "olaylar": olaylar, "gunluk": gunluk, "bekleyen_savas": bekleyen_savas}
+		"yerlesimler": yerlesimler, "ordular": ordular, "sonraki_id": sonraki_id, "olaylar": olaylar, "gunluk": gunluk, "savas_raporu": get_meta("sonuc", ""), "bekleyen_savas": bekleyen_savas}
 
 ## Dosya sonundaki imza (0.98): veri baytlarının sha256 özeti. Eski kayıtlarda yoktur, onlar yapısıyla sınanır.
 const KAYIT_IMZA := "OSK1"
@@ -1601,6 +1601,12 @@ func yukle(y := -1) -> bool:
 	gunluk = d.get("gunluk", olaylar.duplicate())
 	tarih = Tarihce.dogrula(d.get("tarih"), gunluk)
 	bekleyen_savas = d["bekleyen_savas"]
+	# Sonuç ekranında kapanan oyunda rapor penceresi haritada yine çıksın
+	var rapor = d.get("savas_raporu", "")
+	if rapor is String and rapor != "":
+		set_meta("sonuc", rapor)
+	elif has_meta("sonuc"):
+		remove_meta("sonuc")
 	statu = d.get("statu", {"lord": "vasal", "haydut": "haydut"}.get(baslangic, "bagimsiz"))
 	savaslar = d.get("savaslar", SAVASLAR.map(func(x): return [x[0], x[1], 1, 0, 0]))
 	iliski = d.get("iliski", [0, 0, 0, 0, 0, 0, 0, 0, 0])
