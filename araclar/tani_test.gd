@@ -36,6 +36,7 @@ func _ready() -> void:
 	is_.start(func(): push_error("iş parçacığı"))
 	is_.wait_to_finish()
 	denetle(Tani._hatalar.size() == 2 and "tanı denemesi" in t.rapor() and "iş parçacığı" in t.rapor(), "hata yakalanır: %s" % [Tani._hatalar])
+	denetle("tani_test.gd:" in t.rapor() and not "variant_utility" in t.rapor(), "hatanın oyundaki yeri yazılır")
 	# Çökme: açık bırakılan oturum sonraki açılışta sayılır, arkaya geçiş sayılmaz
 	t._yaz()
 	Tani._hatalar.clear()
@@ -70,9 +71,11 @@ func _ready() -> void:
 	Kampanya.yeni_oyun("lord", 0, false)
 	Kampanya.oyuncu_adi = "Gizliad"
 	denetle(not "Gizliad" in y.rapor() and "Kampanya:" in y.rapor(), "raporda ad yok")
-	for i in 40:
-		y._process(0.1)
-	denetle(y.kareler.values().any(func(k): return k[2] > 30), "takılmalar sayılır")
+	y._process(0.0)
+	y._process(0.0)
+	OS.delay_msec(700)
+	y._process(0.0)
+	denetle(y.kareler.values().any(func(k): return k[2] >= 1 and k[3] > 0.6), "uzun donma gerçek süresiyle yazılır")
 	AyarMenusu.ac(self)
 	var m: Node = get_child(get_child_count() - 1)
 	var d: Button = m.find_child("SorunBildir", true, false)

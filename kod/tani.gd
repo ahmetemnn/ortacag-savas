@@ -2,16 +2,25 @@ class_name Tani
 extends Node
 ## Beta tanı kaydı: hataları, kare akışını ve beklenmedik kapanışları yalnız cihazda tutar.
 ## Hiçbir yere kendiliğinden gönderilmez; oyuncu Ayarlar → Sorun bildir ekranında görür, isterse kopyalar.
-## Rapor oyuncu adı, kayıt içeriği ya da konum taşımaz.
+## Rapor oyuncu adı ya da kayıt dosyası taşımaz; kampanyadan yalnız gün, statü ve ordu sayıları girer.
+## Yayın derlemesinde GDScript çalışma hataları motorca bildirilmez: orada yalnız motor ve push_error hataları görünür.
 
 const DOSYA := "user://tani.cfg"
 const EN_COK := 30
+## Web'de motor arkaya geçişi bildirmez, user:// de geç yazılır: kapanış işaretini tarayıcı tutar.
+const WEB_ISARET := "(function(){if(window.__tani)return;window.__tani=1;var y=function(v){try{localStorage.setItem('tani_acik',v)}catch(e){}};y('1');addEventListener('pagehide',function(){y('0')});addEventListener('pageshow',function(){y('1')});document.addEventListener('visibilitychange',function(){y(document.hidden?'0':'1')})})()"
 const AGIR := 0.05  # bu süreden uzun kare takılma sayılır
 
 class Yakala extends Logger:
-	func _log_error(_islev: String, dosya: String, satir: int, kod: String, neden: String, _duzen: bool, tur: int, _izler: Array) -> void:
-		if tur != ERROR_TYPE_WARNING:
-			Tani._hata_ekle((neden if neden != "" else kod).left(200), "%s:%d" % [dosya.get_file(), satir])
+	func _log_error(_islev: String, dosya: String, satir: int, kod: String, neden: String, _duzen: bool, tur: int, izler: Array) -> void:
+		if tur == ERROR_TYPE_WARNING:
+			return
+		var yer := "%s:%d" % [dosya.get_file(), satir]
+		for iz: ScriptBacktrace in izler:  # motor hatasını oyunda kim tetikledi
+			if iz != null and iz.get_frame_count() > 0:
+				yer = "%s:%d" % [iz.get_frame_file(0).get_file(), iz.get_frame_line(0)]
+				break
+		Tani._hata_ekle((neden if neden != "" else kod).replace(OS.get_user_data_dir(), "user:/").left(200), yer)
 
 static var ornek: Tani
 static var _kilit := Mutex.new()  # hatalar başka iş parçacıklarından da gelebilir
@@ -44,6 +53,7 @@ func _ready() -> void:
 	OS.add_logger(_yakala)
 	if OS.has_feature("web"):
 		# Safari uzun süre açılmayan sitelerin verisini silebilir: kayıtlar için kalıcı alan iste.
+		JavaScriptBridge.eval(WEB_ISARET, true)
 		JavaScriptBridge.eval("try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}", true)
 	_yaz()
 
@@ -60,7 +70,10 @@ func _oku() -> void:
 		return
 	kapanis = maxi(0, _tam(c.get_value("oturum", "kapanis", 0)))
 	son_kapanis = str(c.get_value("oturum", "son", "")).left(60)
-	if c.get_value("oturum", "acik", false) is bool and c.get_value("oturum", "acik", false):
+	var acik_kaldi: bool = c.get_value("oturum", "acik", false) is bool and c.get_value("oturum", "acik", false)
+	if OS.has_feature("web"):
+		acik_kaldi = str(JavaScriptBridge.eval("(function(){try{return localStorage.getItem('tani_acik')}catch(e){return null}})()", true)) == "1"
+	if acik_kaldi:
 		kapanis += 1
 		son_kapanis = "%s · %s" % [str(c.get_value("oturum", "surum", "?")).left(12), str(c.get_value("oturum", "sahne", "?")).left(30)]
 	var h = c.get_value("oturum", "hatalar", {})
@@ -100,15 +113,20 @@ func _notification(olay: int) -> void:
 		if is_node_ready():
 			_yaz()
 
+var _son_us := 0
+
+## Süre gerçek saatten: motor uzun kareyi kırpar, 3 saniyelik donma 0,3 görünürdü.
 func _process(delta: float) -> void:
+	var simdi := Time.get_ticks_usec()
+	var g := (simdi - _son_us) / 1000000.0 if _son_us > 0 else 0.0
+	_son_us = simdi if _acik else 0
 	var s := get_tree().current_scene
 	var ad := s.scene_file_path.get_file().get_basename() if s != null else "geçiş"
 	if ad != _sahne:
 		_sahne = ad
 		_kirli = true
 		_bekle = 1.0
-	elif _acik and delta > 0.0:
-		var g := delta / maxf(0.01, Engine.time_scale)
+	elif _acik and g > 0.0 and g < 30.0:  # daha uzunu: sekme arkadaydı
 		if not kareler.has(ad):
 			kareler[ad] = [0, 0.0, 0, 0.0]
 		var k: Array = kareler[ad]
@@ -151,7 +169,7 @@ func rapor() -> String:
 	_kilit.lock()
 	var h := _hatalar.duplicate(true)
 	_kilit.unlock()
-	s.append("Hata: %d çeşit" % h.size())
+	s.append("Hata: %d çeşit%s" % [h.size(), "" if OS.is_debug_build() else " (yayın sürümünde betik hataları görünmez)"])
 	for a in h:
 		s.append("  %d× [%s] %s" % [h[a][0], h[a][1], a])
 	return "\n".join(s)

@@ -23,7 +23,9 @@ func _ready() -> void:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", int(_u * 0.12))
 	v.add_child(h)
-	for t in [["Kopyala", kopyala], ["Dosyaya kaydet", dosyaya], ["Temizle", _temizle], ["Kapat", queue_free]]:
+	for t in [["Kopyala", kopyala], ["Dosyaya kaydet", dosyaya], ["Metni seç", metni_sec], ["Temizle", _temizle], ["Kapat", queue_free]]:
+		if t[0] == "Metni seç" and not OS.has_feature("web"):
+			continue
 		var d := Button.new()
 		d.text = t[0]
 		d.custom_minimum_size = Vector2(_u * 1.5, _u * 0.55)
@@ -63,13 +65,17 @@ func kopyala() -> void:
 	JavaScriptBridge.eval("window.__kopya='';try{navigator.clipboard.writeText(%s).then(function(){window.__kopya='1'},function(){window.__kopya='0'})}catch(e){window.__kopya='0'}" % JSON.stringify(_metin), true)
 	await get_tree().create_timer(0.6, true, false, true).timeout
 	if is_inside_tree():
-		_durum.text = "Kopyalandı." if str(JavaScriptBridge.eval("window.__kopya", true)) == "1" else "Tarayıcı kopyalamaya izin vermedi. Dosyaya kaydet düğmesini dene."
+		_durum.text = "Kopyalandı." if str(JavaScriptBridge.eval("window.__kopya", true)) == "1" else "Tarayıcı kopyalamaya izin vermedi. Metni seç düğmesini dene."
+
+## Pano ve indirme engellenirse: telefonun kendi seçimiyle kopyalanabilen tarayıcı metin kutusu.
+func metni_sec() -> void:
+	JavaScriptBridge.eval("(function(){var k=document.createElement('div');k.style.cssText='position:fixed;inset:0;z-index:9999;background:#1a120b;padding:12px 60px;display:flex;flex-direction:column;gap:8px';var b=document.createElement('button');b.textContent='Kapat';b.style.cssText='font-size:18px;padding:10px';b.onclick=function(){k.remove()};var t=document.createElement('textarea');t.readOnly=true;t.style.cssText='flex:1;font-size:16px;background:#f0e2c0;user-select:text;-webkit-user-select:text';t.value=%s;k.appendChild(b);k.appendChild(t);document.body.appendChild(k);t.focus();t.select()})()" % JSON.stringify(_metin), true)
 
 func dosyaya() -> void:
 	var ad := "ortacag-savas-rapor-%s.txt" % AnaSahne.SURUM
 	if OS.has_feature("web"):
 		JavaScriptBridge.download_buffer(_metin.to_utf8_buffer(), ad, "text/plain")
-		_durum.text = "Rapor indiriliyor: " + ad
+		_durum.text = "İndirme başlatıldı. Dosya gelmezse Metni seç düğmesini dene."
 		return
 	var f := FileAccess.open("user://" + ad, FileAccess.WRITE)
 	if f == null:
