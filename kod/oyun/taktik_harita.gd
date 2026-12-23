@@ -91,6 +91,7 @@ func bitir(s: Savas, i: int, p: Vector2, iptal: bool) -> bool:
 		uyari = "Açık ve savaş alanı içinde bir mevzi seç."
 		return false
 	secim.emir_ver(Birlik.Emir.TUT)
+	secim.emirli = true
 	secim.set_meta("elle", true)
 	secim.merkez = Vector3(hedef.x, 0, hedef.y)
 	secim.ek_emir = 12

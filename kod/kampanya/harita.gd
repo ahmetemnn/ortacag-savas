@@ -203,6 +203,7 @@ func _ortam() -> void:
 	_yagis = Yagis.new()
 	add_child(_yagis)
 	_isik = GunIsigi.new(e, g)
+	_isik.gece_poz = 4.0  # bir gün 12 saniye: gece de okunur kalsın
 	_harita_grafik(e)
 	Ayarlar.degisti.connect(_harita_grafik.bind(e))
 
@@ -1237,7 +1238,7 @@ func _sis_isigi() -> void:
 	if _sis_mi != null:
 		var s := fmod(K.saat, 24.0)
 		var gun := clampf(minf(s - 5.0, 20.0 - s) / 2.0, 0.0, 1.0)
-		(_sis_mi.material_override as ShaderMaterial).set_shader_parameter("isik", lerpf(0.07, 1.0, gun))
+		(_sis_mi.material_override as ShaderMaterial).set_shader_parameter("isik", lerpf(0.3, 1.0, gun))
 
 ## Bilinen kalıntılar ve kamplar tek mesh; yalnız liste değişince kurulur.
 func _noktalari_ciz() -> void:

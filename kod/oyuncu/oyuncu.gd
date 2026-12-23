@@ -375,7 +375,24 @@ func _physics_process(delta: float) -> void:
 	else:
 		pivot.position = Vector3(0, goz, 0)
 		kamera.position = Vector3(0, 0, -0.1)
+	_kalkan_indir(delta)
 	g.kare_sonu()
+
+## Birinci şahısta blok yokken kalkan aşağı iner, görüşü kapatmaz. Yalnız görüntü; blok hesabı değişmez.
+const KALKAN_INIK := 0.09
+var _inik := 0.0
+var _kalkan_yeri := {}
+
+func _kalkan_indir(delta: float) -> void:
+	var ek: Node3D = gorsel._kalkan_ek
+	if not is_instance_valid(ek) or ek.get_child_count() == 0:
+		return
+	var hedef := 0.0 if ucuncu_sahis or savasci.durum == Savasci.Durum.BLOK else 1.0
+	_inik = move_toward(_inik, hedef, delta * (9.0 if hedef == 0.0 else 4.0))
+	for c: Node3D in ek.get_children():
+		if not _kalkan_yeri.has(c.get_instance_id()):
+			_kalkan_yeri[c.get_instance_id()] = c.position
+		c.position = _kalkan_yeri[c.get_instance_id()] + ek.global_basis.inverse() * (Vector3.DOWN * KALKAN_INIK * _inik)
 
 func _yuru(g: Dokunmatik, savasiyor: bool, delta: float) -> void:
 	var h := yurume_hizi

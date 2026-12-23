@@ -1623,6 +1623,28 @@ func grup_sec(g: int) -> void:
 	if g > 0 and grup_emri(g) < 0:
 		_duyur(GRUP_ADLARI[g] + " yok", 1.2)
 
+## Hiç emir almamış birlikler düşman burnunun dibine girince dikilip kalmaz, karşılık verir.
+## Oyuncunun verdiği "Tut" emri ya da düzen bozulmaz.
+const KARSILIK_MESAFESI := 8.0
+
+func _emirsiz_karsilik() -> void:
+	if Dunya.savunma or kurulum.get("kusatma", false) or kurulum.get("turnuva", false) or kurulum.get("egitim", false):
+		return
+	var l := muttefik_birlikleri.filter(func(b): return not b.emirli and b.emir == Birlik.Emir.TUT and b._canli_sayisi() > 0)
+	if l.is_empty() or not l.any(func(b): return b.uyeler.any(func(u): return is_instance_valid(u) and u.savasci.canli() and _dusman_yakin(u.global_position))):
+		return
+	for b in l:
+		b.emir_ver(Birlik.Emir.SALDIR)
+	if muttefik_birlikleri.all(func(b): return b.emir == Birlik.Emir.SALDIR or b._canli_sayisi() == 0):
+		emir = Birlik.Emir.SALDIR
+	_duyur("Askerlerin karşılık veriyor!", 2.0)
+
+func _dusman_yakin(p: Vector3) -> bool:
+	for s in Savasci.hepsi:
+		if s.takim != 0 and s.savasiyor() and s.govde.global_position.distance_squared_to(p) < KARSILIK_MESAFESI * KARSILIK_MESAFESI:
+			return true
+	return false
+
 ## Oyuncunun seçili gruba emri.
 func emir_ver(e: int) -> void:
 	if e < 0 or e >= EMIR_ADLARI.size():
@@ -1641,6 +1663,7 @@ func emir_ver(e: int) -> void:
 		emir = e
 	for b in hedef:
 		b.emir_ver(e)
+		b.emirli = true
 		if Dunya.savunma and not b.sur_hatti:
 			b.set_meta("elle", true)  # bundan sonra yalnız oyuncuyu dinler
 	var kim: String = "" if secili_grup == 0 else GRUP_ADLARI[secili_grup] + ": "
@@ -1747,6 +1770,7 @@ func ek_emir_ver(e: int) -> void:
 				if Vector2(ara.x, ara.z).length_squared() > 0.01:
 					b.yon = atan2(-ara.x, -ara.z)
 		b.ek_emir = e
+		b.emirli = true
 		if Dunya.savunma:
 			b.set_meta("elle", true)
 	if secili_grup == 0:
@@ -1770,6 +1794,7 @@ func duzen_degistir() -> void:
 		if b.tur == "okcu" and d in [Birlik.Duzen.KALKAN_DUVARI, Birlik.Duzen.KAPLUMBAGA]:
 			d = Birlik.Duzen.SAF
 		b.duzen_ver(d)
+		b.emirli = true
 	_duyur("Düzen: " + Birlik.duzen_adi(yeni), 1.6)
 
 func _duyur(metin: String, sure := 2.5) -> void:
@@ -2008,6 +2033,7 @@ func _process(delta: float) -> void:
 				if not KusatmaAraci.hepsi.is_empty():
 					KusatmaAraci.ekip_dagit()
 				_dusman_komutani()
+				_emirsiz_karsilik()
 			_moral_sayac -= delta
 			if _moral_sayac <= 0.0:
 				_moral_sayac = 1.0
@@ -2133,6 +2159,8 @@ func taktik_ver(t: int) -> void:
 			_duyur("Koruma için piyade ve yaya okçu gerekiyor.")
 			return
 		piyade.okcu_koru(okcular)
+		piyade.emirli = true
+		okcular.emirli = true
 		_duyur("Piyade okçuların önünde kalkan duvarı kuruyor.")
 		return
 	if atlilar.is_empty():
@@ -2153,5 +2181,6 @@ func taktik_ver(t: int) -> void:
 	var yan := ileri.cross(Vector3.UP) * (-1.0 if t == 0 else 1.0)
 	for i in atlilar.size():
 		atlilar[i].set_meta("yon_emri", t)
+		atlilar[i].emirli = true
 		atlilar[i].kanada_git(dusman + yan * (17.0 + i * 6.0) + ileri * 3.0)
 	_duyur("Süvari sol kanattan dolaşıyor!" if t == 0 else "Süvari sağ kanattan dolaşıyor!")

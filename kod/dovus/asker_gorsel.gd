@@ -730,6 +730,8 @@ func gorunum_uygula(kultur: int, rutbe: int, renk: Color, renk2: Color, ton_uygu
 	var tip: String = k["migfer"][rutbe]
 	if okcu_mu and tip in ["kapali", "sorguclu"]:
 		tip = "sapka"  # okçular yüzü açık başlık takar
+	if model_adi != "paladin" and tip == "kukulete":
+		tip = ""  # modelin kendi kukuletası var
 	for mi: MeshInstance3D in model.find_children("Paladin_J_Nordstrom", "MeshInstance3D", true, false):
 		mi.visible = false
 	var m := Kiyafet.migfer(tip, renk, renk2)
@@ -737,8 +739,8 @@ func gorunum_uygula(kultur: int, rutbe: int, renk: Color, renk2: Color, ton_uygu
 		var kayma: Vector3 = Kiyafet.BAS_KAYMA.get(model_adi, Vector3.ZERO)
 		_hafiflet(m, 45.0)
 		var ek := _tak("mixamorig_Head", m, kayma, Vector3.ZERO)
-		if model_adi == "sovalye":
-			m.scale = Vector3.ONE * 1.08  # kukuletanın üstüne
+		if Kiyafet.KUKULETA_OLCEK.has(model_adi):
+			m.scale = Kiyafet.KUKULETA_OLCEK[model_adi]  # kukuletayı da içine alır
 		ek.name = "MigferEk"
 	# Tabard (göğüs + etek) asker ve elitlerde
 	if k["tabard"] and rutbe >= 1 and not okcu_mu:
