@@ -214,6 +214,9 @@ func _alt_cubuk() -> void:
 	p.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(p)
 	_durum_panel = p
+	# Büyük yazıda ya da uzun adlarda çubuk ekrandan genişse sığana dek küçülür: Menü hep erişilir
+	p.minimum_size_changed.connect(_cubugu_sigdir)
+	p.resized.connect(_cubugu_sigdir)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", int(u * 0.16))
 	p.add_child(h)
@@ -279,6 +282,12 @@ func _alt_cubuk() -> void:
 	od.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(od)
 	_ordum = _simge_dugme(od, "hedef", "", func(): HaritaSahne.ornek.ordumu_goster(), u * 0.8)
+
+func _cubugu_sigdir() -> void:
+	var gen := get_viewport().get_visible_rect().size.x
+	var o := minf(1.0, gen / maxf(1.0, _durum_panel.get_combined_minimum_size().x))
+	_durum_panel.pivot_offset = Vector2(0, _durum_panel.size.y)
+	_durum_panel.scale = Vector2(o, o)
 
 func _menu_penceresi() -> void:
 	_pencere_ac("Menü", "", [
@@ -367,7 +376,7 @@ func _zaman(hiz: int) -> void:
 func _dugme(ebeveyn: Control, metin: String, f: Callable) -> Button:
 	var b := Button.new()
 	b.text = metin
-	b.custom_minimum_size = Vector2(0, u * 0.95)
+	b.custom_minimum_size = Vector2(0, u * 0.88)
 	b.pressed.connect(f)
 	b.focus_mode = Control.FOCUS_NONE
 	ebeveyn.add_child(b)
@@ -447,6 +456,8 @@ func _sigdir(p: Control, kok: Control) -> void:
 	kok.scale = Vector2(o, o)
 	if kok != p:  # içerik ekrandan uzunsa kök de uzar; ortası ekranın ortasında kalsın
 		kok.position = (ek - kok.size).min(Vector2.ZERO) * 0.5
+	elif o < 1.0:  # küçülen tam pencere ekranın ortasında durur
+		p.position.x = (ek.x - p.size.x * o) * 0.5
 
 func pencere_acik() -> bool:
 	return _pencere != null
@@ -616,9 +627,7 @@ func _oyun_menusu(y: Dictionary, metin: String, secenekler: Array) -> void:
 		b.add_theme_color_override("font_color", Tema.YAZI)
 		b.custom_minimum_size = Vector2(0, u * 0.86)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.clip_text = true
-		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		b.tooltip_text = s[0]
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # uzun seçenekte fiyat ve ödül kesilmesin
 		b.focus_mode = Control.FOCUS_NONE
 		b.pressed.connect(s[1])
 		liste.add_child(b)

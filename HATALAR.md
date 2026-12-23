@@ -38,3 +38,8 @@ Fiziksel cihazda kanat ve koruma emirleri henüz doğrulanmadı. [Kontrol adıml
 - Düşman, çarpışma başlamışken ya da hücum iptal edilmişken de saf tutuyordu; savaş içinde zorluk değişince saf hiç açılmıyordu.
 - Kasaya ve garnizona saklanan para ve asker sayılmadığı için kral bütün savaşlarını bedava bitirebiliyordu.
 - Yenilgi raporu, o gün dönen askerleri kayıptan düşüyordu.
+
+### 1.2.0 incelemesi (yayından önce düzeltildi, `telefon_test`)
+- Yazı 1.3 ve İngilizcede alt çubuk ekrana sığmıyor, Menü dışarıda kalıyordu; artık çubuk sığana dek küçülür.
+- İki sütunlu menüde uzun seçeneğin fiyatı "..." ile kesiliyordu.
+- Küçülen tam pencereler sola yapışıyordu. Etiketler titriyor, gidilen şehrin adı ordu etiketiyle örtülüyordu. Uzakta ölen askerin gölgesi geri gelmiyordu.

@@ -55,6 +55,36 @@ func _ready() -> void:
 			denetle(m.get_aabb().size.x < 70.0, "ağaç bölgesi küçük") if m == l[0] else null
 		denetle(l.size() > 20 and n_agac > 900, "ağaçlar bölgelere ayrıldı (%d bölge, %d ağaç)" % [l.size(), n_agac])
 		h.free()
+	# Büyük yazı, çentik ve İngilizcede de Menü erişilir, uzun seçenek kesilmez, tam pencere ortalı
+	var eski := [Tema.yazi, Ayarlar.yazi_boyu, Ayarlar.dil]
+	get_window().size = Vector2i(1688, 780)
+	GuvenliAlan.deneme = Vector3(90, 0, 40)
+	for dil in ["tr", "en"]:
+		Ayarlar.dil = dil
+		Ayarlar.ata("yazi_boyu", 1.3)
+		K.altin = 25000
+		await _kare()
+		var h = load("res://sahneler/harita.tscn").instantiate()
+		add_child(h)
+		await _kare(6)
+		var A = h._arayuz
+		var alan := get_viewport().get_visible_rect()
+		for b in A._durum_panel.find_children("*", "Button", true, false):
+			var r: Rect2 = b.get_global_transform() * Rect2(Vector2.ZERO, b.size)
+			denetle(alan.grow(2.0).encloses(r), "%s büyük yazı: alt çubukta %s ekranda %s" % [dil, b.text, r])
+		A._oyun_menusu(K.yerlesimler[0], "", [["Himaye teklif et (339 altın, günlük +11)", func(): pass, "altin"], ["Pazar", func(): pass, "pazar"], ["Bekle", func(): pass, "kum"], ["a", func(): pass, "kum"], ["b", func(): pass, "kum"]])
+		await _kare()
+		var uzun: Button = A._pencere.find_children("*", "Button", true, false)[0]
+		denetle(not uzun.clip_text and uzun.autowrap_mode != TextServer.AUTOWRAP_OFF, dil + ": uzun seçenek alt satıra iner")
+		A._krallik_penceresi()
+		await _kare()
+		var p: Control = A._pencere.get_child(0)
+		var pr: Rect2 = p.get_global_transform() * Rect2(Vector2.ZERO, p.size)
+		denetle(absf(pr.get_center().x - alan.get_center().x) < alan.size.x * 0.03, "%s: tam pencere ortalı %s" % [dil, pr])
+		h.free()
+	GuvenliAlan.deneme = Vector3(-1, 0, 0)
+	Ayarlar.dil = eski[2]
+	Ayarlar.ata("yazi_boyu", eski[1])
 	# Uzak askerin gölgesi kapanır, yaklaşınca geri gelir
 	var kam := Camera3D.new()
 	add_child(kam)
