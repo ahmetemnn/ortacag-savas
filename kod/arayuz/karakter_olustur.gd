@@ -1083,5 +1083,7 @@ func _basla() -> void:
 	if _bas != "lord":
 		K.iliski_degistir(_koken, -40 if _gecmis == "prens" else 10)
 	K.gorev_baslat(_evre["olay"], {"kardes": _kardes})
-	K.kaydet()
+	if not K.yeni_kampanya_kaydet():  # yer yoksa yuvadaki eski kampanyanın üstüne yazma
+		K._kayit_hatasi()
+		return
 	get_tree().change_scene_to_file("res://sahneler/harita.tscn")
