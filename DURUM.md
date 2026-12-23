@@ -8,7 +8,7 @@
 - Sesler (`ses_topla.py`, 43 KB): kalkan kırılması, kalkan duvarı, dur, çekil, ok yağmuru.
 - Klavye: F1-F4 emir, 1-2 silah, 3 at, H liste; komut penceresi açıkken 1-4 emir. Fare kilidi çözülünce basılı girdiler bırakılır.
 - Eğitim dokuz adım. Test: `dovus143_test`, `talim_test`; denge `savas_olc`. Telefonda denenmedi.
-- Sıradaki: Faz 4 (dosya bölme, çeviri mimarisi, 200 günlük denge testi). Kullanıcı onayı gerekir.
+- 1.4.3 web'de yayında. Kullanıcı Faz 4 (dosya bölme, çeviri mimarisi, denge testi) ve Faz 5'i (şehir olayları, karakter modeli altyapısı) atladı: istenmeden başlama. Sıradaki iş kullanıcıdan gelecek; telefonda deneme ve ölçüm bekleniyor.
 
 ## Önceki devam noktası
 
