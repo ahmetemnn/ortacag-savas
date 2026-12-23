@@ -109,6 +109,7 @@ func _ready() -> void:
 			cozunurluk = 0.7
 			asker_sayisi = 0.7  # telefonda daha küçük ordular: takılma olmasın
 	uygula()
+	add_child(load("res://kod/tani.gd").new())
 	if OS.has_feature("web_ios") or OS.has_feature("web_android") or OS.has_feature("mobile"):
 		add_child.call_deferred(load("res://kod/arayuz/dik_ekran.gd").new())
 

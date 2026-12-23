@@ -1112,3 +1112,10 @@ Fiyat hâlâ stoktan çıkar; talep primi stok dengenin 0,4 katını aşınca s�
 ### 0.94.0 · Erişilebilirlik
 - `Tema` tema kaynağıyla birlikte Ayarlar'dan önce yüklenir, bu yüzden Ayarlar'a başvuramaz; `Ayarlar.uygula()` değerleri `Tema.yazi` ve `Tema.palet` alanlarına yazar.
 - Başsız testlerde pencere kare (1600×1600) açılır ve tablet sayılır; arayüz ölçen test önce `get_window().size` vermeli.
+
+### 0.95.0 · Beta hazırlığı
+- Web'de Godot arkaya geçiş bildirimi göndermez ve `user://` geç yazılır. Kapanış işaretini tarayıcı tutar (`localStorage`, pagehide ve visibilitychange).
+- `--export-release` web çıktısında GDScript çalışma hataları Logger'a ulaşmaz.
+- `_process` deltası uzun karede kırpılır; takılma gerçek saatle ölçülür.
+- Hata satırı başka iş parçacığından gelebilir; `Tani` listesi kilitle korunur ve en çok 30 çeşit tutar.
+- Safari'de pano izni reddedilebilir; sonuç okunmadan "Kopyalandı" yazılmaz.
