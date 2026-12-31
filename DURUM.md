@@ -1,5 +1,13 @@
 # Devam noktası
 
+## Güncel sorumluluk — 31 Aralık 2026
+
+- Tek sorumlu: Codex/ChatGPT. Claude ve Gemini görev paylaşımı sona erdi; yeni OC/GM yok, eski köprüler kullanılmayacak. Eski 1.0 otomasyonu duraklatılmıştır.
+- Kaynak dal: `codex/0.50-dunya-haritasi`; devir tabanı `a45a5ea8028ce3bf03947ba279d31d62ecb91bdd` (1.4.3). Eski OC-0044 dış görevine devam etme veya tekrar gönderme; dış oturumun iptali doğrulanmadı. Önceki katkılar ve PR geçmişi korundu.
+- Bu kayıt yalnız çalışma kurallarını değiştirir; oyun kodu, sürüm ve yayın değişmedi. Yeni oyun testi gerektiren değişiklik yok.
+- Sıradaki geliştirme: 1.5 rota/kıyı takılması düzeltmesi, mobil performans ve regresyonlar; Codex üstlenecek. Fiziksel iPhone ölçümü hâlâ bekleniyor. Atlanan Faz 4/5 kullanıcı istemeden başlatılmayacak.
+
+
 **1.4.3 · claude/1.4.3-dovus → geliştirme dalı** (5 fazlık plan, Faz 3)
 
 - Sahte hamle (`Savasci.sahte_hamle`): SALDIR basılıyken BLOK'a yeni basmak vuruşu bozar; becerisiz asker 0,7 sn eski yöne gard alır (`aldandi`).
