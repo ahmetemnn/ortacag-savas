@@ -53,6 +53,12 @@ func _ready() -> void:
 	h.yakinlastir(1000.0)
 	await get_tree().process_frame
 	kontrol(h.mesafe == HaritaSahne.ZOOM_MAX and ui._uzak_b.disabled, "Üst sınır")
+	h._kamera_guncelle()
+	await get_tree().physics_frame
+	await get_tree().process_frame
+	var merkez := h.get_viewport().get_visible_rect().size * 0.5
+	var isabet := h._isin(merkez)
+	kontrol(isabet.is_finite() and isabet.distance_to(h.odak) < 35.0, "En uzak görünümde dokunma")
 	for kat in [NAN, INF, 0.0, -1.0]:
 		h.yakinlastir(kat)
 		kontrol(h.mesafe == HaritaSahne.ZOOM_MAX, "Geçersiz yakınlaştırma")

@@ -28,8 +28,8 @@ var gorevler: Array = []  # {tur, ad, metin, durum, hedef, bitis, ...}
 static func yuva_yolu(y: int) -> String:
 	return "user://kampanya_%d.sav" % y
 ## Haritanın yarı boyutları (x: batı→doğu, y: kuzey→güney; 3D'de z).
-const YARI := Vector2(220, 160)
-const HUCRE := 4.0
+var YARI := Vector2(220, 160)
+var HUCRE := 4.0
 ## Oyun saati / gerçek saniye (zaman yalnız ordun yürürken ya da beklerken akar).
 const SAAT_HIZI := 2.0
 
@@ -37,7 +37,7 @@ const SAAT_HIZI := 2.0
 const GUC := {"piyade": 1.0, "okcu": 0.95, "suvari": 1.6, "atli_okcu": 1.5}
 const TUR_ADI := {"piyade": "Piyade", "okcu": "Okçu", "suvari": "Süvari", "atli_okcu": "Atlı okçu"}
 
-const KRALLIKLAR := [
+const ESKI_KRALLIKLAR := [
 	{"ad": "Aldrenor", "renk": Color("41587f"), "renk2": Color("d6ccb6"), "biyom": "ova", "merkez": Vector2(-128, 22), "model": "paladin",
 		"piyade": [["kilic", 0.5], ["mizrak", 0.35], ["balta", 0.15]], "oran": [0.5, 0.2, 0.3, 0.0],
 		"tarif": "Batı ovalarının ağır zırhlı şövalyeleri", "beceri": 0.55},
@@ -197,9 +197,43 @@ func _ready() -> void:
 
 # ---------------------------------------------------------------- coğrafya
 
+const Atlas := preload("res://kod/kampanya/kitalar.gd")
+var KRALLIKLAR := ESKI_KRALLIKLAR.duplicate(true)
+var SINIR_KOYLERI := ESKI_SINIR_KOYLERI.duplicate(true)
+var olcek := 1.0
+var ana_kara := PackedByteArray()
+
+## Eski kayıtların yolları, koordinatları ve keşif hücreleri kendi dünyalarında kalır.
+func _atlas_sec(yeni: bool) -> void:
+	var oran := 3.0 if yeni else 1.0
+	if oran == olcek:
+		return
+	olcek = oran
+	YARI = Vector2(792, 576) if yeni else Vector2(220, 160)
+	HUCRE = 8.0 if yeni else 4.0
+	SINIR_ADIM = 9.0 if yeni else 3.0
+	for i in KRALLIKLAR.size():
+		KRALLIKLAR[i].merkez = ESKI_KRALLIKLAR[i].merkez * oran
+	for i in SINIR_KOYLERI.size():
+		SINIR_KOYLERI[i][2] = ESKI_SINIR_KOYLERI[i][2] * oran
+	izgara = null
+	ana_kara.clear()
+	arazi_mesh = null
+	deniz_tabani_mesh = null
+	_kopru_onbellek.clear()
+	_sinir_onbellek.clear()
+	_sinir_taban.clear()
+	_sinir_imza_son = -1
+	_sinir_yer_imza = -1
+
+
 ## > 0 ise kara.
 func kara_degeri(x: float, z: float) -> float:
+	x /= olcek
+	z /= olcek
 	var n := _n.get_noise_2d(x, z)
+	if olcek > 1.0:
+		return Atlas.kiyi(Vector2(x, z), n, _n2.get_noise_2d(x, z))
 	var d := Vector2((x - 12.0) / 188.0, (z - 8.0) / 140.0).length()
 	var v := 1.0 - d + n * 0.3
 	var p := Vector2(x, z)
@@ -231,7 +265,7 @@ func yukseklik(x: float, z: float) -> float:
 	h += tepe * (_n2.get_noise_2d(x * 1.6, z * 1.6) * 0.5 + 0.5) * 3.5 * kiyi
 	# Dağ sıraları: sırt çizgisi boyunca keskin zirveler, aralarda geçitler
 	for dg in DAGLAR:
-		var d := _cizgi_uzakligi(p, dg[0], dg[1] * 1.6)
+		var d := _cizgi_uzakligi(p / olcek, dg[0], dg[1] * 1.6)
 		if d >= dg[1]:
 			continue
 		var w := 1.0 - d / float(dg[1])
@@ -240,7 +274,7 @@ func yukseklik(x: float, z: float) -> float:
 		var sirt := 1.0 - absf(_n.get_noise_2d(x * 2.6, z * 2.6))
 		h += w * kiyi * gecit * (float(dg[2]) * 0.35 + pow(sirt, 3.0) * float(dg[2]) * 0.8)
 	# Volkan
-	var dv := p.distance_to(VOLKAN)
+	var dv := (p / olcek).distance_to(VOLKAN)
 	h += 17.0 * pow(maxf(0.0, 1.0 - dv / 28.0), 1.6) - 5.0 * maxf(0.0, 1.0 - dv / 4.0)
 	# Nehirler: yatak suyun altına iner, çevresi düzleşir (verimli vadi)
 	var nd := nehir_uzakligi(p)
@@ -281,6 +315,7 @@ static func _cizgi_uzakligi(p: Vector2, noktalar: Array, kaba: float) -> float:
 
 ## Nehir yatağına uzaklık (kıvrımlı).
 func nehir_uzakligi(p: Vector2) -> float:
+	p /= olcek
 	var en := INF
 	var k := Vector2(_n2.get_noise_2d(p.x * 1.3, p.y * 1.3), _n2.get_noise_2d(p.x * 1.3 + 500.0, p.y * 1.3)) * 7.0
 	var q := p + k
@@ -303,16 +338,16 @@ func kopruler() -> Array:
 	var sonuc: Array = []
 	for nh in NEHIRLER:
 		var yol := 0.0
-		var sonraki := KOPRU_ARALIK * 0.5
+		var sonraki := KOPRU_ARALIK * 0.5 * olcek
 		for i in nh.size() - 1:
-			var a: Vector2 = nh[i]
-			var b: Vector2 = nh[i + 1]
+			var a: Vector2 = nh[i] * olcek
+			var b: Vector2 = nh[i + 1] * olcek
 			var uz := a.distance_to(b)
 			while sonraki <= yol + uz:
 				var k := _kopru_kur(a.lerp(b, (sonraki - yol) / uz), (b - a).normalized())
 				if not k.is_empty() and sonuc.all(func(x): return x["orta"].distance_to(k["orta"]) > KOPRU_ARALIK * 0.5):
 					sonuc.append(k)
-				sonraki += KOPRU_ARALIK
+				sonraki += KOPRU_ARALIK * olcek
 			yol += uz
 	_kopru_onbellek = sonuc
 	return sonuc
@@ -321,8 +356,8 @@ func _kopru_kur(p: Vector2, yon: Vector2) -> Dictionary:
 	# Gerçek yatak gürültüyle kaydığı için yakındaki en derin nehir noktasını ara
 	var en := Vector2.INF
 	var en_d := 2.5
-	for dj in range(-10, 11, 2):
-		for di in range(-10, 11, 2):
+	for dj in range(-int(10 * olcek), int(10 * olcek) + 1, int(2 * olcek)):
+		for di in range(-int(10 * olcek), int(10 * olcek) + 1, int(2 * olcek)):
 			var q := p + Vector2(di, dj)
 			if not nehirde(q):
 				continue
@@ -337,7 +372,7 @@ func _kopru_kur(p: Vector2, yon: Vector2) -> Dictionary:
 	for s in [-1.0, 1.0]:
 		var uc := Vector2.INF
 		var t := 1.0
-		while t <= 10.0:
+		while t <= 10.0 * olcek:
 			var q: Vector2 = en + dik * s * t
 			var h := yukseklik(q.x, q.y)
 			if not nehirde(q) and h > 0.3 and h < 6.0:
@@ -347,13 +382,15 @@ func _kopru_kur(p: Vector2, yon: Vector2) -> Dictionary:
 		if uc == Vector2.INF:
 			return {}
 		uclar.append(uc)
+	if uclar[0].distance_to(uclar[1]) > 24.0:
+		return {}
 	return {"orta": (uclar[0] + uclar[1]) * 0.5, "a": uclar[0], "b": uclar[1]}
 
 ## Krallık sınır parçaları (kara üzerinde): ardışık nokta çiftleri [a0, b0, a1, b1, ...].
 ## Fetihle değişir: her ızgara noktası kendi taban bölgesindeki en yakın krallık yerleşimine aittir;
 ## o yerleşim el değiştirince o parça yeni sahibe geçer. Bölge ve en yakın yer ızgarası bir kez
 ## hesaplanır (pahalı); sahiplik değişince yalnız ucuz yeniden çizim yapılır. Kayda girmez.
-const SINIR_ADIM := 3.0
+var SINIR_ADIM := 3.0
 var _sinir_onbellek := PackedVector2Array()
 var _sinir_imza_son := -1
 var _sinir_taban := PackedInt32Array()   # taban bölge, -1 su
@@ -556,6 +593,31 @@ func izgara_hazirla() -> void:
 			izgara.set_point_solid(c, false)
 			izgara.set_point_weight_scale(c, 1.0)
 
+	if olcek > 1.0:
+		# Yalnız ana geçit ağına bağlı hücrelere yerleşim ve keşif noktası koy.
+		var boy := izgara.region.size
+		ana_kara.resize(boy.x * boy.y)
+		var ilk := _acik_hucre(hucre(Vector2(54, 12)))
+		var kuyruk: Array[Vector2i] = [ilk]
+		ana_kara[ilk.y * boy.x + ilk.x] = 1
+		var sira := 0
+		while sira < kuyruk.size():
+			var c := kuyruk[sira]
+			sira += 1
+			for yon in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				var q: Vector2i = c + yon
+				var no := q.y * boy.x + q.x
+				if izgara.is_in_boundsv(q) and not ana_kara[no] and not izgara.is_point_solid(q):
+					ana_kara[no] = 1
+					kuyruk.append(q)
+
+func bagli_mi(p: Vector2) -> bool:
+	if olcek == 1.0:
+		return true
+	izgara_hazirla()
+	var c := hucre(p)
+	return ana_kara[c.y * izgara.region.size.x + c.x] == 1
+
 func hucre(p: Vector2) -> Vector2i:
 	return Vector2i(clampi(int((p.x + YARI.x) / HUCRE), 0, izgara.region.size.x - 1), clampi(int((p.y + YARI.y) / HUCRE), 0, izgara.region.size.y - 1))
 
@@ -578,7 +640,7 @@ func yol_bul(a: Vector2, b: Vector2) -> PackedVector2Array:
 	if ca == cb:
 		# Aynı hücre: doğrudan hedefe yürü.
 		return PackedVector2Array([b]) if gecilir_mi(b) else PackedVector2Array([izgara.get_point_position(ca)])
-	var yol := izgara.get_point_path(ca, cb, true)
+	var yol := izgara.get_point_path(ca, cb, false)
 	if yol.size() > 0 and gecilir_mi(b):
 		yol[yol.size() - 1] = b
 	# Başlangıç hücresinin ortası ordunun gerisinde kalabilir: oraya geri yürümesin
@@ -587,8 +649,6 @@ func yol_bul(a: Vector2, b: Vector2) -> PackedVector2Array:
 	var basta := yol.size() > 0 and gecilir_mi(a)
 	if basta:
 		yol[0] = a
-		if yol.size() == 1:  # adacıkta tek açık hücre: boş yol orduyu orada kilitliyordu
-			return PackedVector2Array([b if gecilir_mi(b) else izgara.get_point_position(cb)])
 	# Gereksiz ara noktaları at (düz çizgide yürünebilen)
 	var sade := PackedVector2Array()
 	if yol.is_empty():
@@ -597,7 +657,7 @@ func yol_bul(a: Vector2, b: Vector2) -> PackedVector2Array:
 		sade.append(yol[0])
 	var i := 0
 	while i < yol.size() - 1:
-		var j := yol.size() - 1
+		var j := mini(i + 16, yol.size() - 1) if olcek > 1.0 else yol.size() - 1
 		while j > i + 1 and not _duz_gecilir(yol[i], yol[j]):
 			j -= 1
 		sade.append(yol[j])
@@ -615,6 +675,7 @@ func _duz_gecilir(a: Vector2, b: Vector2) -> bool:
 # ---------------------------------------------------------------- yeni oyun
 
 func yeni_oyun(bas: String, krallik := -1, hemen_kaydet := true, gecmis_ := "") -> void:
+	_atlas_sec(true)
 	gecmis = Gecmis.dogrula(gecmis_)
 	seed(int(Time.get_unix_time_from_system()))
 	aktif = true
@@ -702,7 +763,7 @@ func yeni_oyun(bas: String, krallik := -1, hemen_kaydet := true, gecmis_ := "") 
 			bas_yeri = koyler[0]
 			bas_yeri["sahip"] = "Sen"
 		"haydut":
-			bas_yeri = {"konum": _bos_kara(Vector2(-55, -20), 30.0)}
+			bas_yeri = {"konum": _bos_kara(Atlas.YERLER[4][10], 30.0)}
 		_:
 			var ks := clampi(oyuncu_koken, 0, KRALLIKLAR.size() - 1)
 			var sehirler := yerlesimler.filter(func(y): return y["krallik"] == ks and y["tur"] == "sehir")
@@ -735,7 +796,7 @@ func _bos_kara(merkez: Vector2, r: float) -> Vector2:
 			return p
 	return merkez
 
-const SINIR_KOYLERI := [
+const ESKI_SINIR_KOYLERI := [
 	["Sazlı Geçit", 0, Vector2(-128, -18)],
 	["Yelkonak", 3, Vector2(102, -48)],
 	["Kırkçeşme", 7, Vector2(-2, -44)]
@@ -790,116 +851,31 @@ func kesfet(y: Dictionary) -> String:
 	return sonuc
 
 func _yerlesimleri_kur() -> void:
-	var r := RandomNumberGenerator.new()
-	r.seed = 777
+	# İndeksle tutulan ticaret ve görev verileri için önce eski adlar, sonra ek adlar.
+	var turler := ["sehir", "kale", "koy", "sehir", "koy", "kale", "koy", "koy", "sehir", "koy"]
+	var sira := [0, 4, 10, 1, 11, 5, 12, 13, 2, 14]
 	for k in KRALLIKLAR.size():
-		var adlar: Array = YER_ADLARI[k]
-		var turler := ["sehir", "kale", "koy", "sehir", "koy", "kale", "koy", "koy", "sehir", "koy", "koy"]
-		var merkez: Vector2 = KRALLIKLAR[k]["merkez"]
-		var konumlar: Array[Vector2] = []
-		var deneme := 0
-		while konumlar.size() < adlar.size() and deneme < 4000:
-			deneme += 1
-			var p: Vector2 = merkez if konumlar.is_empty() else merkez + Vector2(r.randf_range(-66, 66), r.randf_range(-60, 60))
-			if not gecilir_mi(p) or yukseklik(p.x, p.y) > 7.0 or yukseklik(p.x, p.y) < 0.4 or bolge(p.x, p.y) != k:
-				if konumlar.is_empty():
-					merkez += Vector2(r.randf_range(-6, 6), r.randf_range(-6, 6))
-				continue
-			var yakin := false
-			for y in yerlesimler:
-				if p.distance_to(y["konum"]) < 16.0:
-					yakin = true
-			for q in konumlar:
-				if p.distance_to(q) < 16.0:
-					yakin = true
-			if yakin:
-				continue
-			konumlar.append(p)
-			yerlesimler.append({"ad": adlar[konumlar.size() - 1], "tur": turler[konumlar.size() - 1], "krallik": k,
-				"konum": p, "sahip": LORDLAR[k][(konumlar.size() - 1) % 3]})
-	_ek_yerlesimleri_kur()
-	_bagimsiz_yerlesimleri_kur()
-
-func _gecerli_yer_mi(p: Vector2, k: int) -> bool:
-	var h := yukseklik(p.x, p.y)
-	return gecilir_mi(p) and h <= 7.0 and h >= 0.4 and (k < 0 or bolge(p.x, p.y) == k)
-
-## DunyaKatalogu ek adlarıyla krallık başına 4 şehir, 6 kale, 15 köy'e tamamlar. Mevcut yerleşimler ve sıraları değişmez.
-func _ek_yerlesimleri_kur() -> void:
+		for i in YER_ADLARI[k].size():
+			yerlesimler.append({"ad": YER_ADLARI[k][i], "tur": turler[i], "krallik": k,
+				"konum": Atlas.YERLER[k][sira[i]], "sahip": LORDLAR[k][i % 3]})
 	for k in KRALLIKLAR.size():
-		var sayi := {"sehir": 0, "kale": 0, "koy": 0}
-		var ilk_yer := yerlesimler.size()
-		for y in yerlesimler:
-			if y["krallik"] == k and not y.has("bagimsiz"):
-				sayi[y["tur"]] += 1
-		var hedef := {"sehir": DunyaKatalogu.SEHIR_HEDEF, "kale": DunyaKatalogu.KALE_HEDEF, "koy": DunyaKatalogu.KOY_HEDEF}
-		var istenen: Array = []
-		for tur in ["sehir", "kale", "koy"]:
-			var adlar := DunyaKatalogu.yer_adlari(k, tur)
-			for i in mini(maxi(hedef[tur] - sayi[tur], 0), adlar.size()):
-				istenen.append({"ad": adlar[i], "tur": tur})
-		if istenen.is_empty():
-			continue
-		var merkez: Vector2 = KRALLIKLAR[k]["merkez"]
-		var mevcut: Array[Vector2] = []
-		for y in yerlesimler:
-			mevcut.append(y["konum"])
-		mevcut.append_array(_sinir_noktalari())
-		var r := RandomNumberGenerator.new()
-		r.seed = 7770 + k
-		var adaylar: Array[Vector2] = []
-		for i in 1600:
-			var p := merkez + Vector2(r.randf_range(-90, 90), r.randf_range(-80, 80))
-			if _gecerli_yer_mi(p, k):
-				adaylar.append(p)
-		# Surlu yerler (şehir/kale, sur yarıçapı ~9.5) önce ve geniş aralıkla, köyler sonra
-		var surlu := istenen.filter(func(x): return x["tur"] != "koy").size()
-		var secilen: Array[Vector2] = []
-		for grup in [[0, surlu, [18.0, 16.0]], [surlu, istenen.size(), [14.0, 12.0, 10.0, 8.0, 6.0]]]:
-			var gerek: int = grup[1] - grup[0]
-			if gerek <= 0:
-				continue
-			var grup_sec: Array[Vector2] = []
-			for md in grup[2]:
-				grup_sec = DunyaKatalogu.konum_sec(adaylar, mevcut, merkez, md)
-				if grup_sec.size() >= gerek:
-					break
-			grup_sec = grup_sec.slice(0, gerek)
-			secilen.append_array(grup_sec)
-			mevcut.append_array(grup_sec)
-			if grup_sec.size() < gerek:
-				break
-		var mevcut_lord: int = LORDLAR[k].size()
-		for i in mini(secilen.size(), istenen.size()):
-			var sahip: String = lord_adi(k, mevcut_lord + i % DunyaKatalogu.lord_adlari(k).size())
-			yerlesimler.append({"ad": istenen[i]["ad"], "tur": istenen[i]["tur"], "krallik": k,
-				"konum": secilen[i], "sahip": sahip})
-		if secilen.size() < istenen.size():
-			push_warning("Krallık %d: %d ek yer yerleştirilemedi" % [k, istenen.size() - secilen.size()])
-
-## Krallıklara bağlı olmayan 12 bağımsız yerleşim. "krallik" bulunduğu bölge (kr() güvenli), "bagimsiz" bayrağı ve kendi sahibi var.
-func _bagimsiz_yerlesimleri_kur() -> void:
-	var adlar := DunyaKatalogu.bagimsiz_adlari()
-	var mevcut: Array[Vector2] = []
-	for y in yerlesimler:
-		mevcut.append(y["konum"])
-	mevcut.append_array(_sinir_noktalari())
-	var r := RandomNumberGenerator.new()
-	r.seed = 4343
-	var adaylar: Array[Vector2] = []
-	for i in 3000:
-		var p := Vector2(r.randf_range(-230, 230), r.randf_range(-170, 170))
-		if _gecerli_yer_mi(p, -1):
-			adaylar.append(p)
-	var secilen: Array[Vector2] = []
-	for md in [24.0, 18.0, 12.0, 8.0]:
-		secilen = DunyaKatalogu.konum_sec(adaylar, mevcut, Vector2.ZERO, md)
-		if secilen.size() >= adlar.size():
-			break
-	for i in mini(secilen.size(), adlar.size()):
-		var p := secilen[i]
-		yerlesimler.append({"ad": adlar[i], "tur": "koy", "krallik": bolge(p.x, p.y), "konum": p,
-			"sahip": adlar[i] + " Meclisi", "bagimsiz": true})
+		var lord := 0
+		var kullanilan := sira.slice(0, YER_ADLARI[k].size())
+		for grup in [["sehir", 0, 4], ["kale", 4, 10], ["koy", 10, 25]]:
+			var adlar := DunyaKatalogu.yer_adlari(k, grup[0])
+			var i := 0
+			for no in range(grup[1], grup[2]):
+				if no in kullanilan:
+					continue
+				yerlesimler.append({"ad": adlar[i], "tur": grup[0], "krallik": k,
+					"konum": Atlas.YERLER[k][no], "sahip": lord_adi(k, LORDLAR[k].size() + lord)})
+				i += 1
+				lord = (lord + 1) % DunyaKatalogu.lord_adlari(k).size()
+	var serbest := DunyaKatalogu.bagimsiz_adlari()
+	for i in serbest.size():
+		var p: Vector2 = Atlas.BAGIMSIZ[i]
+		yerlesimler.append({"ad": serbest[i], "tur": "koy", "krallik": bolge(p.x, p.y),
+			"konum": p, "sahip": serbest[i] + " Meclisi", "bagimsiz": true})
 
 func _ordu(tur: String, ad: String, krallik: int, konum: Vector2, birlik: Dictionary) -> Dictionary:
 	var o := {"id": sonraki_id, "ad": ad, "tur": tur, "krallik": krallik, "konum": konum, "hedef": konum,
@@ -1219,7 +1195,7 @@ func _kayit_verisi() -> Dictionary:
 		"ozet": {"ad": oyuncu_adi, "gun": gun(), "altin": altin, "asker": toplam(oyuncu()["birlik"]) if not ordular.is_empty() else 0, "baslangic": baslangic, "gecmis": gecmis, "seviye": seviye},
 		"elci_gunleri": elci_gunleri, "muttefik": muttefik, "ittifak_sonu": ittifak_sonu,
 		"savaslar": savaslar, "iliski": iliski, "statu": statu, "kisisel_dusman": kisisel_dusman, "yikik": yikik, "oyuncu_krallik_adi": oyuncu_krallik_adi, "yoldaslar": yoldaslar,
-		"surum": 3, "can_yuzde": can_yuzde, "yetenek": yetenek, "yetenek_xp": yetenek_xp, "ozellik": ozellik, "odak": odak, "ozellik_puan": ozellik_puan, "odak_puan": odak_puan, "perk_secim": perk_secim, "seviye": seviye, "tecrube": tecrube, "bos_puan": bos_puan, "ekipman": ekipman, "envanter": envanter, "kusanilan": kusanilan, "turnuvalar": turnuvalar, "turnuva": turnuva, "yiyecek": yiyecek, "moral": moral, "un": un, "son_gun": _son_gun, "baslangic": baslangic, "oyuncu_krallik": oyuncu_krallik, "altin": altin, "saat": saat,
+		"surum": 3, "atlas": 2 if olcek > 1.0 else 1, "can_yuzde": can_yuzde, "yetenek": yetenek, "yetenek_xp": yetenek_xp, "ozellik": ozellik, "odak": odak, "ozellik_puan": ozellik_puan, "odak_puan": odak_puan, "perk_secim": perk_secim, "seviye": seviye, "tecrube": tecrube, "bos_puan": bos_puan, "ekipman": ekipman, "envanter": envanter, "kusanilan": kusanilan, "turnuvalar": turnuvalar, "turnuva": turnuva, "yiyecek": yiyecek, "moral": moral, "un": un, "son_gun": _son_gun, "baslangic": baslangic, "oyuncu_krallik": oyuncu_krallik, "altin": altin, "saat": saat,
 		"yerlesimler": yerlesimler, "ordular": ordular, "sonraki_id": sonraki_id, "olaylar": olaylar, "gunluk": gunluk, "savas_raporu": get_meta("sonuc", ""), "bekleyen_savas": bekleyen_savas}
 
 ## Dosya sonundaki imza (0.98): veri baytlarının sha256 özeti. Eski kayıtlarda yoktur, onlar yapısıyla sınanır.
@@ -1513,6 +1489,7 @@ func yukle(y := -1) -> bool:
 		return false
 	yuva = hedef
 	var d: Dictionary = kaynak.veri
+	_atlas_sec(d.get("atlas", 1) == 2)
 	oyuncu_adi = d.get("oyuncu_adi", "Adsız")
 	soy = d.get("soy", [])
 	es = d.get("es", {})

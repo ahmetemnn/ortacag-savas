@@ -269,7 +269,7 @@ static func yon_adi(v: Vector2) -> String:
 
 static func _hazirla() -> void:
 	var K := Kampanya
-	var imza := hash([K.yerlesimler.size(), K.yerlesimler[0]["ad"] if not K.yerlesimler.is_empty() else ""])
+	var imza := hash([K.olcek, K.yerlesimler.size(), K.yerlesimler[0]["ad"] if not K.yerlesimler.is_empty() else ""])
 	if imza == _yer_imza and not _noktalar.is_empty():
 		return
 	_yer_imza = imza
@@ -285,7 +285,7 @@ static func _hazirla() -> void:
 		for i in 1500:
 			if _kamplar.size() >= KAMP_SAYISI:
 				break
-			var p := Vector2(r.randf_range(-210, 210), r.randf_range(-150, 150))
+			var p := Vector2(r.randf_range(10 - K.YARI.x, K.YARI.x - 10), r.randf_range(10 - K.YARI.y, K.YARI.y - 10))
 			if not _kara(p) or dolu.any(func(q): return q.distance_to(p) < aralik * 0.75) or _kamplar.any(func(k): return k["konum"].distance_to(p) < aralik):
 				continue
 			_kamplar.append({"no": _kamplar.size(), "konum": p, "guc": r.randi_range(12, 26)})
@@ -302,7 +302,7 @@ static func _hazirla() -> void:
 			for i in 1500:
 				if kota <= 0:
 					break
-				var p := Vector2(r.randf_range(-215, 215), r.randf_range(-155, 155))
+				var p := Vector2(r.randf_range(5 - K.YARI.x, K.YARI.x - 5), r.randf_range(5 - K.YARI.y, K.YARI.y - 5))
 				if not TURLER[tur][2].is_empty() and not K.biyom(p.x, p.y) in TURLER[tur][2]:
 					continue
 				if not _kara(p) or dolu.any(func(q): return q.distance_to(p) < aralik):
@@ -319,7 +319,7 @@ static func _hazirla() -> void:
 
 static func _kara(p: Vector2) -> bool:
 	var h := Kampanya.yukseklik(p.x, p.y)
-	return h > 0.5 and h < 8.0 and Kampanya.gecilir_mi(p)
+	return h > 0.5 and h < 8.0 and Kampanya.gecilir_mi(p) and Kampanya.bagli_mi(p)
 
 static func noktalar() -> Array:
 	_hazirla()

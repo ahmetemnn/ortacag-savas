@@ -122,8 +122,8 @@ func _hal() -> void:
 	var can: float = K.can_yuzde
 	Kesif.dinlen(10.0)
 	denetle(K.can_yuzde == can, "kampsız dinlenme yok")
-	for x in range(-200, 200, 7):
-		for z in range(-140, 140, 7):
+	for x in range(-int(K.YARI.x), int(K.YARI.x), int(7 * K.olcek)):
+		for z in range(-int(K.YARI.y), int(K.YARI.y), int(7 * K.olcek)):
 			if K.biyom(x, z) == "orman" and K.gecilir_mi(Vector2(x, z)):
 				o["konum"] = Vector2(x, z)
 	denetle(Kesif.hal_sec("pusu") == "" and Kesif.pusuda(), "ormanda pusu")
@@ -131,8 +131,8 @@ func _hal() -> void:
 	var kur: Dictionary = K.savas_kurulumu(d)
 	Kesif.hal_sec("")
 	denetle(kur["pusu"] and float(kur["d_beceri"]) < float(K.savas_kurulumu(d)["d_beceri"]), "pusu savaşa yansır")
-	for x in range(-200, 200, 7):
-		for z in range(-140, 140, 7):
+	for x in range(-int(K.YARI.x), int(K.YARI.x), int(7 * K.olcek)):
+		for z in range(-int(K.YARI.y), int(K.YARI.y), int(7 * K.olcek)):
 			var p := Vector2(x, z)
 			if K.biyom(x, z) == "col" and K.gecilir_mi(p) and K.nehir_uzakligi(p) > 12.0:
 				o["konum"] = p

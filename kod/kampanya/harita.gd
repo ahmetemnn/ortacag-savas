@@ -9,7 +9,7 @@ const BIYOM_RENK := {
 	"col": Color(0.72, 0.6, 0.42), "kar": Color(0.92, 0.94, 0.97), "volkan": Color(0.3, 0.27, 0.24),
 	"kiyi": Color(0.38, 0.43, 0.3), "dag": Color(0.36, 0.4, 0.26),
 }
-const ADIM := 1.5
+
 const Mimari := preload("res://kod/kampanya/mimari.gd")
 
 static var ornek: HaritaSahne
@@ -17,9 +17,10 @@ static var _renkli: StandardMaterial3D
 
 var K: Node
 var kamera: Camera3D
+var _atmosfer: Environment
 var odak := Vector3.ZERO
 const ZOOM_MIN := 35.0
-const ZOOM_MAX := 260.0
+const ZOOM_MAX := 1660.0
 enum EtiketFiltre { TUMU, YERLESIM, ORDU, TICARET }
 var etiket_filtre := EtiketFiltre.TUMU
 var mesafe := 110.0
@@ -90,7 +91,7 @@ func _ready() -> void:
 	_kopruler()
 	kamera = Camera3D.new()
 	kamera.fov = 42.0
-	kamera.far = 900.0
+	kamera.far = 3500.0
 	add_child(kamera)
 	kamera.current = true
 	_hedef_isareti = MeshInstance3D.new()
@@ -186,6 +187,7 @@ func _ortam() -> void:
 	e.glow_bloom = 0.05
 	e.glow_hdr_threshold = 1.05
 	we.environment = e
+	_atmosfer = e
 	add_child(we)
 	var g := DirectionalLight3D.new()
 	add_child(g)
@@ -254,16 +256,17 @@ func _arazi() -> void:
 	add_child(mi)
 
 func _arazi_mesh() -> ArrayMesh:
-	var nx := int(K.YARI.x * 2 / ADIM) + 1
-	var nz := int(K.YARI.y * 2 / ADIM) + 1
+	var adim: float = 1.5 * K.olcek
+	var nx := int(K.YARI.x * 2 / adim) + 1
+	var nz := int(K.YARI.y * 2 / adim) + 1
 	var yuk := PackedFloat32Array()
 	yuk.resize(nx * nz)
 	var renk := PackedColorArray()
 	renk.resize(nx * nz)
 	for j in nz:
 		for i in nx:
-			var x: float = -K.YARI.x + i * ADIM
-			var z: float = -K.YARI.y + j * ADIM
+			var x: float = -K.YARI.x + i * adim
+			var z: float = -K.YARI.y + j * adim
 			var h: float = K.yukseklik(x, z)
 			yuk[j * nx + i] = h
 			var c: Color
@@ -317,13 +320,13 @@ func _arazi_mesh() -> ArrayMesh:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for j in nz:
 		for i in nx:
-			var x: float = -K.YARI.x + i * ADIM
-			var z: float = -K.YARI.y + j * ADIM
+			var x: float = -K.YARI.x + i * adim
+			var z: float = -K.YARI.y + j * adim
 			var h := yuk[j * nx + i]
 			# Eğim: dik yerler kayalık
 			var hx := yuk[j * nx + mini(i + 1, nx - 1)] - yuk[j * nx + maxi(i - 1, 0)]
 			var hz := yuk[mini(j + 1, nz - 1) * nx + i] - yuk[maxi(j - 1, 0) * nx + i]
-			var egim := Vector2(hx, hz).length() / (ADIM * 2.0)
+			var egim := Vector2(hx, hz).length() / (adim * 2.0)
 			var c := renk[j * nx + i]
 			if h > 0.15:
 				c = c.lerp(Color(0.38, 0.36, 0.33), smoothstep(0.35, 0.9, egim) * 0.8)
@@ -344,7 +347,7 @@ func _arazi_mesh() -> ArrayMesh:
 func _deniz() -> void:
 	var mi := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(1400, 1200)
+	pm.size = Vector2(8500, 6500)
 	pm.subdivide_width = 1
 	mi.mesh = pm
 	var sm := ShaderMaterial.new()
@@ -482,7 +485,7 @@ func _agaclar() -> void:
 		while x < K.YARI.x:
 			var px: float = x + r.randf_range(-1.2, 1.2)
 			var pz: float = z + r.randf_range(-1.2, 1.2)
-			x += 2.6
+			x += 2.6 * K.olcek
 			var h: float = K.yukseklik(px, pz)
 			if h < 0.5 or h > 11.0:
 				continue
@@ -505,7 +508,7 @@ func _agaclar() -> void:
 				cam_d.append(t); cam_r.append(renk * 0.85)
 			else:
 				yap_d.append(t); yap_r.append(renk)
-		z += 2.6
+		z += 2.6 * K.olcek
 	# Ağaçlar bölge bölge: tek örgü bütün haritayı kapladığında ekran dışındakiler de çiziliyordu
 	for cesit in 2:
 		var d: Array[Transform3D] = cam_d if cesit == 0 else yap_d
@@ -1364,6 +1367,9 @@ func _oyuncu_yuru(o: Dictionary, dt_h: float) -> void:
 			_hedef_ordu = -1
 		elif o["yol"].is_empty() or (o["yol"][o["yol"].size() - 1] as Vector2).distance_to(h["konum"]) > 3.0:
 			o["yol"] = K.yol_bul(o["konum"], h["konum"])
+			if o["yol"].is_empty():
+				_hedef_ordu = -1
+				_arayuz.kisa_mesaj("Oraya giden bir yol yok")
 	if o["yol"].is_empty():
 		_kamptan_ayril = false
 	elif K.Kusatma.etkin() and not _kamptan_ayril:
@@ -1386,7 +1392,8 @@ func _oyuncu_yuru(o: Dictionary, dt_h: float) -> void:
 	if not _hedef_yer.is_empty() and o["yol"].is_empty():
 		var y := _hedef_yer
 		_hedef_yer = {}
-		_arayuz.yerlesim_ac(y)
+		if o["konum"].distance_to(K.kapi_onu(y)) <= 6.0:
+			_arayuz.yerlesim_ac(y)
 
 func _yz(d: Dictionary, dt_h: float, karar: bool) -> void:
 	if d.has("kamp_koyu") or d.has("gizli_kamp") or d.has("himaye_avi") or d.has("ayaklanma") or d.has("sabit") or d.get("taht", false):
@@ -1455,6 +1462,10 @@ func _yz(d: Dictionary, dt_h: float, karar: bool) -> void:
 			d["yol"] = PackedVector2Array()
 		elif d["yol"].is_empty() or (d["yol"][d["yol"].size() - 1] as Vector2).distance_to(h["konum"]) > 4.0:
 			d["yol"] = K.yol_bul(d["konum"], h["konum"])
+			if d["yol"].is_empty():
+				d["durum"] = "bekle"
+				d["takip"] = -1
+				d["bekle"] = 3.0
 	# Kaçan oyuncudan sonra kısa süre sersem; duran ordu için arazi hızı hesaplanmaz
 	if d["kacis"] <= K.saat and not d["yol"].is_empty():
 		_yuru(d, K.hiz(d) * dt_h)
@@ -1858,7 +1869,9 @@ func _kamera_guncelle() -> void:
 	# Gölge mesafesi yakınlaştırmaya göre: yakındayken keskin, uzaktayken geniş
 	if _gunes != null:
 		_gunes.directional_shadow_max_distance = clampf(mesafe * 1.9, 60.0, [110.0, 180.0, 260.0][Ayarlar.kalite])  # kamera yukarıda: araziye ulaşmayan menzil gölgeyi siler
-	var egim := deg_to_rad(lerpf(48.0, 62.0, inverse_lerp(40.0, 260.0, mesafe)))
+	if _atmosfer:
+		_atmosfer.fog_density = 0.0005 * minf(1.0, 260.0 / mesafe)
+	var egim := deg_to_rad(lerpf(48.0, 62.0, clampf(inverse_lerp(40.0, 260.0, mesafe), 0.0, 1.0)) + 22.0 * smoothstep(260.0, ZOOM_MAX, mesafe))
 	kamera.position = odak + Vector3(0, sin(egim), cos(egim)) * mesafe
 	kamera.look_at(odak)
 
@@ -2036,7 +2049,7 @@ func _dokun(ekran: Vector2) -> void:
 		K.oyuncu()["yol"] = K.yol_bul(K.oyuncu()["konum"], K.kapi_onu(yer))
 		if K.oyuncu()["yol"].is_empty():
 			_hedef_yer = {}
-			_arayuz.yerlesim_ac(yer)
+			_arayuz.kisa_mesaj("Oraya giden bir yol yok")
 		takip_et = true
 		return
 	if not nokta.is_empty():
@@ -2062,6 +2075,9 @@ func _dokun(ekran: Vector2) -> void:
 	_hedef_yer = {}
 	_hedef_nokta = {}
 	K.oyuncu()["yol"] = K.yol_bul(K.oyuncu()["konum"], hedef)
+	if K.oyuncu()["yol"].is_empty():
+		_arayuz.kisa_mesaj("Oraya giden bir yol yok")
+		return
 	bekliyor = false
 	takip_et = true
 
@@ -2069,7 +2085,10 @@ func _dokun(ekran: Vector2) -> void:
 func _isin(ekran: Vector2) -> Vector3:
 	var o := kamera.project_ray_origin(ekran)
 	var y := kamera.project_ray_normal(ekran)
-	var t := 0.0
+	# Işını en yüksek zirvenin üstüne kadar doğrudan indir.
+	if y.y >= -0.001:
+		return Vector3.INF
+	var t := maxf(0.0, (o.y - 48.0) / -y.y)
 	var adim := 1.0
 	for i in 1200:
 		var p := o + y * t

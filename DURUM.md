@@ -1,6 +1,13 @@
 # Devam noktası
 
-## Güncel sorumluluk — 31 Aralık 2026
+## Üç Kıta · 1.5 geliştirmesi · 31 Aralık 2026
+
+- Tek sorumlu Codex. Kaynak `codex/0.50-dunya-haritasi` @ `43101577a7ab5c25b9974521507edf75f130dd05`. Dış görev yok.
+- Yeni kampanyada [Üç Kıta](belgeler/Uc-Kita.jpg) açılır. 1.4.3 ve eski kayıtlar eski koordinatlarıyla devam eder. Sürüm numarası ve canlı yayın değişmedi.
+- Godot 4.8 başsız testleri geçti. Kıta yolları, 2.553 dünya üretimi, 2.002 keşif, 83 gösterim, 74 telefon arayüzü ve 223 kayıt denetimi. Kayıt testi çıkış kodu 0 olsa da eski sahneler kaldırılırken başsız çizicide dört boş malzeme hatası görüldü.
+- Sonraki iş bu hata ile büyük haritanın açılış süresi ve mobil kare sürelerini incelemek. İlgili dosyalar `kod/kampanya/{kitalar,kampanya,harita,kesif}.gd` ve `araclar/kayit_test.gd`. iPhone Safari henüz denenmedi.
+
+## Önceki sorumluluk — 31 Aralık 2026
 
 - Tek sorumlu: Codex/ChatGPT. Claude ve Gemini görev paylaşımı sona erdi; yeni OC/GM yok, eski köprüler kullanılmayacak. Eski 1.0 otomasyonu duraklatılmıştır.
 - Kaynak dal: `codex/0.50-dunya-haritasi`; devir tabanı `a45a5ea8028ce3bf03947ba279d31d62ecb91bdd` (1.4.3). Eski OC-0044 dış görevine devam etme veya tekrar gönderme; dış oturumun iptali doğrulanmadı. Önceki katkılar ve PR geçmişi korundu.

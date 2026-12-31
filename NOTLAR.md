@@ -2,6 +2,16 @@
 
 Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 
+## Üç Kıta — 1.5 geliştirme dalı
+
+[Yerleşim haritası](belgeler/Uc-Kita.jpg) Godot yükseklik ve yerleşim verilerinden çizildi. Yeni kampanyalarda batıdaki fiyortlar, orta kıtanın iç denizi ve doğudaki volkanik yarımada iki kara geçidiyle bağlanır. Açık denizde yürünmez. 24 nehir köprüsü var. Sekiz krallığın 32 şehri, 48 kalesi ve bağımsızlar ile sınır köyleri dahil 135 köyü var.
+
+- Oyun alanı 440 × 320 birimden 1584 × 1152 birime çıktı. Dikdörtgen alan 12,96 katına çıktı. Hareket hızı değişmedi.
+- Her şehrin en yakın başka şehre kuş uçuşu uzaklığının ortalaması 26,94 → 186,94 birim. Şehir ve kaleler birlikte ölçüldüğünde 21,47 → 109,17 birim. Yol süresi arazi ve ordudan etkilenir.
+- Haritayı uzaklaştırarak kıtalar görülebilir. Keşif noktaları ve haydut kampları yol ağına bağlı araziden seçilir. Ulaşılamayan adalara sahte rota çizilmez.
+- Kayıtta atlas 2 yeni dünyayı belirtir. Alanı olmayan kayıtlar eski coğrafyayı kullanır. Harita değişince yol, sınır, keşif ve arazi önbellekleri yenilenir.
+- Godot 4.8 başsız çalıştırmada `kitalar_test`, `dunya_uretim_test`, `yol_kesif_test`, `harita_gosterim_test`, `telefon_test` ve `kayit_test` çıkış kodu 0. Kayıt testi sırasında dört kez başsız çizici hatası (`material_get_instance_shader_parameters`, boş malzeme) görüldü. Telefonda doğrulanmadı.
+
 ## Durum (prototip 0.2 — Godot 4.8)
 - [x] Unity'den Godot'ya geçildi (Unity lisansı bilgisayarsız alınamadı).
 - [x] Mixamo modelleri: `assets/karakterler/` (paladin, knight = "sovalye", erika = "okcu").
