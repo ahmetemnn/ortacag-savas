@@ -231,7 +231,9 @@ func _kararlilik() -> void:
 			var s := float(y.stok[m])
 			var f: float = K.fiyat(y, m)
 			var t := float(K.MALLAR[m][1])
-			if is_nan(s) or s < 0.0 or s > 10000.0 or f < t * 0.6 - 0.001 or f > t * 1.8 + 0.001:
+			# Geçici talep primi yalnız o şehirde aranan mala uygulanır.
+			var prim: float = K.Ticaret.talep_carpani(y, m)
+			if not is_finite(s) or not is_finite(f) or s < 0.0 or s > 10000.0 or f < t * 0.6 - 0.001 or f > t * 1.8 * prim + 0.001:
 				saglam = false
 	denetle(saglam, "120 gün sonra stok ve fiyatlar sağlam")
 	# Akış sürekli fiyat farkı bırakır: şehirler arası ticaret hâlâ anlamlı

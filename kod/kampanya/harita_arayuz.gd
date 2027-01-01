@@ -1542,11 +1542,17 @@ func _kervan_rotasi(k: Dictionary, geri: Callable, ilk := "") -> void:
 			k.erase("rota")
 			_kervan_rotasi(k, geri))
 	var ref: Vector2 = k["konum"] if ilk == "" else K.yerlesim_bul(ilk)["konum"]
-	var l: Array = K.yerlesimler.filter(func(y): return y["tur"] == "sehir" and y["ad"] != ilk and not K.oyuncuya_dusman(K.yer_krallik(y)) and K.Ticaret.pazar_engeli(y) == "" and (y["konum"] as Vector2).distance_to(ref) <= 140.0)
-	l.sort_custom(func(a, b): return (a["konum"] as Vector2).distance_to(ref) < (b["konum"] as Vector2).distance_to(ref))
+	var l: Array = K.yerlesimler.filter(func(y): return y["tur"] == "sehir" and y["ad"] != ilk and not K.oyuncuya_dusman(K.yer_krallik(y)) and K.Ticaret.pazar_engeli(y) == "" and ((ilk == "" and K.olcek > 1.0) or K.sefer.hat_uygun(ref, y["konum"])))
+	var mesafe := {}
 	for y in l:
+		mesafe[y.ad] = K.sefer.mesafe(ref, y.konum, ilk != "")
+	l.sort_custom(func(a, b): return mesafe[a.ad] < mesafe[b.ad])
+	for y in l:
+		if not is_finite(mesafe[y.ad]):
+			continue
 		var ad: String = y["ad"]
-		_dugme(ic, "%s · %s" % [ad, K.kr(y["krallik"])["ad"]], func():
+		var gun := maxi(1, ceili(mesafe[ad] / 90.0))
+		_dugme(ic, "%s · %s · ~%d gün" % [ad, K.kr(y["krallik"])["ad"], gun], func():
 			if ilk == "":
 				_kervan_rotasi(k, geri, ad)
 				return

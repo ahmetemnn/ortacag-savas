@@ -8,8 +8,6 @@ var id := -1
 var model: Node3D
 var oynatici: AnimationPlayer
 var sancak: MeshInstance3D
-var etiket: Label3D
-var _onceki := Vector3.ZERO
 var _yuruyor := false
 var _yakin := false
 
@@ -17,8 +15,11 @@ var durak := Vector2.INF
 var durak_iceride := false
 var _model_adi := ""
 var _renk := Color.WHITE
+# Godot alt örgüleri kaldırırken hâlâ renkli malzemelerin parametrelerini okur.
+# Son referansı bağlı örgüler kapanana kadar ordu düğümü tutar.
+var _boyalar: Array[Material] = []
 
-func kur(model_adi: String, renk: Color, ad: String) -> void:
+func kur(model_adi: String, renk: Color) -> void:
 	_model_adi = model_adi
 	_renk = renk
 
@@ -32,20 +33,6 @@ func kur(model_adi: String, renk: Color, ad: String) -> void:
 	sancak.mesh = st.commit()
 	sancak.material_override = HaritaSahne.renkli_malzeme()
 	add_child(sancak)
-
-	etiket = Label3D.new()
-	etiket.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	etiket.fixed_size = true
-	etiket.pixel_size = 0.0011
-	etiket.font_size = 26
-	etiket.visibility_range_end = 200.0
-	etiket.outline_size = 10
-	etiket.no_depth_test = true
-	etiket.position = Vector3(0, 10.0, 0)
-	etiket.text = ad
-	add_child(etiket)
-	etiket.visible = false  # adlar HaritaEtiketleri ile 2D çizilir
-	_onceki = global_position
 
 ## Asker modeli ilk kez yakından göründüğünde kurulur; yerleşimdeki ve uzaktaki ordular modelsiz kalır.
 func _model_kur() -> void:
@@ -62,6 +49,7 @@ func _model_kur() -> void:
 				var d: StandardMaterial3D = m.duplicate()
 				d.albedo_color = Color.WHITE.lerp(_renk, 0.1 if _model_adi == "sovalye" else 0.5)
 				AskerGorsel._kumas_boya(d, _renk)
+				_boyalar.append(d)
 				mi.set_surface_override_material(i, d)
 	oynatici = model.find_children("*", "AnimationPlayer", true, false)[0]
 	oynatici.add_animation_library("a", Anims.kutuphane)
@@ -70,10 +58,9 @@ func _model_kur() -> void:
 	oynatici.seek(randf() * 2.0)
 
 ## yakin: model görünsün ve canlansın (uzakta ya da yerleşim içinde false)
-func guncelle(konum: Vector3, metin: String, yakin: bool, delta: float) -> void:
+func guncelle(konum: Vector3, yakin: bool, delta: float) -> void:
 	var hareket := konum - global_position
 	global_position = konum
-	etiket.text = metin
 	if yakin != _yakin:
 		_yakin = yakin
 		if yakin and model == null:

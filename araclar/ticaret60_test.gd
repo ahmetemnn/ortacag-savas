@@ -191,7 +191,11 @@ func _rota() -> void:
 	K.altin = 9000
 	denetle(K.kervan_kur(y) == "", "kervan")
 	var k: Dictionary = K.kervanlar()[-1]
-	var es: Dictionary = _sehirler().filter(func(x): return x != y and (x["konum"] as Vector2).distance_to(y["konum"]) < 110.0 and not K.oyuncuya_dusman(x["krallik"]))[0]
+	var uygun: Array = _sehirler().filter(func(x): return x != y and K.sefer.hat_uygun(y.konum, x.konum) and not K.oyuncuya_dusman(x["krallik"]))
+	denetle(not uygun.is_empty(), "Başlangıç şehrinden ulaşılabilir kervan hattı")
+	if uygun.is_empty():
+		return
+	var es: Dictionary = uygun[0]
 	denetle(T.rota_ver(k, y["ad"], y["ad"]) != "" and T.rota_ver(k, y["ad"], es["ad"]) == "", "rota verilir")
 	var gidilen := {}
 	for i in 12:
@@ -204,9 +208,11 @@ func _rota() -> void:
 	var uzak: Array = []
 	for a in _sehirler():
 		for b in _sehirler():
-			if uzak.is_empty() and a != b and b["krallik"] < 8 and not K.oyuncuya_dusman(a["krallik"]) and not K.oyuncuya_dusman(b["krallik"]) and a["konum"].distance_to(b["konum"]) < 130.0 and a["konum"].distance_to(k["konum"]) > 150.0 and b["konum"].distance_to(k["konum"]) > 150.0:
+			if uzak.is_empty() and a != b and b["krallik"] < 8 and not K.oyuncuya_dusman(a["krallik"]) and not K.oyuncuya_dusman(b["krallik"]) and K.sefer.hat_uygun(a.konum, b.konum) and a["konum"].distance_to(k["konum"]) > 150.0 and b["konum"].distance_to(k["konum"]) > 150.0:
 				uzak = [a, b]
 	denetle(not uzak.is_empty() and T.rota_ver(k, uzak[0]["ad"], uzak[1]["ad"]) == "", "uzak hat verilir")
+	if uzak.is_empty():
+		return
 	K.kervan_ticaret(k)
 	denetle(k.get("hedef_yer", "") in k["rota"], "uzaktaki kervan hattına yürür")
 	# Uç ambargoyla kapanınca serbest çalışır, bir kez haber verir, açılınca döner

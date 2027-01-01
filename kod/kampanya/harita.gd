@@ -83,6 +83,9 @@ func _ready() -> void:
 			_test_dizin = a.get_slice("=", 1)
 			DirAccess.make_dir_recursive_absolute(_test_dizin)
 			K.kayit_sil(K.yuva)
+	# Çizilecek arazi kayıtla aynı atlasta olmalı. Karakter ekranını atlayan giriş de dahil.
+	if not K.aktif and (not K.kayit_var() or not K.yukle()):
+		K._atlas_sec(true)
 	Ayarlar.vitrin(true)
 	_ortam()
 	_arazi()
@@ -110,8 +113,6 @@ func _ready() -> void:
 	_arayuz = HaritaArayuz.new()
 	katman.add_child(_arayuz)
 	if K.aktif:
-		_dunyayi_kur()
-	elif K.kayit_var() and K.yukle():
 		_dunyayi_kur()
 	else:
 		_arayuz.baslangic_sec()
@@ -489,7 +490,7 @@ func _agaclar() -> void:
 			var h: float = K.yukseklik(px, pz)
 			if h < 0.5 or h > 11.0:
 				continue
-			var b: String = K.biyom(px, pz)
+			var b: String = K._biyom(px, pz, h)
 			var o: float = oran.get(b, 0.0)
 			# Ormanlar öbek öbek
 			var obek: float = Kampanya._n2.get_noise_2d(px * 1.5, pz * 1.5) * 0.5 + 0.5
@@ -541,7 +542,7 @@ const AGAC_BOLGE := 45.0
 
 # ---------------------------------------------------------------- yerleşimler
 
-var _yerlesim_dugumleri := {}  # ad -> [mesh, etiket]
+var _yerlesim_dugumleri := {}  # ad -> mesh, bütün etiketleri HaritaEtiketleri çizer
 var _yer_v3_onbellek := {}  # ad -> Vector3; konum sabit, arazi gürültüsü her karede hesaplanmasın
 var _sur_olcekleri := {}
 var _surlar: Array = []  # [konum, yarıçap]
@@ -562,9 +563,8 @@ func _yerlesimleri_yenile() -> void:
 	_yerlesimler()
 
 func _yerlesimler() -> void:
-	for ad in _yerlesim_dugumleri:
-		for n in _yerlesim_dugumleri[ad]:
-			n.queue_free()
+	for n in _yerlesim_dugumleri.values():
+		n.queue_free()
 	_yerlesim_dugumleri.clear()
 	_yer_v3_onbellek.clear()
 	_sur_olcekleri = Mimari.olcekler(K.yerlesimler)
@@ -577,8 +577,8 @@ func _yerlesimler() -> void:
 
 ## Fetihte yalnız el değiştiren yerleşim yeniden kurulur (tümünü kurmak oyunu duraksatıyordu).
 func _yerlesim_yenile(y: Dictionary) -> void:
-	for n in _yerlesim_dugumleri.get(y["ad"], []):
-		n.queue_free()
+	if _yerlesim_dugumleri.has(y.ad):
+		_yerlesim_dugumleri[y.ad].queue_free()
 	_yerlesim_kur(y)
 
 func _yerlesim_kur(y: Dictionary) -> void:
@@ -615,21 +615,7 @@ func _yerlesim_kur(y: Dictionary) -> void:
 	mi.position = p3 - Vector3(0, 0.3, 0)
 	mi.scale = Vector3.ONE * olcek
 	add_child(mi)
-	var l := Label3D.new()
-	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	l.fixed_size = true
-	l.pixel_size = 0.0012
-	l.font_size = 28 if y["tur"] != "koy" else 22
-	l.outline_size = 10
-	l.no_depth_test = true
-	l.modulate = Color(1, 0.96, 0.85) if y["tur"] != "koy" else Color(0.92, 0.92, 0.88)
-	l.text = y["ad"]
-	l.position = p3 + Vector3(0, 11.0 if y["tur"] == "sehir" else 8.0, 0)
-	if y["tur"] == "koy":
-		l.visibility_range_end = 150.0
-	l.visible = false  # adlar HaritaEtiketleri ile 2D çizilir
-	add_child(l)
-	_yerlesim_dugumleri[y["ad"]] = [mi, l]
+	_yerlesim_dugumleri[y["ad"]] = mi
 
 ## Tarla suya, nehre ve köprü başına taşmaz.
 func _tarla_uygun(p: Vector2) -> bool:
@@ -754,10 +740,9 @@ func _figurleri_esle() -> void:
 			f.id = o["id"]
 			add_child(f)
 			f.global_position = _v3(o["konum"])
-			f.kur(K.model(o), K.renk(o), o["ad"])
+			f.kur(K.model(o), K.renk(o))
 			f.kurulu_renk = K.renk(o)
 			_figurler[o["id"]] = f
-		_figurler[o["id"]].visible = true
 	for id in _figurler.keys():
 		if not var_olan.has(id):
 			_figurler[id].queue_free()
@@ -768,12 +753,6 @@ func _yerlesimde(p: Vector2) -> bool:
 		if (y["konum"] as Vector2).distance_squared_to(p) < 64.0:
 			return true
 	return false
-
-func _ordu_metni(o: Dictionary) -> String:
-	var n: int = Kampanya.toplam(o["birlik"])
-	if o["tur"] == "oyuncu":
-		return "Sen (%d)" % n
-	return "%s (%d)" % [o["ad"], n]
 
 # ---------------------------------------------------------------- zaman ve yapay zekâ
 
@@ -1105,13 +1084,15 @@ func _process(delta: float) -> void:
 		if not _figurler.has(d["id"]) or d.get("durum", "") == "yenik":
 			continue
 		var f: HaritaOrdu = _figurler[d["id"]]
-		var p := _v3(d["konum"])
-		# Yerleşimde duran lordlar içeride sayılır: haritayı kalabalıklaştırmasın
-		# Sisin içindeki ordu görünmez
+		# Sis altındaki ordular simülasyonda yürür. Görseli bir kez uyutmak yeter.
 		if not _gorunen.has(d["id"]):
-			f.visible = false
-			f.guncelle(p, "", false, delta)
+			if f.visible:
+				f.visible = false
+				f.guncelle(f.global_position, false, delta)
 			continue
+		var p := _v3(d["konum"])
+		if not f.visible:
+			f.global_position = p  # sis kalkınca eski noktadan sıçrama animasyonu olmasın
 		var iceride := false
 		if d["tur"] == "lord" and d["yol"].is_empty():
 			if f.durak != d["konum"]:  # aynı yerde beklerken 215 yerleşimi her karede tarama
@@ -1119,7 +1100,7 @@ func _process(delta: float) -> void:
 				f.durak_iceride = _yerlesimde(d["konum"])
 			iceride = f.durak_iceride and d.get("durum", "") != "kusat"
 		f.visible = not iceride
-		f.guncelle(p, _ordu_metni(d), not iceride and kamera.global_position.distance_to(p) < yakin_esik, delta)
+		f.guncelle(p, not iceride and kamera.global_position.distance_to(p) < yakin_esik, delta)
 	_hedef_isareti.visible = not o["yol"].is_empty()
 	if _hedef_isareti.visible:
 		var son: Vector2 = o["yol"][o["yol"].size() - 1]
@@ -1484,7 +1465,12 @@ func _yz_kusatma(d: Dictionary, dt_h: float) -> void:
 		return
 	if (d["konum"] as Vector2).distance_to(y["konum"]) > 5.0:
 		if d["yol"].is_empty():
-			d["yol"] = K.yol_bul(d["konum"], y["konum"] + Vector2(0, 5))
+			d["yol"] = K.yol_bul(d["konum"], K.kapi_onu(y))
+			if d["yol"].is_empty():
+				d["durum"] = "bekle"
+				d["bekle"] = 6.0
+				d["kusat_sure"] = 0.0
+				return
 		_yuru(d, K.hiz(d) * dt_h)
 		return
 	if K.Kusatma.abluka(y).is_empty() and y["sahip"] == "Sen":
@@ -1560,7 +1546,7 @@ func _yeni_gezinti(d: Dictionary) -> void:
 			d["durum"] = "kusat"
 			d["kusat_sure"] = 0.0
 			d["hedef_yer"] = y["ad"]
-			d["yol"] = K.yol_bul(d["konum"], y["konum"] + Vector2(0, 5))
+			d["yol"] = K.yol_bul(d["konum"], K.kapi_onu(y))
 			return
 	if randf() < 0.35:
 		var y := _kusatma_hedefi(d)
@@ -1570,7 +1556,7 @@ func _yeni_gezinti(d: Dictionary) -> void:
 			d["durum"] = "kusat"
 			d["kusat_sure"] = 0.0
 			d["hedef_yer"] = y["ad"]
-			d["yol"] = K.yol_bul(d["konum"], y["konum"] + Vector2(0, 5))
+			d["yol"] = K.yol_bul(d["konum"], K.kapi_onu(y))
 			return
 	d["durum"] = "gez"
 	d["bekle"] = randf_range(3.0, 14.0)
@@ -1967,7 +1953,7 @@ func _uzun_bas(ekran: Vector2) -> void:
 	var yer := {}
 	en_d = u * 1.5
 	for y in K.yerlesimler:
-		var p3 := _v3(y["konum"]) + Vector3(0, 3.0, 0)
+		var p3 := yer_v3(y) + Vector3(0, 3.0, 0)
 		if kamera.is_position_behind(p3):
 			continue
 		var sd := _ekran(p3).distance_to(ekran)
@@ -2023,7 +2009,7 @@ func _dokun(ekran: Vector2) -> void:
 	var yer := {}
 	en_d = u * 0.8
 	for y in K.yerlesimler:
-		var p := _v3(y["konum"]) + Vector3(0, 3.0, 0)
+		var p := yer_v3(y) + Vector3(0, 3.0, 0)
 		if kamera.is_position_behind(p):
 			continue
 		var sd := _ekran(p).distance_to(ekran)
@@ -2050,6 +2036,8 @@ func _dokun(ekran: Vector2) -> void:
 		if K.oyuncu()["yol"].is_empty():
 			_hedef_yer = {}
 			_arayuz.kisa_mesaj("Oraya giden bir yol yok")
+		else:
+			_yol_ozeti()
 		takip_et = true
 		return
 	if not nokta.is_empty():
@@ -2062,6 +2050,7 @@ func _dokun(ekran: Vector2) -> void:
 		_hedef_yer = {}
 		_hedef_nokta = nokta
 		K.oyuncu()["yol"] = yol
+		_yol_ozeti()
 		takip_et = true
 		return
 	var dunya := _isin(ekran)
@@ -2078,8 +2067,14 @@ func _dokun(ekran: Vector2) -> void:
 	if K.oyuncu()["yol"].is_empty():
 		_arayuz.kisa_mesaj("Oraya giden bir yol yok")
 		return
+	_yol_ozeti()
 	bekliyor = false
 	takip_et = true
+
+func _yol_ozeti() -> void:
+	var o: Dictionary = K.oyuncu()
+	if K.olcek > 1.0 and o.konum.distance_to(o.yol[-1]) >= 25.0:
+		_arayuz.kisa_mesaj(K.Sefer.ozet(o, o.yol), 3.5)
 
 ## Ekrandaki noktanın altındaki arazi
 func _isin(ekran: Vector2) -> Vector3:

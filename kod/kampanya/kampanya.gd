@@ -197,6 +197,8 @@ func _ready() -> void:
 
 # ---------------------------------------------------------------- coğrafya
 
+const Sefer := preload("res://kod/kampanya/sefer.gd")
+var sefer := Sefer.new()
 const Atlas := preload("res://kod/kampanya/kitalar.gd")
 var KRALLIKLAR := ESKI_KRALLIKLAR.duplicate(true)
 var SINIR_KOYLERI := ESKI_SINIR_KOYLERI.duplicate(true)
@@ -217,6 +219,8 @@ func _atlas_sec(yeni: bool) -> void:
 	for i in SINIR_KOYLERI.size():
 		SINIR_KOYLERI[i][2] = ESKI_SINIR_KOYLERI[i][2] * oran
 	izgara = null
+	_yer_biyomu.clear()
+	_akis_yollari = []
 	ana_kara.clear()
 	arazi_mesh = null
 	deniz_tabani_mesh = null
@@ -516,7 +520,9 @@ func sinir_sahibi(p: Vector2) -> int:
 
 ## Sığ geçit: nehirden yürüyerek (yavaş) geçilebilir.
 func nehirde(p: Vector2) -> bool:
-	var h := yukseklik(p.x, p.y)
+	return _nehirde(p, yukseklik(p.x, p.y))
+
+func _nehirde(p: Vector2, h: float) -> bool:
 	return h <= 0.15 and kara_degeri(p.x, p.y) > 0.02 and nehir_uzakligi(p) < 4.0
 
 ## Noktanın ait olduğu krallık bölgesi (sınırlar gürültüyle kıvrılır).
@@ -548,7 +554,9 @@ func bolge_agirliklari(x: float, z: float) -> PackedFloat32Array:
 
 ## Savaş alanı türü: "ova", "orman", "bozkir", "col", "kar", "volkan", "kiyi"
 func biyom(x: float, z: float) -> String:
-	var h := yukseklik(x, z)
+	return _biyom(x, z, yukseklik(x, z))
+
+func _biyom(x: float, z: float, h: float) -> String:
 	var b: String = KRALLIKLAR[bolge(x, z)]["biyom"]
 	if b == "volkan" or b == "col":
 		return b
@@ -564,7 +572,7 @@ func gecilir_mi(p: Vector2) -> bool:
 	if absf(p.x) > YARI.x - 1.0 or absf(p.y) > YARI.y - 1.0:
 		return false  # arazi haritanın dışında da sürüyor, ordular çıkmasın
 	var h := yukseklik(p.x, p.y)
-	return (h > 0.15 and h < 13.0) or nehirde(p)
+	return (h > 0.15 and h < 13.0) or _nehirde(p, h)
 
 func izgara_hazirla() -> void:
 	if izgara != null:
@@ -578,11 +586,11 @@ func izgara_hazirla() -> void:
 	for j in izgara.region.size.y:
 		for i in izgara.region.size.x:
 			var p := izgara.offset + Vector2(i, j) * HUCRE
-			if not gecilir_mi(p):
+			var h := yukseklik(p.x, p.y)
+			if not ((h > 0.15 and h < 13.0) or _nehirde(p, h)):
 				izgara.set_point_solid(Vector2i(i, j), true)
 			else:
-				var h := yukseklik(p.x, p.y)
-				var b := biyom(p.x, p.y)
+				var b := _biyom(p.x, p.y, h)
 				izgara.set_point_weight_scale(Vector2i(i, j), 4.0 if h <= 0.15 else 1.0 + maxf(0.0, h - 4.0) * 0.25 + (0.4 if b == "orman" else 0.0))
 	# Köprü hücreleri sığ geçitten hızlı: normal yol ağırlığı
 	for k in kopruler():
@@ -1050,6 +1058,9 @@ func guc(o: Dictionary) -> float:
 	return g * (0.6 + beceri)
 
 func hiz(o: Dictionary) -> float:
+	return biyom_hizi(o, biyom(o["konum"].x, o["konum"].y))
+
+func biyom_hizi(o: Dictionary, b: String) -> float:
 	var t := maxi(1, toplam(o["birlik"]))
 	var atli := float(o["birlik"]["suvari"] + o["birlik"]["atli_okcu"]) / t
 	if o["tur"] == "oyuncu":
@@ -1062,7 +1073,6 @@ func hiz(o: Dictionary) -> float:
 		if mizac == "atılgan":
 			v *= 1.05
 		v *= yuk_carpani(o) * Gecmis.artis("hiz") * (1.0 + perk("harita_hiz") + ozellik_al("kurnazlik") * 0.01)
-	var b := biyom(o["konum"].x, o["konum"].y)
 	if (b == "orman" or b == "kar") and not (o["tur"] == "oyuncu" and Gecmis.etki(b) > 0.0):
 		v *= 0.8
 	if o["tur"] == "oyuncu":
@@ -2535,12 +2545,13 @@ func _stok(y: Dictionary, m: String) -> float:
 	return maxf(0.0, float(s))
 
 func _stok_fiyati(y: Dictionary, m: String, s: float) -> float:
-	var d := _denge(y)
-	# Talep primi stok doldukça söner: yığıp ertesi gün ucuza geri almak kazandırmaz.
-	var prim: float = Ticaret.talep_carpani(y, m)
+	return float(MALLAR[m][1]) * _stok_orani(_denge(y), s, Ticaret.talep_carpani(y, m))
+
+func _stok_orani(d: float, s: float, prim: float) -> float:
+	# Talep primi stok doldukça söner. Aynı kural hem pazarda hem akışta geçerli.
 	if prim > 1.0:
 		prim = lerpf(prim, 1.0, clampf((maxf(s, 0.0) - d * 0.4) / d, 0.0, 1.0))
-	return float(MALLAR[m][1]) * clampf(pow((d + 4.0) / (maxf(s, 0.0) + 4.0), 0.45), FIYAT_ALT, FIYAT_UST) * prim
+	return clampf(pow((d + 4.0) / (maxf(s, 0.0) + 4.0), 0.45), FIYAT_ALT, FIYAT_UST) * prim
 
 func fiyat(y: Dictionary, m: String) -> float:
 	pazar_hazirla(y)
@@ -2719,6 +2730,7 @@ func akis_yollari() -> Array:
 		return _akis_yollari
 	_akis_kaynagi = yerlesimler
 	_akis_yollari = []
+	var sinir := Sefer.PAZAR if olcek > 1.0 else AKIS_SEHIR_MENZIL
 	var sehirler: Array = []
 	for i in yerlesimler.size():
 		if yerlesimler[i]["tur"] == "sehir":
@@ -2730,9 +2742,12 @@ func akis_yollari() -> Array:
 		var p: Vector2 = y["konum"]
 		if y["tur"] == "koy":
 			var en := -1
-			var en_d := AKIS_KOY_MENZIL
+			var en_d := Sefer.KOY if olcek > 1.0 else AKIS_KOY_MENZIL
 			for j in sehirler:
-				var dd: float = p.distance_to(yerlesimler[j]["konum"])
+				var q: Vector2 = yerlesimler[j]["konum"]
+				if p.distance_to(q) >= en_d:
+					continue
+				var dd := sefer.mesafe(p, q)
 				if dd < en_d:
 					en_d = dd
 					en = j
@@ -2740,7 +2755,8 @@ func akis_yollari() -> Array:
 				_akis_yollari.append([i, en, true])
 		else:
 			for j in sehirler:
-				if j > i and p.distance_to(yerlesimler[j]["konum"]) <= AKIS_SEHIR_MENZIL:
+				var q: Vector2 = yerlesimler[j]["konum"]
+				if j > i and p.distance_to(q) <= sinir and sefer.mesafe(p, q) <= sinir:
 					_akis_yollari.append([i, j, false])
 	return _akis_yollari
 
@@ -2870,6 +2886,8 @@ func ticaret_akisi() -> void:
 	var oran: Dictionary = {}
 	var kalan: Dictionary = {}  # aynı kaynaktan çıkan bütün yollar günlük kotayı paylaşır
 	var uretir: Dictionary = {}
+	var talepler: Dictionary = Ticaret.durum()["talep"]
+	var hepsi := range(n_mal)
 	for i in yerlesimler.size():
 		var y: Dictionary = yerlesimler[i]
 		if not pazar_var(y):
@@ -2877,20 +2895,25 @@ func ticaret_akisi() -> void:
 		pazar_hazirla(y)
 		var o := PackedFloat32Array()
 		var k := PackedFloat32Array()
-		var u := PackedByteArray()
 		o.resize(n_mal)
 		k.resize(n_mal)
-		u.resize(n_mal)
-		var d := _denge(y) + 4.0
-		for m in n_mal:
+		var u := []
+		if y.tur == "koy":
+			# Köy yalnız ürettiği 1–2 malı gönderir. Diğer mallara fiyat/kota gerekmez.
+			for mal in y.uretim:
+				var mi := mallar.find(mal)
+				if mi >= 0 and not u.has(mi):
+					u.append(mi)
+		else:
+			u = hepsi
+		var d := _denge(y)
+		var t = talepler.get(y.ad)
+		for m in u:
 			var s := _stok(y, mallar[m])
-			o[m] = clampf(pow(d / (s + 4.0), 0.45), FIYAT_ALT, FIYAT_UST)
+			if s == 0.0 and y.stok.has(mallar[m]):
+				y.stok[mallar[m]] = 0.0
+			o[m] = _stok_orani(d, s, float(t.carpan) if t != null and t.mal == mallar[m] else 1.0)
 			k[m] = s * AKIS_PAY
-		var t = Ticaret.durum()["talep"].get(y["ad"])
-		if t != null:
-			o[mallar.find(t["mal"])] *= float(t["carpan"])
-		for m in y["uretim"]:
-			u[mallar.find(m)] = 1
 		oran[i] = o
 		kalan[i] = k
 		uretir[i] = u
@@ -2905,11 +2928,14 @@ func ticaret_akisi() -> void:
 		var oa: PackedFloat32Array = oran[ai]
 		var ob: PackedFloat32Array = oran[bi]
 		var tek: bool = yol[2]
-		var ua: PackedByteArray = uretir[ai]
+		var da := _denge(a)
+		var db := _denge(b)
+		var ta = talepler.get(a.ad)
+		var tb = talepler.get(b.ad)
 		var degisti := false
-		for m in n_mal:
+		for m in uretir[ai]:
 			var fark := ob[m] - oa[m]
-			if absf(fark) < AKIS_ESIK or (tek and (fark < 0.0 or ua[m] == 0)):
+			if absf(fark) < AKIS_ESIK or (tek and fark < 0.0):
 				continue
 			var ki := ai if fark > 0.0 else bi
 			fark = absf(fark)
@@ -2917,14 +2943,14 @@ func ticaret_akisi() -> void:
 			if n < 0.05:
 				continue
 			var mal: String = mallar[m]
-			var taban := float(MALLAR[mal][1])
 			kalan[ki][m] -= n
-			var kaynak := a if ki == ai else b
-			var hedef := b if ki == ai else a
-			kaynak["stok"][mal] = _stok(kaynak, mal) - n
-			hedef["stok"][mal] = _stok(hedef, mal) + n
-			oa[m] = _stok_fiyati(a, mal, _stok(a, mal)) / taban
-			ob[m] = _stok_fiyati(b, mal, _stok(b, mal)) / taban
+			var aktar := n if ki == ai else -n
+			var sa := maxf(0.0, float(a.stok.get(mal, 0.0)) - aktar)
+			var sb := maxf(0.0, float(b.stok.get(mal, 0.0)) + aktar)
+			a.stok[mal] = sa
+			b.stok[mal] = sb
+			oa[m] = _stok_orani(da, sa, float(ta.carpan) if ta != null and ta.mal == mal else 1.0)
+			ob[m] = _stok_orani(db, sb, float(tb.carpan) if tb != null and tb.mal == mal else 1.0)
 			degisti = true
 			birim += n
 		if degisti:
@@ -3089,8 +3115,12 @@ func kervan_ticaret(k: Dictionary) -> void:
 	for s in yerlesimler:
 		if s.tur != "sehir" or s == y or oyuncuya_dusman(s.krallik) or Ticaret.pazar_engeli(s) != "" or (rotada and not s.ad in k["rota"]):
 			continue
-		var uzaklik := (s.konum as Vector2).distance_to(k.konum)
-		if uzaklik > 140.0 and not uca_don:
+		var bas: Vector2 = y.konum if not y.is_empty() and olcek > 1.0 else k.konum
+		var sinir := Sefer.HAT if olcek > 1.0 else Sefer.ESKI_HAT
+		if not uca_don and bas.distance_to(s.konum) > sinir:
+			continue
+		var uzaklik := sefer.mesafe(bas, s.konum, not y.is_empty())
+		if not is_finite(uzaklik) or (not uca_don and uzaklik > sinir):
 			continue
 		pazar_hazirla(s)
 		var plan := {"adet": 0, "kar": 0, "maliyet": 0, "mal": ""}
@@ -3110,7 +3140,7 @@ func kervan_ticaret(k: Dictionary) -> void:
 	k.erase("hedef_yer")
 	for plan in secenekler:
 		var hedef: Dictionary = plan.hedef
-		var yol := yol_bul(k.konum, hedef.konum + Vector2(-3, 3))
+		var yol := yol_bul(k.konum, kapi_onu(hedef) if olcek > 1.0 else hedef.konum + Vector2(-3, 3))
 		if yol.is_empty() or yol[-1].distance_to(hedef.konum) >= 8.0:
 			continue
 		if plan.adet > 0:

@@ -1,5 +1,12 @@
 # Devam noktası
 
+## 1.5.0 · Üç Kıta seferleri · 1 Ocak 2027
+
+- Tek sorumlu Codex. Kaynak `codex/0.50-dunya-haritasi` @ `391ecdfc9b2b16153de23fb337a079f5d1b1f6c5`. Dış görev yok. Yayın değişmedi.
+- Son değişiklik yeni dünyada kervan, pazar, görev, kuşatma ve erzak mesafelerini yürünebilir yola bağladı. Eski haritanın menzilleri ayrı. Haritada yere ya da hedefe dokununca süre ve erzak açığı gösterilir.
+- Godot 4.8 başsız testlerinde 32 şehri bağlayan 79 hat, 135 köyün pazarı ve 507 sefer denetimi doğrulandı. Pazar günü 120 gün boyunca ortalama 13,16 ms. Kayıt, lord, kuşatma ve telefon arayüzü ayrıntıları NOTLAR.md'de. Fiziksel iPhone ölçümü yok.
+- Sonraki iş 1.6'da aynı yollara bağlı ana yol, patika, çalışan han, çiftlik ve ocakları haritada göstermek. `kod/kampanya/{harita,harita_etiket,kampanya,sefer}.gd` ve arazi gölgelendiricisi ile başla. 1.7 limanlar ve deniz seferleri, 1.8 ikmal hatları, 1.9 mevsimler, 2.0 görüntü ve animasyon, 2.1 bölgesel ekonomi, 2.2 entrikalar ve veraset, 2.3 serbest yerleşim inşası, 2.4 kıtalararası savaş ve imparatorluk yönetimi. Her aşamada mevcut sistemleri ve gerçek dal ucunu kontrol et.
+
 ## Üç Kıta · 1.5 geliştirmesi · 31 Aralık 2026
 
 - Tek sorumlu Codex. Kaynak `codex/0.50-dunya-haritasi` @ `43101577a7ab5c25b9974521507edf75f130dd05`. Dış görev yok.

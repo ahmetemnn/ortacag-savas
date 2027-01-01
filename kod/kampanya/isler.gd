@@ -94,7 +94,7 @@ static func hazirla(y: Dictionary, kimlik: String) -> Dictionary:
 		while not aday.is_empty():
 			var z: Dictionary = aday[r.randi() % aday.size()]
 			aday.erase(z)
-			if _yol_var(p, z["konum"]):
+			if (is_finite(K.sefer.mesafe(p, z.konum)) if K.olcek > 1.0 else _yol_var(p, z.konum)):
 				hedefler.append(z["ad"])
 				break
 	if hedefler.size() < adet:
@@ -102,16 +102,22 @@ static func hazirla(y: Dictionary, kimlik: String) -> Dictionary:
 	var uzak := 0.0
 	var son := p
 	for h in hedefler:
-		uzak += son.distance_to(_yer(h)["konum"])
+		uzak += K.sefer.mesafe(son, _yer(h)["konum"])
 		son = _yer(h)["konum"]
 	if adimlar.has("don"):
-		uzak += son.distance_to(p)
+		uzak += K.sefer.mesafe(son, p)
+	if not is_finite(uzak):
+		return {}
 	var n := int(ek.get("n", 0))
 	var mal: String = ek.get("mal", "")
 	var fiyat := int(K.MALLAR[mal][1]) * n if mal != "" else 0
 	var gun := int(s["sure"]) if int(s["sure"]) > 0 else ceili(uzak / 55.0) + 2
 	gun = maxi(gun, ceili(uzak / 45.0) + 3) if int(s["sure"]) > 0 else gun
-	var odul := 30.0 + uzak * 1.3
+	# Uzun yollarda her ek birimin ödülü azalır, süre gerçek yolun tamamına göre kalır.
+	var bedel := uzak
+	if K.olcek > 1.0 and uzak > 600.0:
+		bedel = 600.0 + 750.0 * (1.0 - exp(-(uzak - 600.0) / 750.0))
+	var odul := 30.0 + bedel * 1.3
 	for a in adimlar:
 		match a:
 			"getir": odul += fiyat * 1.45

@@ -39,6 +39,7 @@ static func sec(d: Dictionary) -> Dictionary:
 	var k: int = d.get("krallik", -1)
 	if k < 0:
 		return {}
+	var menzil: float = K.Sefer.KUSATMA if K.olcek > 1.0 else MENZIL
 	var konum: Vector2 = d.get("konum", Vector2.ZERO)
 	var g := _guc(d)
 	if g <= 0.0:
@@ -69,7 +70,7 @@ static func sec(d: Dictionary) -> Dictionary:
 		if yk == k or not K.savasta(k, yk):
 			continue
 		var mesafe := (y["konum"] as Vector2).distance_to(konum)
-		if mesafe > MENZIL:
+		if mesafe > menzil:
 			continue
 		var garnizon: float = K.guc(K.garnizon_ordusu(y.duplicate())) * K.Yapi.sur_carpani(y)
 		if garnizon * GUVENLIK >= g:
@@ -88,6 +89,11 @@ static func sec(d: Dictionary) -> Dictionary:
 			ortak *= ORTAK_CEZA
 		if ortak <= 0.0:
 			continue
+		if K.olcek > 1.0:
+			mesafe = K.sefer.mesafe(konum, y.konum, false)
+			if mesafe > menzil:
+				continue
+			mesafe *= MENZIL / menzil
 		var ustunluk := clampf(g / maxf(savunma * GUVENLIK, 1.0), 1.0, USTUNLUK_TAVAN)
 		var puan := _deger(y) * ustunluk * ortak * _savas_carpani(k, yk) / (1.0 + mesafe / MESAFE_OLCEK)
 		if puan > en_puan or (puan == en_puan and not en_iyi.is_empty() and String(y["ad"]) < String(en_iyi["ad"])):

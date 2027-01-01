@@ -447,8 +447,17 @@ static func _uygun_lord(o: Dictionary, k: int) -> bool:
 static func azik_koyleri() -> Array:
 	var K := Kampanya
 	var p: Vector2 = K.oyuncu()["konum"]
-	var l: Array = K.yerlesimler.filter(func(y): return y["tur"] == "koy" and K.oyuncuya_dusman(K.yer_krallik(y)) and p.distance_to(y["konum"]) < 35.0 and K.gun() - int(y.get("azik_gun", -99)) >= KOY_ARA)
-	l.sort_custom(func(a, b): return p.distance_squared_to(a["konum"]) < p.distance_squared_to(b["konum"]))
+	var menzil := 145.0 if K.olcek > 1.0 else 35.0
+	var mesafeler := {}
+	var l := []
+	for y in K.yerlesimler:
+		if y.tur != "koy" or p.distance_to(y.konum) >= menzil or not K.oyuncuya_dusman(K.yer_krallik(y)) or K.gun() - int(y.get("azik_gun", -99)) < KOY_ARA:
+			continue
+		var m := K.sefer.mesafe(p, y.konum)
+		if m < menzil:
+			l.append(y)
+			mesafeler[y.ad] = m
+	l.sort_custom(func(a, b): return mesafeler[a.ad] < mesafeler[b.ad])
 	return l
 
 static func azik_alindi() -> bool:
@@ -519,7 +528,7 @@ static func _yardim_gunu(y: Dictionary, gunu: int, notlar: Array[String]) -> voi
 	if gunu < (6 if cember else 4) or randf() > (0.1 if cember else 0.22) / (1.0 + int(K.kusatma["kirilan"])):
 		return
 	var k: int = K.yer_krallik(y)
-	var adaylar: Array = K.ordular.filter(func(o): return _uygun_lord(o, k) and o.get("durum", "") != "kusat" and K.toplam(o["birlik"]) >= 8 and (o["konum"] as Vector2).distance_to(y["konum"]) < 100.0)
+	var adaylar: Array = K.ordular.filter(func(o): return _uygun_lord(o, k) and o.get("durum", "") != "kusat" and K.toplam(o["birlik"]) >= 8 and _yardim_menzilinde(o, y, 100.0))
 	adaylar.sort_custom(func(a, b): return K.toplam(a["birlik"]) > K.toplam(b["birlik"]))
 	# Kuşatanla boy ölçüşecek kadar lord toplanır, bütün krallık değil
 	var bizim: float = K.guc(K.oyuncu())
@@ -583,6 +592,12 @@ static func yardim_vardi(d: Dictionary) -> void:
 # ---------------------------------------------------------------- yapay zekâ kuşatması
 
 ## Surları hemen alamayacak ama garnizondan güçlü lordun aç bırakacağı yer.
+static func _yardim_menzilinde(o: Dictionary, y: Dictionary, eski: float) -> bool:
+	var a: Vector2 = o.konum
+	var b: Vector2 = y.konum
+	var sinir := eski * (2.0 if Kampanya.olcek > 1.0 else 1.0)
+	return a.distance_to(b) < sinir and Kampanya.sefer.mesafe(a, b, false) < sinir
+
 static func abluka_hedefi(d: Dictionary) -> Dictionary:
 	var K := Kampanya
 	if d["tur"] != "lord" or d.get("emir", "serbest") != "serbest" or K.toplam(d["birlik"]) < 30:
@@ -594,8 +609,14 @@ static func abluka_hedefi(d: Dictionary) -> Dictionary:
 		if y["tur"] == "koy" or not K.savasta(d["krallik"], K.yer_krallik(y)) or not abluka(y).is_empty():
 			continue
 		var m: float = (y["konum"] as Vector2).distance_to(d["konum"])
-		if m > 45.0 or K.guc(K.garnizon_ordusu(y)) * 1.25 > g:
+		var menzil := 245.0 if K.olcek > 1.0 else 45.0
+		if m > menzil or K.guc(K.garnizon_ordusu(y)) * 1.25 > g:
 			continue
+		if K.olcek > 1.0:
+			m = K.sefer.mesafe(d.konum, y.konum, false)
+			if m > menzil:
+				continue
+			m *= 45.0 / menzil
 		var p: float = (2.0 if y["tur"] == "sehir" else 1.0) / (1.0 + m / 20.0)
 		if p > en_p:
 			en_p = p
@@ -708,7 +729,7 @@ static func yardim_cagir(y: Dictionary) -> String:
 	K.savunma["cagri"] = K.gun()
 	var d := kusatan(y)
 	var k: int = K.yer_krallik(y)
-	var gelen: Array = K.ordular.filter(func(o): return _uygun_lord(o, k) and o.get("durum", "") != "kusat" and K.toplam(o["birlik"]) >= 10 and (o["konum"] as Vector2).distance_to(y["konum"]) < 80.0 and randf() < (0.9 if k == K.OYUNCU_K else 0.65))
+	var gelen: Array = K.ordular.filter(func(o): return _uygun_lord(o, k) and o.get("durum", "") != "kusat" and K.toplam(o["birlik"]) >= 10 and _yardim_menzilinde(o, y, 80.0) and randf() < (0.9 if k == K.OYUNCU_K else 0.65))
 	gelen.sort_custom(func(a, b): return (a["konum"] as Vector2).distance_squared_to(y["konum"]) < (b["konum"] as Vector2).distance_squared_to(y["konum"]))
 	gelen = gelen.slice(0, 4)
 	if not gelen.is_empty() and gelen.reduce(func(t, o): return t + K.guc(o), 0.0) < K.guc(d) * 0.85:

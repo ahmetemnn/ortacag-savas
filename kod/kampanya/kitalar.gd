@@ -19,6 +19,8 @@ const KOYLAR := [
 	[Vector2(148,51), Vector2(15,9)], [Vector2(194,144), Vector2(20,18)]
 ]
 
+const GECITLER := [[Vector2(-111,-86), Vector2(-46,-91)], [Vector2(37,5), Vector2(128,-15)]]
+
 static func kiyi(p: Vector2, n: float, detay: float) -> float:
 	var q := p + Vector2(n * 13.0, detay * 10.0)
 	var d := INF
@@ -28,7 +30,7 @@ static func kiyi(p: Vector2, n: float, detay: float) -> float:
 	for alan in KOYLAR:
 		v = minf(v, ((q - alan[0]) / alan[1]).length() - 1.0)
 	# Geçitler daima açık, kervan ve orduların kullanabileceği genişlikte.
-	for hat in [[Vector2(-111,-86), Vector2(-46,-91)], [Vector2(37,5), Vector2(128,-15)]]:
+	for hat in GECITLER:
 		var yakin := Geometry2D.get_closest_point_to_segment(p, hat[0], hat[1])
 		v = maxf(v, 0.21 - p.distance_to(yakin) / 32.0 + detay * 0.06)
 	return minf(v, (minf(260 - absf(p.x), 188 - absf(p.y))) * 0.04)

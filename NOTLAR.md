@@ -2,6 +2,14 @@
 
 Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 
+## 1.5.0 · Üç Kıta seferleri
+
+- Eski 90 birimlik pazar ve 140 birimlik kervan sınırı yeni şehirlerin tümünü dışarıda bırakıyordu. Üç Kıta'da ticaret yürünebilir güzergâhı kullanıyor. Pazarlar 390 birim, tek pazara ürün veren köyler 320 birim, iki yönlü özel kervan hatları 520 birimle sınırlı. 41 köy ve 0 şehir bağlantısı yerine 135 köy ve 79 şehir bağlantısı var. Savaş ve ambargo kontrolleri sürüyor.
+- Uzak bir şehri ilk durak seçmek mümkün. Haritada yolculuk önizlemesi arazi, yürüyüş hızı, gece yarısı tüketimi ve yükteki serbest gıdayı hesaba katıyor. Hava, yorgunluk veya yük yolda değişebilir. İlanların süresi gidiş ve gereken dönüşe göre hesaplanır. Çok uzun yollarda ödül artışı yavaşlar.
+- Lordların hedefleri, yardım orduları ve kuşatma azıkçıları uzun yolları hesaba katıyor. Kapı önüne varamayan lord her karede tekrar yol aramaz. Eski atlasın mesafe sınırları korunuyor. Gizli orduların her kare yükseklik hesabı ve görünmeyen 3B etiketler kaldırıldı. Harita orduları renkli malzemeleri alt örgüler kapanana kadar tutuyor.
+- Godot 4.8 başsız doğrulaması tamamlandı. Sefer 507, ekonomi 15.538, ticaret 153 ve 120, görev 1.986, ikmal 53, lord hedefi 868, emir 8, kuşatma 73, dünya üretimi 2.553, kıta yolları, keşif 34, harita gösterimi 256, telefon arayüzü 74 ve kayıt 248 denetimi geçti. Ekonomi testi tek çalıştırmada 214 yolla 120 gün ortalama 13,16 ms. Aynı kaynakta eşzamanlı iş yükü süreyi değiştiriyor.
+- Aynı başsız denemede önce ve sonra kampanya kurulumu 2.300 → 1.019 ms, sahne kurulumu 6.228 → 5.745 ms. Harita mantığının 200 adımında medyan 12,46 → 8,92 ms, p95 28,61 → 31,30 ms, statik bellek 283,4 → 282,3 MB. Tek örnekte p95 arttı. Çizim, iPhone ve Safari ölçülmedi. Yayın yapılmadı.
+
 ## Üç Kıta — 1.5 geliştirme dalı
 
 [Yerleşim haritası](belgeler/Uc-Kita.jpg) Godot yükseklik ve yerleşim verilerinden çizildi. Yeni kampanyalarda batıdaki fiyortlar, orta kıtanın iç denizi ve doğudaki volkanik yarımada iki kara geçidiyle bağlanır. Açık denizde yürünmez. 24 nehir köprüsü var. Sekiz krallığın 32 şehri, 48 kalesi ve bağımsızlar ile sınır köyleri dahil 135 köyü var.

@@ -324,7 +324,9 @@ static func rotalar(y: Dictionary, en_cok := 5) -> Array:
 	for z in K.yerlesimler:
 		if z["tur"] != "sehir" or z == y or not z.has("kesif_gunu") or K.oyuncuya_dusman(K.yer_krallik(z)) or pazar_engeli(z) != "":
 			continue
-		var d: float = (z["konum"] as Vector2).distance_to(y["konum"])
+		var d := K.sefer.mesafe(y["konum"], z["konum"])
+		if not is_finite(d):
+			continue
 		var orn: Array = durum()["gecmis"].get(z["ad"], [])
 		if orn.is_empty():
 			continue
@@ -337,7 +339,7 @@ static func rotalar(y: Dictionary, en_cok := 5) -> Array:
 			var kar := floori(son * K.satis_carpani()) - al
 			if kar <= 0:
 				continue
-			l.append({"mal": m, "yer": z["ad"], "kar": kar, "al": al, "gun": maxi(1, roundi(d / 90.0)), "puan": float(kar) / int(K.MALLAR[m][2]) / (d + 40.0)})
+			l.append({"mal": m, "yer": z["ad"], "kar": kar, "al": al, "gun": maxi(1, ceili(d / 90.0)), "puan": float(kar) / int(K.MALLAR[m][2]) / (d + 40.0)})
 	l.sort_custom(func(a, b): return a["puan"] > b["puan"])
 	# Aynı mal listeyi doldurmasın: mal başına en iyi iki hedef
 	var say := {}
@@ -383,7 +385,7 @@ static func rota_ver(k: Dictionary, a: String, b: String) -> String:
 	var yb: Dictionary = K.yerlesim_bul(b)
 	if ya.is_empty() or yb.is_empty() or ya["tur"] != "sehir" or yb["tur"] != "sehir":
 		return "Rota iki şehir arasında olur."
-	if (ya["konum"] as Vector2).distance_to(yb["konum"]) > 140.0:
+	if not K.sefer.hat_uygun(ya["konum"], yb["konum"]):
 		return "Bu iki şehir kervan için çok uzak."
 	k["rota"] = [a, b]
 	k.erase("rota_kapali")

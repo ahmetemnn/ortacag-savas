@@ -25,6 +25,7 @@ func _ready() -> void:
 	_saflik_ve_tutarlilik()
 	_emirler()
 	var yedek := [K.yerlesimler, K.ordular, K.savaslar]
+	K._atlas_sec(false)  # aşağıdaki yapay dünyada eski 55 birim kuralı
 	_guc_ve_mesafe()
 	_ortak_kusatma()
 	_savunucular()
@@ -33,6 +34,8 @@ func _ready() -> void:
 	K.yerlesimler = yedek[0]
 	K.ordular = yedek[1]
 	K.savaslar = yedek[2]
+	K._atlas_sec(true)
+	K.izgara_hazirla()
 	_performans()
 	K.aktif = false
 	denetle(not K.kayit_var(YUVA), "Kayıt yazılmadı")
@@ -47,7 +50,7 @@ func _eski(d: Dictionary) -> Dictionary:
 	for y in K.yerlesimler:
 		if y["tur"] == "koy" or not K.savasta(d["krallik"], y["krallik"]):
 			continue
-		if (y["konum"] as Vector2).distance_to(d["konum"]) > 55.0:
+		if (y["konum"] as Vector2).distance_to(d["konum"]) > 300.0 or K.sefer.mesafe(d.konum, y.konum, false) > 300.0:
 			continue
 		if K.guc(K.garnizon_ordusu(y)) * K.SUR_CARPANI * 1.3 < g:
 			return y
@@ -75,7 +78,7 @@ func _eski_kosullar() -> void:
 			denetle(K.yerlesimler.has(y), "Sonuç gerçek yerleşim (%s)" % d["ad"])
 			denetle(y["tur"] != "koy", "Köy kuşatılmaz (%s)" % d["ad"])
 			denetle(K.savasta(d["krallik"], y["krallik"]), "Yalnız savaştaki krallık (%s)" % d["ad"])
-			denetle((y["konum"] as Vector2).distance_to(d["konum"]) <= 55.0, "Menzil (%s)" % d["ad"])
+			denetle(K.Sefer.uzunluk(d.konum, K.yol_bul(d.konum, y.konum)) <= 300.0, "Menzil (%s)" % d["ad"])
 			denetle(K.guc(K.garnizon_ordusu(y)) * K.SUR_CARPANI * 1.3 < K.guc(d), "Güç güvenliği (%s)" % d["ad"])
 			denetle(not e.is_empty(), "Eski seçimde de aday var (%s)" % d["ad"])
 			d["birlik"] = eski_birlik

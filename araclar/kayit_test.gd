@@ -31,6 +31,7 @@ func _ready() -> void:
 	_bozulma()
 	_kesinti()
 	_yedek()
+	_ordu_omru()
 	await _eski_surumler()
 	K.kayit_sil(Y)
 	print("KAYIT · %d denetim · %d hata" % [sayac, hata])
@@ -158,6 +159,21 @@ func _yedek() -> void:
 	var ad := KayitAktar.dosya_adi({"ad": "Çağrı Öz/..\\Ünlü", "gun": 7})
 	denetle(ad == "ortacag-cagri-oz----unlu-gun7.ortacag", "dosya adı güvenli: %s" % ad)
 
+## Renkli asker örgüleri kapanırken boş malzeme hatası da günlüğe düşmemeli.
+func _ordu_omru() -> void:
+	for tur in ["paladin", "sovalye"]:
+		var o := HaritaOrdu.new()
+		add_child(o)
+		o.kur(tur, Color.BLUE)
+		o.guncelle(Vector3.ONE, true, 0.05)
+		denetle(not o._boyalar.is_empty(), "%s renkli ordu" % tur)
+		if o._boyalar.is_empty():
+			o.free()
+			continue
+		var boya: WeakRef = weakref(o._boyalar[0])
+		o.free()
+		denetle(boya.get_ref() == null, "%s boyası orduyla bırakılır" % tur)
+
 func _eski_surumler() -> void:
 	var l := Array(DirAccess.get_files_at(FIKSTUR)).filter(func(f): return f.ends_with(".gz"))
 	denetle(l.size() >= 14, "eski sürüm kayıtları (%d)" % l.size())
@@ -186,7 +202,10 @@ func _eski_surumler() -> void:
 			sim.h._process(0.5)
 			if sim.h._arayuz.pencere_acik():
 				sim.h._arayuz._pencere_kapat()
-		sim.free()
+		# Oyun sahne değiştirirken olduğu gibi çizim kuyruğunu boşaltıp sonraki kareye geç.
+		sim.queue_free()
+		await get_tree().process_frame
+		denetle(not is_instance_valid(sim), "%s eski harita kaldırıldı" % f)
 		denetle(K.gun() >= g0 and K.yerlesimler.size() == yer, "%s ilerler (%d → %d)" % [f, g0, K.gun()])
 		denetle(K.kaydet() and K.yukle(Y), "%s yeniden kaydedilir" % f)
 		var bir := _oz(K._kayit_verisi())
