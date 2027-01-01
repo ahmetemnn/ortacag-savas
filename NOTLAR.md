@@ -2,6 +2,21 @@
 
 Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 
+## 1.6.0 · Yol ağları, hanlar ve emek
+
+- Üç Kıta'da ticaret ağının kısa bağlantılarından 41 ana yol ve 135 köy patikası çiziliyor. Arazi dokusu ve yolculuk hesabı aynı veriyi kullanıyor. Yoldaki hız artışı ana yolda %14, patikada %6. Klasik haritanın hızı ve kayıtları korunuyor.
+- Keşif sisi açılınca 17 yol hanı, 9 tahıl çiftliği ve 8 demir ocağı görülebilir. Hana dokunarak sekiz saat dinlenebilir ya da iki günlük erzak alabilirsin. Çiftlikte altı saat çalışmak dört tahıl, ocakta sekiz saat çalışmak bir demir kazandırır. Yük sınırı ve tehlike denetlenir. Günlük tek vardiya hakkı kayıt açıldığında korunur.
+- Kamp ve şehir modellerinde örgü yüzeylerinin son boyası model kapanana kadar saklanıyor. Aynı yüzeyin yeniden boyanması listeyi büyütmüyor. Malzemenin sahneyle bırakıldığı sınandı.
+- Godot 4.8 başsız ortamda yol ağı 156, sefer 507, kamp 870, şehir gezisi 992, kayıt 248, ikmal 53, kıtalar, keşif 34, görünüm 14, telefon 74, dünya üretimi 2.553, kuşatma 73, görev 1.986, harita gösterimi 256, ekonomi 15.538, ticaret 120, dövüş 65 ve animasyon 10 denetimi geçti. Arazi gölgelendiricisinin fragment hesabı ayrıca Mesa OpenGL ES 3.2 ile derlendi. Görsel çıktı ve fiziksel cihaz doğrulanmadı.
+- Linux başsız CPU ölçümü, 60 sabit adım/s, 60 ısınma, 240 ölçüm karesi, tohum 10010. 1.4.3 harita tabanından 1.6.0'a her ölçekte canlı, ölü, kaçan, can, durum ve konum izleri aynı çıktı. 200 kişide son statik bellek 350,75 → 352,61 MB. Tek deneme hız kazanımı göstermiyor.
+
+| Katılımcı | Önce medyan / p95 (ms) | Sonra medyan / p95 (ms) |
+|---|---|---|
+| 50 | 14,75 / 39,75 | 17,68 / 44,27 |
+| 100 | 26,03 / 64,24 | 26,26 / 74,12 |
+| 150 | 33,15 / 79,92 | 34,07 / 66,52 |
+| 200 | 43,27 / 99,18 | 52,97 / 107,28 |
+
 ## 1.5.0 · Üç Kıta seferleri
 
 - Eski 90 birimlik pazar ve 140 birimlik kervan sınırı yeni şehirlerin tümünü dışarıda bırakıyordu. Üç Kıta'da ticaret yürünebilir güzergâhı kullanıyor. Pazarlar 390 birim, tek pazara ürün veren köyler 320 birim, iki yönlü özel kervan hatları 520 birimle sınırlı. 41 köy ve 0 şehir bağlantısı yerine 135 köy ve 79 şehir bağlantısı var. Savaş ve ambargo kontrolleri sürüyor.

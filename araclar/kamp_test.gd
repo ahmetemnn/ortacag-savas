@@ -193,6 +193,12 @@ func _sahne() -> void:
 	s._isinla("sifa")
 	await get_tree().process_frame
 	denetle(s.oyuncu.position.distance_to(Vector3(-11.4, 0.05, -9)) < 1.0, "mekâna gitme")
+	var g: AskerGorsel = s.gorsel
+	var once := g._boyalar.size()
+	g.beden_uygula(K.oyuncu_gorunus)
+	denetle(once > 0 and g._boyalar.size() == once, "Kamp görünümünü yenilemek boyaları çoğaltmaz")
+	var son_boya: WeakRef = weakref(g._boyalar.values()[0].values()[0])
 	s._cikiyor = true
 	s.queue_free()
 	await get_tree().process_frame
+	denetle(son_boya.get_ref() == null, "Kapanan kampta malzeme tutulmaz")

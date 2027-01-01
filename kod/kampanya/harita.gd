@@ -119,6 +119,9 @@ func _ready() -> void:
 	_kamera_guncelle()
 
 func _dunyayi_kur() -> void:
+	if K.yol_agi.doku != null:
+		_zemin.set_shader_parameter("yol_izi", K.yol_agi.doku)
+		_zemin.set_shader_parameter("harita_boyu", Vector2(K.yol_agi.boy))
 	_son_dilim = -1
 	_saati_uygula()
 	_yerlesimler()
@@ -240,12 +243,15 @@ static func renkli_malzeme() -> StandardMaterial3D:
 
 var _gunes: DirectionalLight3D
 
+var _zemin: ShaderMaterial
+
 func _arazi() -> void:
 	if K.arazi_mesh == null:
 		K.arazi_mesh = _arazi_mesh()
 	var mi := MeshInstance3D.new()
 	mi.mesh = K.arazi_mesh
 	var m := ShaderMaterial.new()
+	_zemin = m
 	m.shader = load("res://assets/shader/harita_arazi.gdshader")
 	m.set_shader_parameter("cimen", load("res://assets/doga/dokular/leafy_grass_diff.jpg"))
 	m.set_shader_parameter("camur", load("res://dokular/cevre/camur/camur_diff.jpg"))
@@ -1207,7 +1213,10 @@ func _kesif_adimi(o: Dictionary, dt_h: float) -> void:
 		var h := _hedef_nokta
 		_hedef_nokta = {}
 		zaman_hizi = 0
-		if h.has("nokta"):
+		if h.has("durak"):
+			if o.konum.distance_to(h.durak.konum) <= 5.0:
+				K.yol_agi.pencere(_arayuz, h.durak)
+		elif h.has("nokta"):
 			KesifArayuz.nokta_ac(_arayuz, h["nokta"])
 		elif h.has("siginak"):
 			KanunArayuz.siginak_ac(_arayuz)
@@ -1252,8 +1261,11 @@ static func sis_parlakligi(kat: float) -> float:
 
 const GECE_POZ := 4.0
 
+var bilinen_duraklar: Array = []
+
 ## Bilinen kalıntılar ve kamplar tek mesh; yalnız liste değişince kurulur.
 func _noktalari_ciz() -> void:
+	bilinen_duraklar = K.yol_agi.bilinen()
 	var nl: Array = K.Kesif.bilinen_noktalar()
 	var kl: Array = K.Kesif.bilinen_kamplar()
 	var ku := []
@@ -1261,7 +1273,7 @@ func _noktalari_ciz() -> void:
 		if y.has("abluka") and not K.Kusatma.abluka(y).is_empty() and K.Kesif.biliniyor(y["konum"]):
 			ku.append(y)
 	var sg: Dictionary = K.Kanun.siginak()
-	var imza := hash([sg.get("konum"), sg.get("seviye"), ku.map(func(y): return y["ad"]), nl.map(func(n): return [n["no"], K.Kesif.nokta_secildi(n)]), kl.map(func(k): return k["no"])])
+	var imza := hash([bilinen_duraklar, sg.get("konum"), sg.get("seviye"), ku.map(func(y): return y["ad"]), nl.map(func(n): return [n["no"], K.Kesif.nokta_secildi(n)]), kl.map(func(k): return k["no"])])
 	if imza == _nokta_imza:
 		return
 	_nokta_imza = imza
@@ -1269,13 +1281,15 @@ func _noktalari_ciz() -> void:
 		_nokta_mi = MeshInstance3D.new()
 		_nokta_mi.material_override = renkli_malzeme()
 		add_child(_nokta_mi)
-	if nl.is_empty() and kl.is_empty() and ku.is_empty() and sg.is_empty():
+	if bilinen_duraklar.is_empty() and nl.is_empty() and kl.is_empty() and ku.is_empty() and sg.is_empty():
 		_nokta_mi.mesh = null
 		return
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var tas := Color(0.56, 0.54, 0.5)
 	var tahta := Color(0.36, 0.26, 0.17)
+	for durak in bilinen_duraklar:
+		K.YolAgi.model(st, nokta_v3(durak.konum), durak.tur)
 	for n in nl:
 		var m := _v3(n["konum"])
 		match n["tur"]:
@@ -2019,9 +2033,9 @@ func _dokun(ekran: Vector2) -> void:
 	# Kalıntı ve kamplar yerleşimlerle yarışır: dokunuşa en yakın olan seçilir
 	var nokta := {}
 	en_d = minf(en_d, u * 0.7)
-	for cift in [["nokta", K.Kesif.bilinen_noktalar()], ["kamp", K.Kesif.bilinen_kamplar()], ["siginak", [] if K.Kanun.siginak().is_empty() else [K.Kanun.siginak()]]]:
+	for cift in [["durak", bilinen_duraklar], ["nokta", K.Kesif.bilinen_noktalar()], ["kamp", K.Kesif.bilinen_kamplar()], ["siginak", [] if K.Kanun.siginak().is_empty() else [K.Kanun.siginak()]]]:
 		for n in cift[1]:
-			var p := _v3(n["konum"]) + Vector3(0, 1.5, 0)
+			var p := nokta_v3(n["konum"]) + Vector3(0, 1.5, 0)
 			if kamera.is_position_behind(p):
 				continue
 			var sd := _ekran(p).distance_to(ekran)

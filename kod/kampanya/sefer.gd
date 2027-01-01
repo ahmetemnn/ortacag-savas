@@ -49,13 +49,13 @@ static func tahmin(o: Dictionary, yol: PackedVector2Array) -> Dictionary:
 	var hizlar := {}
 	for q in yol:
 		var d := p.distance_to(q)
-		var n := maxi(1, ceili(d / 16.0))
+		var n := maxi(1, ceili(d / 5.0))
 		for i in n:
 			var r := p.lerp(q, (i + 0.5) / n)
 			var b: String = k.biyom(r.x, r.y)
 			if not hizlar.has(b):
 				hizlar[b] = k.biyom_hizi(o, b)
-			saat += d / n / maxf(0.01, hizlar[b])
+			saat += d / n / maxf(0.01, hizlar[b] * k.yol_agi.carpan(r))
 		p = q
 	# Tüketim gün değiştiğinde gerçekleşir. Bugün kalan saatleri hesaba kat.
 	var ogun := floori((fposmod(k.saat, 24.0) + saat) / 24.0)

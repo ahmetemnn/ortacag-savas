@@ -28,7 +28,7 @@ static func dogrula(v) -> Dictionary:
 	var d := {}
 	if not v is Dictionary:
 		return d
-	for a in ["talim", "kendin", "ziyaret", "ates"]:
+	for a in ["talim", "kendin", "ziyaret", "ates", "yol_isi"]:
 		if v.get(a) is int:
 			d[a] = clampi(v[a], 0, Kampanya.gun())
 	if BUYRUKLAR.has(v.get("buyruk")) and v.get("buyruk_saat") is float and is_finite(v["buyruk_saat"]):

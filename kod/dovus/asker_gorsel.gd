@@ -77,6 +77,16 @@ func _k(ad: String) -> String:
 var model_adi := ""
 var sinif := "kilic"
 
+# Örgü değiştirilirken çizici önceki malzemeyi de okuyabilir. Yüzey başına
+# son malzemeyi üst düğümde tut. Aynı karakteri boyadıkça liste büyümez.
+var _boyalar := {}
+
+func _boya_ver(mi: MeshInstance3D, i: int, boya: Material) -> void:
+	mi.set_surface_override_material(i, boya)
+	if not _boyalar.has(mi):
+		_boyalar[mi] = {}
+	_boyalar[mi][i] = boya
+
 func kur(model_adi: String, takim_rengi: Color, boya := 0.3, kafa_gizle := false, sinif := "kilic") -> void:
 	self.model_adi = model_adi
 	self.sinif = sinif
@@ -108,7 +118,7 @@ func kur(model_adi: String, takim_rengi: Color, boya := 0.3, kafa_gizle := false
 					var d: StandardMaterial3D = m.duplicate()
 					d.albedo_color = Color.WHITE.lerp(takim_rengi, boya)
 					_kumas_boya(d, takim_rengi)
-					mi.set_surface_override_material(i, d)
+					_boya_ver(mi, i, d)
 
 	if model_adi != "okcu":
 		var silah: Node3D
@@ -764,7 +774,7 @@ func ekipman_gorunumu(zirh: int, migfer: int) -> void:
 				var ton: Color = ZIRH_TONU[clampi(migfer if basl else zirh, 0, 3)]
 				d.albedo_color = Color(d.albedo_color.r * ton.r, d.albedo_color.g * ton.g, d.albedo_color.b * ton.b, d.albedo_color.a)
 				_parlaklik(d, migfer if basl else zirh)
-				mi.set_surface_override_material(i, d)
+				_boya_ver(mi, i, d)
 
 	if is_instance_valid(_sac_ek) or is_instance_valid(_sakal_ek):
 		bas_parcalari_goster(not _kask_gorunur())
@@ -831,14 +841,14 @@ func gorunum_uygula(kultur: int, rutbe: int, renk: Color, renk2: Color, ton_uygu
 			if mat is StandardMaterial3D:
 				var paylas := is_instance_valid(Savas.ornek) and mi.get_surface_override_material(i) == null
 				if paylas and Savas.ornek.zirh_tonlari[rutbe].has(mat):
-					mi.set_surface_override_material(i, Savas.ornek.zirh_tonlari[rutbe][mat])
+					_boya_ver(mi, i, Savas.ornek.zirh_tonlari[rutbe][mat])
 					continue
 				var d: StandardMaterial3D = mat.duplicate()
 				if paylas:
 					Savas.ornek.zirh_tonlari[rutbe][mat] = d
 				d.albedo_color = Color(d.albedo_color.r * ton.r, d.albedo_color.g * ton.g, d.albedo_color.b * ton.b, d.albedo_color.a)
 				_parlaklik(d, rutbe)
-				mi.set_surface_override_material(i, d)
+				_boya_ver(mi, i, d)
 
 ## Telefon için: küçük giysi parçaları gölge düşürmez ve uzakta çizilmez.
 func _hafiflet(n: Node3D, uzaklik: float) -> Node3D:
@@ -949,7 +959,7 @@ func beden_uygula(g: Dictionary) -> void:
 			if mat.normal_enabled and mat.normal_texture != null:
 				sm.set_shader_parameter("normal_doku", mat.normal_texture)
 				sm.set_shader_parameter("normal_var", true)
-			mi.set_surface_override_material(i, sm)
+			_boya_ver(mi, i, sm)
 	# Saç ve sakal parçaları yalnızca paladin başında (şövalyenin başı kukuleta altında, sakalı modelde)
 	for ek in [_sac_ek, _sakal_ek]:
 		if is_instance_valid(ek):

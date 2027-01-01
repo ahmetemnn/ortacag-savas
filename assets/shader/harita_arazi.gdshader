@@ -9,6 +9,8 @@ uniform sampler2D cimen_n : hint_normal, filter_linear_mipmap_anisotropic, repea
 uniform sampler2D kaya_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D camur : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float olcek = 7.0;
+uniform sampler2D yol_izi : hint_default_black, filter_linear_mipmap, repeat_disable;
+uniform vec2 harita_boyu = vec2(1.0);
 
 varying vec3 dp;
 varying float egim;
@@ -44,6 +46,10 @@ void fragment() {
 	vec3 t = texture(camur, uv * 0.35).rgb;
 	float leke = smoothstep(0.5, 0.95, c2 * 0.6 + parlak(t) * 4.0 - 0.35) * (1.0 - smoothstep(0.12, 0.35, egim));
 	renk = mix(renk, dot(renk, vec3(0.333)) * vec3(1.35, 1.05, 0.72), leke * 0.4);
+	// İz doğrudan araziye karışır. Yamaçta havada asılı kalmaz, su altında görünmez.
+	float yol = texture(yol_izi, dp.xz / harita_boyu + 0.5).r * smoothstep(0.05, 0.42, dp.y);
+	vec3 toprak = vec3(0.43, 0.285, 0.148) * clamp(0.66 + k * 0.32, 0.6, 1.28);
+	renk = mix(renk, toprak, smoothstep(0.07, 0.92, yol) * 0.88);
 	ALBEDO = mix(vec3(dot(renk, vec3(0.3, 0.59, 0.11))), renk, 0.88);
 	ALBEDO *= (1.0 + 0.08 * genis.y) * mix(vec3(0.9, 0.98, 0.95), vec3(1.13, 1.03, 0.85), genis.x * 0.5 + 0.5);
 	// Kabartma: çimen ve kaya normal dokuları, yamaçta kaya

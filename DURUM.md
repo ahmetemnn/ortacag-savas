@@ -1,5 +1,11 @@
 # Devam noktası
 
+## 1.6.0 · Yollar ve yol üstü durakları · 1 Ocak 2027
+
+- Tek sorumlu Codex. Taban `codex/0.50-dunya-haritasi` @ `3d0d69d37cef87a75657bccd5a53776fc342ef57`. Dış görev yok. Canlı yayın değişmedi.
+- 41 ana yol ve 135 patika yürüyüş hızını değiştirir. 17 han, 9 çiftlik, 8 ocak keşfedilip dokunarak kullanılabilir. Son testte yol ağı 156, kamp 870, şehir gezisi 992, kayıt 248 denetimi geçti. Dört ölçekli savaşta simülasyon sonuçları aynı, zamanlar değişken. 200 katılımcı p95 ve iPhone Safari çizimi açık risk.
+- Sonraki aşama 1.7. Mevcut `Yapi.kiyi` ve şehir limanlarını incele, geçerli deniz güzergâhlarını, gemileri ve korsan riskini kampanyaya ekle. Açık dosyalar `kod/kampanya/{kampanya,harita_arayuz,yapi}.gd` ve `kod/sehir/sehir_sahnesi.gd`. Önce deniz rotalarını, sonra ücret, zaman, kayıt ve arayüzü test et. 1.8–2.4 sırası aşağıdaki kayıtta.
+
 ## 1.5.0 · Üç Kıta seferleri · 1 Ocak 2027
 
 - Tek sorumlu Codex. Kaynak `codex/0.50-dunya-haritasi` @ `391ecdfc9b2b16153de23fb337a079f5d1b1f6c5`. Dış görev yok. Yayın değişmedi.

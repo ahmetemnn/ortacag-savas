@@ -199,6 +199,8 @@ func _ready() -> void:
 
 const Sefer := preload("res://kod/kampanya/sefer.gd")
 var sefer := Sefer.new()
+const YolAgi := preload("res://kod/kampanya/yol_agi.gd")
+var yol_agi := YolAgi.new()
 const Atlas := preload("res://kod/kampanya/kitalar.gd")
 var KRALLIKLAR := ESKI_KRALLIKLAR.duplicate(true)
 var SINIR_KOYLERI := ESKI_SINIR_KOYLERI.duplicate(true)
@@ -219,6 +221,7 @@ func _atlas_sec(yeni: bool) -> void:
 	for i in SINIR_KOYLERI.size():
 		SINIR_KOYLERI[i][2] = ESKI_SINIR_KOYLERI[i][2] * oran
 	izgara = null
+	yol_agi = YolAgi.new()
 	_yer_biyomu.clear()
 	_akis_yollari = []
 	ana_kara.clear()
@@ -791,6 +794,7 @@ func yeni_oyun(bas: String, krallik := -1, hemen_kaydet := true, gecmis_ := "") 
 	ordular.push_front(o)
 	Ikmal.durum()["bozulma"] = true
 	_sinirlari_kur()
+	yol_agi.kur()
 	for i in 3:
 		_turnuva_ac()
 	haber("Gün 1: Yolculuğun başlıyor. " + Gecmis.bilgi().get("tarif", BASLANGICLAR[bas]["tarif"]))
@@ -1058,7 +1062,7 @@ func guc(o: Dictionary) -> float:
 	return g * (0.6 + beceri)
 
 func hiz(o: Dictionary) -> float:
-	return biyom_hizi(o, biyom(o["konum"].x, o["konum"].y))
+	return biyom_hizi(o, biyom(o["konum"].x, o["konum"].y)) * yol_agi.carpan(o["konum"])
 
 func biyom_hizi(o: Dictionary, b: String) -> float:
 	var t := maxi(1, toplam(o["birlik"]))
@@ -1663,6 +1667,7 @@ func yukle(y := -1) -> bool:
 	IcSavas.onar()
 	aktif = true
 	izgara_hazirla()
+	yol_agi.kur()
 	return true
 
 # ---------------------------------------------------------------- savaş sahnesi ile bağlantı

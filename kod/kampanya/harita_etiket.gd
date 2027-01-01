@@ -225,6 +225,8 @@ func _kesif_ciz(h: HaritaSahne, alan: Rect2, gf: Font) -> void:
 	if h.mesafe > 170.0 or h.etiket_filtre in [HaritaSahne.EtiketFiltre.ORDU, HaritaSahne.EtiketFiltre.TICARET]:
 		return
 	var fs := int(u * 0.245)
+	for n in h.bilinen_duraklar:
+		_nokta_yaz(h, alan, gf, n.konum, n.ad, fs, Color("ffd58a"))
 	for n in K.Kesif.bilinen_noktalar():
 		_nokta_yaz(h, alan, gf, n["konum"], n["ad"], fs, Tema.SOLUK if K.Kesif.nokta_secildi(n) else Tema.ALTIN_ACIK)
 	for k in K.Kesif.bilinen_kamplar():
