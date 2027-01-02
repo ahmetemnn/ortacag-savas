@@ -672,7 +672,7 @@ func _arena(cap: float, h: float) -> void:
 	govde.add_child(cs)
 
 func _liman(der: float) -> void:
-	# Arka tarafta rıhtım, iskele ve kayık
+	# Liman binasının arkasında iskele ve iki rıhtım gemisi
 	var tahta := Color(0.4, 0.3, 0.2)
 	# Rıhtım kenarından (surun ekseni) denize uzanır
 	var bas := -(Plan.YARI + 0.6 - absf(_m.x))
@@ -680,10 +680,12 @@ func _liman(der: float) -> void:
 	for i in 5:
 		for j in [-1.0, 1.0]:
 			_k(sa, j * 1.5, -1.2, bas - 0.8 - i * 2.6, Vector3(0.3, 2.0, 0.3), tahta.darkened(0.2))
-	for j in [-1.0, 1.0]:
-		_k(sa, j * 4.2, -0.4, bas - 7.0, Vector3(2.0, 0.9, 6.0), Color(0.35, 0.22, 0.13))
-		_k(sa, j * 4.2, 0.4, bas - 7.0, Vector3(0.18, 5.0, 0.18), tahta)
-		_k(sk, j * 4.2, 1.8, bas - 7.0, Vector3(0.08, 2.6, 2.8), renk if j < 0.0 else Color(0.85, 0.8, 0.68))
+	var rihtim := preload("res://kod/sehir/rihtim.gd").new()
+	rihtim.name = "Rihtim"
+	rihtim.position = _nokta(0, -0.02, bas - 7.5)
+	rihtim.basis = Basis.looking_at(-_on)
+	kok.add_child(rihtim)
+	rihtim.kur()
 	for i in 4:
 		_esya("sandik_hafif", _nokta(-4.2 + i * 0.75, 0, der * 0.5 + 0.7), atan2(_on.x, _on.z), Vector3.ONE * 1.1)
 		if i < 2:

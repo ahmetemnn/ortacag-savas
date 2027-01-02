@@ -1,5 +1,12 @@
 # Devam noktası
 
+## 1.7.1 · Liman gemileri ve inceleme kamerası · 2 Ocak 2027
+
+- Tek sorumlu Codex. Kaynak `codex/0.50-dunya-haritasi` @ `8728cdd27227f5c26cbec1135c664947eb277dc3`. Dış görev yok. Web kaynak paketi yerelde kontrol edildi. Canlı yayın yapılmadı.
+- Kıyı şehirlerinde yük yelkenlisi ve kadırga gerçek 3B modellerdir. Liman görevlisinden iki gemiye bakıp sürükleyerek açıyı değiştirebilir, limana veya seferlere dönebilirsin. Kaynaklar `araclar/gemiler.py`, `assets/gemi` ve `kod/sehir/rihtim.gd`. Son düzeltmede yelkenliyi tutan halatlar bezin gerisine alındı.
+- Godot 4.8 başsız çalıştırmada gemi 94, deniz 137, şehir 992 ve telefon arayüzü 74 denetimi geçti. Gemiler temiz projede de yüklendi. Gerçek iPhone ve Safari'de kaplama, akıcılık ve sürükleme ayrıca doğrulanmalı.
+- Sıradaki iş 1.8. `kod/kampanya/ikmal.gd` içindeki `us_engeli` ve `us_yol_kesen` düz çizgiyle çalışıyor. `sefer.gd` ile gerçek kara yolunu denetle. Denizdeki oyuncuya kara ikmalini engelle. Kamp, konvoy ve baskınları entegre edip `araclar/ikmal_test.gd` ile eski kayıtları dene. 1.9–2.4 sırası 1.5 kaydında.
+
 ## 1.7.0 · Açık deniz seferleri · 2 Ocak 2027
 
 - Tek sorumlu Codex. Kaynak `codex/0.50-dunya-haritasi` @ `ca41d16faf39f2980639b74165ad628b1c4c2d3f`. Dış görev ve canlı yayın yok.

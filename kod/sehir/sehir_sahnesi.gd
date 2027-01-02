@@ -748,6 +748,8 @@ func _sehir_secenekleri(tur: String, metin: String, d: Array, ticaret: bool) -> 
 			d.append(["Asker topla", func(): arayuz._asker_penceresi(y)])
 			metin += "\n\nGarnizon: %d asker · Gönüllü: %d" % [K.toplam(K.garnizon(y)), K.toplam(y["gonullu"])]
 		"liman":
+			if _yapi.has_node("Rihtim"):
+				d.append(["Gemileri incele", _yapi.get_node("Rihtim").incele.bind(arayuz)])
 			if K.deniz.liman_mi(y):
 				d.append(["Deniz seferleri", K.deniz.pencere.bind(arayuz, y)])
 			d.append(["Balık ve erzak al (5 gün, %d altın)" % K.yiyecek_fiyati(y, 5), _sonuc.bind(tur, K.yiyecek_al.bind(y, 5), "5 günlük erzak yüklendi.")])

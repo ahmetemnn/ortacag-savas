@@ -2,6 +2,13 @@
 
 Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 
+## 1.7.1 · İskeleden gemileri incele
+
+- Bir kıyı şehrine girip Mekânlar'dan Liman'a git ve görevliyle konuş. **Gemileri incele** düğmesi rıhtım kamerasını açar. Alttan gemiyi seç, yatay ve dikey sürükle. Limana veya deniz seferlerine geri dönebilirsin. İnceleme sırasında altın, konum ve oyun saati değişmez.
+- Turkuaz kuşaklı yük yelkenlisinde kasa, varil, flok ve kıç kamarası var. Kızıl Latin yelkenli kadırgada yedi çift kürek, borda kalkanları ve gölgelik bulunur. Gemiler suda ayrı ritimlerde salınır. Kamera şehirdeki modelleri kullanır, ikinci görüntü alanı açmaz.
+- Özgün geometrinin kaynak dosyası `araclar/gemiler.py`. Bob arşivindeki `glb_shapes`, `glb_uv`, `glb_merge` ve `glb_atlas` araçlarıyla her gemi tek örgü, tek malzeme ve gömülü 128×128 renk ve yüzey atlaslarına dönüştürüldü. Aynı kaynaklardan yeniden üretilen GLB dosyaları bayt düzeyinde aynı. Oynarken Bob kurulumu gerekmez.
+- Yelkenli 2.914, kadırga 3.906 üçgen. Godot 4.8'de iki kıyı yönü, iç şehir, model bütçesi, dokular, görüş alanı, çentik payı, dokunma, ikinci parmak, geri dönüş ve sefer geçişi test edildi. Gemi 94, şehir 992, deniz 137 ve telefon arayüzü 74 denetimi geçti. Yerel Web kaynak paketinde iki içe aktarılmış sahne ve rıhtım kodu doğrulandı. Fiziksel cihaz sonucu yok.
+
 ## 1.7.0 · Rıhtımdan rıhtıma
 
 - Üç Kıta'da şehirdeki liman reisinden veya haritadaki yerleşimden varış noktasını seç. On açık deniz limanı arasındaki 90 yönlü rota karadan ve sığlıklardan kaçınır. Velmirith'in kapalı koyundan sefer yok. Klasik kampanyaya deniz ulaşımı eklenmedi.
