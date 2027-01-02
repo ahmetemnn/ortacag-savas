@@ -133,6 +133,12 @@ func _dunyayi_kur() -> void:
 	_noktalari_ciz()
 	odak = _v3(K.oyuncu()["konum"])
 	_figurleri_esle()
+	if K.has_meta("limana_varis"):
+		var liman: Dictionary = K.yerlesim_bul(K.get_meta("limana_varis"))
+		K.remove_meta("limana_varis")
+		if not liman.is_empty() and liman.konum.distance_to(K.oyuncu().konum) < 7.0:
+			zaman_hizi = 0
+			_arayuz.yerlesim_ac(liman)
 	if K.has_meta("sonuc"):
 		_arayuz.bilgi_goster(K.get_meta("sonuc"))
 		K.remove_meta("sonuc")

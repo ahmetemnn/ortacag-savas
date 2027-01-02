@@ -2,6 +2,12 @@
 
 Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 
+## 1.7.0 · Rıhtımdan rıhtıma
+
+- Üç Kıta'da şehirdeki liman reisinden veya haritadaki yerleşimden varış noktasını seç. On açık deniz limanı arasındaki 90 yönlü rota karadan ve sığlıklardan kaçınır. Velmirith'in kapalı koyundan sefer yok. Klasik kampanyaya deniz ulaşımı eklenmedi.
+- Yük yelkenlisi ucuzdur. Korsan takibi olursa kaçış 12 saat ve 5 moral kaybettirir. Refakatli kadırga daha hızlı ve korumalıdır. Navlun yük, asker, mesafe ve rıhtım seviyesine bağlıdır. Savaş, abluka, ambargo, erzak ve altın çıkışta denetlenir. Süre geçerken gün değişimleri işlenir, rota keşfedilir ve varış karada kaydedilir. Gemi düellosu yok.
+- Godot 4.8 başsız denetimleri hatasız geçti. Deniz 137, şehir gezisi 992, harita gösterimi 256, sefer 507, yol ağı 156, telefon arayüzü 74, ticaret 120 ve kayıt 248. Kıtalar testinde 24 köprü ve 80 şehir/kale denetlendi. Fiziksel cihaz veya web derlemesi denenmedi.
+
 ## 1.6.0 · Yol ağları, hanlar ve emek
 
 - Üç Kıta'da ticaret ağının kısa bağlantılarından 41 ana yol ve 135 köy patikası çiziliyor. Arazi dokusu ve yolculuk hesabı aynı veriyi kullanıyor. Yoldaki hız artışı ana yolda %14, patikada %6. Klasik haritanın hızı ve kayıtları korunuyor.

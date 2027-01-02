@@ -1,5 +1,11 @@
 # Devam noktası
 
+## 1.7.0 · Açık deniz seferleri · 2 Ocak 2027
+
+- Tek sorumlu Codex. Kaynak `codex/0.50-dunya-haritasi` @ `ca41d16faf39f2980639b74165ad628b1c4c2d3f`. Dış görev ve canlı yayın yok.
+- Harita ve şehirden deniz seferleri açıldı. Harita ızgarasından kıyı değerleri alınır. İki gemi tarifesi, risk, yol boyunca keşif, varışta durma ve kayıt denendi. Godot 4.8'de deniz 137, sefer 507 ve kayıt 248 denetimi geçti. Fiziksel telefon denenmedi.
+- Kullanıcı önceliği limanlardaki basit tekneleri Bob araçlarıyla hazırlanan yük yelkenlisi ve kadırga modelleriyle değiştirmek. `kod/sehir/sehir_gorsel.gd` içindeki `_liman` ve `araclar/deniz_test.gd` üzerinden devam et. Ardından 1.8 ikmal yolları, kamp ve baskınlar. 1.9–2.4 sırası 1.5 kaydında.
+
 ## 1.6.0 · Yollar ve yol üstü durakları · 1 Ocak 2027
 
 - Tek sorumlu Codex. Taban `codex/0.50-dunya-haritasi` @ `3d0d69d37cef87a75657bccd5a53776fc342ef57`. Dış görev yok. Canlı yayın değişmedi.

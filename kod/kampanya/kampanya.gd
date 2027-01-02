@@ -201,6 +201,8 @@ const Sefer := preload("res://kod/kampanya/sefer.gd")
 var sefer := Sefer.new()
 const YolAgi := preload("res://kod/kampanya/yol_agi.gd")
 var yol_agi := YolAgi.new()
+const Deniz := preload("res://kod/kampanya/deniz.gd")
+var deniz := Deniz.new()
 const Atlas := preload("res://kod/kampanya/kitalar.gd")
 var KRALLIKLAR := ESKI_KRALLIKLAR.duplicate(true)
 var SINIR_KOYLERI := ESKI_SINIR_KOYLERI.duplicate(true)
@@ -222,6 +224,7 @@ func _atlas_sec(yeni: bool) -> void:
 		SINIR_KOYLERI[i][2] = ESKI_SINIR_KOYLERI[i][2] * oran
 	izgara = null
 	yol_agi = YolAgi.new()
+	deniz = Deniz.new()
 	_yer_biyomu.clear()
 	_akis_yollari = []
 	ana_kara.clear()
@@ -260,7 +263,9 @@ static func _parca_uzakligi(p: Vector2, a: Vector2, b: Vector2) -> float:
 	return p.distance_to(a + ab * t)
 
 func yukseklik(x: float, z: float) -> float:
-	var v := kara_degeri(x, z)
+	return _yuzey_yuksekligi(x, z, kara_degeri(x, z))
+
+func _yuzey_yuksekligi(x: float, z: float, v: float) -> float:
 	if v <= 0.0:
 		return maxf(-4.0, v * 30.0) - 0.4
 	var p := Vector2(x, z)
@@ -586,15 +591,23 @@ func izgara_hazirla() -> void:
 	izgara.offset = -YARI + Vector2(HUCRE, HUCRE) * 0.5
 	izgara.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	izgara.update()
+	# Deniz de bu hücre merkezlerini kullanır. İlk limanda araziyi tekrar tarama.
+	var kiyi := PackedFloat32Array()
+	if olcek > 1.0:
+		kiyi.resize(izgara.region.get_area())
 	for j in izgara.region.size.y:
 		for i in izgara.region.size.x:
 			var p := izgara.offset + Vector2(i, j) * HUCRE
-			var h := yukseklik(p.x, p.y)
+			var v := kara_degeri(p.x, p.y)
+			if not kiyi.is_empty():
+				kiyi[j * izgara.region.size.x + i] = v
+			var h := _yuzey_yuksekligi(p.x, p.y, v)
 			if not ((h > 0.15 and h < 13.0) or _nehirde(p, h)):
 				izgara.set_point_solid(Vector2i(i, j), true)
 			else:
 				var b := _biyom(p.x, p.y, h)
 				izgara.set_point_weight_scale(Vector2i(i, j), 4.0 if h <= 0.15 else 1.0 + maxf(0.0, h - 4.0) * 0.25 + (0.4 if b == "orman" else 0.0))
+	deniz.kiyi_degerleri = kiyi
 	# Köprü hücreleri sığ geçitten hızlı: normal yol ağırlığı
 	for k in kopruler():
 		var a: Vector2 = k["a"]

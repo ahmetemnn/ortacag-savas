@@ -820,6 +820,8 @@ func yerlesim_ac(y: Dictionary) -> void:
 			elif String(K.Halk.deger(y, "dilekce")) != "":
 				metin += "\nBir dilekçe yanıtını bekliyor: %s." % K.Halk.Dilekce.LISTE[K.Halk.deger(y, "dilekce")]["ad"]
 			dugmeler.append(["Şehir yönetimi", func(): _sehir_yonet(y), "kale"])
+		if K.deniz.liman_mi(y):
+			dugmeler.append(["Deniz seferleri", K.deniz.pencere.bind(self, y), "balik"])
 		dugmeler.append(["İş ilanları", func(): load("res://kod/kampanya/isler_arayuz.gd").ac(self, y), "haber"])
 		if K.pazar_var(y) and K.statu != "haydut":
 			dugmeler.append(["Pazar", func(): _pazar_penceresi(y), "pazar"])
