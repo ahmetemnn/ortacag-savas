@@ -1,5 +1,11 @@
 # Devam noktası
 
+## 1.7.1 · Kadırga donanımı · 2 Ocak 2027
+
+- Tek sorumlu Codex. Taban `codex/0.50-dunya-haritasi` @ `acc5b3dc8fd28075bc551d4df9abefaae2fdc847`. Dış görev ve yayın yok.
+- `araclar/gemiler.py` kadırganın sancak halatlarını artık yelkenin içinden geçirmiyor. Üç model testi eski çakışmayı yakaladı, köşeye bağlanmayı kabul etti ve kaynaklardan iki GLB'yi birebir üretti. Yerel Web paketi ve 94 Godot gemi denetimi geçti. Fiziksel iPhone denenmedi.
+- Modelde açık iş yok. Sonraki adım 1.8'de `kod/kampanya/ikmal.gd` ile `sefer.gd` arasındaki bağlantı, kara ikmalinin denizi aşmaması ve gerçek güzergâhta baskın testi. Devam ayrıntıları aşağıda.
+
 ## 1.7.1 · Liman gemileri ve inceleme kamerası · 2 Ocak 2027
 
 - Tek sorumlu Codex. Kaynak `codex/0.50-dunya-haritasi` @ `8728cdd27227f5c26cbec1135c664947eb277dc3`. Dış görev yok. Web kaynak paketi yerelde kontrol edildi. Canlı yayın yapılmadı.

@@ -40,6 +40,8 @@ def gltf(v):
 class Tersane:
     def __init__(self):
         self.grup = defaultdict(list)
+        self.halatlar = []
+        self.bezler = []
 
     def yuz(self, boya, *noktalar):
         p = np.asarray(noktalar)
@@ -73,9 +75,34 @@ class Tersane:
             self.yuz(boya, *q)
 
     def ip(self, a, b, r=.018, boya="halat"):
+        self.halatlar.append((np.asarray(a), np.asarray(b)))
         self.kiris(boya, a, b, r, 3, kapak=False)
 
+    def bez(self, boya, *koseler):
+        self.yuz(boya, *koseler)
+        for i in range(2, len(koseler)):
+            self.bezler.append([koseler[0], koseler[i-1], koseler[i]])
+
+    def donanimi_denetle(self):
+        """Halatın uçları yelkene bağlanabilir. Gövdesi bezi kesemez."""
+        # Möller–Trumbore ile bir halatı tüm bez üçgenlerine karşı sına.
+        a, b, c = np.asarray(self.bezler).transpose(1, 0, 2)
+        e, f = b-a, c-a
+        for bas, son in self.halatlar:
+            yon = son-bas
+            h = np.cross(yon, f)
+            det = (e*h).sum(axis=1)
+            ters = np.divide(1., det, out=np.zeros_like(det), where=np.abs(det)>1e-9)
+            q = np.cross(bas-a, e)
+            u = ((bas-a)*h).sum(axis=1)*ters
+            v = (q*yon).sum(axis=1)*ters
+            t = (q*f).sum(axis=1)*ters
+            if np.any((u>=0) & (v>=0) & (u+v<=1) & (t>1e-5) & (t<1-1e-5)):
+                raise ValueError(f"Halat yelkeni deliyor {bas} → {son}")
+
+
     def yaz(self, ad, hedef):
+        self.donanimi_denetle()
         # Sadece düz renkli geometri ver. Bob bütün parçaların indislerini,
         # UV'lerini, renk ve pürüzlülük atlaslarını tek yüzeyde birleştirir.
         doc = {"asset": {"version": "2.0", "generator": "Uc Kita / Bob glb_atlas"},
@@ -277,7 +304,7 @@ def yelkenli():
             c = ("çini" if i in (0,11) or j in (0,8) else
                  "pirinç" if i in (1,10) or j in (1,7) else
                  ("ipek" if i%2 else "fildişi"))
-            t.yuz(c, bez(u,v), bez(w,v), bez(w,q), bez(u,q))
+            t.bez(c, bez(u,v), bez(w,v), bez(w,q), bez(u,q))
     arma(t,lambda x,y,d: bez(x/2.45,.48-y/4.55,.045*d),1.59,"çini","deniz")
     # Baş bodoslama, cıvadra ve üçgen flok.
     t.kiris("ceviz", (0,4.36,.02), (0,4.8,2.35), .125, 6)
@@ -288,7 +315,7 @@ def yelkenli():
         return (.08,5.51-3.75*v,2.88+3.06*v)
     for i in range(6):
         a,b = i/6,(i+1)/6
-        t.yuz("çini" if i==0 else ("keten" if i%2 else "ipek"),
+        t.bez("çini" if i==0 else ("keten" if i%2 else "ipek"),
               kenar(a),kenar(b),(.42,2.13,2.51))
     return t
 
@@ -333,8 +360,14 @@ def kadirga():
         for y in (-4.41,-2.94):
             t.kiris("pirinç",(s*.8,y,1.),(s*.8,y,2.41),.054,5)
         t.kiris("ceviz",(s*.81,-4.55,2.37),(s*.81,-2.82,2.37),.055,5)
-        t.ip((s*1.15,-2.46,1.03),(0,.19,6.09),.027)
-        t.ip((s*1.15,-1.65,1.07),(0,.19,6.09))
+        # Latin yelkeni sancakta. Çarmıhı diğer yandan direğe, sancak
+        # gergilerini alt köşeye ve serenin kıç ucuna bağla.
+        if s < 0:
+            t.ip((-1.15,-2.46,1.03),(0,.19,6.09),.027)
+            t.ip((-1.15,-1.65,1.07),(0,.19,6.09))
+        else:
+            t.ip((1.12,-2.65,1.03),(.18,-3.48,8.32),.027)
+            t.ip((1.15,-1.65,1.07),(.18,-2.50,2.04))
         t.ip((s*.82,-4.4,2.39),(0,-5.59,2.62))
     for i in range(8):
         x = -1+.25*i
@@ -364,10 +397,10 @@ def kadirga():
             u,v,w,q = i/n,j/n,(i+1)/n,(j+1)/n
             c = ("altın" if min(i,j)==0 else "fildişi" if min(i,j)==1 else
                  ("kızıl" if i%3 else "nar"))
-            t.yuz("altın" if k==1 else "fildişi" if k==2 else c,
+            t.bez("altın" if k==1 else "fildişi" if k==2 else c,
                   bez(u,v),bez(w,v),bez(u,q))
             if k>1:
-                t.yuz("altın" if k==2 else "fildişi" if k==3 else c,
+                t.bez("altın" if k==2 else "fildişi" if k==3 else c,
                       bez(w,v),bez(w,q),bez(u,q))
     arma(t,lambda x,y,d: bez(.318+x/6.79+y*.0136,.309+y/5.86,.026*d),
          1.36,"ipek","altın")

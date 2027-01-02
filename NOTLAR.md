@@ -2,6 +2,11 @@
 
 Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 
+## 1.7.1 · Kadırga halat düzeltmesi
+
+- Kadırgada sancak halatları Latin yelkeninin önünde kesilmiyor. Gergiler seren ve yelken köşesine bağlandı. Model üreticisi halatların orta çizgisini kumaş üçgenleriyle karşılaştırıp içinden geçen bağlantıları bildiriyor.
+- `PYTHONPATH=/yol/bob-main/tools python3 araclar/gemi_model_test.py` ile üç kontrol geçti. Aynı Bob araçları, Python 3.12, NumPy 2.3.5 ve Pillow 13.0.0 ile iki GLB dosyası da aynı baytlarla üretildi. İki modelin toplamı 473.324 bayt. Yerel Web kaynak arşivi doğrulandı.
+
 ## 1.7.1 · İskeleden gemileri incele
 
 - Bir kıyı şehrine girip Mekânlar'dan Liman'a git ve görevliyle konuş. **Gemileri incele** düğmesi rıhtım kamerasını açar. Alttan gemiyi seç, yatay ve dikey sürükle. Limana veya deniz seferlerine geri dönebilirsin. İnceleme sırasında altın, konum ve oyun saati değişmez.
