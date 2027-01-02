@@ -127,6 +127,9 @@ func _sahne(y: Dictionary) -> void:
 	await _bekle(3)
 	var s := Savas.ornek
 	var d: Dunya = sahne.find_children("*", "Dunya", true, false)[0] if not sahne.find_children("*", "Dunya", true, false).is_empty() else KusatmaAraci.hepsi[0].get_parent()
+	var dis: MeshInstance3D = Dunya._kapi.get_node("MeseKanatlar")
+	var ic: MeshInstance3D = Dunya._ic_kapi.get_node("MeseKanatlar")
+	denetle(dis.mesh == ic.mesh and dis.scale.is_equal_approx(Vector3.ONE) and ic.scale.is_equal_approx(Vector3(1, 1.2, 0.8)), "meşe kanatlar tek ağı iki ayrı kapı ölçüsünde kullanır")
 	denetle(Dunya.ic_duzen and not Dunya.ic_kapi_kirik and Dunya.taraf(Vector3(0, 0, -52)) == 3 and Dunya.taraf(Vector3(0, 0, -34)) == 2, "iç düzen")
 	denetle(absf(d.yukseklik(0, -58)) < 0.01 and absf(d.yukseklik(30, -40)) < 0.01, "şehrin zemini düz")
 	var ik: Array = s.dusman_birlikleri.filter(func(b): return b.has_meta("ickale"))
@@ -191,6 +194,8 @@ func _sahne(y: Dictionary) -> void:
 		if Dunya.ic_kapi_kirik:
 			break
 	denetle(Dunya.ic_kapi_kirik, "askerler iç kapıyı kırar (can %.0f)" % Dunya.ic_kapi_can)
+	await _bekle(2)
+	denetle(not is_instance_valid(ic), "iç kapı kırılınca görseli de kalkar")
 	var girdi := false
 	for i in 60 * 25:
 		await get_tree().physics_frame

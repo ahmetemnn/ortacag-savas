@@ -2,6 +2,13 @@
 
 Bu dosya, çalışma oturumları arasında devamlılık için tutulur.
 
+## 1.7.1 · Sekiz kültürün surları · 2 Ocak 2027
+
+- Şehirlerin dört köşesinde ve ana kapısında kurucu kültüre özgü kuleler yükseliyor. Kütük çatılar, fiyort fenerliği, kubbe, otağ ve farklı külahlar uzaktan ayırt ediliyor. İki flama güncel sahip renklerini taşıyor.
+- Taş kemerli, sivri kemerli ve ahşap şehir geçitlerinde kanatlar açık. Kuşatmalarda demir kuşaklı meşe kanatlar iki ayrı kapı ölçüsüne uyuyor ve kırılınca kalkıyor. Hareket, dayanıklılık, etkileşim ve kayıt verisi değişmedi.
+- 12 GLB toplam 1.548.832 bayt. Her model tek yüzey, bir şehirde altı kule aynı ağı paylaşıyor. Godot uzak ayrıntı seviyelerini içe aktarırken üretiyor. Gemi modelleri ortak üreticiyle bayt bayt aynı kaldı.
+- Godot 4.8'de beş sahnede 5.163 denetim, beş Python testi ve yerel Web paket kontrolü geçti. Telefonda ölçüm ve yayın yapılmadı.
+
 ## 1.7.1 · Kadırga halat düzeltmesi
 
 - Kadırgada sancak halatları Latin yelkeninin önünde kesilmiyor. Gergiler seren ve yelken köşesine bağlandı. Model üreticisi halatların orta çizgisini kumaş üçgenleriyle karşılaştırıp içinden geçen bağlantıları bildiriyor.

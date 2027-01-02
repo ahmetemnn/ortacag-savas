@@ -4,6 +4,7 @@ extends RefCounted
 ## Çarpışma kutuları ayrı StaticBody3D altında toplanır.
 
 const Plan := preload("res://kod/sehir/sehir_plani.gd")
+const Hisar := preload("res://kod/sehir/hisar.gd")
 const Mimari := preload("res://kod/kampanya/mimari.gd")
 const PARCA := 60.0
 const CATI := {"besik": 0.45, "uzun": 0.75, "tekne": 0.5, "dik": 0.95, "sira": 0.26, "cadir": 0.4, "blok": 0.35, "duz": 0.0}
@@ -869,6 +870,7 @@ func _surlar(kiyi: int, sv_sur := 0) -> void:
 	var h: float = 3.4 + float(b["sur_h"]) * 1.6 + sv_sur * 0.6
 	var tas: Color = b["tas"]
 	var ahsap: bool = b["ev"] == "uzun"
+	var hisar := Hisar.new(b["ev"])
 	for kenar in 4:
 		_on = [Vector3.FORWARD, Vector3.RIGHT, Vector3.BACK, Vector3.LEFT][kenar]
 		_sag = Vector3(-_on.z, 0, _on.x)
@@ -893,24 +895,33 @@ func _surlar(kiyi: int, sv_sur := 0) -> void:
 			var uz: float = p[1] - p[0]
 			var w := _nokta(orta, 0, 0)
 			_parca_sec(Vector2(w.x, w.z) * 0.98)
-			_k(sa if ahsap else st, orta, 0, 0, Vector3(uz, h, 1.8), tas)
+			var sur := sa if ahsap else st
+			_govde(sur, orta, 0, 0, Vector3(uz, h, 1.8), tas, 0.69, 0.80)
+			# Kaide ve seyirdim silmesi eski duvar örgüsüne katılır.
+			_k(sur, orta, 0.12, 0, Vector3(uz, 0.48, 1.94), tas.darkened(0.18))
+			_k(sur, orta, h - 0.31, 0, Vector3(uz, 0.26, 1.99), tas.lightened(0.08))
 			carpisma(_nokta(orta, h * 0.5, 0), Vector3(uz, h, 1.8) if absf(_on.z) > 0.5 else Vector3(1.8, h, uz))
 			var n := int(uz / 2.2)
 			for i in n:
 				_k(sa if ahsap else st, p[0] + (i + 0.5) * uz / n, h, 0.6, Vector3(1.1, 0.9, 0.5), tas.darkened(0.06))
-		_parca_sec(Vector2(_nokta(-Y, 0, 0).x, _nokta(-Y, 0, 0).z) * 0.98)
-		_kule(_nokta(-Y, 0, 0), h + 3.0, 2.6)
+		_hisar_kulesi(hisar, _nokta(-Y, 0, 0), h + 3.0, 2.6, kenar)
 	# Kapı: iki kule, kemer, açık kanatlar; dışarı çıkış görünmez duvarla sınırlı
 	_on = Vector3.BACK
 	_sag = Vector3.LEFT
 	_m = Vector3(0, 0, Y)
 	_parca_sec(Vector2(0.5, Y * 0.98))
-	for i in [-1.0, 1.0]:
-		_kule(_nokta(i * 5.6, 0, 0), h + 2.4, 2.1)
-		_k(sa, i * 3.4, 0, -1.4, Vector3(0.25, 4.4, 2.8), Color(0.32, 0.22, 0.13))
-	_k(st, 0, 4.8, 0, Vector3(7.6, h - 3.6, 2.2), tas)
+	for i in 2:
+		var yer := _nokta(-5.6 if i == 0 else 5.6, 0, 0)
+		_hisar_kulesi(hisar, yer, h + 2.4, 2.1, 4 + i)
+		Hisar.flama(sk, sa, yer, h + 2.4, renk, renk2)
+	hisar.kapi_kur(kok, _m, h + 2.4)
 	carpisma(Vector3(0, 3, Y + 1.0), Vector3(9, 6, 0.5))
 
+func _hisar_kulesi(hisar: Hisar, p: Vector3, h: float, r: float, no: int) -> void:
+	hisar.kule_kur(kok, p, h, r, no)
+	carpisma(p + Vector3(0, h * 0.5, 0), Vector3(r * 1.9, h, r * 1.9))
+
+## Köydeki küçük gözetleme kulesi eski ölçekte kalır.
 func _kule(p: Vector3, h: float, yr: float) -> void:
 	var tas: Color = b["tas"].darkened(0.05)
 	var s: SurfaceTool = sa if b["ev"] == "uzun" else st

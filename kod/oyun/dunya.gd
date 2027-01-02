@@ -4,6 +4,7 @@ extends Node3D
 ## sallanan çimen, çam ormanı, gerçek taranmış kaya ve kütükler, ordugâhlar.
 ## Ağır parçalar Ayarlar'daki kaliteye göre azaltılır.
 
+const Hisar := preload("res://kod/sehir/hisar.gd")
 const DOGA := "res://assets/doga/"
 const DOKU := DOGA + "dokular/"
 ## Düz savaş alanının yarı genişlikleri: bunun dışında tepeler başlar.
@@ -1181,23 +1182,8 @@ func _surlar() -> void:
 	kc.shape = kb
 	kapi.add_child(kc)
 	kapi.position = Vector3(0, (SUR_H - 1.5) * 0.5, on_yuz - 0.6)
-	var km := MeshInstance3D.new()
-	var kbm := BoxMesh.new()
-	kbm.size = kb.size
-	km.mesh = kbm
-	km.material_override = _ahsap_malzeme()
-	kapi.add_child(km)
-	for yy: float in [0.8, 2.6]:
-		var demir := MeshInstance3D.new()
-		var dbm := BoxMesh.new()
-		dbm.size = Vector3(KAPI * 2, 0.18, 0.6)
-		demir.mesh = dbm
-		demir.position.y = yy - (SUR_H - 1.5) * 0.5
-		var dmat := StandardMaterial3D.new()
-		dmat.albedo_color = Color(0.2, 0.2, 0.22)
-		dmat.metallic = 0.6
-		demir.material_override = dmat
-		kapi.add_child(demir)
+	var kanat_agi := Hisar.kusatma_agi()
+	Hisar.kanat_kur(kapi, kb.size, kanat_agi)
 	_kapi = kapi
 	_araclari_kur()
 	# Koçbaşı: çatılı, tekerlekli kütük
@@ -1249,7 +1235,7 @@ func _surlar() -> void:
 	if biyom == "col":
 		catilar = [Color(0.85, 0.78, 0.62)]
 	if ic_duzen:
-		_ic_sehir(st, r, tas, catilar, carp)
+		_ic_sehir(st, r, tas, catilar, carp, kanat_agi)
 	var ev_sayisi := (34 if kusatma == "sehir" else 10) if not ic_duzen else 0
 	for i in ev_sayisi:
 		var p := Vector3(r.randf_range(-55, 55), 0, r.randf_range(-36, -75))
@@ -1317,7 +1303,7 @@ func _yikilir_kule(kx: float, b: Vector3, tas: Color) -> void:
 	_kuleler_d[kx] = g
 
 ## Sokaklar, iç sur ve iç kapı. Ana sokak (|x| < 6) kapıdan iç kapıya çıkar.
-func _ic_sehir(st: SurfaceTool, r: RandomNumberGenerator, tas: Color, catilar: Array, carp: Callable) -> void:
+func _ic_sehir(st: SurfaceTool, r: RandomNumberGenerator, tas: Color, catilar: Array, carp: Callable, kanat_agi: Mesh) -> void:
 	for yan: float in [-1.0, 1.0]:
 		for i in 7 if kusatma == "sehir" else 4:
 			var w := 5.0
@@ -1359,12 +1345,7 @@ func _ic_sehir(st: SurfaceTool, r: RandomNumberGenerator, tas: Color, catilar: A
 	bs.size = Vector3(KAPI * 2, 4.2, 0.4)
 	cs.shape = bs
 	_ic_kapi.add_child(cs)
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = bs.size
-	mi.mesh = bm
-	mi.material_override = _ahsap_malzeme()
-	_ic_kapi.add_child(mi)
+	Hisar.kanat_kur(_ic_kapi, bs.size, kanat_agi)
 	ic_kapi_can = IC_KAPI_AZAMI
 	ic_kapi_kirik = false
 

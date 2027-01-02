@@ -1,5 +1,12 @@
 # Devam noktası
 
+## 1.7.1 · Şehir kuleleri ve kapılar · 2 Ocak 2027
+
+- Tek sorumlu Codex. Kaynak `codex/0.50-dunya-haritasi` @ `61f572ddcb2aabe5c67c32f1707c62d906d0af9d`. Kullanıcının son talebiyle saatlik iş yalnız 3B modelleme. 1.8 ikmal ve diğer oyun sistemleri beklemede. Dış görev, APK ve yayın yok.
+- `assets/hisar` içindeki 12 özgün GLB, şehir surları ile iç ve dış kuşatma kapılarına bağlandı. `araclar/bob_model.py` gemilerin ve hisarların ortak üreticisi. `araclar/hisarlar.py` için Bob araç dizini PYTHONPATH içine eklenir. Oyun Bob kurulumuna ihtiyaç duymaz.
+- Godot 4.8 başsız kontrollerinde hisar 564, şehir gezisi 992, sur 36, koçbaşı 15, mimari ve aile 3556 geçti. Hisar ve gemi üretiminde 5 Python testi geçti. Yerel Web kaynak paketi sağlam ve 12 model içeriyor. Gerçek iPhone ve canlı yayın kontrolü yapılmadı.
+- Bu bölümde açık dosya yok. Sırada `kod/sehir/sehir_gorsel.gd` içindeki saray girişi ve çatısı var. Mevcut kapı eksenini, sancak renklerini ve çarpışma kutularını koru. Sonra han ve pazar modellerine geç.
+
 ## 1.7.1 · Kadırga donanımı · 2 Ocak 2027
 
 - Tek sorumlu Codex. Taban `codex/0.50-dunya-haritasi` @ `acc5b3dc8fd28075bc551d4df9abefaae2fdc847`. Dış görev ve yayın yok.
